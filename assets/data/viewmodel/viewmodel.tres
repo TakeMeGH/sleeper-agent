@@ -11,15 +11,15 @@
 [ext_resource type="PackedScene" path="res://assets/art/props/player_rokok.fbx" id="14_rokok"]
 [ext_resource type="PackedScene" path="res://assets/third_party/drillimpact_psx_first_person_arms/arms_rig.fbx" id="15_arms"]
 [ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="20_bot"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_revolver.tres" id="30_rev"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_assault_rifle.tres" id="31_ar"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_lmg.tres" id="32_lmg"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_marksman.tres" id="33_mk"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/manprop.tres" id="21_manprop"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/manprop_unlit.tres" id="22_unlit"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/viewmodel_arms.tres" id="23_arms"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/arms_magazine.tres" id="24_mag"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/arms_shell.tres" id="25_shell"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Revolver_3.fbx" id="q_rev"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
 
 [sub_resource type="Resource" id="Key_1"]
 script = ExtResource("4_key")
@@ -523,12 +523,11 @@ fx_color = Color(0.78, 0.8, 0.84, 0.22)
 [sub_resource type="Resource" id="Gun_revolver"]
 script = ExtResource("2_gun")
 gun_id = &"revolver"
-model = ExtResource("10_pistol")
-model_material = ExtResource("30_rev")
-model_offset = Vector3(0.001, -0.003, -0.011)
-model_rotation_degrees = Vector3(20.14, -26.13, -2.03)
-model_scale = 1.75
-model_fix_degrees = Vector3(-67.85357, -173.5492, 61.65537)
+model = ExtResource("q_rev")
+model_offset = Vector3(0, -0.0121, -0.0085)
+model_rotation_degrees = Vector3(0, 0, 0)
+model_scale = 0.17
+model_fix_degrees = Vector3(0, 90, 0)
 hold_position = Vector3(0.17, -0.16, -0.32)
 kick_back = 0.08
 kick_pitch_degrees = 9
@@ -569,11 +568,11 @@ finish_keys = Array[ExtResource("4_key")]([SubResource("Key_35"), SubResource("K
 [sub_resource type="Resource" id="Gun_assault_rifle"]
 script = ExtResource("2_gun")
 gun_id = &"assault_rifle"
-model = ExtResource("11_smg")
-model_material = ExtResource("31_ar")
-model_offset = Vector3(0.016, -0.012, 0.057)
-model_rotation_degrees = Vector3(72.62, 18.19, -30.42)
-model_scale = 1.85
+model = ExtResource("q_ar")
+model_offset = Vector3(0.002, -0.0391, -0.0092)
+model_rotation_degrees = Vector3(0, 0, 0)
+model_scale = 0.16
+model_fix_degrees = Vector3(0, 90, 0)
 hold_position = Vector3(0.16, -0.18, -0.30)
 kick_back = 0.02
 kick_pitch_degrees = 1.8
@@ -614,11 +613,11 @@ finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("K
 [sub_resource type="Resource" id="Gun_lmg"]
 script = ExtResource("2_gun")
 gun_id = &"lmg"
-model = ExtResource("11_smg")
-model_material = ExtResource("32_lmg")
-model_offset = Vector3(0.016, -0.012, 0.057)
-model_rotation_degrees = Vector3(72.62, 18.19, -30.42)
-model_scale = 2.1
+model = ExtResource("q_lmg")
+model_offset = Vector3(0.002, -0.0223, 0.0145)
+model_rotation_degrees = Vector3(0, 0, 0)
+model_scale = 0.15
+model_fix_degrees = Vector3(0, 90, 0)
 hold_position = Vector3(0.16, -0.19, -0.31)
 kick_back = 0.04
 kick_pitch_degrees = 3.5
@@ -659,11 +658,11 @@ finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("K
 [sub_resource type="Resource" id="Gun_marksman_rifle"]
 script = ExtResource("2_gun")
 gun_id = &"marksman_rifle"
-model = ExtResource("12_shotgun")
-model_material = ExtResource("33_mk")
-model_offset = Vector3(0.02, -0.002, 0.049)
-model_rotation_degrees = Vector3(32.61, 15.64, -26.52)
-model_scale = 1.12
+model = ExtResource("q_mk")
+model_offset = Vector3(0, -0.0074, 0.0465)
+model_rotation_degrees = Vector3(0, 0, 0)
+model_scale = 0.13
+model_fix_degrees = Vector3(0, 90, 0)
 hold_position = Vector3(0.16, -0.17, -0.31)
 kick_back = 0.07
 kick_pitch_degrees = 8

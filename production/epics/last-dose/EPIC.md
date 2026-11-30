@@ -50,5 +50,5 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 025 | Three gun slots: the fixed pistol and two free slots | Logic | Complete | N/A |
 | 026 | Buy stations: ammo crate and vending machine | Integration | Complete | N/A |
 | 027 | The weapon box: a random gun for points | Integration | Complete | N/A |
-| 028 | New guns: revolver, assault rifle, LMG, marksman rifle | Visual/Feel | In Progress | N/A |
+| 028 | New guns: revolver, assault rifle, LMG, marksman rifle | Visual/Feel | Complete | N/A |
 | 029 | Doors to new areas in the canteen and plaza | Integration | Complete | N/A |

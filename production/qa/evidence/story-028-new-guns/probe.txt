@@ -1,6 +1,4 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-
-LEVEL canteen nav polygons=379
+LEVEL canteen nav polygons=360
 LEVEL loaded canteen visit=0 first_wave=1
 PASS  revolver loads, short name REVOLVER 
 PASS  revolver viewmodel + feel + audio + box 
@@ -53,7 +51,7 @@ assault_rifle  3 shots / 0.2s 2 shots / 0.1s 3 shots / 0.2s 2 shots / 0.1s 45 sh
 lmg            4 shots / 0.3s 3 shots / 0.2s 4 shots / 0.3s 3 shots / 0.2s 65 shots / 5.8s
 marksman_rifle 1 shots / 0.0s 1 shots / 0.0s 1 shots / 0.0s 1 shots / 0.0s 12 shots / 9.2s
 PROBE RESULT passed=41 failed=0
-WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+WARNING: 29 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
-ERROR: 18 resources still in use at exit (run with --verbose for details).
+ERROR: 13 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:822)

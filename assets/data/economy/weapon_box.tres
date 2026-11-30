@@ -20,10 +20,10 @@
 [ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_shotgun.fbx" id="12_msg"]
 
 [ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="13_bot"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_revolver.tres" id="m_revolver"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_assault_rifle.tres" id="m_assault_rifle"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_lmg.tres" id="m_lmg"]
-[ext_resource type="Material" path="res://assets/art/materials/gun_marksman.tres" id="m_marksman"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Revolver_3.fbx" id="q_rev"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
 
 
 [sub_resource type="Resource" id="E_smg"]
@@ -49,36 +49,32 @@ script = ExtResource("2_entry")
 gun = ExtResource("g_revolver")
 weight = 2.5
 rarity = 0
-world_model = ExtResource("12_msg")
+world_model = ExtResource("q_rev")
 world_length = 0.65
-world_material = ExtResource("m_revolver")
 
 [sub_resource type="Resource" id="E_assault_rifle"]
 script = ExtResource("2_entry")
 gun = ExtResource("g_assault_rifle")
 weight = 2.5
 rarity = 0
-world_model = ExtResource("11_msmg")
+world_model = ExtResource("q_ar")
 world_length = 0.65
-world_material = ExtResource("m_assault_rifle")
 
 [sub_resource type="Resource" id="E_lmg"]
 script = ExtResource("2_entry")
 gun = ExtResource("g_lmg")
 weight = 1.0
 rarity = 1
-world_model = ExtResource("11_msmg")
+world_model = ExtResource("q_lmg")
 world_length = 0.65
-world_material = ExtResource("m_lmg")
 
 [sub_resource type="Resource" id="E_marksman_rifle"]
 script = ExtResource("2_entry")
 gun = ExtResource("g_marksman_rifle")
 weight = 1.2
 rarity = 1
-world_model = ExtResource("12_msg")
+world_model = ExtResource("q_mk")
 world_length = 0.65
-world_material = ExtResource("m_marksman")
 
 [resource]
 script = ExtResource("1_data")
