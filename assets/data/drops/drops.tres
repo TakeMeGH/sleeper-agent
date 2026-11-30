@@ -7,6 +7,7 @@
 [ext_resource type="Material" path="res://assets/art/viewmodel/manprop_unlit.tres" id="5_mat"]
 [ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/flare_01.png" id="6_glow"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_dose_pickup.wav" id="7_sfx"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_ammo_pickup.wav" id="8_ammosfx"]
 
 [resource]
 script = ExtResource("1_dd")
@@ -38,6 +39,7 @@ ammo_model_scale = Vector3(0.35, 0.2, 0.25)
 dose_model_scale = Vector3(1, 1, 1)
 smg_color = Color(0.95, 0.8, 0.2, 1)
 shotgun_color = Color(0.9, 0.25, 0.2, 1)
+ammo_color = Color(0.45, 0.9, 0.35, 1)
 dose_blink_hides_model = false
 cast_shadows = false
 glow_texture = ExtResource("6_glow")
@@ -47,5 +49,6 @@ cigarette_glow_color = Color(1, 0.45, 0.1, 0.7)
 coffee_glow_height = 0.055
 cigarette_glow_height = 0.128
 dose_pickup_sound = ExtResource("7_sfx")
+ammo_pickup_sound = ExtResource("8_ammosfx")
 pickup_volume = 0.8
 pickup_sound_bus = &"SFX"

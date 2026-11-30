@@ -54,11 +54,29 @@ var _face: TextureRect
 var _enemies_row: GlyphRow
 var _wave_label: Label
 var _time_label: Label
-var _gun_icon: TextureRect
-var _gun_label: Label
+## Gun slot row (story 025): one frame and label per slot, flash time left per slot, and the live "+N" pops.
+var _slot_cells: Array[HudFrame] = []
+var _slot_labels: Array[Label] = []
+var _slot_flash: Array[float] = []
+var _pops: Array[Dictionary] = []
+## The big gun-name banner and its time left.
+var _banner: Label
+var _banner_left: float = 0.0
+## Ammo of the gun in hand as last reported, and the roll-up of its spare after an ammo pickup.
+var _ammo_mag: int = 0
+var _ammo_spare: int = 0
+var _roll_from: int = 0
+var _roll_left: float = 0.0
+## Punch time left per substance count row, and the count last shown (a rise punches).
+var _count_punch: Dictionary[StringName, float] = {}
+var _last_count: Dictionary[StringName, int] = {}
+## Real-time source for the gun effects (hitstop and slow motion must not stall or stretch them).
+var _gun_clock: RealClock = RealClock.new()
 var _ammo_row: GlyphRow
 ## Boxable parts for the tutorial (story 023): id -> Control.
 var _target_controls: Dictionary = {}
+## Animates the points balance in the sixth box (story 024); null when the bar has no points box.
+var _points_counter: PointsCounter
 
 @onready var _world_container: SubViewportContainer = %WorldContainer
 @onready var _world_camera: Camera3D = %WorldCamera
@@ -109,6 +127,8 @@ func _process(delta: float) -> void:
 	_refresh_run_state()
 	_refresh_held()
 	_refresh_shift()
+	_refresh_points()
+	_tick_gun_effects(_gun_clock.step(delta))
 
 
 ## Copies the player camera (transform, fov, near, far, cull mask) to the world camera. Called every frame
@@ -179,6 +199,14 @@ func _build_bar() -> void:
 	_s = get_viewport().get_visible_rect().size.x / maxf(1.0, data.reference_width)
 	_font.spacing_glyph = roundi(data.font_bold_spacing_em * data.label_font_size * _s)
 	_target_controls.clear()
+	_points_counter = null
+	_slot_cells.clear()
+	_slot_labels.clear()
+	_slot_flash.clear()
+	_pops.clear()
+	if _banner != null:
+		_banner.queue_free()
+		_banner = null
 	_held_icon_kind = &""
 	_name_labels.clear()
 	_count_rows.clear()
@@ -218,7 +246,11 @@ func _build_bar() -> void:
 	_build_face_box(contents[2])
 	_build_run_box(contents[3])
 	_build_gun_box(contents[4])
+	_build_banner()
 	_target_controls[&"ammo_row"] = _ammo_row
+	if contents.size() > 5 and data.points_feel != null:
+		_target_controls[&"points_panel"] = contents[5].get_parent()
+		_build_points_box(contents[5])
 
 
 ## A panel: fill, the faint tiled bevel texture and a bevel frame. Added to parent when not null.
@@ -437,28 +469,79 @@ func _build_run_box(content: Control) -> void:
 			row_y, th) as Label
 
 
-## Box 4: < icon > name, then magazine / spare.
+## Box 4 (story 025): a row of the three gun slots (active highlighted, empty ones a dimmed dash), then magazine / spare.
 func _build_gun_box(content: Control) -> void:
-	var small: Vector2 = data.small_cell
 	var cell: Vector2 = data.large_cell
-	var icon_size: float = data.weapon_icon_size
-	var top: float = (icon_size + data.row_spacing + cell.y) * 0.5
-	var row: Control = _row(Control.new(), content, top - icon_size * 0.5, icon_size)
-	var width: float = small.x + icon_size + small.x + data.item_spacing + data.weapon_name_width
-	var x: float = -width * 0.5
-	_centered(_image(_glyphs.get("<"), data.number_color), row, x + small.x * 0.5, 0.0, small.x, small.y)
-	x += small.x
-	_gun_icon = _centered(_image(null, data.number_color), row, x + icon_size * 0.5, 0.0, icon_size,
-			icon_size) as TextureRect
-	x += icon_size
-	_centered(_image(_glyphs.get(">"), data.number_color), row, x + small.x * 0.5, 0.0, small.x, small.y)
-	x += small.x + data.item_spacing
-	_gun_label = _centered(_label("", data.label_color, data.label_font_size, HORIZONTAL_ALIGNMENT_LEFT), row,
-			x + data.weapon_name_width * 0.5, 0.0, data.weapon_name_width, data.text_height) as Label
-	_gun_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-	var ammo_y: float = top - icon_size - data.row_spacing - cell.y * 0.5
+	var slots: GunSlotsData = _slots_data()
+	var row_h: float = slots.slot_row_height
+	var top: float = (row_h + data.row_spacing + cell.y) * 0.5
+	var row: Control = _row(Control.new(), content, top - row_h * 0.5, row_h)
+	var count: int = maxi(1, holder.get_slot_count())
+	for i: int in count:
+		var frame: HudFrame = _frame(null, slots.slot_idle_fill, data.box_bevel_tint)
+		_adopt(frame, row)
+		_set_anchors(frame, float(i) / count, 0.0, float(i + 1) / count, 1.0)
+		_set_offsets(frame, 2.0, 0.0, -2.0, 0.0)
+		var label: Label = _stretched(_label("", data.label_color, slots.slot_font_size, HORIZONTAL_ALIGNMENT_CENTER),
+				frame, 2.0, 0.0, 2.0, 0.0) as Label
+		_slot_cells.append(frame)
+		_slot_labels.append(label)
+		_slot_flash.append(0.0)
+	var ammo_y: float = top - row_h - data.row_spacing - cell.y * 0.5
 	_ammo_row = _centered(_glyph_row(data.ammo_cells, cell, GlyphRow.Align.CENTER), content, 0.0, ammo_y,
 			_row_width(data.ammo_cells, cell.x), cell.y) as GlyphRow
+	# The slots have no width until laid out; refit the names then.
+	row.resized.connect(_refresh_slots)
+	_refresh_slots()
+
+
+## The big gun-name banner, hidden until a gun is acquired.
+func _build_banner() -> void:
+	var slots: GunSlotsData = _slots_data()
+	_banner = _label("", slots.banner_color, slots.banner_font_size, HORIZONTAL_ALIGNMENT_CENTER)
+	_banner.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_banner.add_theme_constant_override("outline_size", roundi(8.0 * _s))
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var y: float = slots.banner_height_ratio * (1.0 - data.bar_height_ratio)
+	_banner.set_anchor(SIDE_LEFT, 0.0)
+	_banner.set_anchor(SIDE_RIGHT, 1.0)
+	_banner.set_anchor(SIDE_TOP, y)
+	_banner.set_anchor(SIDE_BOTTOM, y)
+	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_banner.visible = false
+	_bar_layer.add_child(_banner)
+
+
+func _slots_data() -> GunSlotsData:
+	return holder.slots_data if holder.slots_data != null else GunSlotsData.new()
+
+
+## Box 5 (story 024): the caption with the "-N" of a spend on its right, the balance as glyph cells, and under it
+## the heart bonus multiplier (hidden at x1). PointsCounter animates them from the run's wallet.
+func _build_points_box(content: Control) -> void:
+	var feel: PointsFeelData = data.points_feel
+	var cell: Vector2 = data.points_cell
+	var th: float = data.text_height
+	var top: float = (th + data.row_spacing + cell.y + data.row_spacing + th) * 0.5
+	_row(_label(data.points_text, data.caption_color, data.label_font_size, HORIZONTAL_ALIGNMENT_LEFT), content,
+			top - th * 0.5, th)
+	var delta_label: Label = _row(_label("", feel.delta_color, data.points_delta_font_size, HORIZONTAL_ALIGNMENT_RIGHT),
+			content, top - th * 0.5, th) as Label
+	var number_y: float = top - th - data.row_spacing - cell.y * 0.5
+	var number_row: GlyphRow = _centered(_glyph_row(data.points_cells, cell, GlyphRow.Align.RIGHT), content, 0.0,
+			number_y, _row_width(data.points_cells, cell.x), cell.y) as GlyphRow
+	number_row.set_tint(feel.rest_color)
+	var multiplier_y: float = number_y - cell.y * 0.5 - data.row_spacing - th * 0.5
+	var multiplier_label: Label = _row(_label("", feel.rest_color, data.points_multiplier_font_size,
+			HORIZONTAL_ALIGNMENT_CENTER), content, multiplier_y, th) as Label
+	_points_counter = PointsCounter.new()
+	content.add_child(_points_counter)
+	_points_counter.setup(feel, number_row, delta_label, multiplier_label)
+	var wallet: PointsWallet = run_state.get_wallet()
+	if wallet != null:
+		_points_counter.bind(wallet)
+	else:
+		_points_counter.set_balance(0)
 
 
 # --- Update --------------------------------------------------------------------------------------
@@ -471,6 +554,9 @@ func _connect_signals() -> void:
 	heart.danger_countdown_changed.connect(_on_countdown_changed)
 	holder.gun_switched.connect(_on_gun_switched)
 	holder.ammo_changed.connect(_on_ammo_changed)
+	holder.slots_changed.connect(_refresh_slots)
+	holder.gun_acquired.connect(_on_gun_acquired)
+	holder.ammo_gained.connect(_on_ammo_gained)
 
 
 ## The inventory and holder send no initial signal, so read everything once through getters.
@@ -501,6 +587,15 @@ func _refresh_run_state() -> void:
 	_enemies_row.set_text(str(clampi(run_state.enemies_left, 0, 999)))
 	_wave_label.text = data.wave_format.replace("{wave}", str(run_state.wave))
 	_time_label.text = data.time_format.replace("{time}", format_time(run_state.time_survived))
+
+
+## The heart bonus multiplier the heart rate pays now, and the heartbeat phase it pulses with.
+func _refresh_points() -> void:
+	if _points_counter == null or run_state.points_data == null:
+		return
+	var band: PointsData.Band = run_state.points_data.band_for(heart.get_rate())
+	_points_counter.set_bonus(band, run_state.points_data.multiplier_for_band(band))
+	_points_counter.set_beat_phase(_pulse_phase)
 
 
 func _refresh_shift() -> void:
@@ -554,7 +649,10 @@ func _refresh_slot(kind: StringName) -> void:
 	name_label.add_theme_color_override("font_color", color)
 
 
-func _on_count_changed(kind: StringName, _count: int) -> void:
+func _on_count_changed(kind: StringName, count: int) -> void:
+	if count > int(_last_count.get(kind, count)):
+		_count_punch[kind] = data.count_punch_seconds
+	_last_count[kind] = count
 	_refresh_slot(kind)
 	if kind == _held_kind:
 		_refresh_held()
@@ -603,16 +701,126 @@ func _on_countdown_changed(seconds_left: float, reason: StringName) -> void:
 func _on_gun_switched(gun_data: GunData) -> void:
 	_gun_data = gun_data
 	_gun_id = gun_data.gun_id
-	_gun_label.text = gun_data.display_name
-	_gun_icon.texture = _icon(String(gun_data.gun_id))
+	_roll_left = 0.0
+	_refresh_slots()
 
 
 func _on_ammo_changed(gun_id: StringName, magazine: int, spare: int) -> void:
 	if gun_id != _gun_id:
 		return
+	_ammo_mag = magazine
+	_ammo_spare = spare
+	_render_ammo(spare)
+
+
+func _render_ammo(spare_shown: int) -> void:
 	var digits: int = maxi(1, (_ammo_row.get_cell_count() - 1) / 2)
 	var cap: int = int(pow(10.0, digits)) - 1
-	_ammo_row.set_text("%d/%s" % [clampi(magazine, 0, cap), "∞" if spare < 0 else str(clampi(spare, 0, cap))])
+	_ammo_row.set_text("%d/%s" % [clampi(_ammo_mag, 0, cap), "∞" if _ammo_spare < 0 else str(clampi(spare_shown, 0, cap))])
+
+
+## Redraws the slot row: the active slot highlighted, filled slots with number and short name, empty ones dimmed
+## with a dash.
+func _refresh_slots() -> void:
+	var slots: GunSlotsData = _slots_data()
+	for i: int in _slot_labels.size():
+		var gun: GunData = holder.get_slot_data(i)
+		var active: bool = holder.current_index == i
+		var text: String = slots.empty_slot_text
+		if gun != null:
+			text = gun.short_name if gun.short_name != "" else gun.display_name.to_upper()
+		_slot_labels[i].text = "%d %s" % [i + 1, text]
+		_fit_slot_label(_slot_labels[i], slots)
+		var color: Color = data.dim_color
+		if gun != null:
+			color = data.highlight_color if active else data.label_color
+		_slot_labels[i].add_theme_color_override("font_color", color)
+		_slot_cells[i].fill_color = slots.slot_active_fill if active else slots.slot_idle_fill
+		_slot_cells[i].queue_redraw()
+
+
+## Shrinks a slot label from slot_font_size down to slot_font_min_size until its text fits the slot width.
+func _fit_slot_label(label: Label, slots: GunSlotsData) -> void:
+	var width: float = label.size.x
+	var size_px: int = maxi(1, roundi(slots.slot_font_size * _s))
+	var min_px: int = maxi(1, roundi(slots.slot_font_min_size * _s))
+	if width > 1.0:
+		while size_px > min_px and _font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > width:
+			size_px -= 1
+	label.add_theme_font_size_override("font_size", size_px)
+
+
+## A gun was given: its slot flashes and its name shows big for a moment.
+func _on_gun_acquired(gun_data: GunData, slot: int) -> void:
+	var slots: GunSlotsData = _slots_data()
+	if slot >= 0 and slot < _slot_flash.size():
+		_slot_flash[slot] = slots.slot_flash_seconds
+	if _banner != null:
+		_banner.text = gun_data.short_name if gun_data.short_name != "" else gun_data.display_name.to_upper()
+		_banner.visible = true
+		_banner.modulate = Color.WHITE
+		_banner_left = slots.banner_seconds + slots.banner_fade_seconds
+
+
+## An ammo pickup filled a slot: a "+N" rises from it, and the spare of the gun in hand rolls up.
+func _on_ammo_gained(gun_id: StringName, slot: int, amount: int) -> void:
+	var slots: GunSlotsData = _slots_data()
+	if slot >= 0 and slot < _slot_cells.size():
+		var pop: Label = _label("+%d" % amount, slots.pop_color, slots.pop_font_size, HORIZONTAL_ALIGNMENT_CENTER)
+		pop.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+		pop.add_theme_constant_override("outline_size", roundi(6.0 * _s))
+		pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_slot_cells[slot].add_child(pop)
+		_set_anchors(pop, 0.0, 0.0, 1.0, 1.0)
+		_pops.append({&"label": pop, &"age": 0.0})
+	if gun_id == _gun_id:
+		_roll_from = _ammo_spare - amount
+		_roll_left = slots.ammo_roll_seconds
+		_render_ammo(_roll_from)
+
+
+## Per-frame slot flash, "+N" rise, name banner fade and spare roll-up (real time, so hitstop does not stall them).
+func _tick_gun_effects(delta: float) -> void:
+	for kind: StringName in _count_punch.keys():
+		var row: Control = _count_rows.get(kind) as Control
+		var left: float = maxf(0.0, _count_punch[kind] - delta)
+		_count_punch[kind] = left
+		if row != null:
+			row.pivot_offset = row.size * 0.5
+			var u: float = left / maxf(data.count_punch_seconds, 0.001)
+			row.scale = Vector2.ONE * lerpf(1.0, data.count_punch_scale, u)
+	var slots: GunSlotsData = _slots_data()
+	for i: int in _slot_flash.size():
+		if _slot_flash[i] > 0.0:
+			_slot_flash[i] = maxf(0.0, _slot_flash[i] - delta)
+			var t: float = _slot_flash[i] / maxf(slots.slot_flash_seconds, 0.001)
+			var flash: Color = Color.WHITE.lerp(slots.slot_flash_color * 2.2, t)
+			_slot_cells[i].modulate = flash
+	for k: int in range(_pops.size() - 1, -1, -1):
+		var pop: Dictionary = _pops[k]
+		var label: Label = pop[&"label"] as Label
+		var age: float = (pop[&"age"] as float) + delta
+		pop[&"age"] = age
+		if not is_instance_valid(label) or age >= slots.pop_seconds:
+			if is_instance_valid(label):
+				label.queue_free()
+			_pops.remove_at(k)
+			continue
+		var t: float = age / slots.pop_seconds
+		var lift: float = (slots.slot_row_height * 0.9 + slots.pop_rise * t) * _s
+		label.offset_top = -lift
+		label.offset_bottom = -lift
+		label.modulate.a = 1.0 - smoothstep(0.5, 1.0, t)
+	if _banner_left > 0.0:
+		_banner_left = maxf(0.0, _banner_left - delta)
+		if _banner_left <= slots.banner_fade_seconds:
+			_banner.modulate.a = _banner_left / maxf(slots.banner_fade_seconds, 0.001)
+		if _banner_left <= 0.0:
+			_banner.visible = false
+	if _roll_left > 0.0:
+		_roll_left = maxf(0.0, _roll_left - delta)
+		var u: float = 1.0 - _roll_left / maxf(slots.ammo_roll_seconds, 0.001)
+		_render_ammo(roundi(lerpf(float(_roll_from), float(_ammo_spare), smoothstep(0.0, 1.0, u))))
 
 
 ## Face level 0 (calm) to steps+1 (past a danger limit), with a bpm hysteresis when improving.

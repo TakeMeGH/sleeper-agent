@@ -38,6 +38,14 @@ const MOMENT_FIRST_HIT: StringName = &"first_hit"
 const MOMENT_EMPTY_GUN: StringName = &"empty_gun"
 const MOMENT_PICKUP: StringName = &"pickup"
 const MOMENT_DIVE: StringName = &"dive"
+## Story 024: the first time points are paid.
+const MOMENT_POINTS: StringName = &"points"
+## Story 026: the first time a buy station is in reach.
+const MOMENT_STATION: StringName = &"station"
+## Story 027: the first time the weapon box is in reach.
+const MOMENT_BOX: StringName = &"box"
+## Story 029: the first time a buyable door is in reach.
+const MOMENT_DOOR: StringName = &"door"
 
 var data: TutorialData
 
@@ -75,6 +83,14 @@ var _prev_position: Vector3 = Vector3.ZERO
 var _prev_yaw: float = 0.0
 var _prev_pitch: float = 0.0
 var _danger_active: bool = false
+## True once points were paid in this scene; a points hint that had to wait for the wave-start hint still fires.
+var _points_paid: bool = false
+## True once a station was in reach in this scene.
+var _station_seen: bool = false
+## True once the weapon box was in reach in this scene.
+var _box_seen: bool = false
+## True once a buyable door was in reach in this scene.
+var _door_seen: bool = false
 
 var _debug_moment: StringName = &""
 var _debug_moment_frames: int = 0
@@ -297,6 +313,10 @@ func _bind(game: LevelRotation) -> void:
 	_wave_started = false
 	_has_prev = false
 	_danger_active = false
+	_points_paid = false
+	_station_seen = false
+	_box_seen = false
+	_door_seen = false
 	_opening_running = _hold_active and not _debug_hold
 	if _opening_pending():
 		_heart.set_rate_limits(data.opening_heart_min, data.opening_heart_max)
@@ -316,7 +336,13 @@ func _connect_signals(game: LevelRotation) -> void:
 	_heart.run_ended.connect(_on_run_ended)
 	game.run_state.run_ended.connect(_on_run_ended)
 	game.spawner.wave_started.connect(_on_wave_started)
+	var wallet: PointsWallet = game.run_state.get_wallet()
+	if wallet != null:
+		wallet.points_earned.connect(_on_points_earned)
 	_player.hit_taken.connect(_on_hit_taken)
+	var interactor: Interactor = _player.get_node_or_null("Head/Camera3D/Interactor") as Interactor
+	if interactor != null:
+		interactor.target_changed.connect(_on_station_target_changed)
 	var holder: WeaponHolder = _player.get_node_or_null("Head/Camera3D/WeaponHolder") as WeaponHolder
 	if holder != null:
 		holder.shot_fired.connect(_on_shot_fired)
@@ -615,6 +641,33 @@ func _fire_current_state_moments() -> void:
 			_on_moment(MOMENT_FAST_ZONE)
 	if _heart.get_countdown_left() > 0.0:
 		_on_moment(MOMENT_DANGER)
+	if _points_paid:
+		_on_moment(MOMENT_POINTS)
+	if _station_seen:
+		_on_moment(MOMENT_STATION)
+	if _box_seen:
+		_on_moment(MOMENT_BOX)
+	if _door_seen:
+		_on_moment(MOMENT_DOOR)
+
+
+func _on_station_target_changed(station: BuyStation) -> void:
+	if station == null:
+		return
+	if station is BuyDoor:
+		_door_seen = true
+		_on_moment(MOMENT_DOOR)
+		return
+	_station_seen = true
+	_on_moment(MOMENT_STATION)
+	if station is WeaponBox:
+		_box_seen = true
+		_on_moment(MOMENT_BOX)
+
+
+func _on_points_earned(_amount: int) -> void:
+	_points_paid = true
+	_on_moment(MOMENT_POINTS)
 
 
 func _on_zone_changed(zone: HeartRate.Zone, _previous: HeartRate.Zone) -> void:

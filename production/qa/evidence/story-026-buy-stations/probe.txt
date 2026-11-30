@@ -1,0 +1,87 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+==== level canteen
+LEVEL canteen nav polygons=374
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  canteen: one ammo crate and one vending machine 1/1
+PASS  canteen: AmmoCrate clear (>=2 m) of spawns/firing spots/exit nearest=4.03
+PASS  canteen: VendingMachine clear (>=2 m) of spawns/firing spots/exit nearest=3.04
+PASS  canteen: stations away from tables (>=2 m) nearest=2.34
+PASS  canteen: navmesh connects every spawn to the player start 4/4
+FAIL  canteen: no walkable navmesh on top of the stations closest navmesh point to a station top is 0.26 m away
+PASS  canteen: look at crate within reach -> target 
+PASS  canteen: crate beyond 2 m -> no target 
+PASS  canteen: crate prompt data 
+PASS  canteen: half hold fills 50%, nothing charged yet 0.5
+PASS  canteen: early release cancels 
+PASS  canteen: full hold buys: spare full, 500 charged spare=180 bal=0
+PASS  canteen: crate lid opening 
+PASS  canteen: cannot afford -> refused at press, nothing charged 
+PASS  canteen: pistol in hand -> refused, not charged 
+PASS  canteen: full gun -> refused, not charged 
+PASS  canteen: real loop, 0.2 s into the hold: not bought yet 
+PASS  canteen: real loop, 0.55 s: bought 
+PASS  canteen: coffee button targeted 
+PASS  canteen: coffee price 300 
+PASS  canteen: coffee count at cap 
+PASS  canteen: coffee full -> refused, not charged 
+PASS  canteen: cigarette button targeted 
+PASS  canteen: cigarette price 300 
+PASS  canteen: cigarette count at cap 
+PASS  canteen: cigarette full -> refused, not charged 
+PASS  canteen: coffee buy adds 1, charges 300 count=9 bal=4700
+PASS  canteen: item shows in tray after a buy 
+PASS  canteen: cigarette buy adds 1, charges 300 
+PASS  canteen: danger countdown running 4.95
+PASS  canteen: buying works during the danger countdown 
+PASS  canteen: interact ignored while diving 
+   arm diag: target=<null> crate=AmmoCrate:<StaticBody3D#129369116137> refusal=0 diving=false gun=smg spare=0
+FAIL  canteen: hold armed on the crate 
+FAIL  canteen: freed target -> null, target_changed(null), hold dropped 
+==== level plaza
+LEVEL plaza nav polygons=883
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  plaza: one ammo crate and one vending machine 1/1
+PASS  plaza: AmmoCrate clear (>=2 m) of spawns/firing spots/exit nearest=6.71
+PASS  plaza: VendingMachine clear (>=2 m) of spawns/firing spots/exit nearest=5.39
+PASS  plaza: stations away from tables (>=2 m) nearest=4.96
+PASS  plaza: navmesh connects every spawn to the player start 9/9
+FAIL  plaza: no walkable navmesh on top of the stations closest navmesh point to a station top is 0.27 m away
+PASS  plaza: look at crate within reach -> target 
+PASS  plaza: crate beyond 2 m -> no target 
+PASS  plaza: crate prompt data 
+PASS  plaza: half hold fills 50%, nothing charged yet 0.5
+PASS  plaza: early release cancels 
+PASS  plaza: full hold buys: spare full, 500 charged spare=180 bal=0
+PASS  plaza: crate lid opening 
+PASS  plaza: cannot afford -> refused at press, nothing charged 
+PASS  plaza: pistol in hand -> refused, not charged 
+PASS  plaza: full gun -> refused, not charged 
+PASS  plaza: real loop, 0.2 s into the hold: not bought yet 
+PASS  plaza: real loop, 0.55 s: bought 
+PASS  plaza: coffee button targeted 
+PASS  plaza: coffee price 300 
+PASS  plaza: coffee count at cap 
+PASS  plaza: coffee full -> refused, not charged 
+PASS  plaza: cigarette button targeted 
+PASS  plaza: cigarette price 300 
+PASS  plaza: cigarette count at cap 
+PASS  plaza: cigarette full -> refused, not charged 
+PASS  plaza: coffee buy adds 1, charges 300 count=9 bal=4700
+PASS  plaza: item shows in tray after a buy 
+PASS  plaza: cigarette buy adds 1, charges 300 
+PASS  plaza: danger countdown running 4.95
+PASS  plaza: buying works during the danger countdown 
+PASS  plaza: interact ignored while diving 
+   arm diag: target=AmmoCrate:<StaticBody3D#331668785324> crate=AmmoCrate:<StaticBody3D#331668785324> refusal=0 diving=false gun=smg spare=0
+PASS  plaza: hold armed on the crate 
+PASS  plaza: freed target -> null, target_changed(null), hold dropped 
+==== tutorial hint
+LEVEL canteen nav polygons=374
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  tutorial: host active with the tutorial enabled 
+PASS  tutorial: station hint not shown before a station is in reach 
+PASS  tutorial: station in reach queues or starts the station hint 
+PASS  tutorial: the station hint is shown after 140 frames, text=Hold F to buy
+RESULT passed=68 failed=4

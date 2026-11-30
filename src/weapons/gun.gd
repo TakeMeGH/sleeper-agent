@@ -203,7 +203,7 @@ func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, 
 		var radius: float = sqrt(_rng.randf()) * spread
 		direction = (basis * Vector3(cos(angle) * sin(radius), sin(angle) * sin(radius), -cos(radius))).normalized()
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin, origin + direction * data.max_range)
+		origin, origin + direction * data.max_range, 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT)
 	query.exclude = exclude
 	var hit: Dictionary = space.intersect_ray(query)
 	if hit.is_empty():

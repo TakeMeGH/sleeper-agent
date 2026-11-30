@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="VendingMachineData" format=3]
+
+[ext_resource type="Script" path="res://src/economy/vending_machine_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://src/economy/vending_item_data.gd" id="2_item"]
+[ext_resource type="Script" path="res://src/economy/station_beacon_data.gd" id="3_beacon"]
+[ext_resource type="Script" path="res://src/economy/station_sound_data.gd" id="4_snd"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_vending_clunk.wav" id="5_clunk"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_vending_drop.wav" id="6_drop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="7_refuse"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_station_hum.wav" id="8_hum"]
+
+[sub_resource type="Resource" id="Snd_clunk"]
+script = ExtResource("4_snd")
+clip = ExtResource("5_clunk")
+volume = 0.8
+delay_seconds = 0.0
+pitch_variation = 0.04
+
+[sub_resource type="Resource" id="Snd_drop"]
+script = ExtResource("4_snd")
+clip = ExtResource("6_drop")
+volume = 0.8
+delay_seconds = 0.3
+pitch_variation = 0.04
+
+[sub_resource type="Resource" id="Item_coffee"]
+script = ExtResource("2_item")
+item_name = "COFFEE"
+description = "One coffee"
+price = 300
+refuse_poor_text = "NOT ENOUGH POINTS"
+refuse_full_item_text = "CAN'T CARRY MORE COFFEE"
+buy_sounds = Array[ExtResource("4_snd")]([SubResource("Snd_clunk"), SubResource("Snd_drop")])
+refuse_clip = ExtResource("7_refuse")
+refuse_volume = 0.7
+kind = &"coffee"
+units = 1
+
+[sub_resource type="Resource" id="Item_cigarette"]
+script = ExtResource("2_item")
+item_name = "CIGARETTE"
+description = "One pack of cigarettes"
+price = 300
+refuse_poor_text = "NOT ENOUGH POINTS"
+refuse_full_item_text = "CAN'T CARRY MORE CIGARETTES"
+buy_sounds = Array[ExtResource("4_snd")]([SubResource("Snd_clunk"), SubResource("Snd_drop")])
+refuse_clip = ExtResource("7_refuse")
+refuse_volume = 0.7
+kind = &"cigarette"
+units = 1
+
+[sub_resource type="Resource" id="Beacon_1"]
+script = ExtResource("3_beacon")
+lamp_color = Color(0.8, 0.95, 1, 1)
+lamp_energy = 1.8
+lamp_range = 5.0
+lamp_attenuation = 1.2
+hum_clip = ExtResource("8_hum")
+hum_volume = 0.2
+hum_unit_size = 3.0
+hum_max_distance = 16.0
+hum_bus = &"SFX"
+
+[resource]
+script = ExtResource("1_data")
+coffee_item = SubResource("Item_coffee")
+cigarette_item = SubResource("Item_cigarette")
+beacon = SubResource("Beacon_1")
+drop_height = 0.55
+drop_seconds = 0.22
+drop_hold_seconds = 1.2
+press_depth = 0.03
+press_seconds = 0.2

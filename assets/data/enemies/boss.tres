@@ -35,6 +35,6 @@ plate_sizes = PackedVector3Array(0.5, 0.5, 0.1, 0.5, 0.5, 0.1, 0.45, 0.3, 0.1, 0
 knockback_scale = 0.15
 ammo_drop_chance = 0.0
 dose_drop_chance = 0.0
-guaranteed_ammo = PackedInt32Array(2, 2)
+guaranteed_ammo = PackedInt32Array(2)
 guaranteed_doses = PackedInt32Array(2, 2)
 visual = ExtResource("9_vis")

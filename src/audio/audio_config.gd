@@ -45,6 +45,19 @@ extends Resource
 @export var substance_taken_clip: AudioStream
 @export_range(0.0, 1.0, 0.01) var substance_taken_volume: float = 0.8
 
+@export_group("Points")
+## Story 024 (placeholders synthesized in assets/audio/sfx/synth/): a soft tick on a hit payout, a brighter clink
+## on a kill payout, a cash sound on every spend. Volumes are linear 0-1, kept low so they sit under gunfire.
+@export var points_tick_clip: AudioStream
+@export_range(0.0, 1.0, 0.01) var points_tick_volume: float = 0.25
+@export var points_clink_clip: AudioStream
+@export_range(0.0, 1.0, 0.01) var points_clink_volume: float = 0.35
+@export var points_cash_clip: AudioStream
+@export_range(0.0, 1.0, 0.01) var points_cash_volume: float = 0.5
+## Payouts closer than this many real seconds after the last tick (or clink) share it, so fast fire does not
+## machine-gun the sound. Matches the pops' merge window in points_feel.tres by default.
+@export var points_sound_merge_seconds: float = 0.4
+
 @export_group("Heart rate")
 @export var heart_low_clip: AudioStream
 @export var heart_high_clip: AudioStream

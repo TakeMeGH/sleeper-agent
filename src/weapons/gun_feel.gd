@@ -32,6 +32,12 @@ var _shake_left: float = 0.0
 var _shake_total: float = 1.0
 var _shake_entry: GunFeelData
 var _shake_sign: float = 1.0
+# External shake (a door opening nearby): its own channel, so firing neither resets nor cancels it.
+var _ext_entry: GunFeelData
+var _ext_left: float = 0.0
+var _ext_total: float = 1.0
+var _ext_sign: float = 1.0
+var _ext_strength: float = 1.0
 var _shake_rotation: Vector3 = Vector3.ZERO  # degrees (pitch, yaw, roll)
 var _fov_left: float = 0.0
 var _fov_entry: GunFeelData
@@ -109,6 +115,15 @@ func tick(delta: float) -> void:
 				sin(phase * 0.9) * _shake_entry.shake_roll_degrees) * envelope * _shake_sign
 		shake_position = Vector3(sin(phase * 1.2), sin(phase + 0.7), 0.0) \
 				* _shake_entry.shake_position * envelope
+	if _ext_left > 0.0 and _ext_entry != null:
+		_ext_left = maxf(_ext_left - delta, 0.0)
+		var ext_envelope: float = _ext_left / _ext_total
+		var ext_phase: float = (_ext_total - _ext_left) * _ext_entry.shake_frequency * TAU
+		_shake_rotation += Vector3(
+				sin(ext_phase + 1.3) * _ext_entry.shake_pitch_degrees,
+				sin(ext_phase * 1.1 + 2.1) * _ext_entry.shake_yaw_degrees,
+				sin(ext_phase * 0.9) * _ext_entry.shake_roll_degrees) * ext_envelope * _ext_sign * _ext_strength
+		shake_position += Vector3(sin(ext_phase * 1.2), sin(ext_phase + 0.7), 0.0) 				* _ext_entry.shake_position * ext_envelope * _ext_strength
 	var fov_offset: float = 0.0
 	if _fov_left > 0.0 and _fov_entry != null:
 		_fov_left = maxf(_fov_left - delta, 0.0)
@@ -124,6 +139,19 @@ func tick(delta: float) -> void:
 			deg_to_rad(_kick.x + _shake_rotation.y),
 			deg_to_rad(_shake_rotation.z))
 	_apply_camera_offset(rotation_offset, shake_position, fov_offset)
+
+
+## Starts a camera shake from outside the gun (a door opening nearby): the entry's shake_* values scaled by
+## strength (0..1), on its own channel next to the gun shake (firing does not reset it). Replaces an external
+## shake in progress; the offset still returns to zero.
+func add_external_shake(entry: GunFeelData, strength: float) -> void:
+	if entry == null or strength <= 0.0:
+		return
+	_ext_entry = entry
+	_ext_strength = clampf(strength, 0.0, 1.0)
+	_ext_left = entry.shake_seconds
+	_ext_total = maxf(entry.shake_seconds, 0.001)
+	_ext_sign = -1.0 if _rng.randf() < 0.5 else 1.0
 
 
 ## Camera kick offset in degrees (x yaw, y pitch). Returns to (0, 0) after the recovery time.
@@ -335,3 +363,8 @@ func _remove_applied_offset() -> void:
 	if camera == null or not is_instance_valid(camera):
 		return
 	_apply_camera_offset(Vector3.ZERO, Vector3.ZERO, 0.0)
+
+
+## The pooled world effects built in _ready (null when no effects_data is set).
+func get_impact_effects() -> ImpactEffects:
+	return _effects

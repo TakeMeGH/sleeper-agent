@@ -1,7 +1,7 @@
 class_name DropPickup
 extends Node3D
 ## A floating pickup left by a dead enemy. Collected when the player comes within pickup_radius:
-## ammo goes to WeaponHolder.add_spare_ammo, coffee/cigarettes to SubstanceInventory.add_substance.
+## ammo goes to WeaponHolder.add_general_ammo (a share of max spare to every carried non-pistol gun), coffee/cigarettes to SubstanceInventory.add_substance.
 ##
 ## Port of Unity AmmoDrops / DoseDrops: the pickup rests hover_height above the floor found by a ray under the
 ## drop position, bobs (sin(age * bob_speed) * bob_height), spins about the vertical axis, and blinks for its
@@ -14,7 +14,7 @@ signal collected(kind: StringName)
 const GROUP_AMMO: StringName = &"drop_ammo"
 const GROUP_DOSE: StringName = &"drop_dose"
 
-var kind: StringName = &"smg"
+var kind: StringName = &"ammo"
 var _data: DropData
 var _age: float = 0.0
 var _visual: Node3D
@@ -36,9 +36,9 @@ static func spawn(parent: Node, pickup_kind: StringName, world_position: Vector3
 	return pickup
 
 
-## True for smg/shotgun pickups.
+## True for ammo pickups (the general &"ammo", or the legacy smg/shotgun kinds).
 func is_ammo() -> bool:
-	return kind == &"smg" or kind == &"shotgun"
+	return kind == &"ammo" or kind == &"smg" or kind == &"shotgun"
 
 
 ## Returns the age in seconds.
@@ -86,8 +86,10 @@ func collect(player: Node) -> bool:
 	if is_ammo():
 		var holder: WeaponHolder = player.get("weapon_holder") as WeaponHolder
 		if holder != null:
-			var rounds: int = _data.smg_rounds if kind == &"smg" else _data.shotgun_rounds
-			added = holder.add_spare_ammo(kind, rounds)
+			if kind == &"ammo":
+				added = holder.add_general_ammo()
+			else:
+				added = holder.add_spare_ammo(kind, _data.smg_rounds if kind == &"smg" else _data.shotgun_rounds)
 	else:
 		var inventory: SubstanceInventory = player.get_node_or_null("SubstanceInventory") as SubstanceInventory
 		if inventory != null:

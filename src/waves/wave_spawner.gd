@@ -40,6 +40,10 @@ var _wave_limit: int = 0
 var _waves_done: int = 0
 ## Groups spawned since start(); the next group uses point (this mod point count).
 var _group_counter: int = 0
+## Spawn points of opened areas (story 029), in the order they were added; they follow the level's own points.
+var _extra_points: Array[Node3D] = []
+## Set when points were added; the running wave re-plans its remaining groups at the next group start.
+var _replan_pending: bool = false
 
 
 func _ready() -> void:
@@ -75,6 +79,25 @@ func stop() -> void:
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(SpawnDoor.GROUP):
 			(node as SpawnDoor).close()
+
+
+## Adds the spawn points of an opened area (story 029) to the rotation: appended after the level's own points
+## and after earlier additions, in the given order. A point already added is skipped.
+func add_spawn_points(points: Array[Node3D]) -> void:
+	for point: Node3D in points:
+		if is_instance_valid(point) and not _extra_points.has(point):
+			_extra_points.append(point)
+			_replan_pending = true
+
+
+## Forgets every added area point (the level was left; the points are freed with it).
+func clear_extra_points() -> void:
+	_extra_points.clear()
+
+
+## Number of spawn points in the rotation now (the level's own plus opened areas').
+func get_spawn_point_count() -> int:
+	return _get_points().size()
 
 
 ## Current wave number (0 before the first wave).
@@ -213,6 +236,7 @@ func _run(id: int) -> void:
 func _run_wave(id: int) -> void:
 	_queue_wave = _wave
 	_queue = build_wave_queue(_wave)
+	var first_group: int = _group_counter
 	var plan: Array[Dictionary] = get_spawn_plan(_wave, -1, _group_counter)
 	_group_counter += split_groups(plan.size(), data.group_size).size()
 	var doors: Array[SpawnDoor] = _get_doors()
@@ -223,13 +247,34 @@ func _run_wave(id: int) -> void:
 	wave_started.emit(_wave)
 	_publish()
 	var previous_time: float = 0.0
-	for event: Dictionary in schedule:
+	var index: int = 0
+	_replan_pending = false
+	while index < schedule.size():
+		var event: Dictionary = schedule[index]
 		var wait: float = float(event[&"time"]) - previous_time
 		previous_time = float(event[&"time"])
 		if wait > 0.0:
 			await get_tree().create_timer(wait, false).timeout
 		if not _is_current(id) or _queue.is_empty():
 			return
+		if _replan_pending and _starts_group(event, leads):
+			# An area opened: plan the groups still to come over the new point list (deterministic: the same
+			# remaining queue, the next group's round-robin index, the doors' leads read now).
+			_replan_pending = false
+			first_group += int(event[&"group"])
+			doors = _get_doors()
+			leads.clear()
+			for fresh: SpawnDoor in doors:
+				leads.append(fresh.get_open_lead() if fresh != null else 0.0)
+			var ids: Array[StringName] = []
+			for queued: EnemyData in _queue:
+				ids.append(queued.id)
+			schedule = build_door_schedule(build_spawn_plan(ids, data.group_size, data.group_spawn_interval,
+					data.spawn_interval, _get_points().size(), first_group), leads)
+			index = 0
+			event = schedule[0]
+			previous_time = float(event[&"time"])
+		index += 1
 		var point_index: int = int(event[&"point_index"])
 		var door: SpawnDoor = doors[point_index] if point_index < doors.size() else null
 		if event[&"kind"] == &"open":
@@ -266,15 +311,21 @@ static func build_door_schedule(plan: Array[Dictionary], leads: Array[float]) ->
 		var lead: float = _lead_of(leads, point_index)
 		if int(entry[&"member"]) == 0 and lead > 0.0:
 			events.append({&"kind": &"open", &"time": time - lead, &"point_index": point_index,
-				&"member": -1, &"last_member": false, &"seq": events.size()})
+				&"member": -1, &"last_member": false, &"group": int(entry[&"group"]), &"seq": events.size()})
 		var last: bool = i + 1 >= plan.size() or int(plan[i + 1][&"group"]) != int(entry[&"group"])
 		events.append({&"kind": &"spawn", &"time": time, &"point_index": point_index,
-			&"member": int(entry[&"member"]), &"last_member": last, &"seq": events.size()})
+			&"member": int(entry[&"member"]), &"last_member": last, &"group": int(entry[&"group"]), &"seq": events.size()})
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if not is_equal_approx(float(a[&"time"]), float(b[&"time"])):
 			return float(a[&"time"]) < float(b[&"time"])
 		return int(a[&"seq"]) < int(b[&"seq"]))
 	return events
+
+
+static func _starts_group(event: Dictionary, leads: Array[float]) -> bool:
+	if event[&"kind"] == &"open":
+		return true
+	return int(event[&"member"]) == 0 and _lead_of(leads, int(event[&"point_index"])) <= 0.0
 
 
 static func _lead_of(leads: Array[float], point_index: int) -> float:
@@ -302,6 +353,9 @@ func _get_points() -> Array[Node3D]:
 			points.append(node as Node3D)
 	# Sorted by path so the round-robin order does not depend on group insertion order.
 	points.sort_custom(func(a: Node3D, b: Node3D) -> bool: return str(a.get_path()).naturalnocasecmp_to(str(b.get_path())) < 0)
+	for extra: Node3D in _extra_points:
+		if is_instance_valid(extra) and extra.is_inside_tree() and not points.has(extra):
+			points.append(extra)
 	return points
 
 

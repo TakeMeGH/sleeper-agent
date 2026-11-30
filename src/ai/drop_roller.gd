@@ -2,7 +2,9 @@ class_name DropRoller
 extends RefCounted
 ## Pure drop rolls. Every method takes the roll values (0-1) so tests can fix them.
 
-const AMMO_KINDS: Array[StringName] = [&"smg", &"shotgun"]
+## The single general ammo pickup (story 025): adds a share of max spare to every carried non-pistol gun.
+const AMMO_KIND: StringName = &"ammo"
+const AMMO_KINDS: Array[StringName] = [AMMO_KIND]
 const DOSE_KINDS: Array[StringName] = [&"coffee", &"cigarette"]
 
 
@@ -23,20 +25,21 @@ static func pick_weighted(weights: PackedFloat32Array, roll: float) -> int:
 
 
 ## Returns the pickup kinds a dying enemy drops for the given roll values.
-## A chance roll below the drop chance means "drop"; the pick roll chooses the kind by weight.
-static func roll_drops(data: EnemyData, ammo_chance_roll: float, ammo_pick_roll: float,
-		dose_chance_roll: float, dose_pick_roll: float) -> Array[StringName]:
+## A chance roll below the drop chance means "drop". Ammo is one general pickup (the pick roll is unused, kept so
+## the roll order stays the same); the guaranteed_ammo counts add up to that many general pickups. ammo_allowed
+## false (the player carries only the pistol) drops no ammo at all.
+static func roll_drops(data: EnemyData, ammo_chance_roll: float, _ammo_pick_roll: float,
+		dose_chance_roll: float, dose_pick_roll: float, ammo_allowed: bool = true) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for i: int in mini(data.guaranteed_ammo.size(), AMMO_KINDS.size()):
-		for n: int in data.guaranteed_ammo[i]:
-			out.append(AMMO_KINDS[i])
+	if ammo_allowed:
+		for count: int in data.guaranteed_ammo:
+			for n: int in count:
+				out.append(AMMO_KIND)
 	for i: int in mini(data.guaranteed_doses.size(), DOSE_KINDS.size()):
 		for n: int in data.guaranteed_doses[i]:
 			out.append(DOSE_KINDS[i])
-	if ammo_chance_roll < data.ammo_drop_chance:
-		var a: int = pick_weighted(data.ammo_weights, ammo_pick_roll)
-		if a >= 0 and a < AMMO_KINDS.size():
-			out.append(AMMO_KINDS[a])
+	if ammo_allowed and ammo_chance_roll < data.ammo_drop_chance:
+		out.append(AMMO_KIND)
 	if dose_chance_roll < data.dose_drop_chance:
 		var d: int = pick_weighted(data.dose_weights, dose_pick_roll)
 		if d >= 0 and d < DOSE_KINDS.size():
@@ -45,9 +48,9 @@ static func roll_drops(data: EnemyData, ammo_chance_roll: float, ammo_pick_roll:
 
 
 ## Same as roll_drops with the four rolls taken from rng.
-static func roll_drops_rng(data: EnemyData, rng: RandomNumberGenerator) -> Array[StringName]:
+static func roll_drops_rng(data: EnemyData, rng: RandomNumberGenerator, ammo_allowed: bool = true) -> Array[StringName]:
 	var a: float = rng.randf()
 	var b: float = rng.randf()
 	var c: float = rng.randf()
 	var d: float = rng.randf()
-	return roll_drops(data, a, b, c, d)
+	return roll_drops(data, a, b, c, d, ammo_allowed)

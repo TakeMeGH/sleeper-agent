@@ -10,7 +10,14 @@ extends AudioEmitter
 @export var config: AudioConfig
 @export var holder: WeaponHolder
 @export var substances: SubstanceInventory
+## Points payouts (story 024): a tick for a hit, a clink for a kill. Optional.
+@export var points_earner: PointsEarner
+## Owner of the points wallet; every spend plays the cash sound. Optional.
+@export var run_state: RunState
 
+var _points_clock: float = 0.0
+var _last_tick_at: float = -1000.0
+var _last_clink_at: float = -1000.0
 var _players_2d: Array[AudioStreamPlayer] = []
 var _next_2d: int = 0
 var _players_3d: Array[AudioStreamPlayer3D] = []
@@ -60,12 +67,19 @@ func _ready() -> void:
 		holder.shot_hit.connect(on_shot_hit)
 		holder.reloaded.connect(on_reloaded)
 		holder.shell_loaded.connect(on_shell_loaded)
+		holder.gun_acquired.connect(on_gun_acquired)
 	if substances != null:
 		substances.consume_started.connect(on_consume_started)
 		substances.consume_ended.connect(on_consume_ended)
 		substances.count_changed.connect(on_count_changed)
 		for kind: StringName in SubstanceInventory.KINDS:
 			_consume_counts[kind] = substances.get_count(kind)
+	if points_earner != null:
+		points_earner.payout_made.connect(on_payout_made)
+	if run_state != null:
+		var wallet: PointsWallet = run_state.get_wallet()
+		if wallet != null:
+			wallet.points_spent.connect(on_points_spent)
 
 
 func _process(delta: float) -> void:
@@ -74,6 +88,7 @@ func _process(delta: float) -> void:
 
 ## Advances consume fades and the reload sound timeline. real_delta is in real seconds.
 func tick(real_delta: float) -> void:
+	_points_clock += real_delta
 	for kind: StringName in _consume_voices:
 		(_consume_voices[kind] as LoopVoice).tick(real_delta)
 	_update_reload()
@@ -88,13 +103,13 @@ func on_shot_fired(data: GunData) -> void:
 		var pitch: float = 1.0 + _rng.randf_range(-gun_audio.shot_pitch_variation, gun_audio.shot_pitch_variation)
 		var factor: float = 1.0 + _rng.randf_range(-gun_audio.shot_volume_variation, gun_audio.shot_volume_variation)
 		_play_ring(&"shot", StringName("shot_" + gun_name), _pick(gun_audio.shot_clips, &"shot_" + data.gun_id),
-				gun_audio.shot_volume * factor, pitch)
+				gun_audio.shot_volume * factor, pitch * gun_audio.shot_pitch_scale)
 		if gun_audio.use_tail:
 			_play_ring(&"tail", StringName("shot_tail_" + gun_name), _pick(gun_audio.tail_clips, &"tail_" + data.gun_id),
-					gun_audio.tail_volume * factor, pitch)
+					gun_audio.tail_volume * factor, pitch * gun_audio.tail_pitch_scale)
 		if gun_audio.use_thump:
 			_play_ring(&"thump", StringName("shot_thump_" + gun_name),
-					_pick(gun_audio.thump_clips, &"thump_" + data.gun_id), gun_audio.thump_volume * factor, pitch)
+					_pick(gun_audio.thump_clips, &"thump_" + data.gun_id), gun_audio.thump_volume * factor, pitch * gun_audio.thump_pitch_scale)
 	_flesh_played = 0
 	_kill_played = 0
 	_surface_played = 0
@@ -111,7 +126,7 @@ func on_reloaded(gun_id: StringName) -> void:
 	var gun_audio: GunAudioData = config.get_gun_audio(gun_id)
 	if gun_audio == null:
 		return
-	if _reload_gun != null and _reload_gun.data.gun_id == gun_id and _reload_done.size() == gun_audio.reload_parts.size():
+	if is_instance_valid(_reload_gun) and _reload_gun.data.gun_id == gun_id and _reload_done.size() == gun_audio.reload_parts.size():
 		for i: int in gun_audio.reload_parts.size():
 			var part: ReloadSoundPart = gun_audio.reload_parts[i]
 			if part.trigger == ReloadSoundPart.Trigger.FRACTION and not _reload_done[i]:
@@ -147,6 +162,35 @@ func on_shot_hit(position: Vector3, _normal: Vector3, collider: Object, damageab
 	elif not _is_dead_body(collider) and _surface_played < config.surface_sounds_per_shot:
 		_surface_played += 1
 		_play_3d(&"surface", _pick(config.surface_clips, &"surface"), position, config.surface_volume, config.surface_pitch_variation)
+
+
+## A points payout: the soft tick for a hit, the brighter clink for a kill. Payouts within
+## points_sound_merge_seconds of the last tick or clink share it (a clink is only held back by another clink),
+## so fast fire does not machine-gun the sound. Time is the real seconds fed to tick().
+func on_payout_made(_amount: int, killed: bool, _band: PointsData.Band, _multiplier: float) -> void:
+	var window: float = config.points_sound_merge_seconds
+	if killed:
+		if _points_clock - _last_clink_at < window:
+			return
+		_last_clink_at = _points_clock
+		_play_2d(&"points_clink", config.points_clink_clip, config.points_clink_volume, 0.0, 0.0)
+	else:
+		if _points_clock - _last_tick_at < window or _points_clock - _last_clink_at < window:
+			return
+		_last_tick_at = _points_clock
+		_play_2d(&"points_tick", config.points_tick_clip, config.points_tick_volume, 0.0, 0.0)
+
+
+## A gun was given: the rack sound from the slots data (no sound when none is set).
+func on_gun_acquired(_gun_data: GunData, _slot: int) -> void:
+	var slots: GunSlotsData = holder.slots_data if holder != null else null
+	if slots != null and slots.acquire_sound != null:
+		_play_2d(&"gun_rack", slots.acquire_sound, slots.acquire_volume, 0.0, 0.0)
+
+
+## Every spend plays the cash sound (no merging).
+func on_points_spent(_amount: int) -> void:
+	_play_2d(&"points_cash", config.points_cash_clip, config.points_cash_volume, 0.0, 0.0)
 
 
 ## Starts the consume loop of a substance kind (fade in).
@@ -194,7 +238,7 @@ func get_voice_count_3d() -> int:
 
 func _update_reload() -> void:
 	var gun: Gun = null if holder == null else holder.get_current_gun()
-	if _reload_gun != null and gun != _reload_gun:
+	if is_instance_valid(_reload_gun) and gun != _reload_gun:
 		# A weapon switch cancelled the reload: stop every reload sound (Unity); shots and clicks ring on.
 		stop_ring(&"reload")
 		_reload_gun = null

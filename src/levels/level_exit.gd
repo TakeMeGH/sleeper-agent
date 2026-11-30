@@ -1,6 +1,6 @@
 class_name LevelExit
 extends Area3D
-## Level exit trigger. Closed (red, not triggerable) until open() is called; open it shows a green
+## Level exit trigger. Hidden and not triggerable until open() is called; open it shows a green
 ## light and walking in asks the game to travel to the next level.
 
 signal opened
@@ -8,15 +8,16 @@ signal player_entered
 
 ## Trigger box size (Unity: 3 x 3 x 3, centred 1.5 m up).
 @export var trigger_size: Vector3 = Vector3(3.0, 3.0, 3.0)
-@export var closed_color: Color = Color(0.7, 0.1, 0.08, 1.0)
 @export var open_color: Color = Color(0.15, 1.0, 0.3, 1.0)
-@export var closed_energy: float = 0.4
 @export var open_energy: float = 2.5
+## Alpha of the glowing box once open.
+@export var open_alpha: float = 0.22
 @export var light_range: float = 8.0
 
 var _open: bool = false
 var _material: StandardMaterial3D
 var _light: OmniLight3D
+var _mesh: MeshInstance3D
 
 
 func _ready() -> void:
@@ -34,7 +35,8 @@ func _ready() -> void:
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.emission_enabled = true
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mesh: MeshInstance3D = MeshInstance3D.new()
+	_mesh = MeshInstance3D.new()
+	var mesh: MeshInstance3D = _mesh
 	var box_mesh: BoxMesh = BoxMesh.new()
 	box_mesh.size = trigger_size
 	mesh.mesh = box_mesh
@@ -50,7 +52,7 @@ func _ready() -> void:
 	_apply_look()
 
 
-## Opens the exit: green light, walking in now triggers travel.
+## Opens the exit: shows the green light; walking in now triggers travel.
 func open() -> void:
 	if _open:
 		return
@@ -60,7 +62,7 @@ func open() -> void:
 	opened.emit()
 
 
-## Closes the exit again (used when a level loads).
+## Closes and hides the exit again (used when a level loads).
 func close() -> void:
 	_open = false
 	set_deferred(&"monitoring", false)
@@ -75,12 +77,14 @@ func is_exit_open() -> bool:
 func _apply_look() -> void:
 	if _material == null:
 		return
-	var color: Color = open_color if _open else closed_color
-	_material.albedo_color = Color(color, 0.22 if _open else 0.12)
-	_material.emission = color
-	_material.emission_energy_multiplier = open_energy if _open else closed_energy
-	_light.light_color = color
-	_light.light_energy = open_energy if _open else closed_energy
+	# Closed: nothing is shown. Open: green glowing box and light.
+	_mesh.visible = _open
+	_light.visible = _open
+	_material.albedo_color = Color(open_color, open_alpha)
+	_material.emission = open_color
+	_material.emission_energy_multiplier = open_energy
+	_light.light_color = open_color
+	_light.light_energy = open_energy
 
 
 func _on_body_entered(body: Node3D) -> void:

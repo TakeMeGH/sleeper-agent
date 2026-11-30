@@ -51,6 +51,20 @@ func _ready() -> void:
 		push_error("LevelBase %s: navigation bake produced no polygons" % level_id)
 
 
+## Rebuilds the navigation mesh from the current colliders (a door opened or was restored). Same bake as the load.
+func rebake_navigation() -> void:
+	nav_region.bake_navigation_mesh(false)
+
+
+## The level's buyable doors (story 029), sorted by door id.
+func get_doors() -> Array[BuyDoor]:
+	var doors: Array[BuyDoor] = []
+	for node: Node in find_children("*", "BuyDoor", true, false):
+		doors.append(node as BuyDoor)
+	doors.sort_custom(func(a: BuyDoor, b: BuyDoor) -> bool: return String(a.door_id) < String(b.door_id))
+	return doors
+
+
 ## World transform the player is placed at when the level loads (position + yaw).
 func get_player_start_transform() -> Transform3D:
 	return player_start.global_transform

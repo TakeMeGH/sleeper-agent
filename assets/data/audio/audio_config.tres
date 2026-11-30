@@ -57,6 +57,9 @@
 [ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_rock_breaking_03.ogg" id="s51"]
 [ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_rock_hit_01.ogg" id="s52"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/substance_taken.wav" id="s53"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_points_tick.wav" id="pt_tick"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_points_clink.wav" id="pt_clink"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_points_cash.wav" id="pt_cash"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/darah_rendah.wav" id="s54"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/darah_tinggi.wav" id="s55"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_for_walking.wav" id="s56"]
@@ -166,11 +169,158 @@ substance_id = &"cigarette"
 clip = ExtResource("s32")
 volume = 0.8
 
+[sub_resource type="Resource" id="rv_shell"]
+script = ExtResource("part")
+event_id = &"shell"
+trigger = 1
+clips = Array[AudioStream]([ExtResource("s7"), ExtResource("s8"), ExtResource("s9"), ExtResource("s10")])
+
+[sub_resource type="Resource" id="rv_close"]
+script = ExtResource("part")
+event_id = &"close"
+trigger = 2
+clips = Array[AudioStream]([ExtResource("s3")])
+volume = 0.6
+
+[sub_resource type="Resource" id="ar_out"]
+script = ExtResource("part")
+event_id = &"mag_out"
+fraction = 0.0
+clips = Array[AudioStream]([ExtResource("s4")])
+
+[sub_resource type="Resource" id="ar_in"]
+script = ExtResource("part")
+event_id = &"mag_in"
+fraction = 0.4
+clips = Array[AudioStream]([ExtResource("s5")])
+
+[sub_resource type="Resource" id="ar_rack"]
+script = ExtResource("part")
+event_id = &"rack"
+trigger = 2
+clips = Array[AudioStream]([ExtResource("s6")])
+
+[sub_resource type="Resource" id="lm_out"]
+script = ExtResource("part")
+event_id = &"mag_out"
+fraction = 0.0
+clips = Array[AudioStream]([ExtResource("s4")])
+volume = 1.0
+
+[sub_resource type="Resource" id="lm_slap"]
+script = ExtResource("part")
+event_id = &"mag_in"
+fraction = 0.55
+clips = Array[AudioStream]([ExtResource("s5")])
+volume = 1.0
+
+[sub_resource type="Resource" id="lm_rack"]
+script = ExtResource("part")
+event_id = &"rack"
+trigger = 2
+clips = Array[AudioStream]([ExtResource("s6")])
+volume = 1.0
+
+[sub_resource type="Resource" id="mk_out"]
+script = ExtResource("part")
+event_id = &"mag_out"
+fraction = 0.0
+clips = Array[AudioStream]([ExtResource("s1")])
+
+[sub_resource type="Resource" id="mk_in"]
+script = ExtResource("part")
+event_id = &"mag_in"
+fraction = 0.45
+clips = Array[AudioStream]([ExtResource("s2")])
+
+[sub_resource type="Resource" id="mk_bolt"]
+script = ExtResource("part")
+event_id = &"rack"
+trigger = 2
+clips = Array[AudioStream]([ExtResource("s11")])
+
+
+[sub_resource type="Resource" id="g_revolver"]
+script = ExtResource("gun")
+gun_id = &"revolver"
+shot_clips = Array[AudioStream]([ExtResource("s12")])
+shot_volume = 0.95
+shot_pitch_variation = 0.04
+shot_pitch_scale = 0.7
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s26"), ExtResource("s27"), ExtResource("s28"), ExtResource("s29")])
+tail_volume = 0.6
+tail_pitch_scale = 1.0
+use_thump = true
+thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.3
+thump_pitch_scale = 1.0
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("rv_shell"), SubResource("rv_close")])
+
+[sub_resource type="Resource" id="g_assault_rifle"]
+script = ExtResource("gun")
+gun_id = &"assault_rifle"
+shot_clips = Array[AudioStream]([ExtResource("s17")])
+shot_volume = 0.7
+shot_pitch_variation = 0.05
+shot_pitch_scale = 0.85
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s18"), ExtResource("s19"), ExtResource("s20"), ExtResource("s21")])
+tail_volume = 0.3
+tail_pitch_scale = 1.0
+use_thump = false
+thump_clips = Array[AudioStream]([])
+thump_volume = 0.2
+thump_pitch_scale = 1.0
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("ar_out"), SubResource("ar_in"), SubResource("ar_rack")])
+
+[sub_resource type="Resource" id="g_lmg"]
+script = ExtResource("gun")
+gun_id = &"lmg"
+shot_clips = Array[AudioStream]([ExtResource("s17")])
+shot_volume = 0.85
+shot_pitch_variation = 0.04
+shot_pitch_scale = 0.55
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
+tail_volume = 0.4
+tail_pitch_scale = 0.6
+use_thump = true
+thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.4
+thump_pitch_scale = 0.8
+reload_volume = 0.9
+reload_parts = Array[ExtResource("part")]([SubResource("lm_out"), SubResource("lm_slap"), SubResource("lm_rack")])
+
+[sub_resource type="Resource" id="g_marksman_rifle"]
+script = ExtResource("gun")
+gun_id = &"marksman_rifle"
+shot_clips = Array[AudioStream]([ExtResource("s22"), ExtResource("s23"), ExtResource("s24"), ExtResource("s25")])
+shot_volume = 0.9
+shot_pitch_variation = 0.03
+shot_pitch_scale = 1.35
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
+tail_volume = 0.55
+tail_pitch_scale = 0.8
+use_thump = false
+thump_clips = Array[AudioStream]([])
+thump_volume = 0.2
+thump_pitch_scale = 1.0
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("mk_out"), SubResource("mk_in"), SubResource("mk_bolt")])
+
 [resource]
 script = ExtResource("cfg")
 sfx_bus = &"SFX"
 music_bus = &"Music"
-guns = Array[ExtResource("gun")]([SubResource("g_pistol"), SubResource("g_smg"), SubResource("g_shotgun")])
+guns = Array[ExtResource("gun")]([SubResource("g_pistol"), SubResource("g_smg"), SubResource("g_shotgun"), SubResource("g_revolver"), SubResource("g_assault_rifle"), SubResource("g_lmg"), SubResource("g_marksman_rifle")])
 dry_click_clips = Array[AudioStream]([ExtResource("s33"), ExtResource("s34")])
 dry_click_volume = 0.7
 voices_2d = 12
@@ -194,6 +344,13 @@ consume_fade_out_seconds = 0.25
 consume_sounds = Array[ExtResource("cons")]([SubResource("c_coffee"), SubResource("c_cig")])
 substance_taken_clip = ExtResource("s53")
 substance_taken_volume = 0.8
+points_tick_clip = ExtResource("pt_tick")
+points_tick_volume = 0.25
+points_clink_clip = ExtResource("pt_clink")
+points_clink_volume = 0.35
+points_cash_clip = ExtResource("pt_cash")
+points_cash_volume = 0.5
+points_sound_merge_seconds = 0.4
 heart_low_clip = ExtResource("s54")
 heart_high_clip = ExtResource("s55")
 heart_low_max_volume = 0.8

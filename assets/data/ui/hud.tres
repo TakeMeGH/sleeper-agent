@@ -4,12 +4,13 @@
 [ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_bevel_tile.png" id="2_bevel"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_pulse_strip.png" id="3_pulse"]
 [ext_resource type="FontFile" path="res://assets/fonts/liberation_sans.ttf" id="4_font"]
+[ext_resource type="Resource" path="res://assets/data/ui/points_feel.tres" id="5_feel"]
 
 [resource]
 script = ExtResource("1_data")
 bar_height_ratio = 0.2
 reference_width = 1920.0
-box_width_ratios = PackedFloat32Array(9, 10, 5, 8, 9)
+box_width_ratios = PackedFloat32Array(8.75, 9, 4.5, 9.5, 9.25, 6.5)
 bar_inset = 10.0
 box_gap = 4.0
 box_inset = 10.0
@@ -65,6 +66,12 @@ shift_active_formats = {&"slow_motion": "SLOW %.1f", &"superspeed": "SPEED %.1f"
 shift_cooldown_format = "COOLDOWN %.1f"
 shift_ready_text = "SHIFT READY"
 shift_font_size = 20.0
+points_text = "POINTS"
+points_cells = 6
+points_cell = Vector2(30, 42)
+points_delta_font_size = 26.0
+points_multiplier_font_size = 34.0
+points_feel = ExtResource("5_feel")
 label_color = Color(0.92, 0.92, 0.9, 1)
 caption_color = Color(0.85, 0.85, 0.82, 1)
 number_color = Color(1, 1, 1, 1)

@@ -6,6 +6,9 @@ extends Node3D
 ## sparks), particle billboards and vertex colour as albedo. Holes and splats are Decals.
 
 @export var data: ImpactEffectsData
+## Emitted for every blood spray (hit, kill or corpse hit) at its world point. ScreenBlood listens.
+signal blood_sprayed(point: Vector3, killed: bool)
+
 ## Bodies ignored by the floor-splat rays (the player).
 var exclude: Array[RID] = []
 
@@ -84,6 +87,7 @@ func spawn_blood_hit(position: Vector3, normal: Vector3, shot_direction: Vector3
 	_fire_emitter(&"spray", _sprays, position + normal * 0.03, direction)
 	if killed:
 		_fire_emitter(&"burst", _bursts, position + normal * 0.03, direction)
+	blood_sprayed.emit(position, killed)
 
 
 ## Casts rays around the shot and down from origin and leaves a blood splat where they hit the world.

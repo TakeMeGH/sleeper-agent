@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/economy/vending_machine.gd" id="1_vm"]
+[ext_resource type="Script" path="res://src/economy/vending_button.gd" id="2_btn"]
+[ext_resource type="Script" path="res://src/economy/station_beacon.gd" id="3_beacon"]
+[ext_resource type="Resource" path="res://assets/data/economy/vending_machine.tres" id="4_data"]
+
+[sub_resource type="BoxShape3D" id="BodyShape_1"]
+size = Vector3(0.9, 1.9, 0.8)
+
+[sub_resource type="BoxShape3D" id="ZoneShape_1"]
+size = Vector3(0.4, 0.9, 0.02)
+
+[sub_resource type="BoxMesh" id="BodyMesh_1"]
+size = Vector3(0.9, 1.9, 0.8)
+
+[sub_resource type="BoxMesh" id="FrontMesh_1"]
+size = Vector3(0.8, 1.3, 0.02)
+
+[sub_resource type="BoxMesh" id="ButtonMesh_1"]
+size = Vector3(0.16, 0.16, 0.04)
+
+[sub_resource type="BoxMesh" id="TrayMesh_1"]
+size = Vector3(0.6, 0.22, 0.1)
+
+[sub_resource type="CylinderMesh" id="CanMesh_1"]
+top_radius = 0.045
+bottom_radius = 0.045
+height = 0.13
+
+[sub_resource type="BoxMesh" id="PackMesh_1"]
+size = Vector3(0.08, 0.11, 0.025)
+
+[sub_resource type="StandardMaterial3D" id="Body_1"]
+albedo_color = Color(0.45, 0.12, 0.1, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Front_1"]
+albedo_color = Color(0.35, 0.4, 0.45, 1)
+emission_enabled = true
+emission = Color(0.55, 0.8, 0.9, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="StandardMaterial3D" id="BtnCoffee_1"]
+albedo_color = Color(0.5, 0.3, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.2, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="StandardMaterial3D" id="BtnCig_1"]
+albedo_color = Color(0.7, 0.1, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.2, 0.2, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="StandardMaterial3D" id="Tray_1"]
+albedo_color = Color(0.05, 0.05, 0.06, 1)
+
+[sub_resource type="StandardMaterial3D" id="Can_1"]
+albedo_color = Color(0.45, 0.25, 0.08, 1)
+
+[sub_resource type="StandardMaterial3D" id="Pack_1"]
+albedo_color = Color(0.9, 0.9, 0.85, 1)
+
+[node name="VendingMachine" type="Node3D" node_paths=PackedStringArray("coffee_button", "cigarette_button", "coffee_item_mesh", "cigarette_item_mesh", "beacon_anchor")]
+script = ExtResource("1_vm")
+machine_data = ExtResource("4_data")
+coffee_button = NodePath("CoffeeButton")
+cigarette_button = NodePath("CigaretteButton")
+coffee_item_mesh = NodePath("CoffeeItem")
+cigarette_item_mesh = NodePath("CigaretteItem")
+beacon_anchor = NodePath("Beacon")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("BodyShape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("BodyMesh_1")
+surface_material_override/0 = SubResource("Body_1")
+
+[node name="LitFront" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -0.405)
+mesh = SubResource("FrontMesh_1")
+surface_material_override/0 = SubResource("Front_1")
+
+[node name="Tray" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -0.43)
+mesh = SubResource("TrayMesh_1")
+surface_material_override/0 = SubResource("Tray_1")
+
+[node name="CoffeeButton" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 1.1, -0.41)
+script = ExtResource("2_btn")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CoffeeButton"]
+shape = SubResource("ZoneShape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="CoffeeButton"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.05)
+mesh = SubResource("ButtonMesh_1")
+surface_material_override/0 = SubResource("BtnCoffee_1")
+
+[node name="CigaretteButton" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 1.1, -0.41)
+script = ExtResource("2_btn")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CigaretteButton"]
+shape = SubResource("ZoneShape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="CigaretteButton"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.05)
+mesh = SubResource("ButtonMesh_1")
+surface_material_override/0 = SubResource("BtnCig_1")
+
+[node name="CoffeeItem" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.3, -0.45)
+mesh = SubResource("CanMesh_1")
+surface_material_override/0 = SubResource("Can_1")
+
+[node name="CigaretteItem" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.3, -0.45)
+mesh = SubResource("PackMesh_1")
+surface_material_override/0 = SubResource("Pack_1")
+
+[node name="Beacon" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -1.0)
+script = ExtResource("3_beacon")
+
+[node name="NavCarve" type="NavigationObstacle3D" parent="."]
+height = 1.5
+vertices = PackedVector3Array(-0.55, 0, -0.5, 0.55, 0, -0.5, 0.55, 0, 0.5, -0.55, 0, 0.5)
+affect_navigation_mesh = true
+carve_navigation_mesh = true
+avoidance_enabled = false

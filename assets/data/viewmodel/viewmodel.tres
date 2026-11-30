@@ -11,6 +11,10 @@
 [ext_resource type="PackedScene" path="res://assets/art/props/player_rokok.fbx" id="14_rokok"]
 [ext_resource type="PackedScene" path="res://assets/third_party/drillimpact_psx_first_person_arms/arms_rig.fbx" id="15_arms"]
 [ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="20_bot"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_revolver.tres" id="30_rev"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_assault_rifle.tres" id="31_ar"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_lmg.tres" id="32_lmg"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_marksman.tres" id="33_mk"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/manprop.tres" id="21_manprop"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/manprop_unlit.tres" id="22_unlit"]
 [ext_resource type="Material" path="res://assets/art/viewmodel/viewmodel_arms.tres" id="23_arms"]
@@ -516,9 +520,190 @@ fx_start_size = 0.01
 fx_end_size = 0.09
 fx_color = Color(0.78, 0.8, 0.84, 0.22)
 
+[sub_resource type="Resource" id="Gun_revolver"]
+script = ExtResource("2_gun")
+gun_id = &"revolver"
+model = ExtResource("10_pistol")
+model_material = ExtResource("30_rev")
+model_offset = Vector3(0.001, -0.003, -0.011)
+model_rotation_degrees = Vector3(20.14, -26.13, -2.03)
+model_scale = 1.75
+model_fix_degrees = Vector3(-67.85357, -173.5492, 61.65537)
+hold_position = Vector3(0.17, -0.16, -0.32)
+kick_back = 0.08
+kick_pitch_degrees = 9
+kick_side = 0.02
+kick_roll_degrees = 6
+settle_seconds = 0.28
+raise_seconds = 0.4
+raise_dip_depth = 0.12
+raise_dip_degrees = 35
+arms_root_position = Vector3(-0.17, -1.583, 0.28)
+arms_root_rotation_degrees = Vector3(0, 0, 0)
+arms_scale = 1
+reach_limit = 0.98
+forearm_twist_follow = 0.5
+curl_axis = Vector3(-1, 0, 0)
+thumb_axis = Vector3(0, 0, 0)
+curl_joint_weights = Vector3(1, 1.1, 0.7)
+grip_position = Vector3(0.023, 0.003, 0.052)
+grip_rotation_degrees = Vector3(0, 10, -90)
+grip_curl = Vector3(35, 85, 25)
+grip_pole = Vector3(0.6, -1, 0.2)
+magazine_size = Vector3(0.088, 0.035, 0.029)
+magazine_offset = Vector3(0, -0.035, -0.09)
+magazine_rotation_degrees = Vector3(0, 0, 0)
+shell_size = Vector3(0.02, 0.02, 0.07)
+shell_offset = Vector3(0, -0.03, -0.095)
+shell_rotation_degrees = Vector3(0, 0, 0)
+shell_reload = true
+shell_cycle_seconds = 0.55
+reload_in_at = 0
+blend_in_speed = 8
+blend_out_speed = 4
+finish_seconds = 0.5
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_29"), SubResource("Key_30"), SubResource("Key_31"), SubResource("Key_32"), SubResource("Key_33"), SubResource("Key_34")])
+finish_keys = Array[ExtResource("4_key")]([SubResource("Key_35"), SubResource("Key_36"), SubResource("Key_37"), SubResource("Key_38"), SubResource("Key_39")])
+
+
+[sub_resource type="Resource" id="Gun_assault_rifle"]
+script = ExtResource("2_gun")
+gun_id = &"assault_rifle"
+model = ExtResource("11_smg")
+model_material = ExtResource("31_ar")
+model_offset = Vector3(0.016, -0.012, 0.057)
+model_rotation_degrees = Vector3(72.62, 18.19, -30.42)
+model_scale = 1.85
+hold_position = Vector3(0.16, -0.18, -0.30)
+kick_back = 0.02
+kick_pitch_degrees = 1.8
+kick_side = 0.005
+kick_roll_degrees = 1.2
+settle_seconds = 0.07
+raise_seconds = 0.4
+raise_dip_depth = 0.12
+raise_dip_degrees = 35
+arms_root_position = Vector3(-0.16, -1.563, 0.25)
+arms_root_rotation_degrees = Vector3(0, -15, 0)
+arms_scale = 1
+reach_limit = 0.98
+forearm_twist_follow = 0.5
+curl_axis = Vector3(-1, 0, 0)
+thumb_axis = Vector3(0, 0, 0)
+curl_joint_weights = Vector3(1, 1.1, 0.7)
+grip_position = Vector3(0.027, -0.003, 0.062)
+grip_rotation_degrees = Vector3(0, 8, -90)
+grip_curl = Vector3(35, 85, 25)
+grip_pole = Vector3(0.6, -1, 0.2)
+magazine_size = Vector3(0.12, 0.055, 0.03)
+magazine_offset = Vector3(0, -0.035, -0.09)
+magazine_rotation_degrees = Vector3(0, 0, 0)
+shell_size = Vector3(0.02, 0.02, 0.07)
+shell_offset = Vector3(0, -0.03, -0.095)
+shell_rotation_degrees = Vector3(0, 0, 0)
+shell_reload = false
+shell_cycle_seconds = 0.45
+reload_in_at = 0.45
+blend_in_speed = 8
+blend_out_speed = 4
+finish_seconds = 0.35
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("Key_20"), SubResource("Key_21"), SubResource("Key_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
+finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
+
+
+[sub_resource type="Resource" id="Gun_lmg"]
+script = ExtResource("2_gun")
+gun_id = &"lmg"
+model = ExtResource("11_smg")
+model_material = ExtResource("32_lmg")
+model_offset = Vector3(0.016, -0.012, 0.057)
+model_rotation_degrees = Vector3(72.62, 18.19, -30.42)
+model_scale = 2.1
+hold_position = Vector3(0.16, -0.19, -0.31)
+kick_back = 0.04
+kick_pitch_degrees = 3.5
+kick_side = 0.008
+kick_roll_degrees = 2
+settle_seconds = 0.2
+raise_seconds = 0.6
+raise_dip_depth = 0.12
+raise_dip_degrees = 35
+arms_root_position = Vector3(-0.16, -1.563, 0.25)
+arms_root_rotation_degrees = Vector3(0, -15, 0)
+arms_scale = 1
+reach_limit = 0.98
+forearm_twist_follow = 0.5
+curl_axis = Vector3(-1, 0, 0)
+thumb_axis = Vector3(0, 0, 0)
+curl_joint_weights = Vector3(1, 1.1, 0.7)
+grip_position = Vector3(0.027, -0.003, 0.062)
+grip_rotation_degrees = Vector3(0, 8, -90)
+grip_curl = Vector3(35, 85, 25)
+grip_pole = Vector3(0.6, -1, 0.2)
+magazine_size = Vector3(0.12, 0.055, 0.03)
+magazine_offset = Vector3(0, -0.035, -0.09)
+magazine_rotation_degrees = Vector3(0, 0, 0)
+shell_size = Vector3(0.02, 0.02, 0.07)
+shell_offset = Vector3(0, -0.03, -0.095)
+shell_rotation_degrees = Vector3(0, 0, 0)
+shell_reload = false
+shell_cycle_seconds = 0.45
+reload_in_at = 0.6
+blend_in_speed = 8
+blend_out_speed = 4
+finish_seconds = 0.5
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("Key_20"), SubResource("Key_21"), SubResource("Key_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
+finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
+
+
+[sub_resource type="Resource" id="Gun_marksman_rifle"]
+script = ExtResource("2_gun")
+gun_id = &"marksman_rifle"
+model = ExtResource("12_shotgun")
+model_material = ExtResource("33_mk")
+model_offset = Vector3(0.02, -0.002, 0.049)
+model_rotation_degrees = Vector3(32.61, 15.64, -26.52)
+model_scale = 1.12
+hold_position = Vector3(0.16, -0.17, -0.31)
+kick_back = 0.07
+kick_pitch_degrees = 8
+kick_side = 0.01
+kick_roll_degrees = 4
+settle_seconds = 0.25
+raise_seconds = 0.5
+raise_dip_depth = 0.12
+raise_dip_degrees = 35
+arms_root_position = Vector3(-0.16, -1.583, 0.26)
+arms_root_rotation_degrees = Vector3(0, -15, 0)
+arms_scale = 1
+reach_limit = 0.98
+forearm_twist_follow = 0.5
+curl_axis = Vector3(-1, 0, 0)
+thumb_axis = Vector3(0, 0, 0)
+curl_joint_weights = Vector3(1, 1.1, 0.7)
+grip_position = Vector3(0.032, -0.022, 0.099)
+grip_rotation_degrees = Vector3(0, 8, -90)
+grip_curl = Vector3(35, 85, 25)
+grip_pole = Vector3(0.6, -1, 0.2)
+magazine_size = Vector3(0.075, 0.03, 0.025)
+magazine_offset = Vector3(0, -0.035, -0.09)
+magazine_rotation_degrees = Vector3(0, 0, 0)
+shell_size = Vector3(0.02, 0.02, 0.07)
+shell_offset = Vector3(0, -0.03, -0.095)
+shell_rotation_degrees = Vector3(0, 0, 0)
+shell_reload = false
+shell_cycle_seconds = 0.45
+reload_in_at = 0.5
+blend_in_speed = 8
+blend_out_speed = 4
+finish_seconds = 0.55
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("Key_20"), SubResource("Key_21"), SubResource("Key_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
+finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
+
+
 [resource]
 script = ExtResource("1_data")
-guns = Array[ExtResource("2_gun")]([SubResource("Gun_pistol"), SubResource("Gun_smg"), SubResource("Gun_shotgun")])
+guns = Array[ExtResource("2_gun")]([SubResource("Gun_pistol"), SubResource("Gun_smg"), SubResource("Gun_shotgun"), SubResource("Gun_revolver"), SubResource("Gun_assault_rifle"), SubResource("Gun_lmg"), SubResource("Gun_marksman_rifle")])
 substances = Array[ExtResource("3_sub")]([SubResource("Sub_coffee"), SubResource("Sub_cigarette")])
 render_layer = 20
 view_near = 0.01

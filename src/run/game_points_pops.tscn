@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/ui/hud/points_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+
+
+[node name="PointsCapture" type="Node" parent="." index="14"]
+script = ExtResource("2_cap")
+mode = &"pops"
+hold_rate = 140.0

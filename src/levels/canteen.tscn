@@ -11,6 +11,12 @@
 [ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_dynamic_bowl.fbx" id="23_art_canteen_dynamic_bowl"]
 [ext_resource type="Script" path="res://src/levels/spawn_door.gd" id="24_spawn_door"]
 [ext_resource type="Resource" path="res://assets/data/levels/spawn_door.tres" id="25_spawn_door_data"]
+[ext_resource type="PackedScene" path="res://src/economy/ammo_crate.tscn" id="95_crate"]
+[ext_resource type="PackedScene" path="res://src/economy/vending_machine.tscn" id="96_vend"]
+[ext_resource type="PackedScene" path="res://src/economy/weapon_box.tscn" id="97_box"]
+[ext_resource type="Script" path="res://src/levels/door_area.gd" id="98_area"]
+[ext_resource type="Resource" path="res://assets/data/levels/buy_door.tres" id="99_door"]
+[ext_resource type="Material" path="res://assets/art/materials/envi.tres" id="100_envi"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -341,3 +347,23 @@ transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 8.000, 0
 [node name="LevelExit" type="Area3D" parent="."]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 0.069, 7.5)
 script = ExtResource("2_exit")
+
+[node name="AmmoCrate" parent="NavigationRegion3D" instance=ExtResource("95_crate")]
+position = Vector3(7.55, 0, 4)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="VendingMachine" parent="NavigationRegion3D" instance=ExtResource("96_vend")]
+position = Vector3(-7.5, 0, -3)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="WeaponBox" parent="NavigationRegion3D" instance=ExtResource("97_box")]
+position = Vector3(7.5, 0, -5)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="DoorAreaA" type="Node3D" parent="NavigationRegion3D"]
+position = Vector3(0, 0, -19)
+script = ExtResource("98_area")
+door_data = ExtResource("99_door")
+door_id = &"door_a"
+size = Vector2(4, 3.5)
+level_material = ExtResource("100_envi")

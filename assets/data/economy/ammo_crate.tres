@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="AmmoCrateData" format=3]
+
+[ext_resource type="Script" path="res://src/economy/ammo_crate_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://src/economy/station_beacon_data.gd" id="2_beacon"]
+[ext_resource type="Script" path="res://src/economy/station_sound_data.gd" id="3_snd"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_crate_lid.wav" id="4_lid"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_crate_rack.wav" id="5_rack"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="6_refuse"]
+
+[sub_resource type="Resource" id="Beacon_1"]
+script = ExtResource("2_beacon")
+lamp_color = Color(1, 0.75, 0.3, 1)
+lamp_energy = 1.6
+lamp_range = 4.5
+lamp_attenuation = 1.2
+hum_volume = 0.25
+hum_unit_size = 3.0
+hum_max_distance = 18.0
+hum_bus = &"SFX"
+
+[sub_resource type="Resource" id="Snd_lid"]
+script = ExtResource("3_snd")
+clip = ExtResource("4_lid")
+volume = 0.8
+delay_seconds = 0.0
+pitch_variation = 0.04
+
+[sub_resource type="Resource" id="Snd_rack"]
+script = ExtResource("3_snd")
+clip = ExtResource("5_rack")
+volume = 0.8
+delay_seconds = 0.12
+pitch_variation = 0.04
+
+[resource]
+script = ExtResource("1_data")
+item_name = "AMMO CRATE"
+description = "Refills the gun in hand"
+price = 500
+refuse_poor_text = "NOT ENOUGH POINTS"
+refuse_pistol_text = "PISTOL AMMO IS ENDLESS"
+refuse_full_ammo_text = "AMMO FULL"
+buy_sounds = Array[ExtResource("3_snd")]([SubResource("Snd_lid"), SubResource("Snd_rack")])
+refuse_clip = ExtResource("6_refuse")
+refuse_volume = 0.7
+sound_unit_size = 4.0
+sound_max_distance = 25.0
+sound_bus = &"SFX"
+gun_dip_seconds = 0.35
+gun_dip_depth = 0.12
+gun_dip_degrees = 18.0
+beacon = SubResource("Beacon_1")
+lid_open_degrees = 70.0
+lid_open_seconds = 0.12
+lid_hold_seconds = 0.6
+lid_close_seconds = 0.25

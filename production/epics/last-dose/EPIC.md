@@ -11,9 +11,11 @@ A first-person shooter against waves of armed humans where your heart is the clo
 
 ## Scope
 
-The brief's MVP list, in its Build order. Out of scope is the brief's own list: multiplayer, more than 2 substances, more than 2 levels / 3 enemy types / 3 guns, upgrades and save files, crafting, story and a full settings menu.
+The brief's MVP list, in its Build order. Out of scope is the brief's own list: multiplayer, more than 2 substances, more than 2 levels / 3 enemy types / 7 guns, permanent upgrades, unlocks and save files, crafting, story and a full settings menu.
 
 Stories 011–023 cover the port-parity items (brief MVP features 12–24), added 2026-11-25 from the Unity version's later stories. The brief's *Art & audio direction* is covered by stories 012–014.
+
+Stories 024–029 cover the in-run economy (brief MVP features 25–30), added 2026-11-29: points with a heart bonus, three gun slots, buy stations, the weapon box, four new guns and doors to new areas. Each story carries its own feel criteria.
 
 This is a Godot port of a game already built in Unity. The Unity version is a reference for behaviour, not code to translate.
 
@@ -44,3 +46,9 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 021 | Enemies push tables aside | Integration | Complete | N/A |
 | 022 | Canteen and plaza art, asset port and shaders | Visual/Feel | Ready | N/A |
 | 023 | Tutorial in the gameplay | Integration | Complete | N/A |
+| 024 | Points: earning, the heart bonus and the points feel | Logic | Complete | N/A |
+| 025 | Three gun slots: the fixed pistol and two free slots | Logic | Complete | N/A |
+| 026 | Buy stations: ammo crate and vending machine | Integration | Complete | N/A |
+| 027 | The weapon box: a random gun for points | Integration | Complete | N/A |
+| 028 | New guns: revolver, assault rifle, LMG, marksman rifle | Visual/Feel | In Progress | N/A |
+| 029 | Doors to new areas in the canteen and plaza | Integration | Complete | N/A |

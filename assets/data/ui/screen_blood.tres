@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ScreenBloodData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/screen_effects/screen_blood_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/dirt_01.png" id="2_d1"]
+[ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/dirt_02.png" id="3_d2"]
+[ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/smoke_01.png" id="4_s1"]
+[ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/smoke_03.png" id="5_s3"]
+[ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/smoke_04.png" id="6_s4"]
+
+[resource]
+script = ExtResource("1_data")
+splat_textures = Array[Texture2D]([ExtResource("2_d1"), ExtResource("3_d2"), ExtResource("4_s1"), ExtResource("5_s3"), ExtResource("6_s4")])

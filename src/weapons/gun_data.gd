@@ -5,6 +5,8 @@ extends Resource
 ## Stable identifier used by ammo pickups (for example &"smg").
 @export var gun_id: StringName = &""
 @export var display_name: String = ""
+## Short name shown in the HUD slot row and as the big banner on pickup; falls back to display_name when empty.
+@export var short_name: String = ""
 @export_group("Firing")
 ## Damage per pellet passed to take_hit().
 @export var damage: float = 1.0

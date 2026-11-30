@@ -1,0 +1,63 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+PASS  pool: fixed seed gives the same 20 rolls 
+PASS  pool: both guns come up over 20 rolls 
+PASS  pool: never the pistol or a carried gun 
+PASS  pool: probabilities sum to 1 [0.6, 0.4]
+PASS  pool: renormalised after exclusion 
+PASS  pool: nothing eligible -> null 
+PASS  pool: pistol never eligible 
+==== level canteen
+LEVEL canteen nav polygons=379
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  canteen: one weapon box 1
+PASS  canteen: box >= 2 m from spawns, spots, exit, stations, props nearest=2.31
+PASS  canteen: 949 cannot buy 
+PASS  canteen: 950 price 
+PASS  canteen: buy ok, 950 charged, rolling 
+PASS  canteen: cannot buy while rolling 
+PASS  canteen: still rolling at 3.9 s 
+PASS  canteen: offering after 4 s 
+PASS  canteen: landed gun not pistol, not carried 
+PASS  canteen: exactly one model visible while offered 1
+PASS  canteen: offer prompt has the take line and no price TAKE SMG
+PASS  canteen: offer is free to take 
+PASS  canteen: take gives the gun into a slot, no charge 
+PASS  canteen: box idle again after closing 
+PASS  canteen: slot back at rest after the take fly (0.0, 1.1, 0.0)
+FAIL  canteen: no walkable navmesh on top of the box (closest 0.34 m, need >= 0.4) 
+PASS  canteen: second roll buys 
+PASS  canteen: second landing offers 
+PASS  canteen: still offered at 7.9 s 
+PASS  canteen: untaken -> closing, gun not given, no refund 
+PASS  canteen: whole pool carried -> refused with its own wording NOTHING LEFT TO ROLL
+==== level plaza
+LEVEL plaza nav polygons=900
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  plaza: one weapon box 1
+PASS  plaza: box >= 2 m from spawns, spots, exit, stations, props nearest=4.87
+PASS  plaza: 949 cannot buy 
+PASS  plaza: 950 price 
+PASS  plaza: buy ok, 950 charged, rolling 
+PASS  plaza: cannot buy while rolling 
+PASS  plaza: still rolling at 3.9 s 
+PASS  plaza: offering after 4 s 
+PASS  plaza: landed gun not pistol, not carried 
+PASS  plaza: exactly one model visible while offered 1
+PASS  plaza: offer prompt has the take line and no price TAKE SMG
+PASS  plaza: offer is free to take 
+PASS  plaza: take gives the gun into a slot, no charge 
+PASS  plaza: box idle again after closing 
+PASS  plaza: slot back at rest after the take fly (0.0, 1.1, 0.0)
+FAIL  plaza: no walkable navmesh on top of the box (closest 0.27 m, need >= 0.4) 
+PASS  plaza: second roll buys 
+PASS  plaza: second landing offers 
+PASS  plaza: still offered at 7.9 s 
+PASS  plaza: untaken -> closing, gun not given, no refund 
+PASS  plaza: whole pool carried -> refused with its own wording NOTHING LEFT TO ROLL
+RESULT passed=47 failed=2
+WARNING: 23 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,182 @@
+class_name Interactor
+extends Node
+## The shared interaction (story 026; the weapon box 027 and the doors 029 reuse it): every physics frame it casts
+## a ray from the camera and remembers the BuyStation in reach; every rendered frame, while the interact action is
+## held, it fills a hold; a full hold buys, letting go early cancels. A press on a station that cannot be bought is
+## refused at once. Interact is ignored while diving or when input is locked. The hold counts real seconds
+## (frame delta divided by Engine.time_scale), so hitstop and slow motion do not stretch it and the frame rate
+## does not either. The BuyPrompt reads get_target / get_refusal / get_hold_progress and the signals.
+
+## Emitted when the station in reach changes (null = none, also when the station was freed).
+signal target_changed(station: BuyStation)
+## Emitted when a started hold is cancelled (released early, looked away, dive).
+signal hold_cancelled(station: BuyStation)
+## Emitted after a successful buy.
+signal bought(station: BuyStation)
+## Emitted after a refused press or buy.
+signal refused(station: BuyStation, reason: BuyStation.Refusal)
+
+@export var data: InteractorData
+@export var camera: Camera3D
+@export var body: PlayerController
+@export var holder: WeaponHolder
+@export var inventory: SubstanceInventory
+@export var viewmodel: Viewmodel
+## Input action polled each frame.
+@export var action: StringName = &"interact"
+
+var _target: BuyStation
+var _has_target: bool = false
+var _scan_target: BuyStation
+var _refusal: BuyStation.Refusal = BuyStation.Refusal.NONE
+var _progress: float = 0.0
+var _armed: bool = false
+## Price of the target when the hold started; a hold is dropped when the offer changes under it.
+var _armed_price: int = 0
+var _was_held: bool = false
+var _context_override: BuyContext
+var _query: PhysicsRayQueryParameters3D
+
+
+func _physics_process(_delta: float) -> void:
+	_scan_target = _find_target()
+
+
+func _process(delta: float) -> void:
+	update(delta / maxf(Engine.time_scale, 0.001), Input.is_action_pressed(action), false)
+
+
+## One step with real seconds and the held state of the action. rescan casts the look ray now (probes); the
+## game loop passes false and uses the target the last physics frame found.
+func update(real_delta: float, held: bool, rescan: bool = true) -> void:
+	if _has_target and not is_instance_valid(_target):
+		# The station was freed (level rotation): drop it and everything that hung on it.
+		_target = null
+		_has_target = false
+		_armed = false
+		_progress = 0.0
+		target_changed.emit(null)
+	if rescan:
+		_scan_target = _find_target()
+	var blocked: bool = _is_blocked()
+	var station: BuyStation = null
+	if not blocked and is_instance_valid(_scan_target):
+		station = _scan_target
+	if station != _target:
+		if _armed:
+			_cancel()
+		_target = station
+		_has_target = station != null
+		target_changed.emit(_target)
+	_refusal = BuyStation.Refusal.NONE
+	var context: BuyContext = null
+	if _target != null:
+		context = make_context()
+		_refusal = _target.can_buy(context)
+		if _armed and (_refusal != BuyStation.Refusal.NONE or _target.get_price() != _armed_price):
+			_cancel()
+	var pressed: bool = held and not blocked
+	if not pressed:
+		if _armed:
+			_cancel()
+		_was_held = false
+		return
+	var just_pressed: bool = not _was_held
+	_was_held = true
+	if _target == null:
+		return
+	if just_pressed:
+		if _refusal != BuyStation.Refusal.NONE:
+			_target.refuse(_refusal)
+			refused.emit(_target, _refusal)
+			return
+		_armed = true
+		_armed_price = _target.get_price()
+		_progress = 0.0
+	if not _armed:
+		return
+	_progress += real_delta / maxf(data.hold_seconds, 0.001)
+	if _progress >= 1.0:
+		var done: BuyStation = _target
+		_armed = false
+		_progress = 0.0
+		if done.buy(context):
+			_play_dip(done)
+			bought.emit(done)
+		else:
+			refused.emit(done, done.can_buy(context))
+
+
+## The station in reach, or null.
+func get_target() -> BuyStation:
+	return _target if _has_target and is_instance_valid(_target) else null
+
+
+## Why the target cannot be bought now (NONE when it can or there is no target).
+func get_refusal() -> BuyStation.Refusal:
+	return _refusal
+
+
+## 0-1 fill of the hold in progress (0 when none).
+func get_hold_progress() -> float:
+	return clampf(_progress, 0.0, 1.0) if _armed else 0.0
+
+
+## True while a hold is running.
+func is_holding() -> bool:
+	return _armed
+
+
+## Replaces the context the interactor builds from the run (probes and tests).
+func set_context(context: BuyContext) -> void:
+	_context_override = context
+
+
+## The context handed to stations: the run's wallet, the player's guns and substances.
+func make_context() -> BuyContext:
+	if _context_override != null:
+		return _context_override
+	var wallet: PointsWallet = null
+	var game: Node = get_tree().get_first_node_in_group(&"game")
+	if game != null:
+		var run_state: RunState = game.get("run_state") as RunState
+		if run_state != null:
+			wallet = run_state.get_wallet()
+	return BuyContext.new(wallet, holder, inventory)
+
+
+func _is_blocked() -> bool:
+	if body == null:
+		return false
+	if body.input_locked:
+		return true
+	return body.dive_state != null and body.dive_state.is_diving()
+
+
+func _cancel() -> void:
+	var was: BuyStation = _target
+	_armed = false
+	_progress = 0.0
+	hold_cancelled.emit(was)
+
+
+func _find_target() -> BuyStation:
+	if camera == null or not camera.is_inside_tree():
+		return null
+	if _query == null:
+		_query = PhysicsRayQueryParameters3D.new()
+		_query.collision_mask = BuyStation.LAYER_WORLD | BuyStation.LAYER_INTERACT
+		if body != null:
+			_query.exclude = [body.get_rid()]
+	var origin: Vector3 = camera.global_position
+	_query.from = origin
+	_query.to = origin - camera.global_basis.z * data.reach_meters
+	var hit: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(_query)
+	if hit.is_empty():
+		return null
+	return hit["collider"] as BuyStation
+
+
+func _play_dip(station: BuyStation) -> void:
+	if viewmodel != null and station.data != null and station.data.gun_dip_seconds > 0.0:
+		viewmodel.play_dip(station.data.gun_dip_depth, station.data.gun_dip_degrees, station.data.gun_dip_seconds)

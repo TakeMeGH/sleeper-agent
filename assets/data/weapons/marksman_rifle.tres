@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GunData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/gun_data.gd" id="1_gundata"]
+
+[resource]
+script = ExtResource("1_gundata")
+gun_id = &"marksman_rifle"
+display_name = "Marksman Rifle"
+short_name = "MARKSMAN"
+damage = 80.0
+fire_rate = 1.2
+automatic = false
+pellets = 1
+spread_degrees = 0.25
+max_range = 300.0
+pushback = 2.5
+magazine_size = 5
+starting_spare = 25
+max_spare = 40
+infinite_spare = false
+reload_time = 2.6
+shell_load_time = 0.0

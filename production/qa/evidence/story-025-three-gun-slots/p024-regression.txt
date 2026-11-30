@@ -1,0 +1,131 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+== data: start=500 hit=10 melee=60 ranged=80 boss=400
+PASS  data valid []
+PASS  start balance 500 500
+PASS  start earned 0 
+PASS  band 0.00 bpm -> x2.0 got x2.0
+PASS  band 5.00 bpm -> x2.0 got x2.0
+PASS  band 29.99 bpm -> x2.0 got x2.0
+PASS  band 30.00 bpm -> x1.5 got x1.5
+PASS  band 45.00 bpm -> x1.5 got x1.5
+PASS  band 59.99 bpm -> x1.5 got x1.5
+PASS  band 60.00 bpm -> x1.0 got x1.0
+PASS  band 80.00 bpm -> x1.0 got x1.0
+PASS  band 100.00 bpm -> x1.0 got x1.0
+PASS  band 100.01 bpm -> x1.5 got x1.5
+PASS  band 140.00 bpm -> x1.5 got x1.5
+PASS  band 170.00 bpm -> x1.5 got x1.5
+PASS  band 170.01 bpm -> x2.0 got x2.0
+PASS  band 190.00 bpm -> x2.0 got x2.0
+PASS  band 250.00 bpm -> x2.0 got x2.0
+PASS  hit pays 10 
+PASS  melee kill pays 60 
+PASS  ranged kill pays 80 
+PASS  boss kill pays 400 
+PASS  boss armour hit (not killed) pays a hit 
+PASS  shotgun blast, 8 pellets on one enemy = one hit (10) 
+PASS  blast hurting two enemies pays the hit once (10) 
+PASS  blast: 3 pellets hurt then one kills the same enemy = kill only (60) 
+PASS  blast kills one and wounds another = 60 + 10 
+PASS  no hit pays nothing 
+PASS  kill melee at 45 bpm = 90 (x1.5) 
+PASS  kill ranged at 120 bpm = 120 (x1.5) 
+PASS  boss kill at 175 bpm = 800 (x2) 
+PASS  hit at 20 bpm (danger countdown) = 20 (x2) 
+PASS  hit at 100 bpm = 10 (x1) 
+PASS  hit at 100.5 bpm = 15 (x1.5) 
+PASS  hit at 30 bpm = 15 
+PASS  hit at 170 bpm = 15 
+PASS  hit at 60 bpm = 10 
+PASS  payout signal carries amount/killed/band/mult { "amount": 10, "killed": false, "band": 0, "mult": 1.0 }
+PASS  rounding 5 x1.5 = 7.5 -> 8 
+PASS  rounding 7 x1.5 = 10.5 -> 11 
+PASS  rounding 3 x1.5 = 4.5 -> 5, x2 = 6 
+PASS  format x1.5 / x2 
+PASS  earned counter = sum of payouts earned=1805 balance=2305
+PASS  spend 600 of 500 fails 
+PASS  failed spend takes nothing 
+PASS  failed spend reported (signal) [600]
+PASS  spend 150 succeeds 
+PASS  spend signal [150]
+PASS  spend does not lower earned 
+PASS  earned counts gains only 
+PASS  exact spend to 0 succeeds 
+PASS  spend 1 at 0 fails, stays 0 
+PASS  negative price refused 
+PASS  negative/zero earn ignored 
+PASS  reset -> 500, earned 0 
+LEVEL canteen nav polygons=372
+LEVEL loaded canteen visit=0 first_wave=1
+== scene: wallet=true earner=true
+PASS  run starts with 500 points 
+PASS  earner wired (holder, heart, wallet, data) 
+PASS  SfxPlayer wired to earner and run state 
+== real pistol shots at a melee enemy: 2 shots, payouts=[{ "amount": 10, "killed": false, "band": 0, "mult": 1.0 }, { "amount": 60, "killed": true, "band": 0, "mult": 1.0 }]
+PASS  melee enemy killed by real shots 
+PASS  each non-killing shot paid 10, the killing shot paid 60 1 hits, kill=[{ "amount": 60, "killed": true, "band": 0, "mult": 1.0 }]
+PASS  wallet grew by the payouts 570
+PASS  run counts points earned 70
+== real shotgun blast on the boss: fired=true pellets damaging=8 payouts=[{ "amount": 10, "killed": false, "band": 0, "mult": 1.0 }] boss_dead=false
+PASS  shotgun blast landed several pellets 8
+PASS  ...and paid exactly once (a hit, 10) [{ "amount": 10, "killed": false, "band": 0, "mult": 1.0 }]
+== real shots at a ranged enemy at 45 bpm: payouts=[{ "amount": 15, "killed": false, "band": 1, "mult": 1.5 }, { "amount": 120, "killed": true, "band": 1, "mult": 1.5 }]
+PASS  ranged kill at 45 bpm paid 120 (80 x1.5), band EDGE [{ "amount": 120, "killed": true, "band": 1, "mult": 1.5 }]
+PASS  a shot into a dead body pays nothing 
+== HUD
+PASS  HUD has a points counter bound to the wallet 
+PASS  counter shows the balance 715 vs 715
+PASS  gain: number does not snap (still old value right after) 
+PASS  gain: number rolls through intermediate values mid=821
+PASS  gain: punch + flash running 
+PASS  gain: rolled to the new balance, at rest 
+PASS  spend: rolls down (mid value between), delta text shows -150 836 '−150'
+PASS  spend: finished at new balance, -N gone 
+PASS  indicator hidden at 80 bpm (x1) 
+PASS  indicator shown at 140 bpm (x1.5) 
+PASS  indicator text x1.5 ×1.5
+PASS  indicator text x2 at 180 bpm ×2
+PASS  indicator pulses with the heartbeat (bigger at the top of the beat) 1.220 vs 1.000
+== Pops
+PASS  pop pool built once 
+PASS  6 quick hit payouts merge into one running pop (+60) [{ "text": "+60", "tag": "", "color": (1.0, 1.0, 1.0, 1.0), "font_size": 38, "alpha": 1.0, "position": (785.2064, 367.3809), "total": 60 }]
+PASS  calm pop is white with no tag 
+PASS  pop expires 
+PASS  kill pop is bigger than a hit pop 61 vs 38
+PASS  x1.5 pop is amber with the tag x1.5 { "text": "+90", "tag": "×1.5", "color": (1.0, 0.72, 0.15, 1.0), "font_size": 61, "alpha": 1.0, "position": (802.9902, 462.1836), "total": 90 }
+PASS  a payout after the merge window starts a new pop (2 up) 2
+PASS  x2 pop is red with the tag x2 { "text": "+800", "tag": "×2", "color": (1.0, 0.22, 0.18, 1.0), "font_size": 61, "alpha": 1.0, "position": (748.6107, 441.9963), "total": 800 }
+PASS  pops sit off the aim point 
+PASS  pool never grows: no nodes created per hit 8 vs 8
+PASS  pops/counter use RealClock (no dependence on Engine.time_scale) 
+== Sound
+PASS  6 quick hit payouts share one tick 1
+PASS  kill payout plays the clink 
+PASS  tick quieter than clink; both under the gunshots -12.0 dB / -9.1 dB
+PASS  tick on the SFX bus voice pool 
+PASS  a later hit ticks again 
+PASS  every spend plays the cash sound (2 spends = 2) 2
+PASS  a refused spend plays no cash sound 
+PASS  cash clip 
+== Tutorial hint
+PASS  tutorial data has the points hint Hits and kills earn points; stations, the weapon box and doors take them
+PASS  host active in the game scene 
+PASS  the first payout queued the points hint queue=[&"points", &"slow_zone", &"fast_zone"] current=
+   after 2.6 s real: current=points text='Hits and kills earn points; stations, the weapon box and doors take them' targets=[&"points_panel"]
+PASS  the points hint is on screen boxing the points panel 
+PASS  the points panel has a box rect on the HUD [P: (1102.667, 1033.333), S: (168.0001, 237.3333)]
+PASS  hint shown only once (a second payout does not re-queue it) 
+PASS  no payout after the run ended 
+PASS  points earned frozen at run end 
+== run-end labels: ["YOUR BODY GAVE OUT", "YOU PASSED OUT", "TIME SURVIVED", "0:09", "WAVE REACHED", "0", "KILLS", "2", "POINTS EARNED", "525", "SESSION BEST: 0:09  -  wave 0  -  2 kills", "NEW BEST", "Press Enter (keyboard) or A / Start (gamepad) to play again"]
+PASS  run-end screen shows POINTS EARNED and the number 525
+LEVEL canteen nav polygons=372
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  restart: new scene instance, balance back to 500, earned 0 old=1825 new=500
+PROBE RESULT passed=108 failed=0
+WARNING: 11 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 5 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -784,7 +784,11 @@ func _spawn_drops() -> void:
 	var parent: Node = get_parent()
 	if drop_data == null or parent == null:
 		return
-	var kinds: Array[StringName] = DropRoller.roll_drops_rng(data, drop_rng)
+	var carrier: Node = get_tree().get_first_node_in_group(&"player")
+	var player_holder: WeaponHolder = carrier.get("weapon_holder") as WeaponHolder if carrier != null else null
+	# Story 025: no ammo drops while only the pistol is carried (no holder found = allowed, as in old test scenes).
+	var ammo_allowed: bool = player_holder == null or player_holder.has_non_pistol()
+	var kinds: Array[StringName] = DropRoller.roll_drops_rng(data, drop_rng, ammo_allowed)
 	# Unity placement: a dose lands at the death point (DoseDrops), an ammo box drop_offset metres to the side,
 	# world +X (AmmoDrops). Extra drops of the same family (the boss) spread around that point.
 	var placed: Dictionary = {}

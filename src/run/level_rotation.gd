@@ -252,6 +252,7 @@ func _debug_end_run() -> void:
 
 
 func _load_level(index: int) -> void:
+	spawner.clear_extra_points()
 	if _level != null:
 		level_holder.remove_child(_level)
 		_level.queue_free()
@@ -263,6 +264,7 @@ func _load_level(index: int) -> void:
 		push_error("LEVEL scene %d is not a LevelBase" % index)
 		return
 	level_holder.add_child(_level)
+	_wire_doors()
 	_level.get_exit().close()
 	var start: Transform3D = _level.get_player_start_transform()
 	player.global_position = start.origin + Vector3(0.0, 0.05, 0.0)
@@ -281,6 +283,29 @@ func _load_level(index: int) -> void:
 		_wave_start_pending = true
 		return
 	_start_visit_waves()
+
+
+## Binds the level's doors to the run: doors bought on an earlier visit open at once (their area's spawn points join
+## the spawner, one navigation rebake for all), and a door bought later does the same through its opened signal.
+func _wire_doors() -> void:
+	for door: BuyDoor in _level.get_doors():
+		door.bind_run(run_state, _level.level_id)
+		door.passable.connect(_on_door_passable)
+		if run_state.is_door_open(_level.level_id, door.door_id):
+			door.restore_open()
+			_add_area_points(door)
+
+
+func _on_door_passable(door: BuyDoor) -> void:
+	_add_area_points(door)
+	if log_events:
+		print("DOOR opened %s" % door.get_key())
+
+
+func _add_area_points(door: BuyDoor) -> void:
+	var area: DoorArea = door.get_parent() as DoorArea
+	if area != null:
+		spawner.add_spawn_points(area.get_spawn_points())
 
 
 func _start_visit_waves() -> void:

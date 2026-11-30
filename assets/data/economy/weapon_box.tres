@@ -1,0 +1,106 @@
+[gd_resource type="Resource" script_class="WeaponBoxData" format=3]
+
+[ext_resource type="Script" path="res://src/economy/weapon_box_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://src/economy/weapon_box_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://assets/data/weapons/smg.tres" id="3_smg"]
+[ext_resource type="Resource" path="res://assets/data/weapons/shotgun.tres" id="4_sg"]
+[ext_resource type="Resource" path="res://assets/data/weapons/revolver.tres" id="g_revolver"]
+[ext_resource type="Resource" path="res://assets/data/weapons/assault_rifle.tres" id="g_assault_rifle"]
+[ext_resource type="Resource" path="res://assets/data/weapons/lmg.tres" id="g_lmg"]
+[ext_resource type="Resource" path="res://assets/data/weapons/marksman_rifle.tres" id="g_marksman_rifle"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="5_refuse"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_crate_lid.wav" id="6_lid"]
+
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_idle.wav" id="7_idle"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_jingle.wav" id="8_jingle"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_sting_common.wav" id="9_stc"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_sting_rare.wav" id="10_str"]
+
+[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_smg.fbx" id="11_msmg"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_shotgun.fbx" id="12_msg"]
+
+[ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="13_bot"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_revolver.tres" id="m_revolver"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_assault_rifle.tres" id="m_assault_rifle"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_lmg.tres" id="m_lmg"]
+[ext_resource type="Material" path="res://assets/art/materials/gun_marksman.tres" id="m_marksman"]
+
+
+[sub_resource type="Resource" id="E_smg"]
+script = ExtResource("2_entry")
+gun = ExtResource("3_smg")
+weight = 3.0
+rarity = 0
+world_model = ExtResource("11_msmg")
+world_length = 0.65
+world_material = ExtResource("13_bot")
+
+[sub_resource type="Resource" id="E_sg"]
+script = ExtResource("2_entry")
+gun = ExtResource("4_sg")
+weight = 2.0
+rarity = 1
+world_model = ExtResource("12_msg")
+world_length = 0.65
+world_material = ExtResource("13_bot")
+
+[sub_resource type="Resource" id="E_revolver"]
+script = ExtResource("2_entry")
+gun = ExtResource("g_revolver")
+weight = 2.5
+rarity = 0
+world_model = ExtResource("12_msg")
+world_length = 0.65
+world_material = ExtResource("m_revolver")
+
+[sub_resource type="Resource" id="E_assault_rifle"]
+script = ExtResource("2_entry")
+gun = ExtResource("g_assault_rifle")
+weight = 2.5
+rarity = 0
+world_model = ExtResource("11_msmg")
+world_length = 0.65
+world_material = ExtResource("m_assault_rifle")
+
+[sub_resource type="Resource" id="E_lmg"]
+script = ExtResource("2_entry")
+gun = ExtResource("g_lmg")
+weight = 1.0
+rarity = 1
+world_model = ExtResource("11_msmg")
+world_length = 0.65
+world_material = ExtResource("m_lmg")
+
+[sub_resource type="Resource" id="E_marksman_rifle"]
+script = ExtResource("2_entry")
+gun = ExtResource("g_marksman_rifle")
+weight = 1.2
+rarity = 1
+world_model = ExtResource("12_msg")
+world_length = 0.65
+world_material = ExtResource("m_marksman")
+
+[resource]
+script = ExtResource("1_data")
+item_name = "WEAPON BOX"
+description = "A random gun"
+price = 950
+refuse_poor_text = "NOT ENOUGH POINTS"
+refuse_unavailable_text = "THE BOX IS BUSY"
+refuse_empty_text = "NOTHING LEFT TO ROLL"
+refuse_clip = ExtResource("5_refuse")
+pool = Array[ExtResource("2_entry")]([SubResource("E_smg"), SubResource("E_sg"), SubResource("E_revolver"), SubResource("E_assault_rifle"), SubResource("E_lmg"), SubResource("E_marksman_rifle")])
+roll_seconds = 4.0
+offer_seconds = 8.0
+rarity_glow_colors = Array[Color]([Color(0.8, 0.9, 1, 1), Color(1, 0.55, 0.15, 1)])
+rarity_sting_volumes = Array[float]([0.7, 1.0])
+tick_clip = ExtResource("6_lid")
+tick_volume = 0.3
+close_clip = ExtResource("6_lid")
+idle_loop = ExtResource("7_idle")
+idle_loop_volume = 0.2
+jingle_clip = ExtResource("8_jingle")
+jingle_volume = 0.5
+rarity_sting_clips = Array[AudioStream]([ExtResource("9_stc"), ExtResource("10_str")])
+flash_energy = 12.0
+flash_seconds = 0.35

@@ -1,0 +1,92 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+==== level canteen
+LEVEL canteen nav polygons=360
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  canteen: has a door 1
+PASS  canteen: door price 750 from data 
+PASS  canteen: area has spawn points, none in the spawn group 
+PASS  canteen: closed door blocks a ray (shots) 
+PASS  canteen: closed door blocks the player 
+PASS  canteen: closed area point not in the rotation 
+PASS  canteen: closed plan only uses level points 
+PASS  canteen: closed: every spawn reaches the start 4/4
+PASS  canteen: closed: area spawn cannot reach the start 
+PASS  canteen: exit and start not behind the door 
+PASS  canteen: poor: can_buy refuses 
+PASS  canteen: poor: buy refused, nothing charged, still closed 
+MEASURE canteen: door.buy (everything that runs at the buy) = 1.33 ms
+PASS  canteen: rich: buy succeeds, 750 charged 
+PASS  canteen: opening, recorded in the run 
+DOOR opened canteen/door_a
+PASS  canteen: gate no longer blocks a ray 
+PASS  canteen: area lit 
+PASS  canteen: open door refuses a second buy 
+PASS  canteen: open: area spawn reaches the start 
+PASS  canteen: open: start reaches into the area 
+PASS  canteen: rotation grew by the area points, appended last 
+PASS  canteen: open: plan deterministic and reaches the area points 
+LEVEL plaza nav polygons=913
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  canteen: other level has its own door, closed 
+PASS  canteen: area points gone with the level 
+LEVEL canteen nav polygons=360
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  canteen: back: door still open 
+PASS  canteen: back: area points in the rotation 
+PASS  canteen: back: area spawn reaches the start 
+PASS  canteen: back: no gate collider 
+LEVEL canteen nav polygons=360
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  canteen: restart: door closed again 
+LEVEL canteen nav polygons=360
+LEVEL loaded canteen visit=0 first_wave=1
+WAVE started 8
+DOOR opened canteen/door_a
+PASS  canteen: mid-wave open: a later group of the same wave spawns on the area point spawned=6 before_open=2 on_area=2 point=(0.0, 0.0, -19.6) pos=[(9.86, 0.41, -9.12), (9.122631, 0.41, -8.44451), (-9.43, 0.0, 9.07), (-10.16737, 0.0, 9.74549), (0.0, 0.0, -19.6), (-0.737369, 0.0, -18.92451)]
+==== level plaza
+LEVEL plaza nav polygons=913
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  plaza: has a door 1
+PASS  plaza: door price 750 from data 
+PASS  plaza: area has spawn points, none in the spawn group 
+PASS  plaza: closed door blocks a ray (shots) 
+PASS  plaza: closed door blocks the player 
+PASS  plaza: closed area point not in the rotation 
+PASS  plaza: closed plan only uses level points 
+PASS  plaza: closed: every spawn reaches the start 9/9
+PASS  plaza: closed: area spawn cannot reach the start 
+PASS  plaza: exit and start not behind the door 
+PASS  plaza: poor: can_buy refuses 
+PASS  plaza: poor: buy refused, nothing charged, still closed 
+MEASURE plaza: door.buy (everything that runs at the buy) = 0.87 ms
+PASS  plaza: rich: buy succeeds, 750 charged 
+PASS  plaza: opening, recorded in the run 
+DOOR opened plaza/door_a
+PASS  plaza: gate no longer blocks a ray 
+PASS  plaza: area lit 
+PASS  plaza: open door refuses a second buy 
+PASS  plaza: open: area spawn reaches the start 
+PASS  plaza: open: start reaches into the area 
+PASS  plaza: rotation grew by the area points, appended last 
+PASS  plaza: open: plan deterministic and reaches the area points 
+LEVEL canteen nav polygons=360
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  plaza: other level has its own door, closed 
+PASS  plaza: area points gone with the level 
+LEVEL plaza nav polygons=913
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  plaza: back: door still open 
+PASS  plaza: back: area points in the rotation 
+PASS  plaza: back: area spawn reaches the start 
+PASS  plaza: back: no gate collider 
+LEVEL plaza nav polygons=913
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  plaza: restart: door closed again 
+LEVEL plaza nav polygons=913
+LEVEL loaded plaza visit=0 first_wave=1
+WAVE started 8
+DOOR opened plaza/door_a
+PASS  plaza: mid-wave open: a later group of the same wave spawns on the area point spawned=7 before_open=2 on_area=2 point=(-18.2, 0.0, 0.000002) pos=[(17.0, 0.0, 8.0), (16.26263, 0.0, 8.67549), (-17.0, 0.0, 8.0), (-17.73737, 0.0, 8.67549), (-18.2, 0.0, 0.000002), (-18.93737, 0.0, 0.675493), (-2.107, 0.0, -35.88)]
+RESULT passed=58 failed=0

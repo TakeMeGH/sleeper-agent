@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/door_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"plaza"
+metadata/tutorial_step = "none"
+metadata/tutorial_enabled = true
+metadata/tutorial_moment = "door"
+metadata/tutorial_moment_frames = 10
+
+[node name="DoorCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"hint"

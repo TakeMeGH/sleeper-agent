@@ -19,11 +19,19 @@
 [ext_resource type="Resource" path="res://assets/data/levels/level_notice.tres" id="3_notice"]
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/hud.tscn" id="5_hud"]
+[ext_resource type="Script" path="res://src/ui/screen_effects/screen_blood.gd" id="24_blood"]
+[ext_resource type="Resource" path="res://assets/data/ui/screen_blood.tres" id="25_blooddata"]
 [ext_resource type="Script" path="res://src/run/run_state.gd" id="6_run"]
 [ext_resource type="Script" path="res://src/waves/wave_spawner.gd" id="7_spawner"]
 [ext_resource type="Resource" path="res://assets/data/waves/default_waves.tres" id="8_waves"]
 [ext_resource type="Resource" path="res://assets/data/drops/drops.tres" id="9_drops"]
 [ext_resource type="PackedScene" path="res://src/ui/run_end/run_end_screen.tscn" id="10_runend"]
+[ext_resource type="Resource" path="res://assets/data/economy/points.tres" id="40_points"]
+[ext_resource type="Resource" path="res://assets/data/ui/points_feel.tres" id="41_feel"]
+[ext_resource type="Script" path="res://src/economy/points_earner.gd" id="42_earner"]
+[ext_resource type="Script" path="res://src/ui/hud/points_pop.gd" id="43_pop"]
+[ext_resource type="Script" path="res://src/ui/hud/buy_prompt.gd" id="93_prompt"]
+[ext_resource type="Resource" path="res://assets/data/ui/buy_prompt.tres" id="94_promptdata"]
 
 [node name="Game" type="Node3D" node_paths=PackedStringArray("spawner", "player", "run_state", "heart", "level_holder", "screen_fade") groups=["game"]]
 script = ExtResource("1_rot")
@@ -44,6 +52,7 @@ screen_fade = NodePath("ScreenFade")
 script = ExtResource("6_run")
 heart = NodePath("../Player/HeartRate")
 spawner = NodePath("../WaveSpawner")
+points_data = ExtResource("40_points")
 
 [node name="WaveSpawner" type="Node" parent="." node_paths=PackedStringArray("run_state")]
 script = ExtResource("7_spawner")
@@ -77,6 +86,13 @@ camera = NodePath("../Player/Head/Camera3D")
 hud = NodePath("../StatusBar")
 ability_look = NodePath("../AbilityLook")
 
+[node name="ScreenBlood" type="CanvasLayer" parent="." node_paths=PackedStringArray("gun_feel", "camera", "hud")]
+script = ExtResource("24_blood")
+data = ExtResource("25_blooddata")
+gun_feel = NodePath("../Player/Head/Camera3D/GunFeel")
+camera = NodePath("../Player/Head/Camera3D")
+hud = NodePath("../StatusBar")
+
 [node name="Hud" type="CanvasLayer" parent="."]
 layer = 3
 
@@ -106,6 +122,18 @@ data = ExtResource("95_arcsdata")
 hud = NodePath("../../StatusBar")
 heart = NodePath("../../Player/HeartRate")
 crosshair = NodePath("../Crosshair")
+
+[node name="PointsPop" type="Control" parent="Hud" node_paths=PackedStringArray("earner", "hud")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("43_pop")
+feel = ExtResource("41_feel")
+earner = NodePath("../../PointsEarner")
+hud = NodePath("../../StatusBar")
 
 ; Tip skip vs restart: RunEndScreen ignores restart input in the frame show_results() ran, so the
 ; Enter or click that skips the tip never restarts, whatever the node order below.
@@ -137,3 +165,26 @@ collapse = NodePath("../DeathCollapse")
 fade = NodePath("../ScreenFade")
 tip = NodePath("../DeathTip")
 crosshair = NodePath("../Hud/Crosshair")
+
+; Story 024: pays points for the player's shots (appended last so the capture scenes' node indexes hold).
+[node name="PointsEarner" type="Node" parent="." node_paths=PackedStringArray("holder", "heart", "run_state")]
+script = ExtResource("42_earner")
+data = ExtResource("40_points")
+holder = NodePath("../Player/Head/Camera3D/WeaponHolder")
+heart = NodePath("../Player/HeartRate")
+run_state = NodePath("../RunState")
+
+[node name="SfxPlayer" parent="Player" node_paths=PackedStringArray("points_earner", "run_state")]
+points_earner = NodePath("../../PointsEarner")
+run_state = NodePath("../../RunState")
+
+[node name="BuyPrompt" type="Control" parent="Hud" node_paths=PackedStringArray("interactor")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("93_prompt")
+data = ExtResource("94_promptdata")
+interactor = NodePath("../../Player/Head/Camera3D/Interactor")

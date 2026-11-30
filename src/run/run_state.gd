@@ -4,6 +4,8 @@ extends Node
 ## The session best lives in a static variable: it survives the scene reload for a restart but is never
 ## written to disk, so it resets when the game process exits.
 
+## Emitted when a door is bought (story 029).
+signal door_opened(level_id: StringName, door_id: StringName)
 ## Emitted once when the run ends, after the totals are final and the session best is updated.
 signal run_ended(reason: StringName)
 
@@ -19,11 +21,16 @@ signal run_ended(reason: StringName)
 @export var heart: HeartRate
 ## Spawner whose enemy_killed events are counted (optional).
 @export var spawner: WaveSpawner
+## Points rules (story 024): start balance, payouts, heart bonus. The run's wallet is built from it; null = no points.
+@export var points_data: PointsData
 
 ## Best run of this session: {"time": float, "wave": int, "kills": int}; empty before the first run ends.
 static var _session_best: Dictionary = {}
 
 var _kills: int = 0
+## "<level id>/<door id>" -> true for every door bought this run (story 029); a restart reloads the scene and clears it.
+var _open_doors: Dictionary = {}
+var _wallet: PointsWallet
 var _ended: bool = false
 var _end_reason: StringName = &""
 var _was_new_best: bool = false
@@ -64,6 +71,39 @@ func has_ended() -> bool:
 ## Kills so far this run.
 func get_kills() -> int:
 	return _kills
+
+
+## The run's points wallet (story 024), built on first use from points_data with the start balance. It lives as
+## long as this node, so points carry across levels; a restart reloads the scene and starts a new one. Null
+## when points_data is not set.
+func get_wallet() -> PointsWallet:
+	if _wallet == null and points_data != null:
+		_wallet = PointsWallet.new(points_data.start_points)
+	return _wallet
+
+
+## Points earned this run (0 without a wallet); spending does not lower it.
+func get_points_earned() -> int:
+	return _wallet.get_earned() if _wallet != null else 0
+
+
+## True when the door was bought this run (kept across level visits, cleared by a restart).
+func is_door_open(level_id: StringName, door_id: StringName) -> bool:
+	return _open_doors.has("%s/%s" % [level_id, door_id])
+
+
+## Records a bought door and emits door_opened. A door already recorded changes nothing.
+func mark_door_open(level_id: StringName, door_id: StringName) -> void:
+	var key: String = "%s/%s" % [level_id, door_id]
+	if _open_doors.has(key):
+		return
+	_open_doors[key] = true
+	door_opened.emit(level_id, door_id)
+
+
+## Number of doors bought this run.
+func get_open_door_count() -> int:
+	return _open_doors.size()
 
 
 ## Wave reached (the current wave number).

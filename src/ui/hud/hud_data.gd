@@ -11,8 +11,9 @@ extends Resource
 @export_range(0.1, 0.4, 0.01) var bar_height_ratio: float = 0.2
 ## Width the reference-pixel sizes below are authored at (Unity CanvasScaler reference resolution x).
 @export var reference_width: float = 1920.0
-## Relative widths of the five boxes, left to right (Unity box weights).
-@export var box_width_ratios: PackedFloat32Array = PackedFloat32Array([9.0, 10.0, 5.0, 8.0, 9.0])
+## Relative widths of the boxes, left to right: substances, heart, face, run, weapon and (story 024, a sixth
+## narrow box) the points balance. Five entries build the original five-box bar without the points box.
+@export var box_width_ratios: PackedFloat32Array = PackedFloat32Array([8.75, 9.0, 4.5, 9.5, 9.25, 6.5])
 ## Inset of the box row from the bar edge (bevel + padding).
 @export var bar_inset: float = 10.0
 ## Margin on every side of a box.
@@ -106,6 +107,17 @@ extends Resource
 @export var shift_ready_text: String = "SHIFT READY"
 @export var shift_font_size: float = 20.0
 
+@export_group("Points")
+## Points box (story 024): caption, glyph cells and cell size of the balance, font sizes of the "-N" of a spend
+## and of the heart bonus multiplier line.
+@export var points_text: String = "POINTS"
+@export var points_cells: int = 6
+@export var points_cell: Vector2 = Vector2(30.0, 42.0)
+@export var points_delta_font_size: float = 26.0
+@export var points_multiplier_font_size: float = 34.0
+## Feel numbers of the counter (roll, punch, flash, bonus pulse).
+@export var points_feel: PointsFeelData
+
 @export_group("Colours")
 @export var label_color: Color = Color(0.92, 0.92, 0.9)
 ## Captions: BPM unit, ENEMIES LEFT.
@@ -124,3 +136,8 @@ extends Resource
 @export var pulse_back_color: Color = Color(0.02, 0.06, 0.03)
 ## Indexed by HeartRate.Zone.
 @export var zone_colors: PackedColorArray = PackedColorArray()
+
+@export_group("Count punch")
+## A substance count that goes up (a vending buy, a pickup) punches: scale and seconds (story 026).
+@export var count_punch_scale: float = 1.4
+@export var count_punch_seconds: float = 0.3

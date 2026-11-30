@@ -1,0 +1,59 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LEVEL canteen nav polygons=379
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  revolver loads, short name REVOLVER 
+PASS  revolver viewmodel + feel + audio + box 
+PASS  assault_rifle loads, short name RIFLE 
+PASS  assault_rifle viewmodel + feel + audio + box 
+PASS  lmg loads, short name LMG 
+PASS  lmg viewmodel + feel + audio + box 
+PASS  marksman_rifle loads, short name MARKSMAN 
+PASS  marksman_rifle viewmodel + feel + audio + box 
+PASS  pistol not in pool 
+PASS  revolver given and in hand 
+PASS  revolver starts full mag, starting spare 
+PASS  revolver fires once 
+PASS  revolver cooldown blocks immediate refire 
+PASS  revolver general ammo adds <= max 15
+PASS  revolver crate fills spare to max 
+PASS  revolver reloading, shell mode = true 
+PASS  assault_rifle given and in hand 
+PASS  assault_rifle starts full mag, starting spare 
+PASS  assault_rifle fires once 
+PASS  assault_rifle cooldown blocks immediate refire 
+PASS  assault_rifle general ammo adds <= max 45
+PASS  assault_rifle crate fills spare to max 
+PASS  assault_rifle reloading, shell mode = false 
+PASS  lmg given and in hand 
+PASS  lmg starts full mag, starting spare 
+PASS  lmg fires once 
+PASS  lmg cooldown blocks immediate refire 
+PASS  lmg general ammo adds <= max 75
+PASS  lmg crate fills spare to max 
+PASS  lmg reloading, shell mode = false 
+PASS  marksman_rifle given and in hand 
+PASS  marksman_rifle starts full mag, starting spare 
+PASS  marksman_rifle fires once 
+PASS  marksman_rifle cooldown blocks immediate refire 
+PASS  marksman_rifle general ammo adds <= max 10
+PASS  marksman_rifle crate fills spare to max 
+PASS  marksman_rifle reloading, shell mode = false 
+PASS  revolver round by round 
+PASS  rifle and lmg automatic 
+PASS  marksman semi, tight but nonzero spread 
+PASS  points rules shared (no gun-id special cases) 
+---- shots-to-kill (damage per hit, close range, all pellets hit)
+gun            melee          ranged_pistol  ranged_shotgun ranged_smg     boss           
+pistol         2 shots / 0.1s 2 shots / 0.1s 2 shots / 0.1s 2 shots / 0.1s 36 shots / 4.4s
+smg            5 shots / 0.3s 3 shots / 0.1s 5 shots / 0.3s 3 shots / 0.1s 75 shots / 5.3s
+shotgun        1 shots / 0.0s 1 shots / 0.0s 1 shots / 0.0s 1 shots / 0.0s 8 shots / 5.8s 
+revolver       2 shots / 0.4s 1 shots / 0.0s 2 shots / 0.4s 1 shots / 0.0s 23 shots / 8.8s
+assault_rifle  3 shots / 0.2s 2 shots / 0.1s 3 shots / 0.2s 2 shots / 0.1s 45 shots / 5.2s
+lmg            4 shots / 0.3s 3 shots / 0.2s 4 shots / 0.3s 3 shots / 0.2s 65 shots / 5.8s
+marksman_rifle 1 shots / 0.0s 1 shots / 0.0s 1 shots / 0.0s 1 shots / 0.0s 12 shots / 9.2s
+PROBE RESULT passed=41 failed=0
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 18 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -3,6 +3,7 @@ extends Resource
 ## Pickup tuning shared by every drop (Unity ammo_drops.json + dose_drops.json values, and the look of the Unity
 ## pickups: AmmoDrops in Game.unity and the DosePickup_coffee / DosePickup_cigarette prefabs).
 
+## Legacy per-gun ammo pickups (kinds smg/shotgun) are only kept for old test scenes; enemies drop &"ammo".
 @export var smg_rounds: int = 30
 @export var shotgun_rounds: int = 6
 @export var dose_amount: int = 1
@@ -56,6 +57,8 @@ extends Resource
 ## Ammo tint per gun (ammo_drops.json pickups[].color), multiplied into the manprop texture.
 @export var smg_color: Color = Color(0.95, 0.8, 0.2)
 @export var shotgun_color: Color = Color(0.9, 0.25, 0.2)
+## Tint of the general ammo pickup.
+@export var ammo_color: Color = Color(0.45, 0.9, 0.35)
 ## Whether the blink also hides the dose model. Unity's dose prefabs list only the (inactive) Shape and the Glow
 ## renderers, so in Unity only the glow blinks and the model stays on; the ammo box always blinks.
 @export var dose_blink_hides_model: bool = false
@@ -89,6 +92,8 @@ var runtime_materials: Dictionary = {}
 ## Returns the ammo tint for a pickup kind (&"smg", &"shotgun"); white for the doses (untinted).
 func get_color(kind: StringName) -> Color:
 	match kind:
+		&"ammo":
+			return ammo_color
 		&"smg":
 			return smg_color
 		&"shotgun":
@@ -99,7 +104,7 @@ func get_color(kind: StringName) -> Color:
 ## Returns the model scene for a pickup kind, or null.
 func get_model(kind: StringName) -> PackedScene:
 	match kind:
-		&"smg", &"shotgun":
+		&"ammo", &"smg", &"shotgun":
 			return ammo_model
 		&"coffee":
 			return coffee_model
@@ -123,6 +128,6 @@ func get_glow_height(kind: StringName) -> float:
 
 ## Returns the pickup sound for a kind, or null.
 func get_pickup_sound(kind: StringName) -> AudioStream:
-	if kind == &"smg" or kind == &"shotgun":
+	if kind == &"ammo" or kind == &"smg" or kind == &"shotgun":
 		return ammo_pickup_sound
 	return dose_pickup_sound

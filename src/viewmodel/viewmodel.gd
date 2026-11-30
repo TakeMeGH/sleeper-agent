@@ -94,6 +94,15 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _kick_elapsed: float = 1e9
 var _kick_side: float = 1.0
 var _raise_elapsed: float = 1e9
+## Raise scales of the gun just acquired (1 for a normal switch) and whether the next switch is an acquisition.
+var _raise_time_scale: float = 1.0
+var _raise_depth_scale: float = 1.0
+var _heavy_raise_pending: bool = false
+## Quick dip of the gun on a station buy (story 026): seconds, depth in metres, pitch in degrees, age.
+var _dip_seconds: float = 0.0
+var _dip_depth: float = 0.0
+var _dip_degrees: float = 0.0
+var _dip_elapsed: float = 1e9
 
 # Arms rig.
 var _arms_root: Node3D
@@ -145,6 +154,11 @@ func get_active_gun_model() -> Node3D:
 	if _active_gun == null:
 		return null
 	return _gun_models.get(_active_gun.gun_id) as Node3D
+
+
+## The model node of a gun by id (visible or not), or null.
+func get_gun_model(gun_id: StringName) -> Node3D:
+	return _gun_models.get(gun_id) as Node3D
 
 
 ## Hides or shows the held gun model (the death collapse hides it once the world copy is released).
@@ -233,6 +247,7 @@ func _ready() -> void:
 	if data.show_arms and data.arms_scene != null:
 		_build_arms()
 	if weapon_holder != null:
+		weapon_holder.gun_acquired.connect(_on_gun_acquired)
 		weapon_holder.gun_switched.connect(_on_gun_switched)
 		weapon_holder.shot_fired.connect(_on_shot_fired)
 		weapon_holder.reloaded.connect(_on_reloaded)
@@ -521,29 +536,52 @@ func _show_gun(gun_id: StringName) -> void:
 	_substance_away = false
 
 
+## A quick dip of the gun in hand (a buy at an ammo crate): down and back over seconds, like a short reload.
+func play_dip(depth: float, degrees: float, seconds: float) -> void:
+	_dip_depth = depth
+	_dip_degrees = degrees
+	_dip_seconds = seconds
+	_dip_elapsed = 0.0
+
+
 ## Shot kick (snaps to full, eases back) and the dip of the raise after a switch (Unity GunFeedback).
 func _update_gun_pose(delta: float) -> void:
 	if _active_gun == null:
 		return
 	_kick_elapsed += delta
 	_raise_elapsed += delta
+	_dip_elapsed += delta
+	var dip: float = 0.0
+	if _dip_seconds > 0.0 and _dip_elapsed < _dip_seconds:
+		dip = sin(_dip_elapsed / _dip_seconds * PI)
 	var kick: float = 0.0
 	if _active_gun.settle_seconds > 0.0:
 		kick = 1.0 - smoothstep(0.0, 1.0, _kick_elapsed / _active_gun.settle_seconds)
 	var raise: float = 0.0
-	if _active_gun.raise_seconds > 0.0 and _raise_elapsed < _active_gun.raise_seconds:
-		raise = 1.0 - smoothstep(0.0, 1.0, _raise_elapsed / _active_gun.raise_seconds)
+	var raise_seconds: float = _active_gun.raise_seconds * _raise_time_scale
+	if raise_seconds > 0.0 and _raise_elapsed < raise_seconds:
+		raise = 1.0 - smoothstep(0.0, 1.0, _raise_elapsed / raise_seconds)
 	_gun_pivot.position = _active_gun.hold_position + Vector3(
 			_kick_side * _active_gun.kick_side * kick,
-			-_active_gun.raise_dip_depth * raise,
+			-_active_gun.raise_dip_depth * _raise_depth_scale * raise - _dip_depth * dip,
 			_active_gun.kick_back * kick)
 	_gun_pivot.basis = Basis.from_euler(_to_radians(Vector3(
-			_active_gun.kick_pitch_degrees * kick - _active_gun.raise_dip_degrees * raise,
+			_active_gun.kick_pitch_degrees * kick - _active_gun.raise_dip_degrees * raise + _dip_degrees * dip,
 			0.0,
 			-_kick_side * _active_gun.kick_roll_degrees * kick)))
 
 
+## A gun was just given: the next switch raises it slower and deeper (GunSlotsData scales).
+func _on_gun_acquired(_gun_data: GunData, _slot: int) -> void:
+	_heavy_raise_pending = true
+
+
 func _on_gun_switched(gun_data: GunData) -> void:
+	var slots_data: GunSlotsData = weapon_holder.slots_data if weapon_holder != null else null
+	var heavy: bool = _heavy_raise_pending and slots_data != null
+	_raise_time_scale = slots_data.raise_seconds_scale if heavy else 1.0
+	_raise_depth_scale = slots_data.raise_depth_scale if heavy else 1.0
+	_heavy_raise_pending = false
 	_show_gun(gun_data.gun_id)
 	_kick_elapsed = 1e9
 	_raise_elapsed = 0.0

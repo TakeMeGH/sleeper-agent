@@ -6,6 +6,7 @@
 script = ExtResource("1_gundata")
 gun_id = &"shotgun"
 display_name = "Shotgun"
+short_name = "SHOTGUN"
 damage = 15.0
 fire_rate = 1.2
 automatic = false

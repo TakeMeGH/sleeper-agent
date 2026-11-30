@@ -7,6 +7,8 @@ extends Resource
 @export var time_label: String = "TIME SURVIVED"
 @export var wave_label: String = "WAVE REACHED"
 @export var kills_label: String = "KILLS"
+## Points earned this run (story 024).
+@export var points_label: String = "POINTS EARNED"
 @export var best_label: String = "SESSION BEST"
 ## Placeholders {time} {wave} {kills}.
 @export var best_line: String = "{time}  -  wave {wave}  -  {kills} kills"

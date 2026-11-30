@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuyPromptData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/buy_prompt_data.gd" id="1_data"]
+[ext_resource type="FontFile" path="res://assets/fonts/liberation_sans.ttf" id="2_font"]
+
+[resource]
+script = ExtResource("1_data")
+font = ExtResource("2_font")
+font_embolden = 0.9
+reference_height = 1080.0
+offset = Vector2(0, 150)
+panel_size = Vector2(560, 150)
+padding = 14.0
+ring_radius = 34.0
+ring_width = 7.0
+name_size = 34.0
+detail_size = 22.0
+price_size = 34.0
+key_size = 34.0
+price_format = "{price} PTS"
+name_color = Color(1, 1, 1, 1)
+detail_color = Color(0.85, 0.85, 0.82, 1)
+price_color = Color(1, 0.84, 0.4, 1)
+price_poor_color = Color(1, 0.25, 0.22, 1)
+refusal_color = Color(1, 0.25, 0.22, 1)
+panel_color = Color(0.11, 0.11, 0.12, 0.92)
+border_color = Color(0.46, 0.46, 0.46, 1)
+border_width = 3.0
+ring_back_color = Color(0.05, 0.05, 0.06, 1)
+ring_color = Color(0.9, 0.72, 0.3, 1)
+shake_amplitude = 10.0
+shake_hz = 28.0
+shake_seconds = 0.3
+flash_color = Color(1, 0.1, 0.1, 1)

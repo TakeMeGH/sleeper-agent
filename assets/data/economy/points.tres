@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PointsData" format=3]
+
+[ext_resource type="Script" path="res://src/economy/points_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+start_points = 500
+hit_points = 10
+kill_melee_points = 60
+kill_ranged_points = 80
+kill_boss_points = 400
+calm_min_rate = 60.0
+calm_max_rate = 100.0
+edge_min_rate = 30.0
+edge_max_rate = 170.0
+calm_multiplier = 1.0
+edge_multiplier = 1.5
+danger_multiplier = 2.0

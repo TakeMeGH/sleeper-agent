@@ -1,0 +1,47 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+PASS  pure: slot 0 pistol, others empty 
+PASS  pure: first empty slot is 1 
+PASS  pure: next empty is 2 
+PASS  pure: full, pistol in hand -> slot 1 
+PASS  pure: full, slot 2 in hand -> slot 2 
+PASS  pure: pistol cannot be replaced 
+PASS  pure: next_filled skips empty 
+PASS  pure: wheel 0 -> 2 skipping empty 1 
+LEVEL canteen nav polygons=372
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  start: pistol only [&"pistol"]
+PASS  start: slots 2/3 empty 
+PASS  start: pistol in hand, infinite spare 
+PASS  start: no non-pistol 
+PASS  keys: empty slot 2 ignored 
+PASS  fill_spare_in_hand on pistol is 0 
+PASS  give smg -> slot 1 
+PASS  smg in hand, full mag, starting spare 
+PASS  acquired signal 
+PASS  give shotgun -> slot 2 and switched 
+PASS  carries / ids 
+PASS  pistol in hand 
+PASS  wheel from pistol goes to slot 1 
+PASS  both full, pistol in hand -> replaces slot 1 
+PASS  smg tossed [&"smg"]
+PASS  smg no longer carried, g3 carried 
+PASS  pistol survives 
+PASS  reload under way 
+PASS  replacing slot in hand cancels reload 
+PASS  old gun freed 
+PASS  general ammo 25% to each non-pistol 55 12 total=57
+PASS  pistol spare stays infinite 
+PASS  ammo_gained emitted per slot ["g3:1:45", "g4:2:12"]
+PASS  fill_spare_in_hand fills to max 
+PASS  carried gun not duplicated 
+PASS  no ammo drop while only the pistol []
+PASS  ammo drop with a gun carried [&"ammo"]
+PASS  boss guaranteed general ammo only when allowed 
+PASS  tossed-gun cap 3 <= 3
+PASS  toss prop monitors contacts for the clatter 
+PASS  silent replace in hand still switches 
+PASS  clear_props frees props 
+PASS  slot data valid []
+PROBE RESULT passed=41 failed=0

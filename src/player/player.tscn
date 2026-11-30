@@ -5,8 +5,8 @@
 [ext_resource type="Script" path="res://src/weapons/weapon_holder.gd" id="2_holder"]
 [ext_resource type="Script" path="res://src/weapons/gun_data.gd" id="3_gundata"]
 [ext_resource type="Resource" path="res://assets/data/weapons/pistol.tres" id="4_pistol"]
-[ext_resource type="Resource" path="res://assets/data/weapons/smg.tres" id="5_smg"]
-[ext_resource type="Resource" path="res://assets/data/weapons/shotgun.tres" id="6_shotgun"]
+[ext_resource type="Resource" path="res://assets/data/weapons/gun_slots.tres" id="6_slots"]
+[ext_resource type="Script" path="res://src/weapons/gun_toss.gd" id="7_toss"]
 
 [ext_resource type="Script" path="res://src/heart/heart_rate.gd" id="7_heart"]
 [ext_resource type="Resource" path="res://assets/data/heart/heart_rate.tres" id="8_hrdata"]
@@ -32,6 +32,8 @@
 [ext_resource type="Script" path="res://src/audio/heart_rate_audio.gd" id="aud_heart"]
 [ext_resource type="Script" path="res://src/audio/footsteps.gd" id="aud_foot"]
 [ext_resource type="Resource" path="res://assets/data/audio/audio_config.tres" id="aud_cfg"]
+[ext_resource type="Script" path="res://src/player/interactor.gd" id="91_inter"]
+[ext_resource type="Resource" path="res://assets/data/economy/interactor.tres" id="92_interdata"]
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_p"]
 radius = 0.35
 height = 1.8
@@ -73,7 +75,8 @@ fov = 60.0
 
 [node name="WeaponHolder" type="Node3D" parent="Head/Camera3D" node_paths=PackedStringArray("camera", "exclude_body")]
 script = ExtResource("2_holder")
-gun_definitions = Array[ExtResource("3_gundata")]([ExtResource("4_pistol"), ExtResource("5_smg"), ExtResource("6_shotgun")])
+gun_definitions = Array[ExtResource("3_gundata")]([ExtResource("4_pistol")])
+slots_data = ExtResource("6_slots")
 camera = NodePath("..")
 exclude_body = NodePath("../../..")
 
@@ -81,6 +84,13 @@ exclude_body = NodePath("../../..")
 weapon_holder = NodePath("../WeaponHolder")
 substances = NodePath("../../../SubstanceInventory")
 camera = NodePath("..")
+
+[node name="GunToss" type="Node" parent="Head/Camera3D" node_paths=PackedStringArray("holder", "viewmodel", "camera", "player_body")]
+script = ExtResource("7_toss")
+holder = NodePath("../WeaponHolder")
+viewmodel = NodePath("../Viewmodel")
+camera = NodePath("..")
+player_body = NodePath("../../..")
 
 [node name="GunFeel" type="Node" parent="Head/Camera3D" node_paths=PackedStringArray("holder", "camera", "viewmodel", "shift_ability")]
 script = ExtResource("19_feel")
@@ -111,3 +121,12 @@ script = ExtResource("aud_foot")
 config = ExtResource("aud_cfg")
 body = NodePath("..")
 dive_state = NodePath("../DiveState")
+
+[node name="Interactor" type="Node" parent="Head/Camera3D" node_paths=PackedStringArray("camera", "body", "holder", "inventory", "viewmodel")]
+script = ExtResource("91_inter")
+data = ExtResource("92_interdata")
+camera = NodePath("..")
+body = NodePath("../../..")
+holder = NodePath("../WeaponHolder")
+inventory = NodePath("../../../SubstanceInventory")
+viewmodel = NodePath("../Viewmodel")

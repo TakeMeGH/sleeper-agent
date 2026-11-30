@@ -8,8 +8,11 @@ extends Node3D
 
 ## Debug only: physics frame at which one shot is fired and a reload started (via Gun). -1 = off.
 @export var debug_reload_after_frames: int = -1
-## Debug only: gun index selected at start (0 pistol, 1 SMG, 2 shotgun). -1 = leave default.
+## Debug only: slot selected at start (0 pistol; 1 and 2 are the guns from debug_give_guns, or the SMG and shotgun when it is empty). -1 = leave default.
 @export var debug_gun_index: int = -1
+## Debug only: guns given silently at start instead of the SMG and shotgun (story 028 captures); debug_gun_index
+## then picks the slot (1 = first of these).
+@export var debug_give_guns: Array[GunData] = []
 ## Debug only: place the player at debug_player_position facing debug_player_yaw_degrees.
 @export var debug_override_player_pose: bool = false
 @export var debug_player_position: Vector3 = Vector3.ZERO
@@ -61,6 +64,15 @@ func _ready() -> void:
 			if child is TargetDummy:
 				(child as TargetDummy).max_health = debug_dummy_health
 	if debug_gun_index >= 0:
+		# The real game starts with the pistol only; scenes that aim at another gun get the old SMG and shotgun.
+		if debug_give_guns.size() > 2:
+			push_warning("debug_give_guns has %d entries; only 2 slots exist beyond the pistol" % debug_give_guns.size())
+		if not debug_give_guns.is_empty():
+			for given: GunData in debug_give_guns:
+				holder.give_gun(given, false)
+		elif debug_gun_index > 0:
+			holder.give_gun(load("res://assets/data/weapons/smg.tres") as GunData, false)
+			holder.give_gun(load("res://assets/data/weapons/shotgun.tres") as GunData, false)
 		holder.switch_to(debug_gun_index)
 	if debug_heart_rate >= 0.0:
 		heart.change_rate(debug_heart_rate - heart.get_rate())

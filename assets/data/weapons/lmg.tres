@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GunData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/gun_data.gd" id="1_gundata"]
+
+[resource]
+script = ExtResource("1_gundata")
+gun_id = &"lmg"
+display_name = "LMG"
+short_name = "LMG"
+damage = 14.0
+fire_rate = 11.0
+automatic = true
+pellets = 1
+spread_degrees = 3.0
+max_range = 200.0
+pushback = 1.4
+magazine_size = 100
+starting_spare = 200
+max_spare = 300
+infinite_spare = false
+reload_time = 5.5
+shell_load_time = 0.0

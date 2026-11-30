@@ -31,6 +31,7 @@ var _reason_label: Label
 var _time_value: Label
 var _wave_value: Label
 var _kills_value: Label
+var _points_value: Label
 var _best_label: Label
 var _new_best_label: Label
 var _button: Button
@@ -128,6 +129,7 @@ func _fill() -> void:
 	_time_value.text = format_time(run_state.get_time_survived())
 	_wave_value.text = str(run_state.get_wave())
 	_kills_value.text = str(run_state.get_kills())
+	_points_value.text = str(run_state.get_points_earned())
 	var best: Dictionary = run_state.get_session_best()
 	_best_label.text = "%s: %s" % [data.best_label, data.best_line.format({
 		"time": format_time(float(best.get("time", 0.0))),
@@ -162,6 +164,9 @@ func _build_ui() -> void:
 	style.set_content_margin_all(_s(data.panel_padding))
 	_panel.add_theme_stylebox_override(&"panel", style)
 	center.add_child(_panel)
+	# A container resets its child's scale each time it lays out (also after a resize), so the fit is applied
+	# again after every layout (story 024's fourth stat made the panel taller than 90% of a 720p view).
+	center.sort_children.connect(_fit_panel)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", _s(data.row_spacing))
 	_panel.add_child(box)
@@ -173,6 +178,7 @@ func _build_ui() -> void:
 	_time_value = _add_stat(box, data.time_label)
 	_wave_value = _add_stat(box, data.wave_label)
 	_kills_value = _add_stat(box, data.kills_label)
+	_points_value = _add_stat(box, data.points_label)
 	box.add_child(_spacer(_s(data.section_spacing) - _s(data.row_spacing)))
 	_best_label = _make_label("", _s(data.best_font_size), data.best_color)
 	box.add_child(_best_label)
