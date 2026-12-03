@@ -53,7 +53,7 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 028 | New guns: revolver, assault rifle, LMG, marksman rifle | Visual/Feel | Complete | N/A |
 | 029 | Doors to new areas in the canteen and plaza | Integration | Complete | N/A |
 | 030 | The slot machine: gun tiers, the most icons win, lines boost the gun | Integration | Complete | N/A |
-| 031 | Slot machine feel and sound: the pull, the spin, the count and the lines | Visual/Feel | In Progress | N/A |
+| 031 | Slot machine feel and sound: the pull, the spin, the count and the lines | Visual/Feel | Complete | N/A |
 | 032 | Overdose: the rare jackpot that upgrades the gun | Integration | Complete | N/A |
 | 033 | Slot machine upgrades: Tier Luck and Line Luck | Integration | Complete | N/A |
 | 034 | Max Ammo: a rare power-up replaces enemy ammo drops | Integration | Complete | N/A |

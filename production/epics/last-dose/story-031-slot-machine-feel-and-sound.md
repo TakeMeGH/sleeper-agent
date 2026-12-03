@@ -1,7 +1,7 @@
 # Story 031: Slot machine feel and sound: the pull, the spin, the count and the lines
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: L
@@ -122,7 +122,7 @@
 
 Sound and timing are deferred to playtest sign-off.
 
-**Status**: [x] Screenshots created (`production/qa/evidence/story-031-slot-machine-feel-and-sound/`, 01-08); [ ] sign-off waiting in `production/qa/evidence/story-031-slot-machine-feel-and-sound-evidence.md`
+**Status**: [x] Screenshots created (`production/qa/evidence/story-031-slot-machine-feel-and-sound/`, 01-09); [x] signed off by the person 2026-12-04 in `production/qa/evidence/story-031-slot-machine-feel-and-sound-evidence.md`
 
 ---
 
@@ -137,3 +137,58 @@ Sound and timing are deferred to playtest sign-off.
 - The tease uses a heartbeat thump and a red bulb pulse, to tie the machine to the heart theme · chosen 2026-12-03 (story creation)
 - Cues may add at most 2 s after the 4 s pull, and a plain pull stays within 1 s of story 027's roll time · chosen 2026-12-03 (story creation), tune in playtest
 - The near-miss flicker · chosen 2026-12-03 (story creation), cut if it reads as a cheat
+- Reel stops at 1.4 / 2.0 / 2.6 s (was 027's roll), and the offer starts when the cues end: at most roll + 2 s, a plain pull at most roll + 1 s; the count and line steps shrink to fit (`weapon_box.tres`, `slot_cues_data.gd` `max_extra_seconds`, `plain_max_extra_seconds`) · kept 2026-12-04
+- The lever: 70° pull, resistance curve power 1.7, follow spring 260/26, snap spring 520/8 (`slot_cues_data.gd`) · kept 2026-12-04
+- The stops: overshoot 0.035, settle 0.28 s with 1.5 swings; clunk pitch 0.85 rising 0.15 per reel; a pair on the first two reels gives pitch 1.3 at full volume · kept 2026-12-04
+- The tease: +1.0 s on the last reel, slowing over 1.1 s; a red bulb pulse (1.0, 0.1, 0.08) on a 0.75 s heartbeat thump at pitch 0.95; the screen vignette dark red, radii 0.55-1.3, at most 28 % opacity, on canvas layer 1, giving way as story 014's heart-rate vignette grows · kept 2026-12-04
+- The count: 0.09 s per cell, held 0.2 s, "{gun} ×{n}", tick pitch from 0.9 up 0.07 per icon, a white cursor at 35 % · kept 2026-12-04
+- The near miss: a higher-tier icon one short of tying flickers twice in 0.26 s · kept 2026-12-04
+- The lines: 0.34 s per line, a whitened bar 0.05 thick at 90 %, chime pitch from 1.0 up 0.12 per line · kept 2026-12-04
+- The grade word: pops ×1.7 over 0.18 s, shown 0.5 s; grey PLAIN, green PAIR, gold LINE (a jackpot shows story 032's OVERDOSE); a plain pull dims the bulbs 0.5 s · kept 2026-12-04
+- The shake: none on plain or pair, half on a line, full on a jackpot (0.25 s / 0.5 s), fading from 4 m to nothing at 12 m · kept 2026-12-04
+- The bulbs: a ring of 26 around the reel window, warm white; the chase at 22 bulbs/s with a 6-bulb tail · kept 2026-12-04
+- The landing: a light burst only from T5 (energy 14, 0.9 s); tier sting volumes 0.6 to 1.0 from T1 to T5 · kept 2026-12-04
+- The HUD upgrade: the slot flashes 0.9 s, pips fill one every 0.3 s (`gun_slots.tres`) · kept 2026-12-04
+- The mix: 10 voices, 2 kept for stings; the idle loop ducks 14 dB and comes back 1.2 s after the landing; the spin loop fades out over 0.25 s; volumes and pitches as in `slot_cues_data.gd` · kept 2026-12-04
+- The 16 placeholder sounds, made by `.scratch/gen_slot_sounds.py` · kept 2026-12-04
+
+## Completion Notes
+
+- **Completed**: 2026-12-04. Built by `/build-all-stories 30-34` (decisions in `production/session-logs/decision-log.md`). Closed after the person's sign-off, the same day.
+- **Criteria**: 10/10 passing or deferred.
+  - **Seen on screen** (`production/qa/evidence/story-031-slot-machine-feel-and-sound/`):
+    - `01` the lever pulled;
+    - `02` the bulbs and the reel blur mid-spin;
+    - `03` the tease vignette;
+    - `04` the count, "ASSAULT RIFLE ×4";
+    - `05` a line bar;
+    - `06` the grade word "LINE";
+    - `07` a T5 landing with the light burst;
+    - `08` the HUD upgrade flash and pips;
+    - `09` a plain pull, "PLAIN" with the bulbs dimmed.
+  - **Probe**: `.scratch/probes/p031.gd`, 53/53, re-run at close. It checks:
+    - the tease fires only when the last reel can still complete a line;
+    - the count reaches the winner count;
+    - the drawn lines equal the evaluation's lines;
+    - every cue voice is on the SFX bus;
+    - over 400 seeded pulls, the offer comes within roll + 2 s, and a plain pull within roll + 1 s.
+  - **Signed off by the person in play**: the motion, the sounds and the mix (`production/qa/evidence/story-031-slot-machine-feel-and-sound-evidence.md`).
+  - **Deferred**: the near-miss flicker (criterion 8). No screenshot shows it, and the sign-off rows do not name it.
+- **Deviations** (advisory):
+  - The reel fixes D3, D4 and D7, carried from story 030's engine check, went in here.
+  - The timing asserts in `p027.gd` moved to `get_roll_end`.
+  - A HUD or heart screen created after the machine's first frame is never found by the tease vignette. Accepted, because the HUD persists across levels.
+  - `09-plain` comes from a scratch scene (`.scratch/cue_plain.tscn`, gitignored).
+  - The evidence stamp reads CHANGED for the shared slot cue, box and HUD files. Stories 032, 033 and 034 added to them after these screenshots, and p031 still passes 53/53.
+  - **For playtest**:
+    - whether players read a full column as a line (09 shows five rifles graded PLAIN);
+    - whether the bulbs are big enough;
+    - whether the line bar reads on light-coloured tiers;
+    - whether the cue lengths feel like a build-up or a wait.
+- **Fix rounds**: 1. The engine check found three problems, fixed in one round with its cheap advisories:
+  - D1: the lever's snap was cleared by its follow;
+  - D2: playing voices were not re-pitched on a time-scale change;
+  - D5: the interactor was looked up only once.
+  - After the fix: p031 53, p030 110, p027 51, parse 6/6.
+- **Test Evidence**: screenshots 01-09, the probe and the stamp are in `production/qa/evidence/story-031-slot-machine-feel-and-sound/`; signed off in `production/qa/evidence/story-031-slot-machine-feel-and-sound-evidence.md`.
+- **Reviewed by**: the person (sign-off). The build's own review was solo (QL-TEST-COVERAGE and LP-CODE-REVIEW skipped); the engine check was by godot-gdscript-specialist.

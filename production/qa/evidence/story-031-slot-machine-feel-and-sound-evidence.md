@@ -3,7 +3,7 @@
 > **Story**: `production/epics/last-dose/story-031-slot-machine-feel-and-sound.md`
 > **Type**: Visual/Feel
 > **Captured**: 2026-12-04, Godot 4.7.2, windowed 1280x720 (Movie Maker, `.scratch/capture.sh`), in the plaza, 2.8 m in front of the machine
-> **Status**: waiting on sign-off. Built and reviewed by `/build-all-stories 30-34`; the sign-off is the person's.
+> **Status**: signed off by the person, 2026-12-04. Built and reviewed by `/build-all-stories 30-34`.
 
 ## Screenshots
 
@@ -62,12 +62,12 @@ These are the build's own review, from the stills and the probe. Motion and soun
 
 ## Sign-off
 
-- [ ] Approved: the pull, spin, stops, tease, count, lines, grade word and landing, by eye and ear in play
-- [ ] Approved: the placeholder sounds (`.scratch/gen_slot_sounds.py`), or a note on what to change
+- [x] Approved: the pull, spin, stops, tease, count, lines, grade word and landing, by eye and ear in play (the person, 2026-12-04)
+- [x] Approved: the placeholder sounds (`.scratch/gen_slot_sounds.py`), or a note on what to change (the person, 2026-12-04)
 
-## Calls the build made, waiting on this sign-off
+## Calls the build made, kept at sign-off
 
-Each is a value the story and the brief did not set. Keep or change each when you sign off; `/story-done` records the kept ones on the story when it closes.
+Each is a value the story and the brief did not set. The person signed off with all of them kept (2026-12-04); `/story-done` records them on the story.
 
 - Reel stops at 1.4 / 2.0 / 2.6 s (was 027's roll), and the offer starts when the cues end: at most roll + 2 s, a plain pull at most roll + 1 s; the count and line steps shrink to fit (`weapon_box.tres`, `slot_cues_data.gd` `max_extra_seconds`, `plain_max_extra_seconds`)
 - The lever: 70° pull, resistance curve power 1.7, follow spring 260/26, snap spring 520/8 (`slot_cues_data.gd`)
