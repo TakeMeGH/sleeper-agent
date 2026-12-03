@@ -25,6 +25,7 @@ pulse_per_second_countdown = 2.0
 low_intensity = 0.6
 low_color = Color(0, 0, 0, 1)
 low_fov_delta = -8.0
+low_style = 1
 low_inner_radius = 0.4
 low_outer_radius = 1.0
 high_intensity = 0.25

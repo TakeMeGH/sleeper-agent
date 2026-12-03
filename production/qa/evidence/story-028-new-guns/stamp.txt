@@ -3,7 +3,7 @@ Reviewed-Content-Hash: assets/data/weapons/assault_rifle.tres c03cdb80f78aec5e6e
 Reviewed-Content-Hash: assets/data/weapons/lmg.tres c1d62d2bf9e1e9a0e93e3a4beda83c4a23a8df6c
 Reviewed-Content-Hash: assets/data/weapons/marksman_rifle.tres 2df85c6494731b22cc097d28d1d88834e36eac12
 Reviewed-Content-Hash: assets/data/weapons/gun_feel.tres 24f870cf755a60ca0218453c3534b3baf0fe08d6
-Reviewed-Content-Hash: assets/data/viewmodel/viewmodel.tres 6629412e01f74d176ebd77dfe989ee0a7a9392d6
+Reviewed-Content-Hash: assets/data/viewmodel/viewmodel.tres ce50e4f6abc6c14ad69632aca864f1a2402ab063
 Reviewed-Content-Hash: assets/data/audio/audio_config.tres eb79728cdbcbbbafee09a8ead3ebe3774168dcc6
 Reviewed-Content-Hash: assets/data/economy/weapon_box.tres 6797d161759113684235be68162d282e1c6cf057
 Reviewed-Content-Hash: assets/third_party/quaternius_ultimate_gun_pack/Revolver_3.fbx 9f3c3f47d01c0c523f0946232ac1cec259eada9d

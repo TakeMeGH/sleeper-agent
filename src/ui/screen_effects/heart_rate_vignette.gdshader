@@ -11,20 +11,13 @@
 // exactly 0.0, so the rect may stay visible permanently (or be hidden by the
 // script as an optimisation).
 //
-// DISTANCE METRIC: p = (UV - 0.5) * (rect_size / min(rect_size.x, rect_size.y)),
-// i.e. the rect-local position from the centre, stretched along the long axis
-// so one unit is the same number of pixels on both axes (round, not oval).
-// dist = length(p) / (0.5 * length(rect_size / min(rect_size))) so dist is
-// 0.0 at the centre and exactly 1.0 at the four rect corners. The middle of the
-// short edges is at 0.5 / corner_len (about 0.43 on 16:9) and the middle of the
-// long edges at about 0.87 on 16:9.
+// RADIAL STYLE (style 0), as Unity's white edge overlay (HeartRateLook.BuildOverlay): a radial gradient
+// stretched over the whole rect, so distances are per axis: q = (UV - 0.5) * 2, dist = length(q) is 1.0 at
+// the middle of every edge and about 1.41 at the corners (an oval that follows the rect).
+// t = clamp((dist - inner_radius) / (outer_radius - inner_radius), 0, 1); a = t * t * (3 - 2 t);
+// alpha = clamp(intensity * a, 0, 1).
 //
-// FALLOFF: t = clamp((dist - inner_radius) / (outer_radius - inner_radius), 0, 1);
-// falloff = pow(smoothstep(0, 1, t), mix(3.0, 1.0, smoothness)).
-// 0 inside inner_radius, 1 at and beyond outer_radius. Low smoothness keeps the
-// centre clear longer and gives a tighter, harder band at the edge; smoothness 1
-// is a plain smoothstep ramp.
-// alpha = clamp(intensity * falloff, 0, 1).
+// URP STYLE (style 1), as Unity URP's Vignette (the Unity low-rate black vignette): see fragment().
 //
 // Target: Forward+ (also fine on Mobile/Compatibility). One pass, no loops, no
 // texture reads, no branches.
@@ -35,34 +28,36 @@ group_uniforms vignette;
 uniform float intensity : hint_range(0.0, 1.0) = 0.0;
 // Black for a low heart rate, white for a high one.
 uniform vec3 vignette_color : source_color = vec3(0.0);
-// Distance from the centre (corner = 1.0) where the vignette starts.
+// Radial style: distance from the centre (edge middle = 1.0, corner ~1.41) where the overlay starts.
 uniform float inner_radius : hint_range(0.0, 2.0) = 0.5;
-// Distance from the centre (corner = 1.0) where the vignette reaches full strength.
+// Radial style: distance from the centre where the overlay reaches full strength.
 uniform float outer_radius : hint_range(0.0, 2.0) = 1.05;
-// Falloff shape, Unity URP "smoothness" (0.6 typical). Higher = softer ramp.
+// URP style: Unity URP Vignette "smoothness" (0.6 typical); the falloff power is smoothness x 5.
 uniform float smoothness : hint_range(0.01, 1.0) = 0.6;
-// Pixel size of the ColorRect, used to keep the vignette round, not oval.
+// Pixel size of the ColorRect (kept for the script; the styles above use UV only).
 uniform vec2 rect_size = vec2(1280.0, 576.0);
+// 0 = radial overlay (inner/outer radius falloff), 1 = Unity URP Vignette formula.
+uniform int style = 0;
+// URP style: 1.0 = not rounded (oval, follows the screen), aspect ratio = rounded.
+uniform float urp_roundness = 1.0;
 group_uniforms;
 
-// Exponent range for the falloff curve: at smoothness 0 the exponent is
-// CURVE_POWER_SHARP, at smoothness 1 it is CURVE_POWER_SOFT (plain smoothstep).
-const float CURVE_POWER_SHARP = 3.0;
-const float CURVE_POWER_SOFT = 1.0;
 // Lower bound of the radius span so inner >= outer cannot divide by zero.
 const float MIN_SPAN = 0.0001;
 
 void fragment() {
-	// Stretch the long axis so distances are isotropic in pixels.
-	vec2 scale = rect_size / max(min(rect_size.x, rect_size.y), 1.0);
-	vec2 p = (UV - vec2(0.5)) * scale;
-	// Half diagonal of the stretched rect = distance of a corner from the centre.
-	float corner = 0.5 * length(scale);
-	float dist = length(p) / corner;
+	// Radial overlay (Unity white edge): per-axis distance, smoothstep between the radii.
+	vec2 q = (UV - vec2(0.5)) * 2.0;
+	float t = clamp((length(q) - inner_radius) / max(outer_radius - inner_radius, MIN_SPAN), 0.0, 1.0);
+	float radial_alpha = clamp(intensity * t * t * (3.0 - 2.0 * t), 0.0, 1.0);
 
-	float t = clamp((dist - inner_radius) / max(outer_radius - inner_radius, MIN_SPAN), 0.0, 1.0);
-	float s = smoothstep(0.0, 1.0, t);
-	float falloff = pow(s, mix(CURVE_POWER_SHARP, CURVE_POWER_SOFT, clamp(smoothness, 0.0, 1.0)));
+	// URP Vignette (Unity 6 URP, UberPost ApplyVignette): dist = |uv - centre| * intensity * 3, x scaled by
+	// roundness; vfactor = pow(saturate(1 - dot(dist, dist)), smoothness * 5); colour *= lerp(c, 1, vfactor).
+	// For a black colour that is an overlay of alpha 1 - vfactor. intensity 0 gives vfactor 1, alpha 0.
+	vec2 d = abs(UV - vec2(0.5)) * intensity * 3.0;
+	d.x *= urp_roundness;
+	float vfactor = pow(clamp(1.0 - dot(d, d), 0.0, 1.0), max(smoothness * 5.0, 0.001));
+	float urp_alpha = clamp(1.0 - vfactor, 0.0, 1.0);
 
-	COLOR = vec4(vignette_color, clamp(intensity * falloff, 0.0, 1.0));
+	COLOR = vec4(vignette_color, style == 1 ? urp_alpha : radial_alpha);
 }

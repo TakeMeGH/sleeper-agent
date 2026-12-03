@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_s")
 scene_token = "dynamic_railing"
+carve_navigation = true
 mass = 12.0
 friction = 0.5
 spin_friction_radius = 0.4

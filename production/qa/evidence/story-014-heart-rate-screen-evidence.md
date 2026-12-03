@@ -12,6 +12,16 @@ Probes: `story-014-heart-rate-screen/probe.txt` (scripts `probe_script_b.gd.txt`
 | 2 | Normal (80 bpm) | `src/player/test_range_hr_screen_normal.tscn` | ![](story-014-heart-rate-screen/02-normal.png) |
 | 3 | High (190 bpm) | `src/player/test_range_hr_screen_high.tscn` | ![](story-014-heart-rate-screen/03-high.png) |
 | 4 | High (190) + superspeed (Shift at frame 10) | `src/player/test_range_hr_screen_high_speed.tscn` | ![](story-014-heart-rate-screen/04-high-superspeed.png) |
+| 5 | Canteen, 15 bpm (danger pulse) | scratch driver `.scratch/hr_canteen_15.tscn` (game.tscn, rate held) | ![](story-014-heart-rate-screen/05-canteen-15bpm.png) |
+| 6 | Canteen, 40 bpm (no pulse) | `.scratch/hr_canteen_40.tscn` | ![](story-014-heart-rate-screen/06-canteen-40bpm.png) |
+| 7 | Canteen, 190 bpm | `.scratch/hr_canteen_190.tscn` | ![](story-014-heart-rate-screen/07-canteen-190bpm.png) |
+
+**Re-captured 2026-11-30 (screens 1-4 at 180 frames, 5-7 at 200) after the vignette was matched to the Unity code** (`HeartRateLook.cs`), because the person found it missing in play:
+- **Low side:** now Unity URP's Vignette formula: intensity x 3 scales the distance from the centre, smoothness x 5 is the falloff power, black, not rounded. It is no longer an alpha overlay with our own 0.4/1.0 radii. It reads as a clear tunnel at 15 bpm and a soft corner darkening at 40.
+- **High side:** the white overlay now uses Unity's gradient metric. It is a radial gradient stretched over the view, 1.0 at the middle of every edge, with inner 0.5 and outer 1.05 smoothstepped. The old round metric barely reached the top and bottom edges.
+- **Pulse:** now strengthens what shows, as Unity's `PulseFactor` = 1 + depth x (0.5 - 0.5 cos phase), capped at 1. The old version dimmed it.
+
+The probe numbers and corner pixels below are from 2026-11-26, before this change.
 
 Corner pixels (top-left / bottom-left of the world view; centre floor 162,162,169 in all): normal 31,33,41 / 163,163,170 (no vignette); low 18,19,24 / 95,95,99 (black vignette); high 70,71,78 / 179,179,184 (white vignette); high+superspeed 50,47,47 / 188,165,136 (white over the sepia ability grade, sky crushed to 7,4,4 in the centre).
 

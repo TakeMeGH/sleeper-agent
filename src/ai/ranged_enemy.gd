@@ -198,11 +198,12 @@ func _think(delta: float) -> void:
 			if _spot == null:
 				_spot = _pick_spot()
 			if _spot != null:
-				if _flat_distance_to(_spot.global_position) <= data.spot_arrive_distance:
+				var goal: Vector3 = _spot_goal()
+				if _flat_distance_to(goal) <= data.spot_arrive_distance:
 					_begin_shoot()
 				else:
-					_face(_spot.global_position, delta)
-					_desired_velocity = _nav_velocity(_spot.global_position, get_move_speed(), delta)
+					_face(goal, delta)
+					_desired_velocity = _nav_velocity(goal, get_move_speed(), delta)
 			else:
 				# No spots in the level: advance on the player until in band with a clear line.
 				_face(_player.global_position, delta)
@@ -245,6 +246,17 @@ func _begin_shoot() -> void:
 	_aim_timer = 0.0
 	_no_line_timer = 0.0
 	_set_state(STATE_SHOOT)
+
+
+## Where the enemy stands for its firing spot: the spot's nearest point on the navigation mesh, so a spot just
+## off the mesh (a pushed table now over it) is still reached instead of walked at forever. Falls back to the
+## spot itself when the mesh is further than spot_snap_max_distance (or there is no mesh).
+func _spot_goal() -> Vector3:
+	var spot: Vector3 = _spot.global_position
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
+	if Vector2(near.x - spot.x, near.z - spot.z).length() > data.spot_snap_max_distance:
+		return spot
+	return near
 
 
 func _choose_new_spot() -> void:

@@ -34,7 +34,8 @@ cell_size = 0.25
 cell_height = 0.25
 agent_height = 1.75
 agent_radius = 0.5
-agent_max_climb = 1.0
+agent_max_climb = 0.25
+filter_ledge_spans = true
 
 [node name="Plaza" type="Node3D" node_paths=PackedStringArray("nav_region", "player_start", "level_exit")]
 script = ExtResource("1_lvl")
@@ -326,10 +327,10 @@ transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 9.000, 0
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0.000, 0.000, -8.000)
 
 [node name="SpotF" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -6.000, 0.000, 24.000)
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.500, 0.000, 19.500)
 
 [node name="SpotG" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 6.000, 0.000, 26.000)
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 9.000, 0.000, 19.500)
 
 [node name="LevelExit" type="Area3D" parent="."]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 0.072, -20)
@@ -348,10 +349,12 @@ position = Vector3(-7, 0, -6)
 rotation = Vector3(0, -1.5708, 0)
 
 [node name="DoorAreaA" type="Node3D" parent="NavigationRegion3D"]
-position = Vector3(-17.6, 0, 0)
-rotation = Vector3(0, 1.5708, 0)
+position = Vector3(-17.14, 0, -32.88)
 script = ExtResource("98_area")
 door_data = ExtResource("99_door")
 door_id = &"door_a"
 size = Vector2(5, 4)
+height = 4.4
+gate_width = 2.4
 level_material = ExtResource("100_envi")
+wall_rect = Rect2(0.75, 0, 0.25, 0.25)

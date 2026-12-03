@@ -42,6 +42,8 @@ enum Kind { MELEE, RANGED, BOSS }
 @export var band_min: float = 8.0
 @export var band_max: float = 15.0
 @export var spot_arrive_distance: float = 0.4
+## Ranged: a firing spot within this many metres of the navigation mesh is reached at the mesh's nearest point.
+@export var spot_snap_max_distance: float = 2.0
 @export var no_line_wait_seconds: float = 0.8
 @export var spot_check_height: float = 1.4
 @export var aim_seconds: float = 0.6

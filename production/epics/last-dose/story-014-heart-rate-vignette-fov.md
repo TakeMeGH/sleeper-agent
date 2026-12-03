@@ -85,3 +85,7 @@
 
 - Depends on: `production/epics/last-dose/story-002-heart-rate-and-zones.md`
 - Unlocks: None
+
+## Calls beyond the design
+
+- Low (black) side drawn with Unity URP's Vignette formula (intensity x 3, smoothness x 5, not rounded), the white side with Unity's stretched radial overlay (1.0 = edge middle, inner 0.5, outer 1.05), and the pulse strengthening the effect (1 + depth x (0.5 - 0.5 cos)), all as `HeartRateLook.cs` in the Unity project; the first port used a round alpha overlay with its own low radii and a dimming pulse, which read as missing in play (`heart_rate_vignette.gdshader`, `heart_rate_screen.gd`, `heart_rate_screen_data.gd` `low_style`) · proposed 2026-11-30, waiting on sign-off

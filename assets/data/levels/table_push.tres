@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_s")
 scene_token = "dynamic_table"
+carve_navigation = true
 mass = 25.0
 friction = 0.5
 spin_friction_radius = 0.6

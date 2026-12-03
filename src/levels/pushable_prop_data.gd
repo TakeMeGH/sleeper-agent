@@ -49,3 +49,7 @@ extends Resource
 @export var collision_layer: int = 1
 ## What stops the prop: world, enemies, player (1 | 2).
 @export var collision_mask: int = 3
+@export_group("Navigation")
+## Cut this prop's footprint out of the level's navigation mesh, so enemies path around it instead of into it
+## (LevelBase re-bakes after a pushed prop settles). Off for small props enemies just shove aside.
+@export var carve_navigation: bool = false

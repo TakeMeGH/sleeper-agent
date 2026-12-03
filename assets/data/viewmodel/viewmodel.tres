@@ -520,6 +520,142 @@ fx_start_size = 0.01
 fx_end_size = 0.09
 fx_color = Color(0.78, 0.8, 0.84, 0.22)
 
+[sub_resource type="Resource" id="AR_20"]
+script = ExtResource("4_key")
+time = 0.42
+position = Vector3(-0.036, -0.167, -0.069)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(50, 55, 25)
+prop = 1
+
+[sub_resource type="Resource" id="AR_21"]
+script = ExtResource("4_key")
+time = 0.5
+position = Vector3(-0.036, -0.087, -0.069)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(50, 55, 25)
+prop = 1
+
+[sub_resource type="Resource" id="AR_22"]
+script = ExtResource("4_key")
+time = 0.56
+position = Vector3(-0.036, -0.075, -0.069)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(35, 40, 20)
+prop = 0
+
+[sub_resource type="Resource" id="LMG_20"]
+script = ExtResource("4_key")
+time = 0.42
+position = Vector3(-0.036, -0.127, 0.198)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(50, 55, 25)
+prop = 1
+
+[sub_resource type="Resource" id="LMG_21"]
+script = ExtResource("4_key")
+time = 0.5
+position = Vector3(-0.036, -0.047, 0.198)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(50, 55, 25)
+prop = 1
+
+[sub_resource type="Resource" id="LMG_22"]
+script = ExtResource("4_key")
+time = 0.56
+position = Vector3(-0.036, -0.035, 0.198)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(35, 40, 20)
+prop = 0
+
+[sub_resource type="Resource" id="MK_20"]
+script = ExtResource("4_key")
+time = 0.42
+position = Vector3(-0.038, -0.117, -0.012)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(50, 55, 25)
+prop = 1
+
+[sub_resource type="Resource" id="MK_21"]
+script = ExtResource("4_key")
+time = 0.5
+position = Vector3(-0.038, -0.037, -0.012)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(50, 55, 25)
+prop = 1
+
+[sub_resource type="Resource" id="MK_22"]
+script = ExtResource("4_key")
+time = 0.56
+position = Vector3(-0.038, -0.025, -0.012)
+rotation_degrees = Vector3(14.35, -2.11, 89.37)
+curl = Vector3(35, 40, 20)
+prop = 0
+
+[sub_resource type="Resource" id="REV_29"]
+script = ExtResource("4_key")
+time = 0
+position = Vector3(-0.039, -0.028, -0.016)
+rotation_degrees = Vector3(36.85, -7.05, 175.86)
+curl = Vector3(35, 40, 20)
+prop = 3
+
+[sub_resource type="Resource" id="REV_30"]
+script = ExtResource("4_key")
+time = 0.14
+position = Vector3(-0.059, -0.068, 0.014)
+rotation_degrees = Vector3(21.95, -6.08, 177.82)
+curl = Vector3(25, 30, 15)
+prop = 3
+
+[sub_resource type="Resource" id="REV_33"]
+script = ExtResource("4_key")
+time = 0.8
+position = Vector3(-0.054, -0.078, 0.014)
+rotation_degrees = Vector3(36.85, -7.05, 175.86)
+curl = Vector3(45, 50, 25)
+prop = 2
+
+[sub_resource type="Resource" id="REV_34"]
+script = ExtResource("4_key")
+time = 1
+position = Vector3(-0.039, -0.028, -0.016)
+rotation_degrees = Vector3(36.85, -7.05, 175.86)
+curl = Vector3(35, 40, 20)
+prop = 0
+
+[sub_resource type="Resource" id="REV_35"]
+script = ExtResource("4_key")
+time = 0
+position = Vector3(-0.039, -0.028, -0.016)
+rotation_degrees = Vector3(36.85, -7.05, 175.86)
+curl = Vector3(35, 40, 20)
+prop = 0
+
+[sub_resource type="Resource" id="REV_36"]
+script = ExtResource("4_key")
+time = 0.3
+position = Vector3(-0.068, 0.03, -0.005)
+rotation_degrees = Vector3(10, -5, 90)
+curl = Vector3(20, 25, 10)
+prop = 0
+
+[sub_resource type="Resource" id="REV_37"]
+script = ExtResource("4_key")
+time = 0.55
+position = Vector3(-0.044, 0.035, -0.005)
+rotation_degrees = Vector3(10, -5, 90)
+curl = Vector3(30, 35, 15)
+prop = 0
+
+[sub_resource type="Resource" id="REV_38"]
+script = ExtResource("4_key")
+time = 0.72
+position = Vector3(-0.08, 0.015, 0.02)
+rotation_degrees = Vector3(10, -5, 90)
+curl = Vector3(20, 25, 10)
+prop = 0
+
 [sub_resource type="Resource" id="Gun_revolver"]
 script = ExtResource("2_gun")
 gun_id = &"revolver"
@@ -545,14 +681,14 @@ forearm_twist_follow = 0.5
 curl_axis = Vector3(-1, 0, 0)
 thumb_axis = Vector3(0, 0, 0)
 curl_joint_weights = Vector3(1, 1.1, 0.7)
-grip_position = Vector3(0.023, 0.003, 0.052)
+grip_position = Vector3(0.026, -0.024, 0.05)
 grip_rotation_degrees = Vector3(0, 10, -90)
 grip_curl = Vector3(35, 85, 25)
 grip_pole = Vector3(0.6, -1, 0.2)
 magazine_size = Vector3(0.088, 0.035, 0.029)
 magazine_offset = Vector3(0, -0.035, -0.09)
 magazine_rotation_degrees = Vector3(0, 0, 0)
-shell_size = Vector3(0.02, 0.02, 0.07)
+shell_size = Vector3(0.012, 0.012, 0.038)
 shell_offset = Vector3(0, -0.03, -0.095)
 shell_rotation_degrees = Vector3(0, 0, 0)
 shell_reload = true
@@ -561,8 +697,8 @@ reload_in_at = 0
 blend_in_speed = 8
 blend_out_speed = 4
 finish_seconds = 0.5
-reload_keys = Array[ExtResource("4_key")]([SubResource("Key_29"), SubResource("Key_30"), SubResource("Key_31"), SubResource("Key_32"), SubResource("Key_33"), SubResource("Key_34")])
-finish_keys = Array[ExtResource("4_key")]([SubResource("Key_35"), SubResource("Key_36"), SubResource("Key_37"), SubResource("Key_38"), SubResource("Key_39")])
+reload_keys = Array[ExtResource("4_key")]([SubResource("REV_29"), SubResource("REV_30"), SubResource("Key_31"), SubResource("Key_32"), SubResource("REV_33"), SubResource("REV_34")])
+finish_keys = Array[ExtResource("4_key")]([SubResource("REV_35"), SubResource("REV_36"), SubResource("REV_37"), SubResource("REV_38"), SubResource("Key_39")])
 
 
 [sub_resource type="Resource" id="Gun_assault_rifle"]
@@ -590,11 +726,11 @@ forearm_twist_follow = 0.5
 curl_axis = Vector3(-1, 0, 0)
 thumb_axis = Vector3(0, 0, 0)
 curl_joint_weights = Vector3(1, 1.1, 0.7)
-grip_position = Vector3(0.027, -0.003, 0.062)
-grip_rotation_degrees = Vector3(0, 8, -90)
-grip_curl = Vector3(35, 85, 25)
+grip_position = Vector3(0.029, 0.004, 0.036)
+grip_rotation_degrees = Vector3(-28, 8, -90)
+grip_curl = Vector3(35, 62, 25)
 grip_pole = Vector3(0.6, -1, 0.2)
-magazine_size = Vector3(0.12, 0.055, 0.03)
+magazine_size = Vector3(0.11, 0.022, 0.062)
 magazine_offset = Vector3(0, -0.035, -0.09)
 magazine_rotation_degrees = Vector3(0, 0, 0)
 shell_size = Vector3(0.02, 0.02, 0.07)
@@ -606,7 +742,7 @@ reload_in_at = 0.45
 blend_in_speed = 8
 blend_out_speed = 4
 finish_seconds = 0.35
-reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("Key_20"), SubResource("Key_21"), SubResource("Key_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("AR_20"), SubResource("AR_21"), SubResource("AR_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
 finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
 
 
@@ -635,11 +771,11 @@ forearm_twist_follow = 0.5
 curl_axis = Vector3(-1, 0, 0)
 thumb_axis = Vector3(0, 0, 0)
 curl_joint_weights = Vector3(1, 1.1, 0.7)
-grip_position = Vector3(0.027, -0.003, 0.062)
-grip_rotation_degrees = Vector3(0, 8, -90)
+grip_position = Vector3(0.02, 0.006, 0.056)
+grip_rotation_degrees = Vector3(-10, 8, -90)
 grip_curl = Vector3(35, 85, 25)
 grip_pole = Vector3(0.6, -1, 0.2)
-magazine_size = Vector3(0.12, 0.055, 0.03)
+magazine_size = Vector3(0.1, 0.018, 0.045)
 magazine_offset = Vector3(0, -0.035, -0.09)
 magazine_rotation_degrees = Vector3(0, 0, 0)
 shell_size = Vector3(0.02, 0.02, 0.07)
@@ -651,7 +787,7 @@ reload_in_at = 0.6
 blend_in_speed = 8
 blend_out_speed = 4
 finish_seconds = 0.5
-reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("Key_20"), SubResource("Key_21"), SubResource("Key_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("LMG_20"), SubResource("LMG_21"), SubResource("LMG_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
 finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
 
 
@@ -680,11 +816,11 @@ forearm_twist_follow = 0.5
 curl_axis = Vector3(-1, 0, 0)
 thumb_axis = Vector3(0, 0, 0)
 curl_joint_weights = Vector3(1, 1.1, 0.7)
-grip_position = Vector3(0.032, -0.022, 0.099)
-grip_rotation_degrees = Vector3(0, 8, -90)
+grip_position = Vector3(0.03, 0.03, 0.1)
+grip_rotation_degrees = Vector3(-50, 8, -90)
 grip_curl = Vector3(35, 85, 25)
 grip_pole = Vector3(0.6, -1, 0.2)
-magazine_size = Vector3(0.075, 0.03, 0.025)
+magazine_size = Vector3(0.05, 0.02, 0.03)
 magazine_offset = Vector3(0, -0.035, -0.09)
 magazine_rotation_degrees = Vector3(0, 0, 0)
 shell_size = Vector3(0.02, 0.02, 0.07)
@@ -696,7 +832,7 @@ reload_in_at = 0.5
 blend_in_speed = 8
 blend_out_speed = 4
 finish_seconds = 0.55
-reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("Key_20"), SubResource("Key_21"), SubResource("Key_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("Key_16"), SubResource("Key_17"), SubResource("Key_18"), SubResource("Key_19"), SubResource("MK_20"), SubResource("MK_21"), SubResource("MK_22"), SubResource("Key_23"), SubResource("Key_24"), SubResource("Key_25"), SubResource("Key_26")])
 finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
 
 

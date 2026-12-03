@@ -1,8 +1,8 @@
 Reviewed-Content-Hash: src/levels/buy_door.gd 4196943b70e8af32ec276ba7adb12f8af9e92f1d
 Reviewed-Content-Hash: src/levels/buy_door_data.gd 3c7529a7ca63b1b2617f40357d1c6004215180eb
-Reviewed-Content-Hash: src/levels/door_area.gd 289ab7f1c767d86777b95cd7cd9cd2cec2b50d7d
+Reviewed-Content-Hash: src/levels/door_area.gd a62bc3b9f74bc9796bb8a44309e86b4b888ea88f
 Reviewed-Content-Hash: src/run/door_capture.gd cb600d18d5f54b8a3b46962292cbfee7bbca5c2c
-Reviewed-Content-Hash: src/levels/level_base.gd 98b2ee5adf3ab282c181144a0192bbcfcd33e2e5
+Reviewed-Content-Hash: src/levels/level_base.gd df4ce5d02d954a059679244d7f0a2ed29dcc647b
 Reviewed-Content-Hash: src/run/run_state.gd e26a0f6cc42f4860548d2a8b7b273316c46e2670
 Reviewed-Content-Hash: src/run/level_rotation.gd f4445bd43e4799ec059a7da5775516432bff6176
 Reviewed-Content-Hash: src/waves/wave_spawner.gd d6e95971557683c0e0a14f21dd45de944203ca6d
@@ -11,8 +11,8 @@ Reviewed-Content-Hash: src/weapons/gun_feel.gd f5ed66b0f3adbb2237e079f6aa52d8e4e
 Reviewed-Content-Hash: assets/data/levels/buy_door.tres 278eb0eba13a064a20f8dd563ab9470b203470e1
 Reviewed-Content-Hash: assets/data/levels/buy_door_second.tres 2613b10533a09e5ccbb44bf1d2dfb01432c1d017
 Reviewed-Content-Hash: assets/data/tutorial/tutorial.tres f884ee79f2d3d6dfbb4a0a03250b7db7e5a27ea4
-Reviewed-Content-Hash: src/levels/canteen.tscn c4e0acc08fec9150eb717a19fb8e0b75eb9eaaa7
-Reviewed-Content-Hash: src/levels/plaza.tscn 5fe32405b569b15b2a2cee9aff342bc111b72771
+Reviewed-Content-Hash: src/levels/canteen.tscn 26fee9d017203f1f9944e0cab15b8ab9bf8e1552
+Reviewed-Content-Hash: src/levels/plaza.tscn 3f761b855fadbaad63ef447a4a84ae36578af0d3
 Reviewed-Content-Hash: assets/audio/sfx/synth/sfx_door_open.wav cfbe41b11a559839e11e802b7273b8fa6bf45021
 Reviewed-Content-Hash: assets/audio/sfx/synth/sfx_door_sting.wav 02ba177a9b225ee7c941ee690b40a555149f65b6
 Reviewed-Content-Hash: src/run/game_door_canteen_closed.tscn d7071346cdb38d0794627b4083b12dce0f767b2e

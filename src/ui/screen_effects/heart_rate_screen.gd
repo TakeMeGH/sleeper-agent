@@ -182,8 +182,9 @@ func _values_for_heat(heat: float) -> Dictionary:
 
 func _apply() -> void:
 	var values: Dictionary = _values_for_heat(_heat)
-	_pulse_factor = 1.0 - _depth * (0.5 + 0.5 * sin(_phase))
-	var drawn: float = (values[&"intensity"] as float) * _pulse_factor
+	# As Unity (HeartRateLook.PulseFactor): a smooth rise from 1 to 1 + depth and back; it strengthens what shows.
+	_pulse_factor = 1.0 + _depth * (0.5 - 0.5 * cos(_phase))
+	var drawn: float = minf((values[&"intensity"] as float) * _pulse_factor, 1.0)
 	if data.stack_mode == HeartRateScreenData.StackMode.LARGER and ability_look != null:
 		var ability: Dictionary = ability_look.get_current_values()
 		drawn = maxf(drawn - (ability[&"vignette"] as float), 0.0)
@@ -197,6 +198,9 @@ func _apply() -> void:
 		_material.set_shader_parameter(&"vignette_color", Vector3(_color.r, _color.g, _color.b))
 		_material.set_shader_parameter(&"inner_radius", data.high_inner_radius if high else data.low_inner_radius)
 		_material.set_shader_parameter(&"outer_radius", data.high_outer_radius if high else data.low_outer_radius)
+		var urp: bool = not high and data.low_style == HeartRateScreenData.VignetteStyle.URP
+		_material.set_shader_parameter(&"style", 1 if urp else 0)
+		_material.set_shader_parameter(&"urp_roundness", (_rect.size.x / maxf(_rect.size.y, 1.0)) if data.low_rounded else 1.0)
 	_apply_fov(_fov_offset)
 
 

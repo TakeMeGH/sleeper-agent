@@ -8,6 +8,15 @@ extends Resource
 const MAX_PULSES_PER_SECOND: float = 3.0
 
 ## How the heart vignette combines with the vignette of story 013 (ability look).
+## How a side's vignette is drawn. RADIAL: an alpha overlay ramping between inner and outer radius (the
+## Unity white overlay). URP: Unity URP's Vignette post-process formula (the Unity black low-rate vignette):
+## intensity x 3 scales the distance from the centre, smoothness x 5 is the falloff power, and the screen is
+## multiplied toward the colour (exact for black; drawn as an overlay of alpha 1 - vfactor).
+enum VignetteStyle {
+	RADIAL,
+	URP,
+}
+
 enum StackMode {
 	## Draw the heart vignette as computed, on top of the ability look.
 	BLEND,
@@ -42,12 +51,17 @@ enum StackMode {
 @export_range(0.0, 1.0) var low_intensity: float = 0.6
 @export var low_color: Color = Color(0, 0, 0, 1)
 @export var low_fov_delta: float = -8.0
+## URP matches the Unity low-rate vignette (URP Vignette, not rounded). RADIAL uses the radii below.
+@export var low_style: VignetteStyle = VignetteStyle.URP
+## URP style only: true scales the horizontal distance by the aspect ratio (URP "rounded").
+@export var low_rounded: bool = false
 @export var low_inner_radius: float = 0.4
 @export var low_outer_radius: float = 1.0
 @export_group("High rate (white)")
 @export_range(0.0, 1.0) var high_intensity: float = 0.25
 @export var high_color: Color = Color(1, 1, 1, 1)
 @export var high_fov_delta: float = 20.0
+## Unity's white overlay radii, per axis over the vignette rect: 1.0 = the middle of each edge, ~1.41 = the corners.
 @export var high_inner_radius: float = 0.5
 @export var high_outer_radius: float = 1.05
 

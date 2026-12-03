@@ -24,6 +24,18 @@ const GROUP_TABLE_DECOR: StringName = &"table_decor"
 ## renderer (web) still culls those faces in the shadow pass, so roofs and walls leak light and cast blocky
 ## shadows; casting double-sided shadows from every level mesh fixes it on all renderers.
 @export var double_sided_shadows: bool = true
+@export_group("Navigation around props")
+## Seconds a pushed prop (one whose data carves the navigation mesh) must have been still before the re-bake.
+@export var nav_rebake_delay: float = 1.0
+## Metres a carving prop's footprint corner must have moved since the last bake for a re-bake to run.
+@export var nav_rebake_min_move: float = 0.3
+
+## Carving prop -> its NavigationObstacle3D (under nav_region), and the footprint outline it was last baked with.
+var _prop_obstacles: Dictionary = {}
+var _baked_outlines: Dictionary = {}
+var _rebake_wait: float = -1.0
+var _baking: bool = false
+var _rebake_pending: bool = false
 
 
 func _ready() -> void:
@@ -44,16 +56,128 @@ func _ready() -> void:
 					continue
 				if not _is_under_pushable(mesh):
 					(mesh as MeshInstance3D).create_trimesh_collision()
+	_build_prop_obstacles()
+	_sync_prop_obstacles()
 	nav_region.bake_navigation_mesh(false)
+	_record_baked_outlines()
+	nav_region.bake_finished.connect(_on_bake_finished)
+	set_physics_process(false)
 	var polygons: int = nav_region.navigation_mesh.get_polygon_count()
 	print("LEVEL %s nav polygons=%d" % [level_id, polygons])
 	if polygons == 0:
 		push_error("LevelBase %s: navigation bake produced no polygons" % level_id)
 
 
-## Rebuilds the navigation mesh from the current colliders (a door opened or was restored). Same bake as the load.
+func _physics_process(delta: float) -> void:
+	for prop: PushableProp in _prop_obstacles:
+		if is_instance_valid(prop) and not prop.is_resting():
+			_rebake_wait = nav_rebake_delay
+			return
+	_rebake_wait -= delta
+	if _rebake_wait > 0.0:
+		return
+	set_physics_process(false)
+	if _props_moved_since_bake():
+		_request_rebake()
+
+
+## Rebuilds the navigation mesh from the current colliders and carving props (synchronous, as at load).
 func rebake_navigation() -> void:
+	_sync_prop_obstacles()
 	nav_region.bake_navigation_mesh(false)
+	_record_baked_outlines()
+
+
+## True while a background navigation re-bake (after a prop was pushed) is running.
+func is_nav_rebaking() -> bool:
+	return _baking
+
+
+## The NavigationObstacle3D that cuts a carving prop out of the navigation mesh (null for other props).
+func get_prop_obstacle(prop: PushableProp) -> NavigationObstacle3D:
+	return _prop_obstacles.get(prop) as NavigationObstacle3D
+
+
+## One obstacle per carving prop, under the navigation region so the bake parses it. The obstacle is not a
+## child of the prop: it keeps an identity rotation and a world-aligned outline, refreshed before every bake.
+func _build_prop_obstacles() -> void:
+	for node: Node in nav_region.find_children("*", "PushableProp", true, false):
+		var prop: PushableProp = node as PushableProp
+		if prop.data == null or not prop.data.carve_navigation:
+			continue
+		var obstacle: NavigationObstacle3D = NavigationObstacle3D.new()
+		obstacle.name = "NavBlock_%s" % prop.name
+		obstacle.avoidance_enabled = false
+		obstacle.affect_navigation_mesh = true
+		obstacle.carve_navigation_mesh = false
+		obstacle.height = prop.get_box_aabb_world().end.y - prop.global_position.y
+		nav_region.add_child(obstacle)
+		_prop_obstacles[prop] = obstacle
+		prop.pushed.connect(_on_prop_pushed.unbind(1))
+
+
+func _sync_prop_obstacles() -> void:
+	for prop: PushableProp in _prop_obstacles:
+		if not is_instance_valid(prop):
+			continue
+		var obstacle: NavigationObstacle3D = _prop_obstacles[prop]
+		var outline: PackedVector3Array = _footprint_outline(prop)
+		var origin: Vector3 = prop.global_position
+		obstacle.global_transform = Transform3D(Basis.IDENTITY, origin)
+		var local: PackedVector3Array = PackedVector3Array()
+		for p: Vector3 in outline:
+			local.append(Vector3(p.x - origin.x, 0.0, p.z - origin.z))
+		obstacle.vertices = local
+
+
+## The prop's footprint corners in world space, in order around the rectangle.
+func _footprint_outline(prop: PushableProp) -> PackedVector3Array:
+	var half: Vector2 = prop.get_footprint_extents()
+	var xf: Transform3D = prop.global_transform
+	return PackedVector3Array([xf * Vector3(-half.x, 0.0, -half.y), xf * Vector3(half.x, 0.0, -half.y),
+			xf * Vector3(half.x, 0.0, half.y), xf * Vector3(-half.x, 0.0, half.y)])
+
+
+func _record_baked_outlines() -> void:
+	_baked_outlines.clear()
+	for prop: PushableProp in _prop_obstacles:
+		if is_instance_valid(prop):
+			_baked_outlines[prop] = _footprint_outline(prop)
+
+
+func _props_moved_since_bake() -> bool:
+	for prop: PushableProp in _prop_obstacles:
+		if not is_instance_valid(prop) or not _baked_outlines.has(prop):
+			continue
+		var now: PackedVector3Array = _footprint_outline(prop)
+		var then: PackedVector3Array = _baked_outlines[prop]
+		for i: int in now.size():
+			if Vector2(now[i].x - then[i].x, now[i].z - then[i].z).length() >= nav_rebake_min_move:
+				return true
+	return false
+
+
+func _on_prop_pushed() -> void:
+	_rebake_wait = nav_rebake_delay
+	set_physics_process(true)
+
+
+## Starts a background bake with the props where they are now, or queues one if a bake is already running.
+func _request_rebake() -> void:
+	if _baking:
+		_rebake_pending = true
+		return
+	_sync_prop_obstacles()
+	_record_baked_outlines()
+	_baking = true
+	nav_region.bake_navigation_mesh(true)
+
+
+func _on_bake_finished() -> void:
+	_baking = false
+	if _rebake_pending:
+		_rebake_pending = false
+		_request_rebake()
 
 
 ## The level's buyable doors (story 029), sorted by door id.

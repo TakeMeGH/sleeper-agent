@@ -34,7 +34,8 @@ cell_size = 0.25
 cell_height = 0.25
 agent_height = 1.75
 agent_radius = 0.5
-agent_max_climb = 1.0
+agent_max_climb = 0.25
+filter_ledge_spans = true
 
 [node name="Canteen" type="Node3D" node_paths=PackedStringArray("nav_region", "player_start", "level_exit")]
 script = ExtResource("1_lvl")
