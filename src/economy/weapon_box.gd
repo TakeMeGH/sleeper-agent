@@ -1,43 +1,61 @@
 class_name WeaponBox
 extends BuyStation
-## The weapon box (story 027): pay, a roll cycles guns above the box, lands on a weighted pick and offers it.
+## The weapon box, the slot machine (stories 027 and 030): pay, the pull is decided at once (SlotPull: tier, gun,
+## grade and a grid that shows them), the reels spin and stop on the grid, the decided gun rises above the cabinet
+## in its tier colour with a label and is offered.
 ## States: IDLE -> ROLLING -> OFFERING -> CLOSING -> IDLE. Hold interact again during the offer to take the gun.
 ## Runs on world time (_process delta is already scaled by Engine.time_scale; the box never writes it).
 
 enum State { IDLE, ROLLING, OFFERING, CLOSING }
 
-## Emitted when the roll lands on an entry.
+## Emitted when the roll lands on an entry (get_result has the whole pull).
 signal landed(entry: WeaponBoxEntry)
 ## Emitted when the offered gun was taken.
 signal gun_taken(entry: WeaponBoxEntry)
 ## Emitted when the offer ran out untaken.
 signal offer_expired(entry: WeaponBoxEntry)
+## Emitted at landing, after landed, when the landed gun is one the player carries (taking it upgrades it): the HUD
+## reads this for the pip-fill variant. grade is the pulled grade.
+signal upgrade_offered(entry: WeaponBoxEntry, grade: Gun.Grade)
 
 @export var box_data: WeaponBoxData
-@export var lid: Node3D
 @export var light: OmniLight3D
-## Shows the cycling / landed gun name (placeholder; real models are a resume item).
+## The three reels on the cabinet front.
+@export var reels: SlotReels
+## The glowing light column (its material is copied per machine so the tier colour stays on this one).
+@export var column: MeshInstance3D
+## The marquee text (the machine's name, from data).
+@export var marquee_label: Label3D
+## The won gun's label ("{tier} {gun} . {grade}"), a child of cycle_slot.
 @export var cycle_label: Label3D
+## Holds the pooled world models of the pool guns; rises from the cabinet top at landing.
 @export var cycle_slot: Node3D
+## The two luck buttons on the cabinet front (story 033). Their upgrades come from the box data.
+@export var tier_button: SlotUpgradeButton
+@export var line_button: SlotUpgradeButton
 ## Optional fixed seed; 0 seeds fresh.
 @export var fixed_seed: int = 0
 
 var _state: State = State.IDLE
-var _pool: WeaponBoxPool
+var _pull: SlotPull
+var _run_state: RunState
 var _holder: WeaponHolder
 var _age: float = 0.0
-var _step_timer: float = 0.0
-var _cycle_index: int = 0
 var _landed: WeaponBoxEntry
+var _result: SlotResult
 var _rng: RandomNumberGenerator
 var _idle_voice: AudioStreamPlayer3D
 ## gun_id -> pooled model instance under cycle_slot (one per pool gun, made once).
-var _models: Dictionary = {}
+var _models: Dictionary[StringName, Node3D] = {}
+## The feel layer (story 031); null when the data has no cues.
+var _cues: SlotCues
 var _fly_from: Vector3
 var _fly_to: Vector3
 var _flying: bool = false
 var _slot_rest: Vector3
 var _jingle_voice: AudioStreamPlayer3D
+var _column_mat: StandardMaterial3D
+var _tint_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -50,20 +68,76 @@ func _ready() -> void:
 	else:
 		_rng.randomize()
 	if box_data != null:
-		_pool = WeaponBoxPool.new(box_data.pool, _rng)
+		_pull = SlotPull.new(box_data, _rng)
 	if cycle_slot != null:
 		_slot_rest = cycle_slot.position
+	if box_data != null:
+		box_data.report_problems()
+		if tier_button != null:
+			tier_button.setup(box_data.tier_upgrade, box_data)
+		if line_button != null:
+			line_button.setup(box_data.line_upgrade, box_data)
+	_build_tint()
 	_build_models()
+	_build_column()
+	if marquee_label != null and box_data != null:
+		marquee_label.text = box_data.item_name
+	if reels != null and box_data != null:
+		reels.setup(box_data, self)
+		if box_data.cues == null:
+			reels.reel_stopped.connect(_on_reel_stopped)
 	_build_jingle_voice()
 	_apply_idle()
 	_start_idle_loop()
+	if reels != null and box_data != null and box_data.cues != null:
+		_cues = SlotCues.new()
+		add_child(_cues)
+		_cues.setup(self, box_data, reels, light, _idle_voice)
 	set_process(false)
+
+
+## Binds the run whose upgrade levels each pull reads (the level rotation calls this when the level loads); the
+## machine and its buttons store no level themselves.
+func bind_run(run_state: RunState) -> void:
+	if _run_state != null and _run_state.slot_upgrade_raised.is_connected(_on_slot_upgrade_raised):
+		_run_state.slot_upgrade_raised.disconnect(_on_slot_upgrade_raised)
+	_run_state = run_state
+	if _run_state != null:
+		_run_state.slot_upgrade_raised.connect(_on_slot_upgrade_raised)
+	if tier_button != null:
+		tier_button.bind_run(run_state)
+	if line_button != null:
+		line_button.bind_run(run_state)
+	if _cues != null:
+		_cues.set_marquee_level(_total_upgrade_levels())
+
+
+## A luck upgrade was bought: the cue layer's chime, text and bulb flash, and the marquee's next step. The buttons
+## draw their own pips and flash.
+func _on_slot_upgrade_raised(upgrade_id: StringName, level: int) -> void:
+	if _cues == null:
+		return
+	for button: SlotUpgradeButton in [tier_button, line_button]:
+		if button != null and button.get_upgrade() != null and button.get_upgrade().upgrade_id == upgrade_id:
+			_cues.on_upgrade(button.get_upgrade(), level)
+	_cues.set_marquee_level(_total_upgrade_levels())
+	set_process(true)
+
+
+## Levels bought across both upgrades.
+func _total_upgrade_levels() -> int:
+	var total: int = 0
+	if tier_button != null:
+		total += tier_button.get_level()
+	if line_button != null:
+		total += line_button.get_level()
+	return total
 
 
 ## Swaps the random source (tests and probes).
 func set_rng(rng: RandomNumberGenerator) -> void:
 	_rng = rng
-	_pool = WeaponBoxPool.new(box_data.pool, _rng)
+	_pull = SlotPull.new(box_data, _rng)
 
 
 ## Current state.
@@ -76,14 +150,47 @@ func get_landed() -> WeaponBoxEntry:
 	return _landed
 
 
+## The feel layer (null without cue data): part B reads its tease strength and signals.
+func get_cues() -> SlotCues:
+	return _cues
+
+
+## Seconds after the buy at which the offer starts: the cues' end (spin, stops, tease, count, pattern), or
+## roll_seconds without cues.
+func get_roll_end() -> float:
+	if _cues != null and _result != null:
+		return _cues.get_end_time()
+	return box_data.roll_seconds
+
+
+## True while a gun is on offer and the player carries it (taking it upgrades).
+func is_landed_upgrade() -> bool:
+	return _state == State.OFFERING and _landed != null and _holder != null and _holder.carries(_landed.gun.gun_id)
+
+
+## The pull of the current buy (tier, gun, grade, grid, counted lines and pairs): decided at the buy, readable
+## through the roll, the offer and the closing (so a take or an expiry can read it), null while idle.
+func get_result() -> SlotResult:
+	return _result
+
+
 func get_prompt_text() -> String:
 	if _state == State.OFFERING and _landed != null:
-		return box_data.offer_prompt_format.replace("{gun}", _landed.gun.display_name.to_upper())
+		var format: String = box_data.offer_prompt_format
+		var gun_name: String = _landed.gun.display_name.to_upper()
+		var jackpot: bool = _result != null and _result.grade == Gun.Grade.JACKPOT
+		if _holder != null and _holder.carries(_landed.gun.gun_id):
+			format = box_data.overdose_prompt_format if jackpot else box_data.upgrade_prompt_format
+		elif jackpot:
+			gun_name = box_data.get_overdosed_name(gun_name)
+		return format.replace("{gun}", gun_name)
 	return super.get_prompt_text()
 
 
 func get_description() -> String:
 	if _state == State.OFFERING:
+		if _holder != null and _landed != null and _holder.carries(_landed.gun.gun_id):
+			return box_data.upgrade_description
 		return box_data.offer_description
 	return super.get_description()
 
@@ -119,6 +226,7 @@ func buy(context: BuyContext) -> bool:
 		refuse(Refusal.UNAVAILABLE)
 		return false
 	var entry: WeaponBoxEntry = _landed
+	var grade: Gun.Grade = _result.grade
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	_begin_closing()
 	if cycle_slot != null and cam != null and box_data.fly_seconds > 0.0:
@@ -126,38 +234,58 @@ func buy(context: BuyContext) -> bool:
 		_fly_from = cycle_slot.global_position
 		_fly_to = _fly_from.lerp(cam.global_position, box_data.fly_fraction)
 		cycle_slot.visible = true
-	context.holder.give_gun(entry.gun)
+	if context.holder.carries(entry.gun.gun_id):
+		context.holder.upgrade_gun(entry.gun.gun_id, grade)
+	else:
+		context.holder.give_gun(entry.gun, true, grade)
 	gun_taken.emit(entry)
 	bought.emit(self)
 	return true
 
 
 func _check_goods(context: BuyContext) -> Refusal:
-	if _state != State.IDLE or _pool == null or context == null or context.holder == null:
+	if _state != State.IDLE or _pull == null or context == null or context.holder == null:
 		return Refusal.UNAVAILABLE
-	if _pool.get_eligible(context.holder.get_carried_ids()).is_empty():
+	# Carried guns can win too, so this only refuses a pool with no gun at all.
+	if not _pull.can_pull():
 		return Refusal.UNAVAILABLE
 	return Refusal.NONE
 
 
 func _deliver(context: BuyContext) -> void:
-	if _jingle_voice != null:
+	_holder = context.holder
+	_result = _pull.pull(_run_level(box_data.tier_upgrade), _run_level(box_data.line_upgrade))
+	if _result == null:
+		# Nothing could be drawn: the box closes, no refund (as before; unreachable with a valid pool).
+		_begin_closing()
+		return
+	if _jingle_voice != null and _cues == null:
 		_jingle_voice.pitch_scale = 1.0
 		_jingle_voice.play()
-	_holder = context.holder
 	_state = State.ROLLING
 	_age = 0.0
-	_step_timer = 0.0
 	_landed = null
-	if lid != null:
-		lid.rotation_degrees.x = box_data.lid_open_degrees
 	if light != null:
 		light.light_energy = box_data.flash_energy
 	if cycle_slot != null:
 		_reset_slot()
-		cycle_slot.visible = true
+		cycle_slot.visible = false
 		cycle_slot.position.y = box_data.sunk_height
+	_show_model(&"")
+	if cycle_label != null:
+		cycle_label.text = ""
+	if _cues != null:
+		_cues.begin(_result)
+	elif reels != null:
+		reels.start(_result.grid, _result.entry.gun.gun_id)
 	set_process(true)
+
+
+## The run's level of an upgrade, read now (0 without a run or an upgrade).
+func _run_level(upgrade: SlotUpgradeData) -> int:
+	if _run_state == null or upgrade == null:
+		return 0
+	return _run_state.get_slot_upgrade_level(upgrade.upgrade_id)
 
 
 func _process(delta: float) -> void:
@@ -168,6 +296,13 @@ func _process(delta: float) -> void:
 			_process_roll(delta, d)
 		State.OFFERING:
 			_process_offer(d, delta)
+			if _cues != null:
+				_cues.update_offer(delta)
+		State.IDLE:
+			if _cues != null:
+				_cues.update_idle(delta)
+				if not _cues.wants_process():
+					set_process(false)
 		State.CLOSING:
 			if _flying and cycle_slot != null:
 				var ft: float = clampf(_age / maxf(d.fly_seconds, 0.001), 0.0, 1.0)
@@ -175,69 +310,80 @@ func _process(delta: float) -> void:
 				if ft >= 1.0:
 					_flying = false
 					cycle_slot.visible = false
-			if lid != null:
-				lid.rotation_degrees.x = d.lid_open_degrees * (1.0 - clampf(_age / maxf(d.close_seconds, 0.001), 0.0, 1.0))
+			if _cues != null:
+				_cues.update_offer(delta)
 			if _age >= maxf(d.close_seconds, d.fly_seconds):
 				_apply_idle()
-				set_process(false)
+				set_process(_cues != null and _cues.wants_process())
 
 
 func _process_roll(delta: float, d: WeaponBoxData) -> void:
-	if _age >= d.roll_seconds:
+	if _cues != null:
+		# Flush the cues up to now (a long frame still plays every step), then land when they are over.
+		_cues.update(minf(_age, _cues.get_end_time()), delta)
+		if _age >= _cues.get_end_time():
+			_land(d)
+			return
+	elif _age >= d.roll_seconds:
 		_land(d)
 		return
 	if _jingle_voice != null:
 		_jingle_voice.pitch_scale = clampf(Engine.time_scale, 0.1, 4.0)
-	if cycle_slot != null:
-		cycle_slot.position.y = lerpf(d.sunk_height, d.float_height, clampf(_age / maxf(d.rise_seconds, 0.001), 0.0, 1.0))
 	if light != null and _age < d.flash_seconds:
 		light.light_energy = lerpf(d.flash_energy, d.roll_light_energy, _age / maxf(d.flash_seconds, 0.001))
 	elif light != null:
 		light.light_energy = d.roll_light_energy
-	var t: float = clampf(_age / maxf(d.roll_seconds, 0.001), 0.0, 1.0)
-	var interval: float = lerpf(d.cycle_interval_start, d.cycle_interval_end, pow(t, d.cycle_ease_power))
-	_step_timer += delta
-	if _step_timer >= interval and not d.pool.is_empty():
-		_step_timer = 0.0
-		_cycle_index = (_cycle_index + 1) % d.pool.size()
-		var e: WeaponBoxEntry = d.pool[_cycle_index]
-		if cycle_label != null and e != null and e.gun != null:
-			cycle_label.text = e.gun.display_name
-			_show_model(e.gun.gun_id)
-		if d.tick_clip != null:
-			StationFx.play_sound(self, d.tick_clip, d.tick_volume, 0.0, 0.05, d)
+	if reels != null and _cues == null:
+		reels.update(_age)
+
+
+## A reel stopped: the tick sound (only without the cue layer, which plays its own).
+func _on_reel_stopped(_reel: int) -> void:
+	var d: WeaponBoxData = box_data
+	if d.tick_clip != null:
+		StationFx.play_sound(self, d.tick_clip, d.tick_volume, 0.0, 0.05, d)
 
 
 func _land(d: WeaponBoxData) -> void:
-	var carried: Array[StringName] = []
-	if _holder != null:
-		carried = _holder.get_carried_ids()
-	_landed = _pool.draw(carried)
-	if _landed == null:
-		_begin_closing()
-		return
+	_landed = _result.entry
 	_state = State.OFFERING
 	_age = 0.0
+	if reels != null:
+		if _cues != null:
+			_cues.on_landed(_result)
+		else:
+			reels.update(d.roll_seconds)
+			reels.finish()
 	_show_model(_landed.gun.gun_id)
 	if cycle_label != null:
-		cycle_label.text = _landed.gun.display_name
-	var r: int = clampi(_landed.rarity, 0, maxi(d.rarity_glow_colors.size() - 1, 0))
-	if light != null and not d.rarity_glow_colors.is_empty():
-		light.light_color = d.rarity_glow_colors[r]
-		light.light_energy = d.landed_light_energy
-	if not d.rarity_sting_clips.is_empty():
-		var vol: float = 1.0
-		if not d.rarity_sting_volumes.is_empty():
-			vol = d.rarity_sting_volumes[mini(r, d.rarity_sting_volumes.size() - 1)]
-		StationFx.play_sound(self, d.rarity_sting_clips[mini(r, d.rarity_sting_clips.size() - 1)], vol, 0.0, 0.0, d)
+		cycle_label.text = d.get_offer_label(_result)
+	if cycle_slot != null:
+		cycle_slot.visible = true
+		cycle_slot.position.y = d.sunk_height
+	var tier: GunTier = d.get_tier(_result.tier)
+	if tier != null:
+		if cycle_label != null:
+			cycle_label.modulate = tier.color
+		_tint(tier.color, d)
+		_set_column_color(tier.color)
+		if light != null:
+			light.light_color = tier.color
+			light.light_energy = d.landed_light_energy
+		if tier.sting_clip != null and _cues == null:
+			StationFx.play_sound(self, tier.sting_clip, tier.sting_volume, 0.0, 0.0, d)
 	landed.emit(_landed)
+	if is_landed_upgrade():
+		upgrade_offered.emit(_landed, _result.grade)
 
 
 func _process_offer(d: WeaponBoxData, delta: float) -> void:
 	var remaining: float = d.offer_seconds - _age
 	if cycle_slot != null:
-		var sink: float = clampf(_age / maxf(d.offer_seconds, 0.001), 0.0, 1.0)
-		cycle_slot.position.y = lerpf(d.float_height, d.sunk_height, sink)
+		if _age < d.rise_seconds:
+			cycle_slot.position.y = lerpf(d.sunk_height, d.float_height, clampf(_age / maxf(d.rise_seconds, 0.001), 0.0, 1.0))
+		else:
+			var sink: float = clampf((_age - d.rise_seconds) / maxf(d.offer_seconds - d.rise_seconds, 0.001), 0.0, 1.0)
+			cycle_slot.position.y = lerpf(d.float_height, d.sunk_height, sink)
 		cycle_slot.rotation_degrees.y += d.turn_degrees_per_second * delta
 		cycle_slot.visible = remaining > d.blink_seconds or int(_age * d.blink_hz * 2.0) % 2 == 0
 	if remaining <= 0.0:
@@ -253,7 +399,10 @@ func _begin_closing() -> void:
 	_landed = null
 	_flying = false
 	if d.close_clip != null:
-		StationFx.play_sound(self, d.close_clip, d.close_volume, 0.0, 0.03, d)
+		if _cues != null:
+			_cues.play_clip(d.close_clip, d.close_volume, 1.0)
+		else:
+			StationFx.play_sound(self, d.close_clip, d.close_volume, 0.0, 0.03, d)
 	if cycle_slot != null:
 		cycle_slot.visible = false
 	if cycle_label != null:
@@ -264,9 +413,12 @@ func _begin_closing() -> void:
 func _apply_idle() -> void:
 	_state = State.IDLE
 	_landed = null
+	_result = null
 	_flying = false
-	if lid != null:
-		lid.rotation_degrees.x = 0.0
+	if reels != null:
+		reels.show_idle()
+	if _cues != null:
+		_cues.reset()
 	if cycle_slot != null:
 		_reset_slot()
 		cycle_slot.visible = false
@@ -275,6 +427,7 @@ func _apply_idle() -> void:
 	if light != null and box_data != null:
 		light.light_color = box_data.idle_light_color
 		light.light_energy = box_data.idle_light_energy
+	_set_column_color(box_data.idle_light_color if box_data != null else Color.WHITE)
 
 
 ## Quiet positional music-box loop so the box can be found by ear.
@@ -299,26 +452,72 @@ func _build_models() -> void:
 	for e: WeaponBoxEntry in box_data.pool:
 		if e == null or e.gun == null or e.world_model == null:
 			continue
-		var m: Node3D = e.world_model.instantiate() as Node3D
-		if e.world_material != null:
-			_override_materials(m, e.world_material)
-		var bounds: AABB = _mesh_bounds(m, Transform3D.IDENTITY)
-		var pivot: Node3D = Node3D.new()
-		var size: Vector3 = bounds.size
-		var longest: float = maxf(size.x, maxf(size.y, size.z))
-		var s: float = e.world_length / maxf(longest, 0.0001)
-		m.scale = Vector3.ONE * s
-		m.position = -(bounds.position + bounds.size * 0.5) * s
-		var lay: Vector3 = Vector3.ZERO
-		if size.y >= size.x and size.y >= size.z:
-			lay = Vector3(0.0, 0.0, 90.0)
-		elif size.z >= size.x and size.z >= size.y:
-			lay = Vector3(0.0, 90.0, 0.0)
-		pivot.rotation_degrees = lay + e.world_rotation_degrees
+		var pivot: Node3D = build_model_pivot(e)
 		pivot.visible = false
-		pivot.add_child(m)
+		if _tint_mat != null:
+			_overlay(pivot, _tint_mat)
 		cycle_slot.add_child(pivot)
 		_models[e.gun.gun_id] = pivot
+
+
+## A new pivot holding the entry's world model: centred on its mesh bounds, longest side laid along X, scaled to the
+## entry's world_length, turned by the entry's rotation. The caller owns it (the reels render it once for the icon).
+func build_model_pivot(e: WeaponBoxEntry) -> Node3D:
+	var m: Node3D = e.world_model.instantiate() as Node3D
+	if e.world_material != null:
+		_override_materials(m, e.world_material)
+	var bounds: AABB = _mesh_bounds(m, Transform3D.IDENTITY)
+	var pivot: Node3D = Node3D.new()
+	var size: Vector3 = bounds.size
+	var longest: float = maxf(size.x, maxf(size.y, size.z))
+	var s: float = e.world_length / maxf(longest, 0.0001)
+	m.scale = Vector3.ONE * s
+	m.position = -(bounds.position + bounds.size * 0.5) * s
+	var lay: Vector3 = Vector3.ZERO
+	if size.y >= size.x and size.y >= size.z:
+		lay = Vector3(0.0, 0.0, 90.0)
+	elif size.z >= size.x and size.z >= size.y:
+		lay = Vector3(0.0, 90.0, 0.0)
+	pivot.rotation_degrees = lay + e.world_rotation_degrees
+	pivot.add_child(m)
+	return pivot
+
+
+## One tint material shared by every pooled model (set to the tier colour at landing).
+func _build_tint() -> void:
+	_tint_mat = StandardMaterial3D.new()
+	_tint_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_tint_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_tint_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+
+
+func _tint(color: Color, d: WeaponBoxData) -> void:
+	if _tint_mat != null:
+		_tint_mat.albedo_color = Color(color.r, color.g, color.b, d.gun_tint_alpha)
+
+
+func _overlay(node: Node, material: Material) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_overlay = material
+	for child: Node in node.get_children():
+		_overlay(child, material)
+
+
+## Copies the column's material so the tier colour stays on this machine.
+func _build_column() -> void:
+	if column == null:
+		return
+	var source: StandardMaterial3D = column.get_surface_override_material(0) as StandardMaterial3D
+	if source == null:
+		push_warning("WeaponBox: the column has no material to copy")
+		return
+	_column_mat = source.duplicate() as StandardMaterial3D
+	column.set_surface_override_material(0, _column_mat)
+
+
+func _set_column_color(color: Color) -> void:
+	if _column_mat != null and box_data != null:
+		_column_mat.albedo_color = Color(color.r, color.g, color.b, box_data.column_alpha)
 
 
 ## Bounds of every mesh under node, in the space of the root (xf is the parent's transform to it).

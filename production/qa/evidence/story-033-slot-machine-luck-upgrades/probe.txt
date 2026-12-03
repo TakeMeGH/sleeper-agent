@@ -1,0 +1,131 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+==== data
+PASS  data: 5 tier rows, 4 grade rows 
+PASS  data: every row equals the story's tables 
+PASS  data: a level above the last row uses the last row 
+PASS  data: Tier Luck prices 1500/2500/4000/6000, max 4, gold 
+PASS  data: Line Luck prices 1500/2500/4000, max 3, cyan 
+PASS  data: get_problems is empty []
+PASS  data: gun_slots grade arrays have 4 entries and validate 
+==== seeded rates (8000 pulls per row, tolerance 0.025)
+RATES tier level 0, line level 0: T1 54.8% (table 55%) T2 29.9% (table 30%) T3 12.1% (table 12%) T4 3.2% (table 3%) T5 0.0% (table 0%) | G0 49.8% (table 50%) G1 34.9% (table 35%) G2 12.2% (table 12%) G3 3.1% (table 3%)
+PASS  rates: tier level 0 matches the table nulls=0
+PASS  rates: line level 0 matches the table 
+RATES tier level 1, line level 1: T1 35.4% (table 35%) T2 35.4% (table 35%) T3 19.3% (table 20%) T4 8.0% (table 8%) T5 1.9% (table 2%) | G0 42.3% (table 42%) G1 38.1% (table 38%) G2 15.7% (table 16%) G3 4.0% (table 4%)
+PASS  rates: tier level 1 matches the table nulls=0
+PASS  rates: line level 1 matches the table 
+RATES tier level 2, line level 2: T1 14.9% (table 15%) T2 29.4% (table 30%) T3 30.0% (table 30%) T4 18.3% (table 18%) T5 7.4% (table 7%) | G0 33.1% (table 34%) G1 40.6% (table 40%) G2 20.3% (table 20%) G3 6.0% (table 6%)
+PASS  rates: tier level 2 matches the table nulls=0
+PASS  rates: line level 2 matches the table 
+RATES tier level 3, line level 3: T1 5.1% (table 5%) T2 14.7% (table 15%) T3 29.5% (table 30%) T4 36.1% (table 35%) T5 14.6% (table 15%) | G0 25.2% (table 26%) G1 42.3% (table 42%) G2 24.3% (table 24%) G3 8.2% (table 8%)
+PASS  rates: tier level 3 matches the table nulls=0
+PASS  rates: line level 3 matches the table 
+RATES tier level 4, line level 3: T1 0.0% (table 0%) T2 5.3% (table 5%) T3 20.2% (table 20%) T4 40.1% (table 40%) T5 34.5% (table 35%) | G0 26.8% (table 26%) G1 41.6% (table 42%) G2 23.8% (table 24%) G3 7.8% (table 8%)
+PASS  rates: tier level 4 matches the table nulls=0
+PASS  rates: line level 3 matches the table 
+PASS  rates: level 0 never lands T5 
+PASS  rates: level 4 never lands T1 
+PASS  rates: seeded pulls repeat 
+==== validation
+PASS  bad row: a longer tier row is reported ["tier row 1 has 6 chances, needs 5", "tier_luck: max_level 4 needs 5 chance rows, there are 2"]
+PASS  bad row: a short grade row is reported 
+PASS  bad row: a row that does not sum to 1 is reported 
+PASS  bad data: shape weights of another size are reported 
+PASS  bad data: a pool under 3 guns is reported 
+WARNING: WeaponBoxData: tier row 0 adds up to 0.9000, not 1
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] report_problems (res://src/economy/weapon_box_data.gd:199)
+       [1] _validation_checks (res://.scratch/probes/p033.gd:143)
+       [2] _run (res://.scratch/probes/p033.gd:32)
+WARNING: WeaponBoxData: grade row 0 has 3 chances, needs 4
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] report_problems (res://src/economy/weapon_box_data.gd:199)
+       [1] _validation_checks (res://.scratch/probes/p033.gd:143)
+       [2] _run (res://.scratch/probes/p033.gd:32)
+WARNING: WeaponBoxData: jackpot_shape_weights has 1 entries, jackpot_shapes has 11
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] report_problems (res://src/economy/weapon_box_data.gd:199)
+       [1] _validation_checks (res://.scratch/probes/p033.gd:143)
+       [2] _run (res://.scratch/probes/p033.gd:32)
+WARNING: WeaponBoxData: the pool has 2 eligible guns, a jackpot grid needs at least 3
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] report_problems (res://src/economy/weapon_box_data.gd:199)
+       [1] _validation_checks (res://.scratch/probes/p033.gd:143)
+       [2] _run (res://.scratch/probes/p033.gd:32)
+WARNING: WeaponBoxData: tier_luck: max_level 4 needs 5 chance rows, there are 1
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] report_problems (res://src/economy/weapon_box_data.gd:199)
+       [1] _validation_checks (res://.scratch/probes/p033.gd:143)
+       [2] _run (res://.scratch/probes/p033.gd:32)
+WARNING: WeaponBoxData: line_luck: max_level 3 needs 4 chance rows, there are 1
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] report_problems (res://src/economy/weapon_box_data.gd:199)
+       [1] _validation_checks (res://.scratch/probes/p033.gd:143)
+       [2] _run (res://.scratch/probes/p033.gd:32)
+WARNING: SlotChanceRow: chances add up to 0.9000, not 1 ([0.5, 0.20000000298023, 0.10000000149012, 0.10000000149012, 0.0])
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] get_chances (res://src/economy/slot_chance_row.gd:23)
+       [1] get_tier_chances (res://src/economy/weapon_box_data.gd:219)
+       [2] pull (res://src/economy/slot_pull.gd:42)
+       [3] _validation_checks (res://.scratch/probes/p033.gd:145)
+       [4] _run (res://.scratch/probes/p033.gd:32)
+ERROR: SlotPull: the fixed fallback grid is not valid (too few other guns? 2 eligible)
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _fill_grid (res://src/economy/slot_pull.gd:208)
+       [1] pull (res://src/economy/slot_pull.gd:60)
+       [2] _validation_checks (res://.scratch/probes/p033.gd:145)
+       [3] _run (res://.scratch/probes/p033.gd:32)
+PASS  bad data: a bad row does not crash a pull 
+PASS  bad row: a 5-chance grade row gives no pull, no crash 
+==== run state
+PASS  run: levels start at 0 
+PASS  run: raise returns the new level 
+PASS  run: the signal carries id and level [[&"tier_luck", 1]]
+PASS  run: the other upgrade is untouched 
+PASS  run: raising stops at the max 4
+==== game
+LEVEL canteen nav polygons=270
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  buttons: both exist, are BuyStations with a collider on the interact layer 
+PROMPT L0 tier: TIER LUCK I / 1500 PTS / Legendary 0 % → 2 %
+PROMPT L0 line: LINE LUCK I / 1500 PTS / Line 12 % → 16 %
+PASS  prompt: tier level 0 
+PASS  prompt: line level 0 
+PASS  poor: can_buy says CANNOT_AFFORD 
+PASS  poor: the buy is refused, nothing charged, no level 
+PASS  poor: refusal text is the station's 
+PASS  spin: the box buy goes through 
+PASS  spin: Tier Luck can be bought while the reels spin 
+PASS  spin: the bought signal gives id and level [[&"tier_luck", 1]]
+PASS  spin: the current result is unchanged 
+PROMPT L1 tier: TIER LUCK II / 2500 PTS / Legendary 2 % → 7 %
+PASS  prompt: tier level 1 (middle) names II, 2500 and 2 % -> 7 % 
+PASS  prompt: line prompt at a middle level 
+PASS  tier: reached level 4 in the run 
+PROMPT L4 tier: TIER LUCK / MAXED
+PASS  prompt: maxed shows MAXED, no price 
+PASS  maxed: can_buy refuses UNAVAILABLE with the text MAXED 
+PASS  maxed: the buy is refused and charges nothing 
+PASS  next pull: the box reads level 4 (40 buys, never T1) [2, 3, 2, 3, 4, 1, 4, 4, 3, 4, 2, 2, 4, 2, 4, 2, 3, 4, 3, 4, 3, 2, 2, 3, 3, 2, 1, 2, 4, 3, 4, 3, 3, 4, 2, 1, 4, 3, 2, 4]
+LEVEL plaza nav polygons=541
+LEVEL loaded plaza visit=1 first_wave=1
+PASS  level change: the run keeps the levels 
+PASS  level change: the next level's machine reads them 
+LEVEL canteen nav polygons=270
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  new run: levels are 0 and prompts are back at level I 
+RESULT passed=52 failed=0
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

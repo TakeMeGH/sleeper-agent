@@ -1,0 +1,61 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+==== data
+PASS  data: the box references slot_cues.tres 
+PASS  data: every cue sound is set (lever, loop, tick, stop, tease, release, count, line, 4 grades, 5 tiers) 
+PASS  data: the spin loop loops 
+PASS  data: tier stings grow longer T1 to T5 
+==== machine
+PASS  the box has a cue layer and reels 
+PASS  every cue voice (11) is an AudioStreamPlayer3D on the SFX bus 
+PASS  the SFX bus exists bus index 1
+PASS  grade 1: bought, the cues run to the offer in 6.00 s (limit 6.0: roll + 2) get_roll_end=5.99
+PASS  grade 1: the count reached winner_count 4 4
+PASS  grade 1: the pattern items equal the evaluation's lines (2) [[3, 4], [2, 4]]
+PASS  grade 1: the reels are all stopped at the offer, the grade word shows 
+PASS  grade 1: shake asked never []
+PASS  grade 1: the result is unchanged by the cues (grid, grade, count still read back) 
+PASS  grade 2: bought, the cues run to the offer in 6.00 s (limit 6.0: roll + 2) get_roll_end=5.99
+PASS  grade 2: the count reached winner_count 4 4
+PASS  grade 2: the pattern items equal the evaluation's lines (2) [[3, 4, 5], [4, 8]]
+PASS  grade 2: the reels are all stopped at the offer, the grade word shows 
+PASS  grade 2: shake asked once [0.5]
+PASS  grade 2: the result is unchanged by the cues (grid, grade, count still read back) 
+PASS  grade 3: bought, the cues run to the offer in 6.02 s (limit 6.0: roll + 2) get_roll_end=6.00
+PASS  grade 3: the count reached winner_count 6 6
+PASS  grade 3: the pattern items equal the evaluation's lines (3) [[3, 4, 5], [2, 4, 6], [0, 4]]
+PASS  grade 3: a jackpot draws 2 or more lines 
+PASS  grade 3: the reels are all stopped at the offer, the grade word shows 
+PASS  grade 3: shake asked once [1.0]
+PASS  grade 3: the result is unchanged by the cues (grid, grade, count still read back) 
+PASS  grade 0: bought, the cues run to the offer in 4.32 s (limit 5.0: roll + 1) get_roll_end=4.31
+PASS  grade 0: the count reached winner_count 5 5
+PASS  grade 0: the pattern items equal the evaluation's lines (0) []
+PASS  grade 0: a plain pull draws no line 
+PASS  grade 0: the reels are all stopped at the offer, the grade word shows 
+PASS  grade 0: shake asked never []
+PASS  grade 0: the result is unchanged by the cues (grid, grade, count still read back) 
+PASS  a plain pull is at most 1 s slower than the 4 s roll 4.32
+PASS  Engine.time_scale was never written 
+PASS  no nodes were created by 4 pulls (descendants 112 before, 112 after) 
+PASS  the idle loop voice is restored after the box is idle (not ducked) -13.9793996810913
+==== sweep of 400 seeded pulls
+PASS  the tease fires only when the last reel can still complete a winner line (156 teases, 244 non, 70 hits) 
+PASS  a tease's hit flag is right: the line's last cell is the winner 
+PASS  cues end within roll + 2 s (worst +2.00) and plain within roll + 1 s (worst +0.31) over 400 pulls 
+PASS  a missed tease: strength rises to 1 and falls to 0, tease_changed true then false [true, false] peak=1.00
+PASS  the release sound is set for a miss 
+PASS  in slow motion (time_scale 0.5) a cue voice plays at pitch 0.5 
+PASS  a carried gun landing fires upgrade_offered(entry, grade) and is_landed_upgrade [1]
+==== reels
+PASS  D3: a refresh after a mid-spin render keeps a stopped reel on the grid (not respun) 
+PASS  D4: stop times past the roll end are still spinning at the roll end 
+PASS  D4: finish() at landing settles every reel (not spinning, all stopped) 
+PASS  D7: the spin icons skip a weight-0 gun (5 of 6 pool guns) 
+PASS  typed caches: icon cache and models are Dictionary[StringName, ...] 
+PASS  B1: tease vignette is full with no heart vignette, gone under a strong one, scaled between 
+PASS  B2: tease vignette is 0 below the threshold 
+PASS  B3: cue data has the vignette shader and a shake entry with its own shake values 
+PASS  B4: pip fill data: step > 0, plain 0 pips, line 2 pips 
+RESULT passed=53 failed=0

@@ -788,12 +788,18 @@ func _spawn_drops() -> void:
 	var player_holder: WeaponHolder = carrier.get("weapon_holder") as WeaponHolder if carrier != null else null
 	# Story 025: no ammo drops while only the pistol is carried (no holder found = allowed, as in old test scenes).
 	var ammo_allowed: bool = player_holder == null or player_holder.has_non_pistol()
-	var kinds: Array[StringName] = DropRoller.roll_drops_rng(data, drop_rng, ammo_allowed)
+	# Story 034: at most one chance Max Ammo per wave; the spawner holds that wave state (none found = free).
+	var spawner: WaveSpawner = get_tree().get_first_node_in_group(WaveSpawner.GROUP) as WaveSpawner
+	var slot_free: bool = spawner == null or spawner.can_drop_max_ammo()
+	var kinds: Array[StringName] = DropRoller.roll_drops_rng(data, drop_rng, ammo_allowed, slot_free)
+	var by_chance: int = kinds.count(DropRoller.MAX_AMMO_KIND) - (1 if ammo_allowed and data.guaranteed_max_ammo else 0)
+	if by_chance > 0 and spawner != null:
+		spawner.note_max_ammo_dropped()
 	# Unity placement: a dose lands at the death point (DoseDrops), an ammo box drop_offset metres to the side,
 	# world +X (AmmoDrops). Extra drops of the same family (the boss) spread around that point.
 	var placed: Dictionary = {}
 	for kind: StringName in kinds:
-		var is_ammo_kind: bool = DropRoller.AMMO_KINDS.has(kind)
+		var is_ammo_kind: bool = DropRoller.AMMO_KINDS.has(kind) or kind == DropRoller.MAX_AMMO_KIND
 		var base: Vector3 = global_position + (Vector3.RIGHT * drop_data.drop_offset if is_ammo_kind else Vector3.ZERO)
 		var family: StringName = &"ammo" if is_ammo_kind else &"dose"
 		var index: int = placed.get(family, 0) as int

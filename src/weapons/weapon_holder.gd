@@ -3,8 +3,9 @@ extends Node3D
 ## Owns the player's guns (three slots, story 025), reads fire/switch/reload input and relays gun signals.
 ##
 ## Slot 1 is always the pistol. Slots 2 and 3 start empty and are filled at run time with give_gun().
-## Public API for the ammo crate and the weapon box: give_gun, carries, get_carried_ids, is_pistol_in_hand,
-## fill_spare_in_hand, add_general_ammo, has_non_pistol, get_slot_data.
+## Public API for the ammo crate and the weapon box: give_gun, upgrade_gun, carries, get_carried_ids,
+## is_pistol_in_hand, fill_spare_in_hand, add_general_ammo, fill_all_spare, has_non_pistol, get_slot_data, get_slot_grade.
+## A gun won at the slot machine (story 030) has a grade: the boost lives on that carried Gun instance.
 
 ## Emitted when the magazine or spare ammo of a gun changes. spare is -1 for infinite.
 signal ammo_changed(gun_id: StringName, magazine: int, spare: int)
@@ -26,6 +27,9 @@ signal gun_tossed(data: GunData, slot: int)
 signal slots_changed
 ## Emitted for each carried gun an ammo pickup filled: amount rounds added to the spare of the gun in slot.
 signal ammo_gained(gun_id: StringName, slot: int, amount: int)
+## Emitted when the gun in a slot gets a grade: a gun was given with one (after slots_changed), or a carried
+## gun was upgraded to a higher one. The HUD reads get_slot_grade(slot).
+signal grade_changed(slot: int, grade: Gun.Grade)
 ## Relays Gun.shot_hit for every ray that hit something (see Gun for the arguments).
 signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool, direction: Vector3)
 
@@ -62,6 +66,8 @@ var _fire_buffer_expiry_usec: int = 0
 func _ready() -> void:
 	if slots_data == null:
 		slots_data = GunSlotsData.new()
+	for problem: String in slots_data.validate():
+		push_warning("GunSlotsData: %s" % problem)
 	if gun_definitions.is_empty():
 		return
 	_slots = GunSlots.new(slots_data.slot_count, gun_definitions[0].gun_id)
@@ -168,9 +174,12 @@ func add_spare_ammo(gun_id: StringName, amount: int) -> int:
 ## Gives the player a gun (story 027's box calls this). It goes into the first empty slot of 2 and 3; with both
 ## full it replaces the gun in hand, or slot 2 when the pistol is in hand, and the old gun is tossed. The new gun
 ## has a full magazine and its starting spare, and (when announce is true) the player switches to it. A gun that is
-## already carried is not added again: its spare is topped up by its starting_spare instead.
+## already carried is not added again: its spare is topped up by its starting_spare instead (the slot machine
+## uses upgrade_gun for that case). grade is the slot machine grade the gun was won with (default plain): it boosts
+## this one new Gun instance's damage and its spare (the spare it arrives with and its max), and ends when the gun
+## is replaced.
 ## Returns the slot (0-based) the gun is in, or -1 when data is null. announce false is for silent set-up.
-func give_gun(data: GunData, announce: bool = true) -> int:
+func give_gun(data: GunData, announce: bool = true, grade: Gun.Grade = Gun.Grade.PLAIN) -> int:
 	if data == null or _slots == null:
 		return -1
 	var existing: int = _slots.slot_of(data.gun_id)
@@ -190,14 +199,34 @@ func give_gun(data: GunData, announce: bool = true) -> int:
 		guns[slot] = null
 		old.queue_free()
 	_slots.assign(slot, data.gun_id)
-	guns[slot] = _make_gun(data)
+	guns[slot] = _make_gun(data, grade)
 	slots_changed.emit()
+	grade_changed.emit(slot, grade)
 	if announce:
 		gun_acquired.emit(data, slot)
 		switch_to(slot)
 	elif replaced_in_hand:
 		# Never leave the hand empty: a silent replacement of the gun in hand still switches to the new gun.
 		switch_to(slot)
+	return slot
+
+
+## Wins a carried gun again at the slot machine: no slot changes. The gun's magazine and spare are refilled (to the
+## max of its resulting grade), its grade rises to the pulled one only when that is higher (never lower), and the
+## player switches to it. Returns the slot of the gun, or -1 when it is not carried.
+func upgrade_gun(gun_id: StringName, grade: Gun.Grade) -> int:
+	var slot: int = _slots.slot_of(gun_id) if _slots != null else -1
+	if slot < 0:
+		return -1
+	var gun: Gun = guns[slot]
+	var raised: bool = grade > gun.grade
+	if raised:
+		slots_data.apply_grade(gun, grade)
+	if raised:
+		# Before the refill: the HUD redraws the slot on ammo_changed and would take the new grade as already shown.
+		grade_changed.emit(slot, grade)
+	gun.refill()
+	switch_to(slot)
 	return slot
 
 
@@ -234,13 +263,18 @@ func get_slot_data(slot: int) -> GunData:
 	return guns[slot].data if slot >= 0 and slot < guns.size() and guns[slot] != null else null
 
 
+## The grade of the gun in a 0-based slot (plain for an empty or out-of-range slot).
+func get_slot_grade(slot: int) -> Gun.Grade:
+	return guns[slot].grade if slot >= 0 and slot < guns.size() and guns[slot] != null else Gun.Grade.PLAIN
+
+
 ## Fills the spare ammo of the gun in hand to its max (the ammo crate, story 026). Returns the rounds added
 ## (0 for the pistol, whose spare is endless, or when already full).
 func fill_spare_in_hand() -> int:
 	var gun: Gun = get_current_gun()
 	if gun == null or gun.data.infinite_spare:
 		return 0
-	return _add_ammo_to_slot(current_index, gun.data.max_spare - gun.spare)
+	return _add_ammo_to_slot(current_index, gun.get_max_spare() - gun.spare)
 
 
 ## The general ammo pickup: adds ammo_share (25%) of max spare to every carried non-pistol gun. Returns the total
@@ -250,8 +284,22 @@ func add_general_ammo() -> int:
 	for slot: int in range(1, guns.size()):
 		var gun: Gun = guns[slot]
 		if gun != null:
-			total += _add_ammo_to_slot(slot, maxi(1, roundi(gun.data.max_spare * slots_data.ammo_share)))
+			total += _add_ammo_to_slot(slot, maxi(1, roundi(gun.get_max_spare() * slots_data.ammo_share)))
 	return total
+
+
+## Story 034 (Max Ammo): fills the spare of every carried non-pistol gun to its own max (boosted by a grade or
+## an upgrade). Magazines are left as they are. Emits ammo_gained for each slot it filled, like add_general_ammo.
+## Returns {slot (int): rounds added (int)} for the slots that took any; empty when none could.
+func fill_all_spare() -> Dictionary[int, int]:
+	var filled: Dictionary[int, int] = {}
+	for slot: int in range(1, guns.size()):
+		var gun: Gun = guns[slot]
+		if gun != null:
+			var added: int = _add_ammo_to_slot(slot, gun.get_max_spare() - gun.spare)
+			if added > 0:
+				filled[slot] = added
+	return filled
 
 
 func _add_ammo_to_slot(slot: int, amount: int) -> int:
@@ -264,12 +312,16 @@ func _add_ammo_to_slot(slot: int, amount: int) -> int:
 	return added
 
 
-func _make_gun(gun_data: GunData) -> Gun:
+func _make_gun(gun_data: GunData, grade: Gun.Grade = Gun.Grade.PLAIN) -> Gun:
 	var gun: Gun = Gun.new()
 	gun.name = String(gun_data.gun_id)
 	gun.player_time = player_time
 	add_child(gun)
-	gun.setup(gun_data)
+	gun.setup(gun_data, grade, slots_data.get_damage_multiplier(grade), slots_data.get_spare_multiplier(grade),
+		slots_data.get_magazine_multiplier(grade), slots_data.get_pierce_count(grade),
+		slots_data.pierce_damage_multiplier, slots_data.rounding_epsilon)
+	if slots_data.arrives_full(grade):
+		gun.refill()
 	gun.ammo_changed.connect(_on_gun_ammo_changed.bind(gun))
 	gun.reloaded.connect(_on_gun_reloaded.bind(gun))
 	gun.shell_loaded.connect(func() -> void: shell_loaded.emit(gun.data.gun_id))

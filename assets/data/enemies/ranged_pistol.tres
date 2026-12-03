@@ -53,6 +53,7 @@ shot_range = 30.0
 magazine_size = 6
 reload_seconds = 2.2
 ammo_drop_chance = 0.0
+max_ammo_drop_chance = 0.02
 ammo_weights = PackedFloat32Array(1, 1)
 dose_drop_chance = 0.5
 dose_weights = PackedFloat32Array(3, 1)

@@ -1,0 +1,59 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+NAV baked polygons=54 vertices=46
+==== rolls
+PASS  no enemy .tres has ammo chance or guaranteed ammo, none rolls &ammo 
+PASS  dose drop unchanged (coffee at dose roll 0, pick 0) [&"coffee"]
+PASS  dose drop unchanged (cigarette at pick 0.99) [&"cigarette"]
+PASS  no dose above the dose chance 
+PASS  data: Max Ammo chance is 2 % 
+PASS  roll just under 2 % drops Max Ammo 
+PASS  roll at 2 % does not 
+PASS  roll over 2 % does not 
+PASS  wave slot taken: qualifying roll drops none 
+PASS  pistol only: none 
+PASS  boss: guaranteed flag set in data 
+PASS  boss drops one at a failing roll 
+PASS  boss drops one even when the wave's slot is taken 
+PASS  boss: none while only the pistol is carried 
+PASS  boss still drops its doses 
+==== seed
+PASS  same seed gives the same drops over 200 kills 
+PASS  seeded run drops Max Ammo sometimes (not always) hits=58
+==== data
+PASS  drops.tres: Max Ammo lifetime 20 s, blink 5 s 
+PASS  drops.tres: dose lifetime and blink unchanged (20, 4) 
+==== fill_all_spare
+PASS  pistol only: fills nothing 
+PASS  smg and shotgun in slots 2 and 3 
+PASS  both spares at their boosted max 360/360 120/120
+PASS  LINE smg max is above the plain max 360 > 180
+PASS  magazines unchanged 
+PASS  pistol untouched (infinite) 
+PASS  returns amounts per slot { 1: 357, 2: 120 }
+PASS  ammo_gained emitted once per filled slot ["smg:1:357", "shotgun:2:120"]
+PASS  full guns: second fill adds nothing and emits nothing 
+==== enemy kills and the wave cap
+PASS  pistol only: a certain roll drops none 
+PASS  spawner can drop one 
+PASS  carrying an smg: first qualifying kill drops one 
+PASS  spawner now says the wave's one is used 
+PASS  second qualifying kill in the same wave drops none 
+PASS  boss drops one after the wave's one was used 
+PASS  max_ammo pickup is its own kind 
+PASS  a new wave allows one again 
+PASS  boss's drop did not use up the wave's one 
+==== pickup
+PASS  time left starts at 20 s 
+PASS  not blinking at 15 s left minus a hair (14.9 s old) 
+PASS  blinking from 15 s old 
+PASS  still alive just under 20 s 
+PASS  expired signal fires at 20 s 
+PASS  pickup freed after 20 s 
+PASS  collect fills and signals {slot: amount} [{ 1: 180 }]
+RESULT passed=44 failed=0
+WARNING: 13 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 5 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -2,53 +2,138 @@
 
 [ext_resource type="Script" path="res://src/economy/weapon_box.gd" id="1_box"]
 [ext_resource type="Resource" path="res://assets/data/economy/weapon_box.tres" id="2_data"]
+[ext_resource type="Script" path="res://src/economy/slot_reels.gd" id="3_reels"]
+[ext_resource type="Script" path="res://src/economy/slot_upgrade_button.gd" id="4_btn"]
+
+[sub_resource type="BoxShape3D" id="BtnShape_1"]
+size = Vector3(0.3, 0.14, 0.12)
+
+[sub_resource type="BoxMesh" id="BtnMesh_1"]
+size = Vector3(0.28, 0.12, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="BtnGold_1"]
+albedo_color = Color(1, 0.8, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.8, 0.2, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="StandardMaterial3D" id="BtnCyan_1"]
+albedo_color = Color(0.2, 0.9, 1, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 1, 1)
+emission_energy_multiplier = 0.8
 
 [sub_resource type="BoxShape3D" id="Shape_1"]
-size = Vector3(1, 0.6, 0.7)
+size = Vector3(1, 1.7, 0.7)
 
 [sub_resource type="BoxMesh" id="BodyMesh_1"]
-size = Vector3(1, 0.6, 0.7)
+size = Vector3(1, 1.7, 0.7)
 
-[sub_resource type="BoxMesh" id="LidMesh_1"]
-size = Vector3(1.04, 0.08, 0.74)
+[sub_resource type="BoxMesh" id="PanelMesh_1"]
+size = Vector3(0.96, 0.82, 0.02)
+
+[sub_resource type="BoxMesh" id="MarqueeMesh_1"]
+size = Vector3(1.04, 0.24, 0.74)
+
+[sub_resource type="BoxMesh" id="TrayMesh_1"]
+size = Vector3(0.9, 0.12, 0.06)
+
+[sub_resource type="CylinderMesh" id="Rod_1"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.4
+
+[sub_resource type="SphereMesh" id="Knob_1"]
+radius = 0.055
+height = 0.11
 
 [sub_resource type="CylinderMesh" id="Column_1"]
 top_radius = 0.25
 bottom_radius = 0.25
 height = 12.0
 
-[sub_resource type="StandardMaterial3D" id="Wood_1"]
-albedo_color = Color(0.35, 0.22, 0.12, 1)
+[sub_resource type="StandardMaterial3D" id="Cabinet_1"]
+albedo_color = Color(0.5, 0.06, 0.08, 1)
+metallic = 0.4
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Panel_1"]
+albedo_color = Color(0.02, 0.02, 0.03, 1)
+
+[sub_resource type="StandardMaterial3D" id="Trim_1"]
+albedo_color = Color(0.85, 0.7, 0.25, 1)
+metallic = 0.8
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Marquee_1"]
+albedo_color = Color(0.15, 0.05, 0.05, 1)
+emission_enabled = true
+emission = Color(0.9, 0.55, 0.1, 1)
+emission_energy_multiplier = 0.6
 
 [sub_resource type="StandardMaterial3D" id="Glow_1"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(1, 0.85, 0.5, 0.12)
 
-[node name="WeaponBox" type="StaticBody3D" node_paths=PackedStringArray("lid", "light", "cycle_label", "cycle_slot")]
+[node name="WeaponBox" type="StaticBody3D" node_paths=PackedStringArray("light", "reels", "column", "marquee_label", "cycle_label", "cycle_slot", "tier_button", "line_button")]
 script = ExtResource("1_box")
 box_data = ExtResource("2_data")
-lid = NodePath("LidPivot")
 light = NodePath("Light")
+reels = NodePath("Reels")
+column = NodePath("Column")
+marquee_label = NodePath("Marquee/Title")
 cycle_label = NodePath("CycleSlot/Name")
 cycle_slot = NodePath("CycleSlot")
+tier_button = NodePath("TierButton")
+line_button = NodePath("LineButton")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 shape = SubResource("Shape_1")
 
 [node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 mesh = SubResource("BodyMesh_1")
-surface_material_override/0 = SubResource("Wood_1")
+surface_material_override/0 = SubResource("Cabinet_1")
 
-[node name="LidPivot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.35)
+[node name="ReelPanel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.345)
+mesh = SubResource("PanelMesh_1")
+surface_material_override/0 = SubResource("Panel_1")
 
-[node name="Lid" type="MeshInstance3D" parent="LidPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, -0.35)
-mesh = SubResource("LidMesh_1")
-surface_material_override/0 = SubResource("Wood_1")
+[node name="Tray" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, -0.36)
+mesh = SubResource("TrayMesh_1")
+surface_material_override/0 = SubResource("Trim_1")
+
+[node name="Marquee" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.82, 0)
+mesh = SubResource("MarqueeMesh_1")
+surface_material_override/0 = SubResource("Marquee_1")
+
+[node name="Title" type="Label3D" parent="Marquee"]
+position = Vector3(0, 0, -0.372)
+rotation_degrees = Vector3(0, 180, 0)
+pixel_size = 0.0015
+modulate = Color(1, 0.85, 0.35, 1)
+text = "SLOT MACHINE"
+font_size = 64
+outline_size = 12
+
+[node name="LeverRod" type="MeshInstance3D" parent="."]
+position = Vector3(0.56, 1.15, 0)
+rotation_degrees = Vector3(0, 0, -20)
+mesh = SubResource("Rod_1")
+surface_material_override/0 = SubResource("Trim_1")
+
+[node name="LeverKnob" type="MeshInstance3D" parent="."]
+position = Vector3(0.628, 1.338, 0)
+mesh = SubResource("Knob_1")
+surface_material_override/0 = SubResource("Cabinet_1")
+
+[node name="Reels" type="Node3D" parent="."]
+script = ExtResource("3_reels")
 
 [node name="Column" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.6, 0)
@@ -57,20 +142,45 @@ mesh = SubResource("Column_1")
 surface_material_override/0 = SubResource("Glow_1")
 
 [node name="Light" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -0.9)
 omni_range = 5.0
 
 [node name="CycleSlot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 visible = false
 
 [node name="Name" type="Label3D" parent="CycleSlot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 billboard = 1
-font_size = 48
+no_depth_test = true
+outline_size = 14
+font_size = 56
+pixel_size = 0.0035
+
+[node name="TierButton" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.3, -0.38)
+script = ExtResource("4_btn")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TierButton"]
+shape = SubResource("BtnShape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="TierButton"]
+mesh = SubResource("BtnMesh_1")
+surface_material_override/0 = SubResource("BtnGold_1")
+
+[node name="LineButton" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.3, -0.38)
+script = ExtResource("4_btn")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="LineButton"]
+shape = SubResource("BtnShape_1")
+
+[node name="Mesh" type="MeshInstance3D" parent="LineButton"]
+mesh = SubResource("BtnMesh_1")
+surface_material_override/0 = SubResource("BtnCyan_1")
 
 [node name="NavCarve" type="NavigationObstacle3D" parent="."]
-height = 1.5
+height = 1.9
 vertices = PackedVector3Array(-0.55, 0, -0.4, 0.55, 0, -0.4, 0.55, 0, 0.4, -0.55, 0, 0.4)
 affect_navigation_mesh = true
 carve_navigation_mesh = true

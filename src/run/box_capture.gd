@@ -38,11 +38,10 @@ func _physics_process(_delta: float) -> void:
 	if mode == &"idle":
 		return
 	if mode == &"rare":
-		var none: Array[StringName] = []
 		for seed_try: int in range(1, 200):
 			var probe_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 			probe_rng.seed = seed_try
-			if WeaponBoxPool.new(box.box_data.pool, probe_rng).draw(none).gun.gun_id == &"shotgun":
+			if SlotPull.new(box.box_data, probe_rng).pull().entry.gun.gun_id == &"shotgun":
 				var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 				rng.seed = seed_try
 				box.set_rng(rng)

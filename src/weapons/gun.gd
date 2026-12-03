@@ -1,6 +1,11 @@
 class_name Gun
 extends Node
 ## One gun's runtime state (magazine, spare ammo, cooldown, reload) and hitscan firing.
+## A gun also carries the grade it was won with at the slot machine (story 030): the boost belongs to this
+## instance, never to the shared GunData, and ends when the instance is freed (the gun is tossed).
+
+## How well the slot machine pull went, best last. Each grade boosts the won gun (GunSlotsData has the numbers).
+enum Grade { PLAIN, PAIR, LINE, JACKPOT }
 
 ## Emitted whenever magazine or spare changes. spare is -1 for infinite spare ammo.
 signal ammo_changed(magazine: int, spare: int)
@@ -20,6 +25,17 @@ signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable
 var data: GunData
 var magazine: int = 0
 var spare: int = 0
+## Grade this gun was won with, and the multipliers it gives on this instance's damage and on its spare ammo
+## (the spare it arrives with and its max spare).
+var grade: Grade = Grade.PLAIN
+var damage_multiplier: float = 1.0
+var spare_multiplier: float = 1.0
+## Multiplier on the magazine size (rounded up), how many more enemies a ray goes on through after the first
+## (0 = no piercing), the damage multiplier of each enemy after the first, and the rounding epsilon (see GunSlotsData).
+var magazine_multiplier: float = 1.0
+var pierce_count: int = 0
+var pierce_damage_multiplier: float = 1.0
+var round_epsilon: float = 0.0001
 
 ## Multiplier on the data's spread (set each frame by the player from heart rate).
 var spread_multiplier: float = 1.0
@@ -39,12 +55,55 @@ var _shells_loaded: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-## Sets up the gun from its data with a full magazine and starting spare ammo.
-func setup(gun_data: GunData) -> void:
+## Sets up the gun from its data with a full magazine and starting spare ammo. A grade boosts the damage and
+## the spare it arrives with (rounded up, never above the boosted max spare); the default is plain, no boost.
+func setup(gun_data: GunData, gun_grade: Grade = Grade.PLAIN, damage_mult: float = 1.0, spare_mult: float = 1.0,
+		magazine_mult: float = 1.0, pierces: int = 0, pierce_damage_mult: float = 1.0, rounding_epsilon: float = 0.0001) -> void:
 	data = gun_data
-	magazine = data.magazine_size
-	spare = 0 if data.infinite_spare else data.starting_spare
+	set_grade(gun_grade, damage_mult, spare_mult, magazine_mult, pierces, pierce_damage_mult, rounding_epsilon)
+	magazine = get_magazine_size()
+	spare = 0 if data.infinite_spare else mini(_round_up(data.starting_spare * spare_multiplier), get_max_spare())
 	_rng.randomize()
+
+
+## Sets the grade of this gun instance and its multipliers. Does not touch the ammo (see refill).
+func set_grade(new_grade: Grade, damage_mult: float, spare_mult: float, magazine_mult: float = 1.0,
+		pierces: int = 0, pierce_damage_mult: float = 1.0, rounding_epsilon: float = 0.0001) -> void:
+	grade = new_grade
+	damage_multiplier = damage_mult
+	spare_multiplier = spare_mult
+	magazine_multiplier = magazine_mult
+	pierce_count = pierces
+	pierce_damage_multiplier = pierce_damage_mult
+	round_epsilon = rounding_epsilon
+
+
+## True when this gun is Overdosed (story 032: the jackpot grade). Part B's look and sound read this.
+func is_overdosed() -> bool:
+	return grade == Grade.JACKPOT
+
+
+## Magazine size of this gun: the data's size times this gun's magazine multiplier, rounded up (an exact product stays exact).
+func get_magazine_size() -> int:
+	return _round_up(data.magazine_size * magazine_multiplier)
+
+
+## Damage of one pellet: the data's damage times this gun's grade multiplier.
+func get_damage() -> float:
+	return data.damage * damage_multiplier
+
+
+## Max spare ammo of this gun: the data's max spare times this gun's spare multiplier, rounded up.
+func get_max_spare() -> int:
+	return _round_up(data.max_spare * spare_multiplier)
+
+
+## Fills the magazine and the spare to the max (the slot machine's upgrade of a carried gun). Cancels a reload.
+func refill() -> void:
+	_reloading = false
+	magazine = get_magazine_size()
+	spare = 0 if data.infinite_spare else get_max_spare()
+	ammo_changed.emit(magazine, get_spare_display())
 
 
 func _physics_process(delta: float) -> void:
@@ -137,13 +196,13 @@ func try_fire(camera: Camera3D, exclude: Array[RID]) -> bool:
 
 ## Starts a reload if the magazine is not full and spare ammo is available.
 func start_reload() -> void:
-	if _reloading or magazine >= data.magazine_size:
+	if _reloading or magazine >= get_magazine_size():
 		return
 	if not data.infinite_spare and spare <= 0:
 		return
 	_reloading = true
 	if is_shell_reload():
-		var needed: int = data.magazine_size - magazine
+		var needed: int = get_magazine_size() - magazine
 		_shells_total = needed if data.infinite_spare else mini(needed, spare)
 		_shells_loaded = 0
 		_reload_left = data.shell_load_time
@@ -160,7 +219,7 @@ func cancel_reload() -> void:
 func add_spare_ammo(amount: int) -> int:
 	if data.infinite_spare or amount <= 0:
 		return 0
-	var added: int = mini(amount, data.max_spare - spare)
+	var added: int = mini(amount, get_max_spare() - spare)
 	if added <= 0:
 		return 0
 	spare += added
@@ -175,7 +234,7 @@ func _load_shell() -> void:
 	_shells_loaded += 1
 	shell_loaded.emit()
 	ammo_changed.emit(magazine, get_spare_display())
-	if magazine >= data.magazine_size or (not data.infinite_spare and spare <= 0):
+	if magazine >= get_magazine_size() or (not data.infinite_spare and spare <= 0):
 		_reloading = false
 		reloaded.emit()
 	else:
@@ -184,7 +243,7 @@ func _load_shell() -> void:
 
 func _finish_reload() -> void:
 	_reloading = false
-	var needed: int = data.magazine_size - magazine
+	var needed: int = get_magazine_size() - magazine
 	var taken: int = needed if data.infinite_spare else mini(needed, spare)
 	magazine += taken
 	if not data.infinite_spare:
@@ -202,26 +261,55 @@ func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, 
 		var angle: float = _rng.randf() * TAU
 		var radius: float = sqrt(_rng.randf()) * spread
 		direction = (basis * Vector3(cos(angle) * sin(radius), sin(angle) * sin(radius), -cos(radius))).normalized()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin, origin + direction * data.max_range, 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT)
-	query.exclude = exclude
-	var hit: Dictionary = space.intersect_ray(query)
-	if hit.is_empty():
-		return
-	var collider: Object = hit["collider"]
-	var target: Object = null
-	if collider.has_method("take_hit"):
-		target = collider
-	elif collider is Node and (collider as Node).get_parent() != null \
-			and (collider as Node).get_parent().has_method("take_hit"):
-		target = (collider as Node).get_parent()
-	var killed: bool = false
-	var damageable: bool = false
-	if target != null:
-		var was_dead: bool = target.has_method("is_dead") and bool(target.call("is_dead"))
-		if not was_dead:
-			# A pellet that reaches an already dead body is not a damageable hit.
-			damageable = true
-			target.call("take_hit", data.damage, direction * data.pushback)
-			killed = target.has_method("is_dead") and bool(target.call("is_dead"))
-	shot_hit.emit(hit["position"], hit["normal"], collider, damageable, killed, direction)
+	var end: Vector3 = origin + direction * data.max_range
+	var from: Vector3 = origin
+	var skip: Array[RID] = exclude.duplicate()
+	var enemies_hit: int = 0
+	while true:
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, end, 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT)
+		query.exclude = skip
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty():
+			return
+		var collider: Object = hit["collider"]
+		var target: Object = null
+		if collider.has_method("take_hit"):
+			target = collider
+		elif collider is Node and (collider as Node).get_parent() != null 				and (collider as Node).get_parent().has_method("take_hit"):
+			target = (collider as Node).get_parent()
+		var killed: bool = false
+		var damageable: bool = false
+		var armoured: bool = false
+		if target != null:
+			var was_dead: bool = target.has_method("is_dead") and bool(target.call("is_dead"))
+			if not was_dead:
+				# A pellet that reaches an already dead body is not a damageable hit.
+				damageable = true
+				armoured = target.has_method("is_armour_broken") and not bool(target.call("is_armour_broken"))
+				var damage: float = get_damage() * (pierce_damage_multiplier if enemies_hit > 0 else 1.0)
+				target.call("take_hit", damage, direction * data.pushback)
+				killed = target.has_method("is_dead") and bool(target.call("is_dead"))
+		shot_hit.emit(hit["position"], hit["normal"], collider, damageable, killed, direction)
+		enemies_hit += 1
+		# A piercing ray goes on only after a damageable hit on an enemy without armour, up to the cap.
+		if not damageable or armoured or pierce_count <= 0 or enemies_hit > pierce_count:
+			return
+		# Every collision object of this enemy is excluded, so it counts once however many colliders the ray crosses.
+		_collect_bodies(target as Node, skip)
+		if collider is CollisionObject3D:
+			skip.append((collider as CollisionObject3D).get_rid())
+		from = hit["position"]
+
+
+## Adds the RIDs of the node and of every collision object below it to the list (the enemy's hurtboxes).
+func _collect_bodies(node: Node, into: Array[RID]) -> void:
+	if node is CollisionObject3D:
+		into.append((node as CollisionObject3D).get_rid())
+	for child: Node in node.get_children():
+		_collect_bodies(child, into)
+
+
+## Rounds up, keeping an exact product exact (30 x 1.5 is 45, not 46).
+func _round_up(value: float) -> int:
+	return ceili(value - round_epsilon)

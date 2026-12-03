@@ -1,0 +1,136 @@
+# re-run 2026-12-04 after story 032 replaced the jackpot stand-in
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+==== data
+PASS  data: five tiers 
+PASS  data: tier names ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
+PASS  data: gun tiers (smg 0, revolver 0, shotgun 1, assault rifle 2, marksman 3, lmg 4) 
+PASS  data: the pistol has no tier (-1) 
+PASS  data: tier colours white, green, blue, purple, orange 
+PASS  data: tier index above the last clamps to the last 
+PASS  data: existing weights kept { &"smg": 3.0, &"shotgun": 2.0, &"revolver": 2.5, &"assault_rifle": 2.5, &"lmg": 1.0, &"marksman_rifle": 1.2 }
+PASS  data: level 0 tier chances 55/30/12/3/0 [0.55000001192093, 0.30000001192093, 0.11999999731779, 0.02999999932945, 0.0]
+PASS  data: level 0 grade chances 50/35/12/3 [0.5, 0.34999999403954, 0.11999999731779, 0.02999999932945]
+PASS  data: a level above the last row clamps to the last row 
+(a push_warning about a row adding up to 0.8 is expected on the next line)
+WARNING: SlotChanceRow: chances add up to 0.8000, not 1 ([0.5, 0.30000001192093])
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] get_chances (res://src/economy/slot_chance_row.gd:23)
+       [1] _data_checks (res://.scratch/probes/p030.gd:94)
+       [2] _run (res://.scratch/probes/p030.gd:35)
+PASS  data: a row that does not sum to 1 still reads (and warns once) 
+PASS  data: boosts pair 1.25/1.5, line 1.5/2, jackpot = the Overdose values of gun_slots.tres (x2 damage, x2.5 spare) 
+PASS  data: gun_slots validates []
+PASS  data: the box hint text 
+==== pull
+PASS  (a) same seed gives the same 20 results, grids included 
+PASS  (a) a different seed gives different results 
+PASS  (b) 20000 pulls: tier rates within 0.015 of 55/30/12/3/0%  T1=0.5502(0.55) T2=0.2986(0.30) T3=0.1211(0.12) T4=0.0301(0.03) T5=0.0000(0.00)
+PASS  (b) tier 5 (LMG) never lands at level 0 { &"revolver": 4932, &"shotgun": 5972, &"smg": 6071, &"assault_rifle": 2423, &"marksman_rifle": 602 }
+PASS  (b) 20000 pulls: grade rates within 0.015 of 50/35/12/3%  0=0.4965(0.50) 1=0.3535(0.35) 2=0.1203(0.12) 3=0.0297(0.03)
+PASS  (b) inside tier 1 the SMG:revolver split follows the weights 3:2.5 (0.552 vs 0.545) 
+PASS  (b) every box gun below tier 5 comes up { &"revolver": 4932, &"shotgun": 5972, &"smg": 6071, &"assault_rifle": 2423, &"marksman_rifle": 602 }
+PASS  (c) all 20000 grids: winner strictly most icons, no other full line, no pistol, grade exact, PLAIN no pair, PAIR pair and no line, LINE one line, JACKPOT 2+ []
+PASS  (c) winner icon counts stay inside the data's counts per grade 
+PASS  (c) grids vary (19784 distinct) 
+PASS  (c) all four grades were built and checked [9930, 7070, 2405, 595]
+random builders ran out of tries (fixed build used) 0 times in 20000 pulls
+PASS  (c) with 0 random tries the fixed fallback builds right grids for 4000 pulls [] fallbacks=7885 (2 per pull, 1 per jackpot: its shape needs no random cells)
+PASS  (c) every grade and icon count in the data has a grid 
+PASS  pistol (infinite spare) never wins or shows even when put in the pool 
+PASS  empty pool: can_pull false and pull() null 
+PASS  a row of 100 percent tier 5 only ever lands the LMG (the level accessor is what the pull reads) 
+==== guns
+PASS  (d) shotgun grade 0: fired, every one of 8 pellets does 15.00 [15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0]
+PASS  (d) shotgun grade 0: arrives with spare 24, max spare 48 spare=24 max=48
+PASS  (d) shotgun grade 1: fired, every one of 8 pellets does 18.75 [18.75, 18.75, 18.75, 18.75, 18.75, 18.75, 18.75, 18.75]
+PASS  (d) shotgun grade 1: arrives with spare 36, max spare 72 spare=36 max=72
+PASS  (d) shotgun grade 2: fired, every one of 8 pellets does 22.50 [22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5]
+PASS  (d) shotgun grade 2: arrives with spare 48, max spare 96 spare=48 max=96
+PASS  (d) shotgun grade 3: fired, every one of 8 pellets does 30.00 [30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0]
+PASS  (d) shotgun grade 3: arrives with spare 120, max spare 120 spare=120 max=120
+PASS  (d) marksman PAIR: starting spare 25 x 1.5 rounds up to 38, max 60 spare=38 max=60
+PASS  (d) SMG LINE: spare 180 of max 360, one bullet does 12 x 1.5 = 18 [18.0] spare=180
+PASS  (d) fill_spare_in_hand fills the LINE SMG to 360, not 180 
+PASS  (d) a second fill adds nothing 
+PASS  (d) add_general_ammo caps at the boosted max (SMG 360, marksman 60) smg=360 mk=60 total=420
+PASS  (d) add_spare_ammo past the boosted max adds nothing 
+PASS  (d) a plain SMG elsewhere keeps damage 12 and max 180 (no leak by type) 
+PASS  (d) the shared GunData was never written [12.0, 180, 90, 15.0, 48, 24] vs [12.0, 180, 90, 15.0, 48, 24]
+PASS  (d) the SMG data on disk equals the loaded one 
+PASS  (d) replacing the boosted SMG tosses it and frees its Gun instance [&"smg"]
+PASS  (d) the SMG won again as plain has no boost (damage 12, max 180, spare 90) 
+PASS  (d) get_slot_grade reads plain for the new gun and an empty-slot index 
+PASS  (e) setup: smg PAIR in slot 1, shotgun in hand slot 2 [(1, 1), (2, 0)]
+PASS  (e) upgrade_gun of a gun not carried returns -1 
+PASS  (e) win SMG again as PLAIN: slot kept, switched to it, refilled to the PAIR max, grade stays PAIR mag=30 spare=270 grade=1
+PASS  (e) same grade: refilled, grade unchanged, no grade event 
+PASS  (e) LINE beats PAIR: grade up, 1.5x damage, refilled to 360, one grade event 
+PASS  (e) a later PAIR never lowers a LINE gun 
+PASS  (e) a plain shotgun upgraded to PAIR: refilled to 72, current slot switched to it 
+PASS  (e) no slot changed through the upgrades (slots_changed and gun_acquired did not fire again) [2, 2] vs [2, 2]
+==== level canteen
+LEVEL canteen nav polygons=270
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  canteen: result is null before any pull 
+PASS  canteen: buy at 950: charged, rolling 
+PASS  canteen: the pull is decided at the buy: grid of 9 known while rolling 
+PASS  canteen: the same seed gives the same result as a plain SlotPull smg|0|1|4|shotgun,lmg,smg,smg,smg,lmg,assault_rifle,smg,shotgun
+PASS  canteen: the grid is right (independent reading) 
+PASS  canteen: one pull at a time: a second buy while rolling is refused, nothing charged 
+PASS  canteen: still rolling 0.1 s before the cues end (story 031 timing) with the same result 
+PASS  canteen: lands when the cues end on the decided gun, landed(entry) fired 
+PASS  canteen: the decided gun's model is the one shown, label reads its name 
+PASS  canteen: the glow takes the tier colour 
+PASS  canteen: prompt reads TAKE <GUN> for a gun not carried, free, no price line 
+PASS  canteen: cannot buy while offering (a take only) 
+PASS  canteen: take gives the gun, no charge, signal gun_taken 
+PASS  canteen: the gun has the pulled grade PAIR: damage x1.25, spare x1.5, current slot 
+PASS  canteen: the result stays readable while the lid closes, null once idle 
+PASS  canteen: box idle again, result cleared 
+PASS  canteen: crate: spare at the plain max is NOT full for a PAIR gun (max 270) 
+PASS  canteen: crate buy fills to the boosted max 
+PASS  canteen: crate now refuses: ammo full 
+PASS  canteen: buy again (carried gun can win) 
+PASS  canteen: carried gun landed, prompt UPGRADE <GUN> UPGRADE SMG
+PASS  canteen: upgrade take: no slot change, refilled, grade stays PAIR, switched to the gun 
+PASS  canteen: the same gun won as LINE: grade raised to LINE (damage x1.5, max x2), refilled 
+PASS  canteen: untaken offer: closing, signal offer_expired, no refund 
+PASS  canteen: carrying a gun no longer refuses the machine 
+PASS  canteen: a pool with no gun at all refuses with its own wording NOTHING LEFT TO ROLL
+==== level plaza
+LEVEL plaza nav polygons=541
+LEVEL loaded plaza visit=0 first_wave=1
+PASS  plaza: result is null before any pull 
+PASS  plaza: buy at 950: charged, rolling 
+PASS  plaza: the pull is decided at the buy: grid of 9 known while rolling 
+PASS  plaza: the same seed gives the same result as a plain SlotPull smg|0|1|4|shotgun,lmg,smg,smg,smg,lmg,assault_rifle,smg,shotgun
+PASS  plaza: the grid is right (independent reading) 
+PASS  plaza: one pull at a time: a second buy while rolling is refused, nothing charged 
+PASS  plaza: still rolling 0.1 s before the cues end (story 031 timing) with the same result 
+PASS  plaza: lands when the cues end on the decided gun, landed(entry) fired 
+PASS  plaza: the decided gun's model is the one shown, label reads its name 
+PASS  plaza: the glow takes the tier colour 
+PASS  plaza: prompt reads TAKE <GUN> for a gun not carried, free, no price line 
+PASS  plaza: cannot buy while offering (a take only) 
+PASS  plaza: take gives the gun, no charge, signal gun_taken 
+PASS  plaza: the gun has the pulled grade PAIR: damage x1.25, spare x1.5, current slot 
+PASS  plaza: the result stays readable while the lid closes, null once idle 
+PASS  plaza: box idle again, result cleared 
+PASS  plaza: crate: spare at the plain max is NOT full for a PAIR gun (max 270) 
+PASS  plaza: crate buy fills to the boosted max 
+PASS  plaza: crate now refuses: ammo full 
+PASS  plaza: buy again (carried gun can win) 
+PASS  plaza: carried gun landed, prompt UPGRADE <GUN> UPGRADE SMG
+PASS  plaza: upgrade take: no slot change, refilled, grade stays PAIR, switched to the gun 
+PASS  plaza: the same gun won as LINE: grade raised to LINE (damage x1.5, max x2), refilled 
+PASS  plaza: untaken offer: closing, signal offer_expired, no refund 
+PASS  plaza: carrying a gun no longer refuses the machine 
+PASS  plaza: a pool with no gun at all refuses with its own wording NOTHING LEFT TO ROLL
+RESULT passed=110 failed=0
+WARNING: 32 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -5,6 +5,8 @@ extends RefCounted
 ## The single general ammo pickup (story 025): adds a share of max spare to every carried non-pistol gun.
 const AMMO_KIND: StringName = &"ammo"
 const AMMO_KINDS: Array[StringName] = [AMMO_KIND]
+## Story 034: the Max Ammo power-up, the only ammo an enemy drops. It fills every carried non-pistol gun's spare.
+const MAX_AMMO_KIND: StringName = &"max_ammo"
 const DOSE_KINDS: Array[StringName] = [&"coffee", &"cigarette"]
 
 
@@ -25,32 +27,35 @@ static func pick_weighted(weights: PackedFloat32Array, roll: float) -> int:
 
 
 ## Returns the pickup kinds a dying enemy drops for the given roll values.
-## A chance roll below the drop chance means "drop". Ammo is one general pickup (the pick roll is unused, kept so
-## the roll order stays the same); the guaranteed_ammo counts add up to that many general pickups. ammo_allowed
-## false (the player carries only the pistol) drops no ammo at all.
-static func roll_drops(data: EnemyData, ammo_chance_roll: float, _ammo_pick_roll: float,
-		dose_chance_roll: float, dose_pick_roll: float, ammo_allowed: bool = true) -> Array[StringName]:
+## A chance roll below the drop chance means "drop". The general ammo pickup is no longer dropped (story 034; the
+## first two rolls are unused, kept so the roll order stays the same). A Max Ammo drops when max_ammo_roll is below
+## data.max_ammo_drop_chance and max_ammo_slot_free (the wave has not dropped one yet), or always when
+## data.guaranteed_max_ammo (the boss; it ignores the wave's one). ammo_allowed false (the player carries only the
+## pistol) drops no Max Ammo at all.
+static func roll_drops(data: EnemyData, _ammo_chance_roll: float, _ammo_pick_roll: float,
+		dose_chance_roll: float, dose_pick_roll: float, ammo_allowed: bool = true,
+		max_ammo_roll: float = 1.0, max_ammo_slot_free: bool = true) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if ammo_allowed:
-		for count: int in data.guaranteed_ammo:
-			for n: int in count:
-				out.append(AMMO_KIND)
 	for i: int in mini(data.guaranteed_doses.size(), DOSE_KINDS.size()):
 		for n: int in data.guaranteed_doses[i]:
 			out.append(DOSE_KINDS[i])
-	if ammo_allowed and ammo_chance_roll < data.ammo_drop_chance:
-		out.append(AMMO_KIND)
+	if ammo_allowed and data.guaranteed_max_ammo:
+		out.append(MAX_AMMO_KIND)
 	if dose_chance_roll < data.dose_drop_chance:
 		var d: int = pick_weighted(data.dose_weights, dose_pick_roll)
 		if d >= 0 and d < DOSE_KINDS.size():
 			out.append(DOSE_KINDS[d])
+	if ammo_allowed and max_ammo_slot_free and max_ammo_roll < data.max_ammo_drop_chance:
+		out.append(MAX_AMMO_KIND)
 	return out
 
 
-## Same as roll_drops with the four rolls taken from rng.
-static func roll_drops_rng(data: EnemyData, rng: RandomNumberGenerator, ammo_allowed: bool = true) -> Array[StringName]:
+## Same as roll_drops with the five rolls taken from rng (the fifth is the Max Ammo roll).
+static func roll_drops_rng(data: EnemyData, rng: RandomNumberGenerator, ammo_allowed: bool = true,
+		max_ammo_slot_free: bool = true) -> Array[StringName]:
 	var a: float = rng.randf()
 	var b: float = rng.randf()
 	var c: float = rng.randf()
 	var d: float = rng.randf()
-	return roll_drops(data, a, b, c, d, ammo_allowed)
+	var e: float = rng.randf()
+	return roll_drops(data, a, b, c, d, ammo_allowed, e, max_ammo_slot_free)

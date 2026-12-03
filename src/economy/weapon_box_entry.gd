@@ -4,10 +4,11 @@ extends Resource
 
 ## The gun given when taken.
 @export var gun: GunData
-## Relative chance. Strong guns get a lower weight. Renormalised over the guns left after exclusions.
+## Relative chance within its tier (a pull first draws the tier, then a gun of that tier by this weight).
 @export_range(0.0, 100.0, 0.1) var weight: float = 1.0
-## Rarity class; indexes WeaponBoxData.rarity_glow_colors and rarity_sting_volumes.
-@export_range(0, 8, 1) var rarity: int = 0
+## Tier of the gun, 0-based; indexes WeaponBoxData.tiers. This is the one place a gun's tier is set
+## (WeaponBoxData.get_tier_of finds it by gun id).
+@export_range(0, 8, 1) var tier: int = 0
 ## Model shown above the box while cycling and offering (null = name only).
 @export var world_model: PackedScene
 ## Longest side of the model in metres; the model is centred on its mesh bounds and scaled to this.

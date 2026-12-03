@@ -1,0 +1,9 @@
+# probe regressions after story 032 (parts A, B1, B2), 2026-12-04
+p024 exit=0 PROBE RESULT passed=108 failed=0
+p025 exit=0 PROBE RESULT passed=41 failed=0
+p026 exit=0 RESULT passed=72 failed=0
+p027 exit=0 RESULT passed=51 failed=0
+p028 exit=0 PROBE RESULT passed=41 failed=0
+p030 exit=0 RESULT passed=110 failed=0
+p031 exit=0 RESULT passed=53 failed=0
+p032 exit=0 RESULT passed=27 failed=0

@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="SlotCuesData" format=3]
+
+[ext_resource type="Script" path="res://src/economy/slot_cues_data.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_upgrade.wav" id="a_upgrade"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_lever.wav" id="a_lever"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_spin_loop.wav" id="a_loop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tick.wav" id="a_tick"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_reel_stop.wav" id="a_stop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tease.wav" id="a_tease"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_release.wav" id="a_release"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_count.wav" id="a_count"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_line.wav" id="a_line"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_grade_plain.wav" id="a_gp"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_grade_pair.wav" id="a_gpa"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_grade_line.wav" id="a_gl"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_1.wav" id="a_t1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_2.wav" id="a_t2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_3.wav" id="a_t3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_4.wav" id="a_t4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_5.wav" id="a_t5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_jackpot.wav" id="a_jp"]
+[ext_resource type="Shader" path="res://src/economy/slot_tease_vignette.gdshader" id="s_vig"]
+[ext_resource type="Script" path="res://src/weapons/gun_feel_data.gd" id="gf_script"]
+
+[sub_resource type="Resource" id="Shake_slot"]
+script = ExtResource("gf_script")
+shake_position = 0.012
+shake_roll_degrees = 1.6
+shake_pitch_degrees = 1.4
+shake_yaw_degrees = 1.0
+shake_seconds = 0.4
+shake_frequency = 16.0
+
+[resource]
+script = ExtResource("1_script")
+tease_vignette_shader = ExtResource("s_vig")
+shake_feel = SubResource("Shake_slot")
+lever_clip = ExtResource("a_lever")
+spin_loop_clip = ExtResource("a_loop")
+tick_clip = ExtResource("a_tick")
+stop_clip = ExtResource("a_stop")
+tease_clip = ExtResource("a_tease")
+release_clip = ExtResource("a_release")
+count_clip = ExtResource("a_count")
+line_clip = ExtResource("a_line")
+jackpot_clip = ExtResource("a_jp")
+grade_clips = Array[AudioStream]([ExtResource("a_gp"), ExtResource("a_gpa"), ExtResource("a_gl"), ExtResource("a_gl")])
+tier_clips = Array[AudioStream]([ExtResource("a_t1"), ExtResource("a_t2"), ExtResource("a_t3"), ExtResource("a_t4"), ExtResource("a_t5")])
+upgrade_clip = ExtResource("a_upgrade")
+marquee_energies = PackedFloat32Array(0.6, 1, 1.5, 2.2, 3, 4, 5.2, 6.5)

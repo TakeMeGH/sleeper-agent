@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="OverdoseFeelData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/overdose_feel_data.gd" id="1_od"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_overdose_shot_layer.wav" id="2_layer"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_overdose_sting.wav" id="3_sting"]
+
+[resource]
+script = ExtResource("1_od")
+color = Color(1, 0.12, 0.38, 1)
+glow_base_energy = 0.15
+glow_peak_energy = 1.0
+glow_fill_share = 0.3
+glow_rim_power = 2.0
+glow_rim_strength = 2.5
+pulse_decay = 7.0
+second_beat_offset = 0.3
+second_beat_strength = 0.6
+min_bpm = 30.0
+fallback_bpm = 70.0
+tracer_color = Color(1, 0.25, 0.5, 1)
+tracer_width = 0.03
+tracer_max_length = 60.0
+tracer_seconds = 0.09
+tracer_pool_size = 24
+tracer_origin = Vector3(0.16, -0.14, -0.55)
+muzzle_flash_color = Color(1, 0.2, 0.45, 1)
+shot_layer_clip = ExtResource("2_layer")
+shot_layer_volume = 0.85
+shot_layer_pitch_scale = 1.0
+shot_layer_voices = 4
+sting_clip = ExtResource("3_sting")
+sting_volume = 0.9
+far_impact_enabled = true
+exit_probe_length = 1.5
+exit_fallback_depth = 0.35
+hud_glow_color = Color(1, 0.3, 0.5, 1)
+hud_glow_gain = 1.7
+hud_glow_min_intensity = 0.3
+hud_fill_color = Color(0.32, 0.04, 0.13, 1)
+hud_label_color = Color(1, 0.45, 0.62, 1)
+banner_color = Color(1, 0.2, 0.45, 1)

@@ -49,6 +49,9 @@ func _ready() -> void:
 	_build_ring(&"thump", config.thump_voices)
 	_build_ring(&"reload", config.reload_voices)
 	_build_ring(&"dry_click", config.dry_click_voices)
+	var overdose: OverdoseFeelData = _overdose_data()
+	if overdose != null:
+		_build_ring(&"overdose", overdose.shot_layer_voices)
 	for i: int in config.voice_cap_3d:
 		var voice_3d: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 		voice_3d.bus = config.sfx_bus
@@ -68,6 +71,7 @@ func _ready() -> void:
 		holder.reloaded.connect(on_reloaded)
 		holder.shell_loaded.connect(on_shell_loaded)
 		holder.gun_acquired.connect(on_gun_acquired)
+		holder.grade_changed.connect(on_grade_changed)
 	if substances != null:
 		substances.consume_started.connect(on_consume_started)
 		substances.consume_ended.connect(on_consume_ended)
@@ -110,6 +114,12 @@ func on_shot_fired(data: GunData) -> void:
 		if gun_audio.use_thump:
 			_play_ring(&"thump", StringName("shot_thump_" + gun_name),
 					_pick(gun_audio.thump_clips, &"thump_" + data.gun_id), gun_audio.thump_volume * factor, pitch * gun_audio.thump_pitch_scale)
+		# An Overdosed gun adds its low, heavy layer on its own ring, with the shot's pitch and volume factor (story 032).
+		var overdose: OverdoseFeelData = _overdose_data()
+		var gun: Gun = holder.get_current_gun() if holder != null else null
+		if overdose != null and gun != null and gun.is_overdosed():
+			_play_ring(&"overdose", &"overdose_shot_layer", overdose.shot_layer_clip,
+					overdose.shot_layer_volume * factor, pitch * overdose.shot_layer_pitch_scale)
 	_flesh_played = 0
 	_kill_played = 0
 	_surface_played = 0
@@ -186,6 +196,18 @@ func on_gun_acquired(_gun_data: GunData, _slot: int) -> void:
 	var slots: GunSlotsData = holder.slots_data if holder != null else null
 	if slots != null and slots.acquire_sound != null:
 		_play_2d(&"gun_rack", slots.acquire_sound, slots.acquire_volume, 0.0, 0.0)
+
+
+## A gun got a grade (a new gun or a carried gun raised): the Overdose sting plays with the "OVERDOSED <GUN>" banner.
+func on_grade_changed(_slot: int, grade: Gun.Grade) -> void:
+	var overdose: OverdoseFeelData = _overdose_data()
+	if grade == Gun.Grade.JACKPOT and overdose != null:
+		_play_2d(&"overdose_sting", overdose.sting_clip, overdose.sting_volume, 0.0, 0.0)
+
+
+## The Overdose look and sound tuning from the holder's slots data (null when there is none).
+func _overdose_data() -> OverdoseFeelData:
+	return holder.slots_data.overdose_feel if holder != null and holder.slots_data != null else null
 
 
 ## Every spend plays the cash sound (no merging).

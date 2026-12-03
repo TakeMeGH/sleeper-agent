@@ -1,7 +1,8 @@
 class_name WeaponBoxPool
 extends RefCounted
-## The weapon box draw (story 027), plain so it can be unit tested: weighted pick over the pool, never the
-## pistol or a carried gun, the weights of the rest renormalised. The random source is injected.
+## The guns the weapon box can land on (stories 027 and 030), plain so it can be unit tested: which entries are
+## eligible, and a weighted pick of one gun inside a tier. Never the pistol; carried guns are NOT excluded (they
+## can win and are upgraded). The random source is injected.
 
 var _entries: Array[WeaponBoxEntry] = []
 var _rng: RandomNumberGenerator
@@ -16,41 +17,36 @@ func _init(entries: Array[WeaponBoxEntry] = [], rng: RandomNumberGenerator = nul
 		_rng.randomize()
 
 
-## Entries that can land now: not the pistol (infinite spare), not carried, weight above 0.
-func get_eligible(carried_ids: Array[StringName]) -> Array[WeaponBoxEntry]:
+## Entries that can land: not the pistol (infinite spare) and weight above 0, in pool order.
+func get_eligible() -> Array[WeaponBoxEntry]:
 	var out: Array[WeaponBoxEntry] = []
 	for e: WeaponBoxEntry in _entries:
-		if e == null or e.gun == null or e.weight <= 0.0:
-			continue
-		if e.gun.infinite_spare or carried_ids.has(e.gun.gun_id):
+		if e == null or e.gun == null or e.weight <= 0.0 or e.gun.infinite_spare:
 			continue
 		out.append(e)
 	return out
 
 
-## Chance (0..1) of each eligible entry, in the order of get_eligible. Sums to 1.
-func get_probabilities(carried_ids: Array[StringName]) -> Array[float]:
-	var eligible: Array[WeaponBoxEntry] = get_eligible(carried_ids)
-	var total: float = 0.0
-	for e: WeaponBoxEntry in eligible:
-		total += e.weight
-	var out: Array[float] = []
-	for e: WeaponBoxEntry in eligible:
-		out.append(e.weight / total if total > 0.0 else 0.0)
+## The eligible entries of one tier, in pool order.
+func get_tier_entries(tier: int) -> Array[WeaponBoxEntry]:
+	var out: Array[WeaponBoxEntry] = []
+	for e: WeaponBoxEntry in get_eligible():
+		if e.tier == tier:
+			out.append(e)
 	return out
 
 
-## Draws one entry, or null when nothing is eligible.
-func draw(carried_ids: Array[StringName]) -> WeaponBoxEntry:
-	var eligible: Array[WeaponBoxEntry] = get_eligible(carried_ids)
-	if eligible.is_empty():
+## Draws one gun of the tier by weight, or null when the tier has no eligible gun.
+func draw_in_tier(tier: int) -> WeaponBoxEntry:
+	var candidates: Array[WeaponBoxEntry] = get_tier_entries(tier)
+	if candidates.is_empty():
 		return null
 	var total: float = 0.0
-	for e: WeaponBoxEntry in eligible:
+	for e: WeaponBoxEntry in candidates:
 		total += e.weight
 	var pick: float = _rng.randf() * total
-	for e: WeaponBoxEntry in eligible:
+	for e: WeaponBoxEntry in candidates:
 		pick -= e.weight
 		if pick < 0.0:
 			return e
-	return eligible[eligible.size() - 1]
+	return candidates[candidates.size() - 1]

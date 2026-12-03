@@ -49,7 +49,7 @@ func _check_goods(context: BuyContext) -> Refusal:
 	var gun: Gun = context.holder.get_current_gun()
 	if gun == null or gun.data.infinite_spare:
 		return Refusal.PISTOL_IN_HAND
-	if gun.spare >= gun.data.max_spare:
+	if gun.spare >= gun.get_max_spare():
 		return Refusal.AMMO_FULL
 	return Refusal.NONE
 

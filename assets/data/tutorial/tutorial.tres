@@ -125,7 +125,7 @@ moment = &"first_hit"
 [sub_resource type="Resource" id="Hint_empty_gun"]
 script = ExtResource("2_hint")
 id = &"empty_gun"
-text = "Magazine empty: press {Reload} to reload"
+text = "Out of ammo: buy more at the ammo crate or the slot machine"
 targets = Array[StringName]([&"gun_panel"])
 min_seconds = 2.0
 max_seconds = 4.0
@@ -135,12 +135,22 @@ moment = &"empty_gun"
 [sub_resource type="Resource" id="Hint_pickup"]
 script = ExtResource("2_hint")
 id = &"pickup"
-text = "The AMMO pickup refills every gun you carry; the others refill your coffee and cigarettes"
+text = "MAX AMMO fills every gun you carry"
 targets = Array[StringName]([&"substance_panel", &"gun_panel"])
 min_seconds = 2.0
 max_seconds = 4.0
 priority = 40
 moment = &"pickup"
+
+[sub_resource type="Resource" id="Hint_max_ammo_seen"]
+script = ExtResource("2_hint")
+id = &"max_ammo_seen"
+text = "A MAX AMMO case is on the ground: walk over it before it fades"
+targets = Array[StringName]([&"gun_panel"])
+min_seconds = 2.0
+max_seconds = 4.0
+priority = 45
+moment = &"max_ammo_seen"
 
 [sub_resource type="Resource" id="Hint_dive"]
 script = ExtResource("2_hint")
@@ -175,12 +185,22 @@ moment = &"station"
 [sub_resource type="Resource" id="Hint_box"]
 script = ExtResource("2_hint")
 id = &"box"
-text = "Hold {Interact} at the box for a random gun"
+text = "Hold {Interact} to pull: most icons wins, lines boost it"
 targets = Array[StringName]([&"points_panel"])
 min_seconds = 2.0
 max_seconds = 4.0
 priority = 43
 moment = &"box"
+
+[sub_resource type="Resource" id="Hint_upgrade"]
+script = ExtResource("2_hint")
+id = &"upgrade"
+text = "Upgrade the machine: Tier Luck for better guns, Line Luck for more lines"
+targets = Array[StringName]([&"points_panel"])
+min_seconds = 2.0
+max_seconds = 5.0
+priority = 42
+moment = &"upgrade"
 
 [sub_resource type="Resource" id="Hint_door"]
 script = ExtResource("2_hint")
@@ -203,7 +223,7 @@ motion_max_step_meters = 2.0
 opening_heart_min = 40.0
 opening_heart_max = 160.0
 opening = PackedStringArray("move_look", "heart_falls", "coffee", "cigarette", "shoot")
-hints = Array[ExtResource("2_hint")]([SubResource("Hint_move_look"), SubResource("Hint_heart_falls"), SubResource("Hint_coffee"), SubResource("Hint_cigarette"), SubResource("Hint_shoot"), SubResource("Hint_slow_zone"), SubResource("Hint_fast_zone"), SubResource("Hint_danger"), SubResource("Hint_first_hit"), SubResource("Hint_empty_gun"), SubResource("Hint_pickup"), SubResource("Hint_dive"), SubResource("Hint_points"), SubResource("Hint_station"), SubResource("Hint_box"), SubResource("Hint_door")])
+hints = Array[ExtResource("2_hint")]([SubResource("Hint_move_look"), SubResource("Hint_heart_falls"), SubResource("Hint_coffee"), SubResource("Hint_cigarette"), SubResource("Hint_shoot"), SubResource("Hint_slow_zone"), SubResource("Hint_fast_zone"), SubResource("Hint_danger"), SubResource("Hint_first_hit"), SubResource("Hint_empty_gun"), SubResource("Hint_pickup"), SubResource("Hint_max_ammo_seen"), SubResource("Hint_dive"), SubResource("Hint_points"), SubResource("Hint_station"), SubResource("Hint_box"), SubResource("Hint_door"), SubResource("Hint_upgrade")])
 skip_text = "Hold {SkipTutorial} to skip the tutorial"
 placeholder_names = PackedStringArray("DoseCoffee", "DoseCigarette", "Attack", "Dive", "Reload", "Shift", "SkipTutorial", "Interact")
 placeholder_actions = PackedStringArray("dose_coffee", "dose_cigarette", "fire", "dive", "reload", "shift_ability", "skip_tutorial", "interact")

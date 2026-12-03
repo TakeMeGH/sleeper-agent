@@ -1,0 +1,34 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+==== jackpot pulls
+PASS  jackpot rate 0.0298 within 0.006 of 3 % over 20000 seeded pulls 
+PASS  every jackpot grid: 2+ winner lines, winner strictly most icons, no other full line, evaluate agrees []
+PASS  each of the four shapes occurs { "X": 170, "two rows": 132, "all nine": 167, "row and diagonal": 127 }
+PASS  the pistol never appears on the reels 
+==== overdose stats
+PASS  data: damage x2, magazine x1.5, spare x2.5 
+PASS  SMG Overdosed: damage 24, magazine size 45, max spare 450 24.0 45 450
+PASS  SMG Overdosed arrives full: magazine 45, spare 450 45/450
+PASS  a plain SMG is not Overdosed and does not pierce 
+PASS  D6: 20 x 1.1 (float32 1.10000002) stays 22, a plain ceil gives 23 
+PASS  a real round up still rounds up: 7 x 1.5 = 10.5 -> 11 
+PASS  SMG LINE: magazine 30, max spare 360 
+PASS  LINE -> JACKPOT upgrade in place: same slot, Overdosed, magazine 45 and spare 450 full 45/450
+PASS  a LINE pull on an Overdosed carried gun never lowers it (still Overdosed, x2, pierces) and refills 
+PASS  a later jackpot on it only refills it 
+PASS  the pistol (slot 0) is plain and not Overdosed 
+PASS  offer label reads OVERDOSED SMG COMMON OVERDOSED SMG
+PASS  HUD and banner name reads OVERDOSED SMG; plain reads SMG OVERDOSED SMG
+PASS  take prompt for a carried gun on a jackpot: OVERDOSE SMG OVERDOSE SMG
+PASS  take prompt for a new gun on a jackpot: TAKE OVERDOSED SMG TAKE OVERDOSED SMG
+==== piercing
+PASS  3 enemies: one hit each (two colliders per enemy count once) 1 1 1
+PASS  3 enemies: damage 24, then x0.7 on the 2nd and the 3rd (flat) [[24.0], [16.8], [16.8]]
+PASS  3 enemies: shot_hit emitted 3 times, all damageable 3
+PASS  4 enemies: the cap of 2 more stops the ray before the 4th 
+PASS  a wall between enemies 1 and 2 stops the ray: 2nd takes nothing; shot_hit for enemy and wall 2
+PASS  a LINE gun does not pierce: only the 1st takes a hit 
+PASS  armour (boss, armour intact) takes the hit at full damage and stops the ray 
+PASS  shotgun Overdosed: all 8 pellets pierce on their own through 3 enemies, none through the 4th 8 8 8 0
+RESULT passed=27 failed=0

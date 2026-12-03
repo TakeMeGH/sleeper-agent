@@ -3,16 +3,16 @@
 **One-sentence pitch:** A first-person shooter against waves of armed humans where your heart is the clock: coffee drives your heart rate up and cigarettes drag it down, each zone gives you an edge (slow motion when calm, superspeed when racing), and the run lasts until you pass out or have a heart attack.
 
 ## Core loop
-- Fight waves of human enemies (bat-wielding brawlers, gunmen who take a firing spot, and an armoured boss with an SMG) in first person, starting with only a pistol. Hits and kills earn points that buy ammo, coffee, cigarettes, doors to new areas and rolls of a weapon box that hands out the other guns. Survive three waves in a level, walk to its exit, and go on to the next level; the levels rotate and the waves keep getting harder.
+- Fight waves of human enemies (bat-wielding brawlers, gunmen who take a firing spot, and an armoured boss with an SMG) in first person, starting with only a pistol. Hits and kills earn points that buy ammo, coffee, cigarettes, doors to new areas and pulls of a slot machine that hands out the other guns (changed 2026-12-03; it was a weapon box). Survive three waves in a level, walk to its exit, and go on to the next level; the levels rotate and the waves keep getting harder.
 - Steer your heart rate: hold coffee or a cigarette in your free hand to push it up or down; the longer you hold, the faster it moves. Left alone it keeps falling, and every enemy hit knocks it lower.
 - Play the zone you are in: a slow heart steadies your aim and unlocks slow motion; a racing heart speeds you up, shakes your aim and unlocks superspeed. Dive to dodge. When you fall, the results show how long you lasted, and you start again.
 
 ## Player goal & fail state — what "working" looks like
-- Push each run further (more time, kills or waves): every run starts with the same pistol, points and substances; the weapon box adds luck, skill decides the rest.
+- Push each run further (more time, kills or waves): every run starts with the same pistol, points and substances; the slot machine adds luck, skill decides the rest.
 - The run ends when heart rate stays under 10 for 5 seconds in a row (you pass out), or over 190 for 5 seconds in a row (heart attack). There is no health: enemy hits lower the heart rate. Nothing carries over between runs.
 
 ## MVP — what must exist to be the game
-- First-person hitscan guns: the pistol (semi-automatic, endless spare ammo) from the start; the SMG (a full-automatic pistol) and shotgun (spread, strong pushback, no damage falloff) from the weapon box (changed 2026-11-29; they were available from the start). Every gun but the pistol uses limited spare ammo, from enemy drops and the ammo crate. Firing an empty gun reloads it.
+- First-person hitscan guns: the pistol (semi-automatic, endless spare ammo) from the start; the SMG (a full-automatic pistol) and shotgun (spread, strong pushback, no damage falloff) from the weapon box (changed 2026-11-29; they were available from the start). Every gun but the pistol uses limited spare ammo, from the ammo crate, the slot machine and the rare Max Ammo drop (changed 2026-12-03; enemies used to drop ammo). Firing an empty gun reloads it.
 - The gun is held in the right hand and the substance in the left; consuming is shown in first person.
 - Two levels, the canteen and the plaza, in rotation: three waves a visit, then an exit opens and the player walks to it; the wave count and difficulty carry across levels.
 - Three human enemy types in escalating waves: melee with a baseball bat; ranged (runs to a firing spot, shoots only with a clear line of fire, reloads); a boss with an SMG who walks around in heavy armour that absorbs part of each hit until it breaks.
@@ -37,11 +37,16 @@
 - Tutorial in the gameplay: a safe opening before wave 1 (heart rate kept away from danger), one hint at a time with a box around the HUD part it explains, hints the first time key moments happen (zones, danger, hits, empty gun, pickups, the dive); skippable by holding Tab; taught again each launch, nothing saved.
 - Level art: the canteen and plaza art from the Unity version, rebuilt in Godot — models, textures and audio brought over (`docs/port/unity-asset-inventory.md`), the 38 URP materials and the screen looks rebuilt as Godot materials and environment (the Unity version wrote no shaders of its own).
 - Points (added 2026-11-29, as are the next five): a run starts with 500; hits and kills pay points, multiplied when the heart rate rides near a danger limit (×1.5 at 30–60 and 100–170, ×2 under 30 or over 170); points carry across levels and reset on restart. Gains and spends are felt: a counter that rolls, "+N" pops by the crosshair coloured by the bonus, ticks and a cash sound.
-- Three gun slots: slot 1 is always the pistol; slots 2 and 3 start empty and take guns from the weapon box. A new gun fills an empty slot, otherwise replaces the gun in hand (slot 2 when the pistol is in hand), and the old one is tossed away. One general ammo pickup tops up the carried guns.
+- Three gun slots: slot 1 is always the pistol; slots 2 and 3 start empty and take guns from the slot machine. A new gun fills an empty slot, otherwise replaces the gun in hand (slot 2 when the pistol is in hand), and the old one is tossed away. (The general ammo pickup was replaced by Max Ammo on 2026-12-03.)
 - Buy stations, hold F to buy: an ammo crate (fills the gun in hand) and a vending machine (coffee and cigarettes), one of each per level, easy to find, with buy, refuse and spend feedback.
-- Weapon box: one per level; for points it rolls a random gun from a weighted pool (SMG, shotgun and the new guns; never the pistol or a gun already carried): a light column marks it, the roll cycles and slows to land, rarer guns land with a hotter glow and a bigger sting, and the gun is offered for a few seconds.
+- Weapon box: one per level; for points it rolls a random gun from a weighted pool (SMG, shotgun and the new guns; never the pistol or a gun already carried): a light column marks it, the roll cycles and slows to land, rarer guns land with a hotter glow and a bigger sting, and the gun is offered for a few seconds. (Its random roll was replaced by the slot machine on 2026-12-03, below.)
 - Four new guns from the box: revolver, assault rifle, LMG and marksman rifle, each with its own role, recoil, sound, model and reload.
 - Doors to new areas: each level has one or two barred areas opened for points. An opened area adds space and enemy spawn points and stays open for the run; it opens with weight (a shutter rattling up or a barricade breaking, a light shake, lights coming on).
+- Slot machine (added 2026-12-03, as are the next four; it replaces the weapon box's roll): 3 reels × 3 rows of gun icons, and the gun with the most icons wins. The guns sit in five tiers (Common: SMG and revolver; Uncommon: shotgun; Rare: assault rifle; Epic: marksman rifle; Legendary: LMG), each with a colour. Lines of the winner (the 3 rows and 2 diagonals) boost it: two side by side make a pair, three make a line, and each raises its damage and the ammo it comes with. Every box gun can show, carried or not: winning a carried gun refills it and keeps the better boost.
+- Slot machine feel: the lever pulls; the reels spin and stop one by one with clunks; the last reel teases with a heartbeat when a line is still possible; a highlight counts the winner's icons cell by cell; each line lights up with a rising chime and the grade pops; higher tiers land with bigger stings.
+- Overdose: a rare jackpot (two or more lines) Overdoses the gun, in the spirit of Pack-a-Punch: double damage, a bigger magazine, more spare ammo, shots that pierce enemies, a glow that pulses with the heart, and a new name.
+- Slot machine upgrades, bought at the machine for the run: Tier Luck makes better tiers likelier (a low-level machine can't give Legendary, the top level can't give Common) and Line Luck makes lines and the jackpot likelier.
+- Max Ammo: enemies no longer drop ammo; a rare Max Ammo power-up (a few kills in a hundred, and always from the boss) fills every carried gun's spare, with a banner and a sting, and vanishes if it is left.
 
 ## Out of scope — not building this
 - Multiplayer.
@@ -60,6 +65,7 @@
 5. Human enemies: melee, ranged, boss, and the wave mix.
 6. Port parity: feel and audio, death flow, enemy variety, level art, tutorial.
 7. In-run economy: points and the heart bonus, gun slots, buy stations, the weapon box, new guns, doors. Playtest the prices here.
+8. The slot machine: tiers and lines, its feel and sound, Overdose, the luck upgrades, and Max Ammo in place of enemy ammo drops. Playtest the rates and the ammo supply here.
 
 ---
 **Who it's for / what they feel:** Fans of run-based arena shooters who want white-knuckle resource juggling and the "one more run" itch of beating their best time.

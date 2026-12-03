@@ -20,6 +20,9 @@ signal dry_clicked
 @export var viewmodel: Viewmodel
 ## Owner of Engine.time_scale; hitstop is requested through it. Optional.
 @export var shift_ability: ShiftAbility
+## When its alpha is above zero the muzzle flash takes this colour instead of the gun's own (set by OverdoseFeel
+## while an Overdosed gun is in hand, story 032).
+var flash_tint: Color = Color(0.0, 0.0, 0.0, 0.0)
 ## Debug only: keep the muzzle flash shown for at least this many frames (capture scenes).
 @export var debug_flash_hold_frames: int = 0
 
@@ -326,7 +329,7 @@ func _show_muzzle_flash(entry: GunFeelData) -> void:
 	if _flash == null:
 		return
 	var material: StandardMaterial3D = _flash_materials[_rng.randi() % _flash_materials.size()]
-	material.albedo_color = entry.muzzle_flash_color
+	material.albedo_color = flash_tint if flash_tint.a > 0.0 else entry.muzzle_flash_color
 	_flash.material_override = material
 	_flash.position = entry.muzzle_offset + Vector3(0.0, 0.0, -entry.muzzle_flash_forward)
 	# A random roll per shot (Unity), so the flame does not always point the same way.

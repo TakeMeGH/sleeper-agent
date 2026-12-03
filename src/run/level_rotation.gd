@@ -265,6 +265,7 @@ func _load_level(index: int) -> void:
 		return
 	level_holder.add_child(_level)
 	_wire_doors()
+	_wire_boxes()
 	_level.get_exit().close()
 	var start: Transform3D = _level.get_player_start_transform()
 	player.global_position = start.origin + Vector3(0.0, 0.05, 0.0)
@@ -294,6 +295,12 @@ func _wire_doors() -> void:
 		if run_state.is_door_open(_level.level_id, door.door_id):
 			door.restore_open()
 			_add_area_points(door)
+
+
+## Binds each slot machine of the level to the run, so it reads the run's upgrade levels at each pull (story 033).
+func _wire_boxes() -> void:
+	for node: Node in _level.find_children("*", "WeaponBox", true, false):
+		(node as WeaponBox).bind_run(run_state)
 
 
 func _on_door_passable(door: BuyDoor) -> void:

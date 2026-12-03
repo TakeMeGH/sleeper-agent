@@ -9,6 +9,9 @@ signal wave_cleared(wave: int)
 signal enemies_left_changed(count: int)
 signal enemy_killed(enemy: EnemyBase)
 
+## Group every spawner joins; enemies find it to ask about the wave's Max Ammo.
+const GROUP: StringName = &"wave_spawner"
+
 const GROUP_SPAWN: StringName = &"spawn_point"
 
 @export var data: WaveData
@@ -44,9 +47,12 @@ var _group_counter: int = 0
 var _extra_points: Array[Node3D] = []
 ## Set when points were added; the running wave re-plans its remaining groups at the next group start.
 var _replan_pending: bool = false
+## Story 034: true once a chance Max Ammo dropped in the running wave; cleared when the next wave starts.
+var _max_ammo_dropped: bool = false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if rng_seed != 0:
 		rng.seed = rng_seed
 	else:
@@ -98,6 +104,16 @@ func clear_extra_points() -> void:
 ## Number of spawn points in the rotation now (the level's own plus opened areas').
 func get_spawn_point_count() -> int:
 	return _get_points().size()
+
+
+## Story 034: true while the running wave has not dropped its one chance Max Ammo yet.
+func can_drop_max_ammo() -> bool:
+	return not _max_ammo_dropped
+
+
+## Story 034: records that a chance Max Ammo dropped in this wave (the boss's guaranteed one is not recorded).
+func note_max_ammo_dropped() -> void:
+	_max_ammo_dropped = true
 
 
 ## Current wave number (0 before the first wave).
@@ -235,6 +251,7 @@ func _run(id: int) -> void:
 
 func _run_wave(id: int) -> void:
 	_queue_wave = _wave
+	_max_ammo_dropped = false
 	_queue = build_wave_queue(_wave)
 	var first_group: int = _group_counter
 	var plan: Array[Dictionary] = get_spawn_plan(_wave, -1, _group_counter)

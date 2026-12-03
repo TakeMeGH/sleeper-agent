@@ -76,7 +76,12 @@ enum Kind { MELEE, RANGED, BOSS }
 @export var max_knockback_speed: float = 10.0
 
 @export_group("Drops")
-@export_range(0.0, 1.0) var ammo_drop_chance: float = 0.25
+## Story 034: the general ammo drop is gone; kept at 0 in every .tres so the legacy test scenes still load.
+@export_range(0.0, 1.0) var ammo_drop_chance: float = 0.0
+## Story 034: chance per kill (0-1) that this enemy drops a Max Ammo power-up (at most one per wave, see WaveSpawner).
+@export_range(0.0, 1.0) var max_ammo_drop_chance: float = 0.02
+## Story 034: true = always drops one Max Ammo (the boss); it does not count toward the wave's one.
+@export var guaranteed_max_ammo: bool = false
 ## Weights for [smg, shotgun].
 @export var ammo_weights: PackedFloat32Array = PackedFloat32Array([1.0, 1.0])
 @export_range(0.0, 1.0) var dose_drop_chance: float = 0.5

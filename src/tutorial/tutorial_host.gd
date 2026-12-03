@@ -38,6 +38,8 @@ const MOMENT_FIRST_HIT: StringName = &"first_hit"
 const MOMENT_EMPTY_GUN: StringName = &"empty_gun"
 const MOMENT_PICKUP: StringName = &"pickup"
 const MOMENT_DIVE: StringName = &"dive"
+## Story 034: the first time a Max Ammo is on the ground.
+const MOMENT_MAX_AMMO_SEEN: StringName = &"max_ammo_seen"
 ## Story 024: the first time points are paid.
 const MOMENT_POINTS: StringName = &"points"
 ## Story 026: the first time a buy station is in reach.
@@ -46,6 +48,8 @@ const MOMENT_STATION: StringName = &"station"
 const MOMENT_BOX: StringName = &"box"
 ## Story 029: the first time a buyable door is in reach.
 const MOMENT_DOOR: StringName = &"door"
+## Story 033: the first time a slot machine upgrade button is in reach.
+const MOMENT_UPGRADE: StringName = &"upgrade"
 
 var data: TutorialData
 
@@ -91,6 +95,8 @@ var _station_seen: bool = false
 var _box_seen: bool = false
 ## True once a buyable door was in reach in this scene.
 var _door_seen: bool = false
+## True once a slot machine upgrade button was in reach in this scene.
+var _upgrade_seen: bool = false
 
 var _debug_moment: StringName = &""
 var _debug_moment_frames: int = 0
@@ -264,6 +270,8 @@ func _on_node_added(node: Node) -> void:
 		var pickup: DropPickup = node as DropPickup
 		if not pickup.collected.is_connected(_on_pickup_collected):
 			pickup.collected.connect(_on_pickup_collected)
+		if pickup.is_max_ammo():
+			_on_moment(MOMENT_MAX_AMMO_SEEN)
 
 
 func _begin_scene(game: LevelRotation) -> void:
@@ -317,6 +325,7 @@ func _bind(game: LevelRotation) -> void:
 	_station_seen = false
 	_box_seen = false
 	_door_seen = false
+	_upgrade_seen = false
 	_opening_running = _hold_active and not _debug_hold
 	if _opening_pending():
 		_heart.set_rate_limits(data.opening_heart_min, data.opening_heart_max)
@@ -649,6 +658,8 @@ func _fire_current_state_moments() -> void:
 		_on_moment(MOMENT_BOX)
 	if _door_seen:
 		_on_moment(MOMENT_DOOR)
+	if _upgrade_seen:
+		_on_moment(MOMENT_UPGRADE)
 
 
 func _on_station_target_changed(station: BuyStation) -> void:
@@ -663,6 +674,9 @@ func _on_station_target_changed(station: BuyStation) -> void:
 	if station is WeaponBox:
 		_box_seen = true
 		_on_moment(MOMENT_BOX)
+	elif station is SlotUpgradeButton:
+		_upgrade_seen = true
+		_on_moment(MOMENT_UPGRADE)
 
 
 func _on_points_earned(_amount: int) -> void:
@@ -692,8 +706,10 @@ func _on_dry_fired(_gun: GunData) -> void:
 	_on_moment(MOMENT_EMPTY_GUN)
 
 
-func _on_pickup_collected(_kind: StringName) -> void:
-	_on_moment(MOMENT_PICKUP)
+func _on_pickup_collected(kind: StringName) -> void:
+	# Story 034: the pickup hint describes Max Ammo, so only collecting one fires it.
+	if kind == DropRoller.MAX_AMMO_KIND:
+		_on_moment(MOMENT_PICKUP)
 
 
 func _on_dive_started(_direction: Vector3) -> void:

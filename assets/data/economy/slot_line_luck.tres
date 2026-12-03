@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SlotUpgradeData" format=3]
+
+[ext_resource type="Script" path="res://src/economy/slot_upgrade_data.gd" id="1_up"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="2_refuse"]
+
+[resource]
+script = ExtResource("1_up")
+item_name = "LINE LUCK"
+description = "More lines"
+upgrade_id = &"line_luck"
+color = Color(0.2, 0.9, 1, 1)
+prices = PackedInt32Array(1500, 2500, 4000)
+max_level = 3
+table = 1
+change_label = "Line"
+change_index = 2
+refuse_clip = ExtResource("2_refuse")

@@ -28,6 +28,7 @@
 [ext_resource type="Resource" path="res://assets/data/weapons/impact_effects.tres" id="21_fxdata"]
 
 [ext_resource type="Script" path="res://src/audio/sfx_player.gd" id="aud_sfx"]
+[ext_resource type="Script" path="res://src/weapons/overdose_feel.gd" id="od_feel"]
 [ext_resource type="Script" path="res://src/audio/music_director.gd" id="aud_music"]
 [ext_resource type="Script" path="res://src/audio/heart_rate_audio.gd" id="aud_heart"]
 [ext_resource type="Script" path="res://src/audio/footsteps.gd" id="aud_foot"]
@@ -100,6 +101,14 @@ holder = NodePath("../WeaponHolder")
 camera = NodePath("..")
 viewmodel = NodePath("../Viewmodel")
 shift_ability = NodePath("../../../ShiftAbility")
+
+[node name="OverdoseFeel" type="Node" parent="Head/Camera3D" node_paths=PackedStringArray("holder", "viewmodel", "gun_feel", "camera", "heart")]
+script = ExtResource("od_feel")
+holder = NodePath("../WeaponHolder")
+viewmodel = NodePath("../Viewmodel")
+gun_feel = NodePath("../GunFeel")
+camera = NodePath("..")
+heart = NodePath("../../../HeartRate")
 
 [node name="SfxPlayer" type="Node" parent="." node_paths=PackedStringArray("holder", "substances")]
 script = ExtResource("aud_sfx")

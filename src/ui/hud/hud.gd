@@ -58,10 +58,22 @@ var _time_label: Label
 var _slot_cells: Array[HudFrame] = []
 var _slot_labels: Array[Label] = []
 var _slot_flash: Array[float] = []
+## Per slot: the flash's full length and colour (a new gun and an upgrade differ), the gun id and grade last drawn,
+## and the pip fill of an upgrade (age < 0 = not filling; from / to / last shown pip counts).
+var _slot_flash_total: Array[float] = []
+var _slot_flash_color: Array[Color] = []
+var _shown_gun: Array[StringName] = []
+var _shown_grade: Array[int] = []
+var _pip_age: Array[float] = []
+var _pip_from: Array[int] = []
+var _pip_to: Array[int] = []
+var _pip_last: Array[int] = []
 var _pops: Array[Dictionary] = []
 ## The big gun-name banner and its time left.
 var _banner: Label
 var _banner_left: float = 0.0
+## Beats of the heart since the HUD started: the Overdose slot glow pulses on them (story 032).
+var _od_beats: float = 0.0
 ## Ammo of the gun in hand as last reported, and the roll-up of its spare after an ammo pickup.
 var _ammo_mag: int = 0
 var _ammo_spare: int = 0
@@ -203,6 +215,14 @@ func _build_bar() -> void:
 	_slot_cells.clear()
 	_slot_labels.clear()
 	_slot_flash.clear()
+	_slot_flash_total.clear()
+	_slot_flash_color.clear()
+	_shown_gun.clear()
+	_shown_grade.clear()
+	_pip_age.clear()
+	_pip_from.clear()
+	_pip_to.clear()
+	_pip_last.clear()
 	_pops.clear()
 	if _banner != null:
 		_banner.queue_free()
@@ -487,6 +507,14 @@ func _build_gun_box(content: Control) -> void:
 		_slot_cells.append(frame)
 		_slot_labels.append(label)
 		_slot_flash.append(0.0)
+		_slot_flash_total.append(slots.slot_flash_seconds)
+		_slot_flash_color.append(slots.slot_flash_color)
+		_shown_gun.append(&"")
+		_shown_grade.append(0)
+		_pip_age.append(-1.0)
+		_pip_from.append(0)
+		_pip_to.append(0)
+		_pip_last.append(0)
 	var ammo_y: float = top - row_h - data.row_spacing - cell.y * 0.5
 	_ammo_row = _centered(_glyph_row(data.ammo_cells, cell, GlyphRow.Align.CENTER), content, 0.0, ammo_y,
 			_row_width(data.ammo_cells, cell.x), cell.y) as GlyphRow
@@ -555,6 +583,7 @@ func _connect_signals() -> void:
 	holder.gun_switched.connect(_on_gun_switched)
 	holder.ammo_changed.connect(_on_ammo_changed)
 	holder.slots_changed.connect(_refresh_slots)
+	holder.grade_changed.connect(_on_grade_changed)
 	holder.gun_acquired.connect(_on_gun_acquired)
 	holder.ammo_gained.connect(_on_ammo_gained)
 
@@ -729,14 +758,55 @@ func _refresh_slots() -> void:
 		var text: String = slots.empty_slot_text
 		if gun != null:
 			text = gun.short_name if gun.short_name != "" else gun.display_name.to_upper()
-		_slot_labels[i].text = "%d %s" % [i + 1, text]
+			if holder.get_slot_grade(i) == Gun.Grade.JACKPOT and slots.overdose_slot_mark != "":
+				text += " " + slots.overdose_slot_mark
+		var pips: String = slots.get_pips_text(_pips_shown(i, slots)) if gun != null else ""
+		_slot_labels[i].text = "%d %s%s" % [i + 1, text, " " + pips if pips != "" else ""]
 		_fit_slot_label(_slot_labels[i], slots)
 		var color: Color = data.dim_color
 		if gun != null:
 			color = data.highlight_color if active else data.label_color
+			var tier_color: Color = slots.get_tier_color(gun.gun_id)
+			if tier_color.a > 0.0:
+				color = tier_color if active else tier_color * Color(slots.slot_inactive_tier_scale, slots.slot_inactive_tier_scale, slots.slot_inactive_tier_scale, 1.0)
+		var overdose: OverdoseFeelData = slots.overdose_feel
+		var overdosed: bool = gun != null and overdose != null and holder.get_slot_grade(i) == Gun.Grade.JACKPOT
+		if overdosed:
+			color = overdose.hud_label_color
 		_slot_labels[i].add_theme_color_override("font_color", color)
-		_slot_cells[i].fill_color = slots.slot_active_fill if active else slots.slot_idle_fill
+		_slot_cells[i].fill_color = overdose.hud_fill_color if overdosed else (slots.slot_active_fill if active else slots.slot_idle_fill)
 		_slot_cells[i].queue_redraw()
+		_shown_gun[i] = gun.gun_id if gun != null else &""
+		_shown_grade[i] = int(holder.get_slot_grade(i)) if gun != null else 0
+
+
+## Pips of slot i to draw: the full grade, or the count the upgrade fill has reached.
+func _pips_shown(i: int, slots: GunSlotsData) -> int:
+	if _pip_age[i] >= 0.0:
+		return _pip_last[i]
+	return slots.get_pip_count(int(holder.get_slot_grade(i)))
+
+
+## A slot's grade changed. A carried gun whose grade rose (the slot machine's upgrade) flashes its slot and fills its
+## pips one by one; a new gun's grade (the slot was just redrawn with it) only redraws.
+func _on_grade_changed(slot: int, grade: Gun.Grade) -> void:
+	var slots: GunSlotsData = _slots_data()
+	var gun: GunData = holder.get_slot_data(slot) if slot >= 0 and slot < _shown_gun.size() else null
+	if gun != null and _shown_gun[slot] == gun.gun_id and int(grade) > _shown_grade[slot]:
+		_slot_flash[slot] = slots.upgrade_flash_seconds
+		_slot_flash_total[slot] = slots.upgrade_flash_seconds
+		_slot_flash_color[slot] = slots.upgrade_flash_color
+		var from: int = slots.get_pip_count(_shown_grade[slot])
+		var to: int = slots.get_pip_count(int(grade))
+		if to > from:
+			_pip_age[slot] = 0.0
+			_pip_from[slot] = from
+			_pip_to[slot] = to
+			_pip_last[slot] = from
+		if grade == Gun.Grade.JACKPOT:
+			# A carried gun Overdosed where it is gets no acquire banner: show its new name now.
+			_show_banner(slots.get_gun_name(gun, grade), slots, _banner_color_for(grade, slots))
+	_refresh_slots()
 
 
 ## Shrinks a slot label from slot_font_size down to slot_font_min_size until its text fits the slot width.
@@ -755,8 +825,39 @@ func _on_gun_acquired(gun_data: GunData, slot: int) -> void:
 	var slots: GunSlotsData = _slots_data()
 	if slot >= 0 and slot < _slot_flash.size():
 		_slot_flash[slot] = slots.slot_flash_seconds
+		_slot_flash_total[slot] = slots.slot_flash_seconds
+		_slot_flash_color[slot] = slots.slot_flash_color
 	if _banner != null:
-		_banner.text = gun_data.short_name if gun_data.short_name != "" else gun_data.display_name.to_upper()
+		var grade: Gun.Grade = holder.get_slot_grade(slot)
+		_show_banner(slots.get_gun_name(gun_data, grade), slots, _banner_color_for(grade, slots))
+
+
+## Banner colour of a gun with this grade: the Overdose colour for an Overdosed gun, else none (the usual colour).
+func _banner_color_for(grade: Gun.Grade, slots: GunSlotsData) -> Color:
+	if grade == Gun.Grade.JACKPOT and slots.overdose_feel != null:
+		return slots.overdose_feel.banner_color
+	return Color(0.0, 0.0, 0.0, 0.0)
+
+
+## Tints the cell of an Overdosed gun with the Overdose colour, pulsing with the heart rate; any other cell is plain.
+## Only called while the slot's upgrade flash is over, so the flash plays first and the glow takes over after it.
+func _apply_overdose_glow(slot: int, slots: GunSlotsData) -> void:
+	var overdose: OverdoseFeelData = slots.overdose_feel
+	var overdosed: bool = overdose != null and holder.get_slot_data(slot) != null \
+			and holder.get_slot_grade(slot) == Gun.Grade.JACKPOT
+	if not overdosed:
+		if _slot_cells[slot].modulate != Color.WHITE:
+			_slot_cells[slot].modulate = Color.WHITE
+		return
+	var intensity: float = lerpf(overdose.hud_glow_min_intensity, 1.0, overdose.get_pulse(_od_beats))
+	_slot_cells[slot].modulate = Color.WHITE.lerp(overdose.hud_glow_color * overdose.hud_glow_gain, intensity)
+
+
+## Shows the big gun-name banner with this text.
+func _show_banner(text: String, slots: GunSlotsData, color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	if _banner != null:
+		_banner.text = text
+		_banner.add_theme_color_override("font_color", color if color.a > 0.0 else slots.banner_color)
 		_banner.visible = true
 		_banner.modulate = Color.WHITE
 		_banner_left = slots.banner_seconds + slots.banner_fade_seconds
@@ -790,12 +891,24 @@ func _tick_gun_effects(delta: float) -> void:
 			var u: float = left / maxf(data.count_punch_seconds, 0.001)
 			row.scale = Vector2.ONE * lerpf(1.0, data.count_punch_scale, u)
 	var slots: GunSlotsData = _slots_data()
+	if slots.overdose_feel != null and heart != null:
+		_od_beats += delta * slots.overdose_feel.beats_per_second(heart.get_rate())
 	for i: int in _slot_flash.size():
+		if _slot_flash[i] <= 0.0:
+			_apply_overdose_glow(i, slots)
 		if _slot_flash[i] > 0.0:
 			_slot_flash[i] = maxf(0.0, _slot_flash[i] - delta)
-			var t: float = _slot_flash[i] / maxf(slots.slot_flash_seconds, 0.001)
-			var flash: Color = Color.WHITE.lerp(slots.slot_flash_color * 2.2, t)
+			var t: float = _slot_flash[i] / maxf(_slot_flash_total[i], 0.001)
+			var flash: Color = Color.WHITE.lerp(_slot_flash_color[i] * 2.2, t)
 			_slot_cells[i].modulate = flash
+		if _pip_age[i] >= 0.0:
+			_pip_age[i] += delta
+			var shown: int = mini(_pip_from[i] + int(_pip_age[i] / maxf(slots.pip_step_seconds, 0.001)), _pip_to[i])
+			if shown != _pip_last[i]:
+				_pip_last[i] = shown
+				if shown >= _pip_to[i]:
+					_pip_age[i] = -1.0
+				_refresh_slots()
 	for k: int in range(_pops.size() - 1, -1, -1):
 		var pop: Dictionary = _pops[k]
 		var label: Label = pop[&"label"] as Label

@@ -8,6 +8,9 @@
 [ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/flare_01.png" id="6_glow"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_dose_pickup.wav" id="7_sfx"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_ammo_pickup.wav" id="8_ammosfx"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_max_ammo_sting.wav" id="9_masting"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_max_ammo_hum.wav" id="10_mahum"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_max_ammo_fizzle.wav" id="11_mafizz"]
 
 [resource]
 script = ExtResource("1_dd")
@@ -52,3 +55,64 @@ dose_pickup_sound = ExtResource("7_sfx")
 ammo_pickup_sound = ExtResource("8_ammosfx")
 pickup_volume = 0.8
 pickup_sound_bus = &"SFX"
+max_ammo_lifetime = 20.0
+max_ammo_blink_time = 5.0
+max_ammo_blink_rate = 3.0
+max_ammo_model_scale = Vector3(0.6, 0.35, 0.45)
+max_ammo_color = Color(0.2, 0.8, 1, 1)
+max_ammo_pickup_sound = ExtResource("9_masting")
+max_ammo_pickup_volume = 1.0
+max_ammo_blink_rate_end = 14.0
+max_ammo_case_size = Vector3(0.7, 0.4, 0.45)
+max_ammo_case_body_color = Color(0.05, 0.12, 0.18, 1)
+max_ammo_lid_height = 0.1
+max_ammo_lid_overhang = 0.03
+max_ammo_lid_color = Color(0.1, 0.55, 0.75, 1)
+max_ammo_stripe_height = 0.07
+max_ammo_stripe_energy = 3.0
+max_ammo_mark_text = "MAX"
+max_ammo_mark_pixel_size = 0.0035
+max_ammo_mark_font_size = 96
+max_ammo_mark_offset = 0.012
+max_ammo_spin_degrees = 140.0
+max_ammo_bob_height = 0.2
+max_ammo_bob_speed = 3.0
+max_ammo_light_color = Color(0.2, 0.85, 1, 1)
+max_ammo_light_energy = 3.0
+max_ammo_light_range = 7.0
+max_ammo_light_attenuation = 1.0
+max_ammo_light_height = 0.5
+max_ammo_pillar_height = 14.0
+max_ammo_pillar_radius = 0.07
+max_ammo_pillar_color = Color(0.3, 0.9, 1, 1)
+max_ammo_pillar_alpha = 0.5
+max_ammo_pillar_segments = 12
+max_ammo_hum = ExtResource("10_mahum")
+max_ammo_hum_volume = 0.35
+max_ammo_hum_unit_size = 4.0
+max_ammo_hum_max_distance = 25.0
+max_ammo_banner_text = "MAX AMMO"
+max_ammo_banner_size_ratio = 0.14
+max_ammo_banner_color = Color(0.4, 0.95, 1, 1)
+max_ammo_banner_outline_color = Color(0, 0.1, 0.18, 1)
+max_ammo_banner_outline = 14
+max_ammo_banner_seconds = 1.8
+max_ammo_banner_fade_seconds = 0.5
+max_ammo_banner_punch_scale = 1.6
+max_ammo_banner_punch_seconds = 0.18
+max_ammo_banner_layer = 20
+max_ammo_fizzle = ExtResource("11_mafizz")
+max_ammo_fizzle_volume = 0.7
+max_ammo_puff_count = 32
+max_ammo_puff_seconds = 0.7
+max_ammo_puff_speed = 3.0
+max_ammo_puff_size = 0.35
+max_ammo_puff_color = Color(0.2, 0.8, 1, 1)
+max_ammo_puff_spread = 180.0
+max_ammo_puff_damping_min = 2.0
+max_ammo_puff_damping_max = 3.0
+max_ammo_puff_scale_min = 0.6
+max_ammo_puff_scale_max = 1.0
+max_ammo_puff_start_scale = 0.3
+max_ammo_puff_grow_fraction = 0.3
+max_ammo_puff_end_scale = 0.2

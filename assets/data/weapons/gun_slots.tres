@@ -2,12 +2,22 @@
 
 [ext_resource type="Script" path="res://src/weapons/gun_slots_data.gd" id="1_slots"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_gun_rack.wav" id="2_rack"]
+[ext_resource type="Resource" path="res://assets/data/economy/weapon_box.tres" id="4_box"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_gun_clatter.wav" id="3_clatter"]
+[ext_resource type="Resource" path="res://assets/data/weapons/overdose_feel.tres" id="5_od"]
 
 [resource]
 script = ExtResource("1_slots")
 slot_count = 3
 ammo_share = 0.25
+grade_damage_multipliers = PackedFloat32Array(1, 1.25, 1.5, 2)
+grade_spare_multipliers = PackedFloat32Array(1, 1.5, 2, 2.5)
+grade_magazine_multipliers = PackedFloat32Array(1, 1, 1, 1.5)
+grade_pierce_counts = PackedInt32Array(0, 0, 0, 2)
+pierce_damage_multiplier = 0.7
+grade_arrives_full = Array[bool]([false, false, false, true])
+rounding_epsilon = 0.0001
+overdose_feel = ExtResource("5_od")
 raise_seconds_scale = 2.4
 raise_depth_scale = 1.5
 acquire_sound = ExtResource("2_rack")
@@ -45,8 +55,17 @@ slot_idle_fill = Color(0.1, 0.1, 0.11, 1)
 empty_slot_text = "-"
 slot_font_size = 16.0
 slot_font_min_size = 9.0
+tier_source = ExtResource("4_box")
+tier_colors_enabled = true
+slot_inactive_tier_scale = 0.75
+overdose_slot_mark = "OD"
+grade_pip_glyph = "*"
+grade_pip_counts = PackedInt32Array(0, 1, 2, 2)
 pop_seconds = 1.1
 pop_rise = 26.0
 pop_font_size = 26.0
 pop_color = Color(0.55, 1, 0.45, 1)
 ammo_roll_seconds = 0.45
+upgrade_flash_seconds = 0.9
+upgrade_flash_color = Color(0.6, 1, 0.5, 1)
+pip_step_seconds = 0.3

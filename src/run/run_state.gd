@@ -6,6 +6,8 @@ extends Node
 
 ## Emitted when a door is bought (story 029).
 signal door_opened(level_id: StringName, door_id: StringName)
+## Emitted when a slot machine upgrade is bought (story 033): its id and the new level.
+signal slot_upgrade_raised(upgrade_id: StringName, level: int)
 ## Emitted once when the run ends, after the totals are final and the session best is updated.
 signal run_ended(reason: StringName)
 
@@ -30,6 +32,8 @@ static var _session_best: Dictionary = {}
 var _kills: int = 0
 ## "<level id>/<door id>" -> true for every door bought this run (story 029); a restart reloads the scene and clears it.
 var _open_doors: Dictionary = {}
+## upgrade id -> level of the slot machine upgrades bought this run (story 033); a restart reloads the scene and clears it.
+var _slot_levels: Dictionary[StringName, int] = {}
 var _wallet: PointsWallet
 var _ended: bool = false
 var _end_reason: StringName = &""
@@ -99,6 +103,23 @@ func mark_door_open(level_id: StringName, door_id: StringName) -> void:
 		return
 	_open_doors[key] = true
 	door_opened.emit(level_id, door_id)
+
+
+## Level of a slot machine upgrade this run (0 = not bought). Every level's machine reads it at each pull.
+func get_slot_upgrade_level(upgrade_id: StringName) -> int:
+	return _slot_levels.get(upgrade_id, 0)
+
+
+## Raises an upgrade by one level up to max_level and emits slot_upgrade_raised. Returns the level after
+## (unchanged at max_level).
+func raise_slot_upgrade(upgrade_id: StringName, max_level: int) -> int:
+	var level: int = get_slot_upgrade_level(upgrade_id)
+	if level >= max_level:
+		return level
+	level += 1
+	_slot_levels[upgrade_id] = level
+	slot_upgrade_raised.emit(upgrade_id, level)
+	return level
 
 
 ## Number of doors bought this run.

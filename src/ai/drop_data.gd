@@ -84,6 +84,95 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var pickup_volume: float = 0.8
 @export var pickup_sound_bus: StringName = &"SFX"
 
+@export_group("Max Ammo")
+## Story 034: the power-up lies this long (world seconds), blinks for the last max_ammo_blink_time, then vanishes.
+@export var max_ammo_lifetime: float = 20.0
+@export var max_ammo_blink_time: float = 5.0
+@export var max_ammo_blink_rate: float = 3.0
+## Plain body (part A): the ammo model scaled and tinted. Null max_ammo_model = the ammo model.
+@export var max_ammo_model: PackedScene
+@export var max_ammo_model_scale: Vector3 = Vector3(0.6, 0.35, 0.45)
+@export var max_ammo_color: Color = Color(0.2, 0.8, 1.0)
+## Played (non-spatial) on collecting: the announcement sting. Null = the ammo pickup sound.
+@export var max_ammo_pickup_sound: AudioStream
+## Linear volume of the sting (louder than pickup_volume, which every other pickup uses).
+@export_range(0.0, 1.0, 0.01) var max_ammo_pickup_volume: float = 1.0
+## Flashes per second at the very end of the blink window; the rate eases from max_ammo_blink_rate to this.
+@export var max_ammo_blink_rate_end: float = 14.0
+
+@export_group("Max Ammo Case")
+## The case built from primitives (used while max_ammo_model is null): body, lid band, emissive stripe and a MAX mark.
+@export var max_ammo_case_size: Vector3 = Vector3(0.7, 0.4, 0.45)
+@export var max_ammo_case_body_color: Color = Color(0.05, 0.12, 0.18, 1.0)
+@export var max_ammo_lid_height: float = 0.1
+@export var max_ammo_lid_overhang: float = 0.03
+@export var max_ammo_lid_color: Color = Color(0.1, 0.55, 0.75, 1.0)
+@export var max_ammo_stripe_height: float = 0.07
+@export var max_ammo_stripe_energy: float = 3.0
+@export var max_ammo_mark_text: String = "MAX"
+@export var max_ammo_mark_pixel_size: float = 0.0035
+@export var max_ammo_mark_font_size: int = 96
+## How far the MAX mark floats off the case face.
+@export var max_ammo_mark_offset: float = 0.012
+## Spin and bob of the case (the dose drops use spin_speed_degrees and bob_*).
+@export var max_ammo_spin_degrees: float = 140.0
+@export var max_ammo_bob_height: float = 0.2
+@export var max_ammo_bob_speed: float = 3.0
+
+@export_group("Max Ammo Light")
+@export var max_ammo_light_color: Color = Color(0.2, 0.85, 1.0, 1.0)
+@export var max_ammo_light_energy: float = 3.0
+@export var max_ammo_light_range: float = 7.0
+@export var max_ammo_light_attenuation: float = 1.0
+@export var max_ammo_light_height: float = 0.5
+
+@export_group("Max Ammo Pillar")
+## A thin tall additive unshaded column over the pickup, so it can be seen across the level.
+@export var max_ammo_pillar_height: float = 14.0
+@export var max_ammo_pillar_radius: float = 0.07
+@export var max_ammo_pillar_color: Color = Color(0.3, 0.9, 1.0, 1.0)
+@export_range(0.0, 1.0, 0.01) var max_ammo_pillar_alpha: float = 0.5
+@export var max_ammo_pillar_segments: int = 12
+
+@export_group("Max Ammo Hum")
+@export var max_ammo_hum: AudioStream
+@export_range(0.0, 1.0, 0.01) var max_ammo_hum_volume: float = 0.35
+@export var max_ammo_hum_unit_size: float = 4.0
+@export var max_ammo_hum_max_distance: float = 25.0
+
+@export_group("Max Ammo Collect")
+@export var max_ammo_banner_text: String = "MAX AMMO"
+## Banner font size as a fraction of the viewport height.
+@export_range(0.01, 0.5, 0.005) var max_ammo_banner_size_ratio: float = 0.14
+@export var max_ammo_banner_color: Color = Color(0.4, 0.95, 1.0, 1.0)
+@export var max_ammo_banner_outline_color: Color = Color(0.0, 0.1, 0.18, 1.0)
+@export var max_ammo_banner_outline: int = 14
+@export var max_ammo_banner_seconds: float = 1.8
+@export var max_ammo_banner_fade_seconds: float = 0.5
+## The banner starts this many times its size and settles to 1 over max_ammo_banner_punch_seconds.
+@export var max_ammo_banner_punch_scale: float = 1.6
+@export var max_ammo_banner_punch_seconds: float = 0.18
+@export var max_ammo_banner_layer: int = 20
+
+@export_group("Max Ammo Expiry")
+@export var max_ammo_fizzle: AudioStream
+@export_range(0.0, 1.0, 0.01) var max_ammo_fizzle_volume: float = 0.7
+@export var max_ammo_puff_count: int = 32
+@export var max_ammo_puff_seconds: float = 0.7
+@export var max_ammo_puff_speed: float = 3.0
+@export var max_ammo_puff_size: float = 0.35
+## Cone of the burst in degrees (180 = a full sphere about the up axis).
+@export var max_ammo_puff_spread: float = 180.0
+@export var max_ammo_puff_damping_min: float = 2.0
+@export var max_ammo_puff_damping_max: float = 3.0
+@export var max_ammo_puff_scale_min: float = 0.6
+@export var max_ammo_puff_scale_max: float = 1.0
+## Scale over the puff's life: starts at max_ammo_puff_start_scale, peaks at 1 after max_ammo_puff_grow_fraction of it, ends at max_ammo_puff_end_scale.
+@export var max_ammo_puff_start_scale: float = 0.3
+@export var max_ammo_puff_grow_fraction: float = 0.3
+@export var max_ammo_puff_end_scale: float = 0.2
+@export var max_ammo_puff_color: Color = Color(0.2, 0.8, 1.0, 1.0)
+
 ## Runtime cache (not saved): the tinted ammo materials and glow materials built from this data, shared by
 ## every pickup of a kind.
 var runtime_materials: Dictionary = {}
@@ -92,6 +181,8 @@ var runtime_materials: Dictionary = {}
 ## Returns the ammo tint for a pickup kind (&"smg", &"shotgun"); white for the doses (untinted).
 func get_color(kind: StringName) -> Color:
 	match kind:
+		&"max_ammo":
+			return max_ammo_color
 		&"ammo":
 			return ammo_color
 		&"smg":
@@ -104,6 +195,8 @@ func get_color(kind: StringName) -> Color:
 ## Returns the model scene for a pickup kind, or null.
 func get_model(kind: StringName) -> PackedScene:
 	match kind:
+		&"max_ammo":
+			return max_ammo_model if max_ammo_model != null else ammo_model
 		&"ammo", &"smg", &"shotgun":
 			return ammo_model
 		&"coffee":
@@ -128,6 +221,38 @@ func get_glow_height(kind: StringName) -> float:
 
 ## Returns the pickup sound for a kind, or null.
 func get_pickup_sound(kind: StringName) -> AudioStream:
-	if kind == &"ammo" or kind == &"smg" or kind == &"shotgun":
+	if kind == &"max_ammo" and max_ammo_pickup_sound != null:
+		return max_ammo_pickup_sound
+	if kind == &"max_ammo" or kind == &"ammo" or kind == &"smg" or kind == &"shotgun":
 		return ammo_pickup_sound
 	return dose_pickup_sound
+
+
+## Returns the linear volume of the pickup sound of this kind.
+func get_pickup_volume(kind: StringName) -> float:
+	return max_ammo_pickup_volume if kind == &"max_ammo" else pickup_volume
+
+
+## Returns the blink cycles done after into_blink seconds of the blink window. Max Ammo's rate eases linearly from
+## max_ammo_blink_rate to max_ammo_blink_rate_end over the window; every other kind blinks at a steady rate.
+func get_blink_cycles(kind: StringName, into_blink: float) -> float:
+	var start_rate: float = get_blink_rate(kind)
+	if kind != &"max_ammo":
+		return into_blink * start_rate
+	var window: float = maxf(max_ammo_blink_time, 0.001)
+	return start_rate * into_blink + (max_ammo_blink_rate_end - start_rate) * into_blink * into_blink / (2.0 * window)
+
+
+## Returns how long a pickup of this kind lies, in seconds.
+func get_lifetime(kind: StringName) -> float:
+	return max_ammo_lifetime if kind == &"max_ammo" else pickup_lifetime
+
+
+## Returns the seconds at the end of the lifetime in which a pickup of this kind blinks.
+func get_blink_time(kind: StringName) -> float:
+	return max_ammo_blink_time if kind == &"max_ammo" else blink_time
+
+
+## Returns the flashes per second of a blinking pickup of this kind.
+func get_blink_rate(kind: StringName) -> float:
+	return max_ammo_blink_rate if kind == &"max_ammo" else blink_rate
