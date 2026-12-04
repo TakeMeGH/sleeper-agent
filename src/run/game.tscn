@@ -32,6 +32,8 @@
 [ext_resource type="Script" path="res://src/ui/hud/points_pop.gd" id="43_pop"]
 [ext_resource type="Script" path="res://src/ui/hud/buy_prompt.gd" id="93_prompt"]
 [ext_resource type="Resource" path="res://assets/data/ui/buy_prompt.tres" id="94_promptdata"]
+[ext_resource type="Script" path="res://src/debug/cheats.gd" id="50_cheats"]
+[ext_resource type="Resource" path="res://assets/data/debug/cheats.tres" id="51_cheatdata"]
 
 [node name="Game" type="Node3D" node_paths=PackedStringArray("spawner", "player", "run_state", "heart", "level_holder", "screen_fade") groups=["game"]]
 script = ExtResource("1_rot")
@@ -188,3 +190,11 @@ grow_vertical = 2
 script = ExtResource("93_prompt")
 data = ExtResource("94_promptdata")
 interactor = NodePath("../../Player/Head/Camera3D/Interactor")
+
+; Debug cheats (F5 skip level, F6 +points, F7 freeze heart); inert in release exports.
+[node name="Cheats" type="Node" parent="." node_paths=PackedStringArray("rotation", "run_state", "heart")]
+script = ExtResource("50_cheats")
+data = ExtResource("51_cheatdata")
+rotation = NodePath("..")
+run_state = NodePath("../RunState")
+heart = NodePath("../Player/HeartRate")

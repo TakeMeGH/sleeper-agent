@@ -30,6 +30,7 @@ var _countdown_elapsed: float = 0.0
 var _tremor_phase: float = 0.0
 var _limit_min: float = -INF
 var _limit_max: float = INF
+var _frozen: bool = false
 
 
 func _ready() -> void:
@@ -41,6 +42,8 @@ func _physics_process(delta: float) -> void:
 	if _ended:
 		return
 	_tremor_phase += TAU * _tremor_frequency() * delta
+	if _frozen:
+		return
 	_set_rate(_rate - data.drop_per_second * delta)
 	_tick_countdown(delta)
 
@@ -55,6 +58,17 @@ func change_rate(delta: float) -> void:
 	if _ended:
 		return
 	_set_rate(_rate + delta)
+
+
+## Debug cheat: while frozen the rate never changes (no fall, hits, changes or limits) and the danger
+## countdown does not tick. The tremor phase keeps running. Unfreezing resumes from the held rate.
+func set_frozen(frozen: bool) -> void:
+	_frozen = frozen
+
+
+## True while the rate is frozen by set_frozen.
+func is_frozen() -> bool:
+	return _frozen
 
 
 ## Current rate in bpm.
@@ -133,6 +147,8 @@ func get_rate_limits() -> Vector2:
 
 
 func _set_rate(value: float) -> void:
+	if _frozen:
+		return
 	var clamped: float = clampf(value, maxf(data.min_rate, _limit_min), minf(data.max_rate, _limit_max))
 	if is_equal_approx(clamped, _rate):
 		return
