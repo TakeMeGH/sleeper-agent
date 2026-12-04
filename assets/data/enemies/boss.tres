@@ -2,6 +2,21 @@
 [ext_resource type="Resource" path="res://assets/data/enemies/visual_boss.tres" id="9_vis"]
 
 [ext_resource type="Script" path="res://src/ai/enemy_data.gd" id="1_ed"]
+[ext_resource type="Script" path="res://src/ai/ranged_gun_data.gd" id="2_gd"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/smg.wav" id="4_snd"]
+[ext_resource type="Resource" path="res://assets/data/enemies/armour_break.tres" id="5_brk"]
+
+[sub_resource type="Resource" id="Gun_boss"]
+script = ExtResource("2_gd")
+id = &"boss_smg"
+pattern = 2
+shot_sound = ExtResource("4_snd")
+shot_volume_db = 3.0
+shot_pitch = 0.95
+shot_pitch_variation = 0.08
+shot_polyphony = 4
+sound_max_distance = 50.0
+sound_unit_size = 8.0
 
 [resource]
 script = ExtResource("1_ed")
@@ -39,4 +54,6 @@ guaranteed_max_ammo = true
 dose_drop_chance = 0.0
 guaranteed_ammo = PackedInt32Array()
 guaranteed_doses = PackedInt32Array(2, 2)
+gun = SubResource("Gun_boss")
+armour_break = ExtResource("5_brk")
 visual = ExtResource("9_vis")

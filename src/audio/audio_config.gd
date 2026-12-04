@@ -97,6 +97,30 @@ extends Resource
 ## How often the music director looks for a live boss (real seconds).
 @export var boss_poll_seconds: float = 0.25
 
+@export_group("Enemies")
+## Enemy event sounds (Unity EnemyAudio / event_audio.json): three 3D one-shots, each through its own voice pool; a full
+## pool cuts its oldest voice. Volumes are linear 0-1. Unity's min distance (full volume) maps to the voice's
+## unit_size and its max distance (hearing distance) to max_distance, with logarithmic (inverse distance)
+## attenuation; volume maps to volume_db = linear_to_db(volume).
+## Played where each enemy dies.
+@export var enemy_dead_clip: AudioStream
+@export_range(0.0, 1.0, 0.01) var enemy_dead_volume: float = 0.8
+@export var enemy_dead_min_distance: float = 2.0
+@export var enemy_dead_max_distance: float = 30.0
+@export var enemy_dead_voices: int = 4
+## Played at the spawn point when a group starts to spawn.
+@export var swarming_clip: AudioStream
+@export_range(0.0, 1.0, 0.01) var swarming_volume: float = 0.9
+@export var swarming_min_distance: float = 5.0
+@export var swarming_max_distance: float = 60.0
+@export var swarming_voices: int = 2
+## Played at a melee enemy whose swing lands on the player.
+@export var melee_hit_clip: AudioStream
+@export_range(0.0, 1.0, 0.01) var melee_hit_volume: float = 0.9
+@export var melee_hit_min_distance: float = 2.0
+@export var melee_hit_max_distance: float = 25.0
+@export var melee_hit_voices: int = 3
+
 
 ## Sound data for a gun id, or null if none.
 func get_gun_audio(gun_id: StringName) -> GunAudioData:

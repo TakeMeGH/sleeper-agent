@@ -2,6 +2,9 @@ class_name MeleeEnemy
 extends EnemyBase
 ## Chases the player and swings a baseball bat when close: chase -> windup -> swing -> recover.
 
+## Emitted when a swing lands on the player (after the hit is applied); position is this enemy's world position.
+signal melee_hit_landed(position: Vector3)
+
 const STATE_CHASE: StringName = &"chase"
 const STATE_WINDUP: StringName = &"windup"
 const STATE_SWING: StringName = &"swing"
@@ -107,3 +110,4 @@ func _try_hit(flat_distance: float) -> void:
 		var dir: Vector3 = (_player.global_position - global_position)
 		dir.y = 0.0
 		_player.call("take_hit", get_damage(), dir.normalized(), global_position)
+		melee_hit_landed.emit(global_position)

@@ -72,13 +72,31 @@ func _mitigate_damage(damage: float) -> float:
 	_armour -= absorbed
 	if _armour <= 0.0:
 		_armour = 0.0
+		_break_plates()
+		armour_broken.emit()
+	return damage - absorbed
+
+
+## Armour gone: with armour_break data the plates burst off with a flash and sound (ArmourBreakCue), else they vanish.
+func _break_plates() -> void:
+	var look: ArmourBreakData = data.armour_break
+	var parent: Node = get_parent()
+	if look == null or parent == null or not is_inside_tree():
 		for plate: MeshInstance3D in _plates:
 			plate.queue_free()
 		_plates.clear()
 		if _visual != null:
 			_visual.remove_plates()
-		armour_broken.emit()
-	return damage - absorbed
+		return
+	var detached: Array[Node3D] = []
+	if _visual != null:
+		detached = _visual.detach_plates(parent)
+	else:
+		for plate: MeshInstance3D in _plates:
+			detached.append(plate)
+		_plates.clear()
+	var chest: Vector3 = global_position + Vector3.UP * look.flash_height * data.body_scale
+	ArmourBreakCue.start(parent, look, detached, global_position, chest)
 
 
 func _think(delta: float) -> void:

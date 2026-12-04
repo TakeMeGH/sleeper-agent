@@ -66,6 +66,9 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/drop_from_heights.wav" id="s57"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/bgm_combat.wav" id="s58"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/bgm_boss.wav" id="s59"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_dead.wav" id="s60"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_swarming.wav" id="s61"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_melee_hit.wav" id="s62"]
 
 [sub_resource type="Resource" id="p_out"]
 script = ExtResource("part")
@@ -377,3 +380,18 @@ boss_volume = 0.5
 crossfade_seconds = 2.0
 music_start_fade_seconds = 0.5
 boss_poll_seconds = 0.25
+enemy_dead_clip = ExtResource("s60")
+enemy_dead_volume = 0.8
+enemy_dead_min_distance = 2.0
+enemy_dead_max_distance = 30.0
+enemy_dead_voices = 4
+swarming_clip = ExtResource("s61")
+swarming_volume = 0.9
+swarming_min_distance = 5.0
+swarming_max_distance = 60.0
+swarming_voices = 2
+melee_hit_clip = ExtResource("s62")
+melee_hit_volume = 0.9
+melee_hit_min_distance = 2.0
+melee_hit_max_distance = 25.0
+melee_hit_voices = 3

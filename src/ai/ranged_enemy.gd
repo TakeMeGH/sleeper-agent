@@ -16,7 +16,6 @@ var _fire_cooldown: float = 0.0
 var _reload_timer: float = 0.0
 var _no_line_timer: float = 0.0
 var _burst_index: int = 0
-var _shot_player: AudioStreamPlayer3D
 var _pulls: int = 0
 
 
@@ -27,7 +26,6 @@ func _ready() -> void:
 	_magazine = data.magazine_size
 	_state = STATE_MOVE_TO_SPOT
 	_build_gun_prop()
-	_build_shot_sound()
 
 
 ## Rounds left in the magazine.
@@ -148,27 +146,6 @@ func _build_gun_prop() -> void:
 			_body_root.add_child(prop)
 			return
 	_add_box(_body_root, gun.prop_position * s, gun.prop_box_size * s, gun.prop_color)
-
-
-func _build_shot_sound() -> void:
-	var gun: RangedGunData = data.gun
-	if gun == null or gun.shot_sound == null:
-		return
-	_shot_player = AudioStreamPlayer3D.new()
-	_shot_player.stream = gun.shot_sound
-	_shot_player.volume_db = gun.shot_volume_db
-	_shot_player.pitch_scale = gun.shot_pitch
-	_shot_player.max_distance = gun.sound_max_distance
-	_shot_player.unit_size = gun.sound_unit_size
-	_shot_player.bus = gun.sound_bus
-	_shot_player.max_polyphony = maxi(gun.shot_polyphony, 1)
-	_shot_player.position = Vector3(0.0, data.eye_height * data.body_scale, 0.0)
-	add_child(_shot_player)
-
-
-func _play_shot_sound() -> void:
-	if _shot_player != null and _shot_player.is_inside_tree():
-		_shot_player.play()
 
 
 func _is_aiming() -> bool:

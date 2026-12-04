@@ -211,6 +211,23 @@ func remove_plates() -> void:
 	_plates.clear()
 
 
+## Detaches the armour plates for the break cue: returns each plate's mesh (global transform kept, now a child of
+## new_parent) and frees the bone attachments. Leaves the visual with no plates.
+func detach_plates(new_parent: Node) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for plate: Node3D in _plates:
+		if not is_instance_valid(plate):
+			continue
+		for child: Node in plate.get_children():
+			var mesh: Node3D = child as Node3D
+			if mesh != null:
+				mesh.reparent(new_parent, true)
+				out.append(mesh)
+		plate.queue_free()
+	_plates.clear()
+	return out
+
+
 ## Number of armour plates shown.
 func get_plate_count() -> int:
 	return _plates.size()

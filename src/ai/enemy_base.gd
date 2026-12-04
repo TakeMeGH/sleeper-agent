@@ -76,6 +76,8 @@ var _collision: CollisionShape3D
 var _last_hit_direction: Vector3 = Vector3.ZERO
 var _corpse_age: float = 0.0
 var _corpse_fading: bool = false
+var _shot_player: AudioStreamPlayer3D
+var _shot_sounds_played: int = 0
 
 ## Debug/capture only: skips the AI step so the enemy stands where it was spawned.
 var debug_freeze_ai: bool = false
@@ -97,6 +99,7 @@ func _ready() -> void:
 	drop_rng.randomize()
 	aim_rng.randomize()
 	_build_body()
+	_build_shot_sound()
 	_agent = NavigationAgent3D.new()
 	_agent.path_desired_distance = 0.5
 	_agent.target_desired_distance = 0.4
@@ -206,6 +209,16 @@ static func get_live_corpse_count() -> int:
 ## The rigged visual, or null for the capsule fallback.
 func get_visual() -> EnemyVisual:
 	return _visual
+
+
+## Shot sounds started so far (one per trigger pull or fired shot; for probes).
+func get_shot_sound_count() -> int:
+	return _shot_sounds_played
+
+
+## The positional shot-sound player built from data.gun, or null when the enemy has no shot sound.
+func get_shot_player() -> AudioStreamPlayer3D:
+	return _shot_player
 
 
 ## Seconds the body has been dead (0 while alive).
@@ -692,7 +705,9 @@ func _fire_shot(bullet_damage: float, spread_degrees: float, max_range: float) -
 	var dir: Vector3 = (_player_chest() - _eye_position()).normalized()
 	if spread_degrees > 0.0:
 		dir = spread_direction(dir, spread_degrees, aim_rng.randf() * TAU, sqrt(aim_rng.randf()))
-	return _fire_ray(dir, bullet_damage, max_range)
+	var reached: bool = _fire_ray(dir, bullet_damage, max_range)
+	_play_shot_sound()
+	return reached
 
 
 ## Rotates dir by an angle off-axis: radius_fraction (0-1) of max_degrees, around the axis at angle_radians.
@@ -730,6 +745,38 @@ func _fire_ray(dir: Vector3, bullet_damage: float, max_range: float) -> bool:
 			hit_player = true
 	shot_fired.emit(hit_player)
 	return hit_player
+
+
+## Builds the shot-sound player from data.gun (RangedGunData): the clip, level, distance falloff and bus come
+## from data. With shot_pitch_variation above 0 the clip is wrapped in an AudioStreamRandomizer, which picks a
+## random pitch for every play() call, so tails still playing are not bent (unlike changing pitch_scale).
+func _build_shot_sound() -> void:
+	var gun: RangedGunData = data.gun
+	if gun == null or gun.shot_sound == null:
+		return
+	var stream: AudioStream = gun.shot_sound
+	if gun.shot_pitch_variation > 0.0:
+		var randomizer: AudioStreamRandomizer = AudioStreamRandomizer.new()
+		randomizer.add_stream(0, gun.shot_sound)
+		randomizer.random_pitch = 1.0 + gun.shot_pitch_variation
+		stream = randomizer
+	_shot_player = AudioStreamPlayer3D.new()
+	_shot_player.stream = stream
+	_shot_player.volume_db = gun.shot_volume_db
+	_shot_player.pitch_scale = gun.shot_pitch
+	_shot_player.max_distance = gun.sound_max_distance
+	_shot_player.unit_size = gun.sound_unit_size
+	_shot_player.bus = gun.sound_bus
+	_shot_player.max_polyphony = maxi(gun.shot_polyphony, 1)
+	_shot_player.position = Vector3(0.0, data.eye_height * data.body_scale, 0.0)
+	add_child(_shot_player)
+
+
+## Plays the shot sound once (a shotgun blast or a boss bullet is one sound).
+func _play_shot_sound() -> void:
+	if _shot_player != null and _shot_player.is_inside_tree():
+		_shot_player.play()
+		_shot_sounds_played += 1
 
 
 func _build_body() -> void:

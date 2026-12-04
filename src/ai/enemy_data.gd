@@ -80,6 +80,8 @@ enum Kind { MELEE, RANGED, BOSS }
 @export var gun: RangedGunData
 
 @export_group("Boss")
+## Cue played when the armour breaks (null = the plates just vanish).
+@export var armour_break: ArmourBreakData
 @export var armour_points: float = 0.0
 ## Fraction of each hit absorbed by armour while armour_points remain.
 @export var armour_absorb_fraction: float = 0.0

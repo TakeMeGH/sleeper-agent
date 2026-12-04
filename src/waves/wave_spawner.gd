@@ -8,6 +8,11 @@ signal wave_started(wave: int)
 signal wave_cleared(wave: int)
 signal enemies_left_changed(count: int)
 signal enemy_killed(enemy: EnemyBase)
+## An enemy was added to the scene (after it is placed and its died signal is connected).
+signal enemy_spawned(enemy: EnemyBase)
+## A group's spawn begins at spawn_point (its door starts opening, or its first member appears when it has no
+## door); group_size is the number of members the group has in the current plan.
+signal group_spawning(spawn_point: Node3D, group_size: int)
 
 ## Group every spawner joins; enemies find it to ask about the wave's Max Ammo.
 const GROUP: StringName = &"wave_spawner"
@@ -228,6 +233,7 @@ func spawn_enemy(enemy_data: EnemyData, world_position: Vector3, wave: int) -> E
 	enemy.global_position = world_position
 	enemy.died.connect(_on_enemy_died)
 	_alive.append(enemy)
+	enemy_spawned.emit(enemy)
 	return enemy
 
 
@@ -293,6 +299,8 @@ func _run_wave(id: int) -> void:
 			previous_time = float(event[&"time"])
 		index += 1
 		var point_index: int = int(event[&"point_index"])
+		if _starts_group(event, leads):
+			_announce_group(schedule, event)
 		var door: SpawnDoor = doors[point_index] if point_index < doors.size() else null
 		if event[&"kind"] == &"open":
 			door.open()
@@ -337,6 +345,18 @@ static func build_door_schedule(plan: Array[Dictionary], leads: Array[float]) ->
 			return float(a[&"time"]) < float(b[&"time"])
 		return int(a[&"seq"]) < int(b[&"seq"]))
 	return events
+
+
+## Emits group_spawning for the event's group at its spawn point.
+func _announce_group(schedule: Array[Dictionary], event: Dictionary) -> void:
+	var size: int = 0
+	for other: Dictionary in schedule:
+		if other[&"kind"] == &"spawn" and int(other[&"group"]) == int(event[&"group"]):
+			size += 1
+	var points: Array[Node3D] = _get_points()
+	var point_index: int = int(event[&"point_index"])
+	if not points.is_empty():
+		group_spawning.emit(points[point_index % points.size()], size)
 
 
 static func _starts_group(event: Dictionary, leads: Array[float]) -> bool:

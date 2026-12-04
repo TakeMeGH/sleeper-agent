@@ -27,6 +27,7 @@ hand_rotation_degrees = Vector3(-19.9315, 5.4815, -88.8868)
 shot_sound = ExtResource("4_snd")
 shot_volume_db = 0.0
 shot_pitch = 1.15
+shot_pitch_variation = 0.06
 shot_polyphony = 4
 sound_max_distance = 40.0
 sound_unit_size = 6.0

@@ -49,6 +49,9 @@ enum Pattern { SINGLE, SPREAD, BURST }
 @export var shot_sound: AudioStream
 @export var shot_volume_db: float = 0.0
 @export var shot_pitch: float = 1.0
+## Random pitch change per shot, as a fraction either way (0.06 = about +-6 %); 0 = every shot identical.
+## Applied per playback by an AudioStreamRandomizer, so overlapping shots do not bend each other.
+@export_range(0.0, 0.5, 0.005) var shot_pitch_variation: float = 0.0
 @export var sound_max_distance: float = 40.0
 @export var sound_unit_size: float = 6.0
 ## Overlapping shot sounds the enemy can play at once (fast SMG bursts need several).
