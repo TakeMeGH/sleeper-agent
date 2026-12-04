@@ -38,6 +38,20 @@ extends Resource
 ## Collision slides per physics frame (each hit exchanges an impulse, then the rest of the motion slides).
 @export var max_slides: int = 3
 
+@export_group("Knock")
+## Speed (m/s) a prop is shot away at when an enemy first touches it. 0 = no knock (the prop is only pushed
+## at walking pace, as for railings and loose props).
+@export var knock_speed: float = 0.0
+## Spin (degrees per second) given by a knock. The sign follows the side of the contact point off the prop's
+## centre; a dead-centre contact takes the sign from the prop's seeded generator (knock_seed).
+@export var knock_spin_degrees: float = 0.0
+## Speed cap (m/s) used instead of max_speed while the prop is knocked (until it slows below max_speed).
+@export var knock_max_speed: float = 12.0
+## Seconds after a knock during which the same prop cannot be knocked again (it is only pushed).
+@export var knock_cooldown_seconds: float = 0.5
+## Seed of the generator that picks the spin direction of a dead-centre knock (deterministic).
+@export var knock_seed: int = 1
+
 @export_group("Body")
 ## The turned box is shrunk by this much per side for the overlap check, so touching things do not veto it.
 @export var rotate_shrink: float = 0.015

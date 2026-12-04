@@ -31,3 +31,4 @@ detour_pass_distance = 1.0
 detour_backoff_distance = 1.5
 detour_near_prop_range = 1.0
 stuck_window_seconds = 0.4
+knock_enemy_speed_share = 1.0

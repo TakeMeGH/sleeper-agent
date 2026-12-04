@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://src/levels/door_area.gd" id="98_area"]
 [ext_resource type="Resource" path="res://assets/data/levels/buy_door.tres" id="99_door"]
 [ext_resource type="Material" path="res://assets/art/materials/envi.tres" id="100_envi"]
+[ext_resource type="Script" path="res://src/levels/spawn_door.gd" id="101_spawn_door"]
+[ext_resource type="Resource" path="res://assets/data/levels/spawn_door.tres" id="102_spawn_door_data"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -35,6 +37,7 @@ cell_height = 0.25
 agent_height = 1.75
 agent_radius = 0.5
 agent_max_climb = 0.25
+agent_max_slope = 50.0
 filter_ledge_spans = true
 
 [node name="Plaza" type="Node3D" node_paths=PackedStringArray("nav_region", "player_start", "level_exit")]
@@ -230,84 +233,123 @@ transform = Transform3D(-0.3111, 0.0000, -0.9504, 0.0000, 1.0000, 0.0000, 0.9504
 [node name="Decor" type="Node3D" parent="NavigationRegion3D"]
 
 [node name="canteen_door_enemy_a_1" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 0.0000, -0.0002, 0.0000, -1.0000, -20.0792, 8.4793, -26.5313)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -21.990, 8.400, -25.270)
 
 [node name="canteen_door_enemy_a_2" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 0.0000, -0.0002, 0.0000, -1.0000, -19.6692, 0.0000, -6.5313)
-
-[node name="canteen_door_enemy_a_3" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(0.0002, 0.0000, 1.0000, -0.0000, 1.0000, 0.0000, -1.0000, -0.0000, 0.0002, -7.2352, 1.2793, 25.0796)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -21.590, 0.000, -5.290)
 
 [node name="canteen_door_enemy_a_4" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-0.0002, 0.0000, -1.0000, 0.0000, 1.0000, 0.0000, 1.0000, 0.0000, -0.0002, -0.6683, 0.0293, -35.0454)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 1.950, 0.000, -36.830)
 
 [node name="canteen_door_enemy_a_5" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-0.0002, 0.0000, -1.0000, 0.0000, 1.0000, 0.0000, 1.0000, 0.0000, -0.0002, 3.3167, 8.3593, -35.4174)
-
-[node name="canteen_door_enemy_a_6" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(0.0002, 0.0000, 1.0000, -0.0000, 1.0000, 0.0000, -1.0000, -0.0000, 0.0002, 4.7648, 1.2793, 25.0796)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -2.050, 8.400, -37.230)
 
 [node name="canteen_door_enemy_a_7" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(1.0000, 0.0000, -0.0002, 0.0000, 1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 19.7958, 0.0000, -3.9945)
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 21.520, 0.000, -5.290)
 
 [node name="canteen_door_enemy_a_8" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(1.0000, 0.0000, -0.0002, 0.0000, 1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 20.1558, 8.4193, -24.0145)
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 21.920, 8.400, -25.270)
 
 [node name="canteen_door_enemy_b_1" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 0.0000, -0.0002, 0.0000, -1.0000, -20.0788, 8.4792, -23.9951)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -21.990, 8.400, -25.270)
 
 [node name="canteen_door_enemy_b_2" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 0.0000, -0.0002, 0.0000, -1.0000, -19.6688, -0.0000, -3.9951)
-
-[node name="canteen_door_enemy_b_3" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(0.0002, 0.0000, 1.0000, -0.0000, 1.0000, 0.0000, -1.0000, -0.0000, 0.0002, -4.6990, 1.2792, 25.0791)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, -21.590, 0.000, -5.290)
 
 [node name="canteen_door_enemy_b_4" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-0.0002, 0.0000, -1.0000, 0.0000, 1.0000, 0.0000, 1.0000, 0.0000, -0.0002, -3.2045, 0.0292, -35.0450)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 1.950, 0.000, -36.830)
 
 [node name="canteen_door_enemy_b_5" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-0.0002, 0.0000, -1.0000, 0.0000, 1.0000, 0.0000, 1.0000, 0.0000, -0.0002, 0.7805, 8.3592, -35.4170)
-
-[node name="canteen_door_enemy_b_6" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(0.0002, 0.0000, 1.0000, -0.0000, 1.0000, 0.0000, -1.0000, -0.0000, 0.0002, 7.3010, 1.2792, 25.0791)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -2.050, 8.400, -37.230)
 
 [node name="canteen_door_enemy_b_7" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(1.0000, 0.0000, -0.0002, 0.0000, 1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 19.7953, -0.0000, -6.5307)
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 21.520, 0.000, -5.290)
 
 [node name="canteen_door_enemy_b_8" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(1.0000, 0.0000, -0.0002, 0.0000, 1.0000, 0.0000, 0.0002, 0.0000, 1.0000, 20.1553, 8.4192, -26.5507)
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, 21.920, 8.400, -25.270)
 
 [node name="PlayerStart" type="Marker3D" parent="."]
 transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0.040, 0.000, 14.416)
 
 [node name="SpawnPoints" type="Node3D" parent="."]
 
-[node name="Spawn1Right" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -20.697, 0.000, -5.272)
+[node name="SpawnUpperWest" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -20.700, 8.400, -25.270)
 
-[node name="Spawn1Left" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 20.620, 0.000, -5.260)
+[node name="SpawnGroundWest" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -20.300, 0.000, -5.290)
 
-[node name="Spawn1Front" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -2.107, 0.000, -35.880)
+[node name="SpawnGroundNorth" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 1.950, 0.000, -35.540)
 
-[node name="Spawn2Right" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -16.000, 0.000, -25.000)
+[node name="SpawnUpperNorth" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -2.050, 8.400, -35.940)
 
-[node name="Spawn2Left" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 16.000, 0.000, -25.000)
+[node name="SpawnGroundEast" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 20.230, 0.000, -5.290)
 
-[node name="Spawn2Front" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 3.000, 0.000, -34.000)
+[node name="SpawnUpperEast" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 20.630, 8.400, -25.270)
 
-[node name="Spawn3Right" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -17.000, 0.000, 8.000)
+[node name="SpawnDoors" type="Node3D" parent="."]
 
-[node name="Spawn3Left" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 17.000, 0.000, 8.000)
+[node name="DoorUpperWest" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+script = ExtResource("101_spawn_door")
+data = ExtResource("102_spawn_door_data")
+spawn_point = NodePath("../../SpawnPoints/SpawnUpperWest")
+doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_1"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_1")]
 
-[node name="Spawn3Front" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -8.000, 0.000, -30.000)
+[node name="DoorGroundWest" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+script = ExtResource("101_spawn_door")
+data = ExtResource("102_spawn_door_data")
+spawn_point = NodePath("../../SpawnPoints/SpawnGroundWest")
+doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_2"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_2")]
+
+[node name="DoorGroundNorth" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+script = ExtResource("101_spawn_door")
+data = ExtResource("102_spawn_door_data")
+spawn_point = NodePath("../../SpawnPoints/SpawnGroundNorth")
+doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_4"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_4")]
+
+[node name="DoorUpperNorth" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+script = ExtResource("101_spawn_door")
+data = ExtResource("102_spawn_door_data")
+spawn_point = NodePath("../../SpawnPoints/SpawnUpperNorth")
+doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_5"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_5")]
+
+[node name="DoorGroundEast" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+script = ExtResource("101_spawn_door")
+data = ExtResource("102_spawn_door_data")
+spawn_point = NodePath("../../SpawnPoints/SpawnGroundEast")
+doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_7"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_7")]
+
+[node name="DoorUpperEast" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+script = ExtResource("101_spawn_door")
+data = ExtResource("102_spawn_door_data")
+spawn_point = NodePath("../../SpawnPoints/SpawnUpperEast")
+doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_8"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_8")]
+
+[node name="EscalatorLinks" type="Node3D" parent="."]
+
+[node name="GroundToGalleryWest" type="NavigationLink3D" parent="EscalatorLinks"]
+start_position = Vector3(-10.0, 0.32, -17.6)
+end_position = Vector3(-10.0, 8.72, -25.7)
+bidirectional = true
+
+[node name="GroundToGalleryEast" type="NavigationLink3D" parent="EscalatorLinks"]
+start_position = Vector3(10.0, 0.32, -17.6)
+end_position = Vector3(10.0, 8.72, -25.7)
+bidirectional = true
+
+[node name="GalleryToTopWest" type="NavigationLink3D" parent="EscalatorLinks"]
+start_position = Vector3(-10.0, 8.72, -13.4)
+end_position = Vector3(-10.0, 17.12, -5.2)
+bidirectional = true
+
+[node name="GalleryToTopEast" type="NavigationLink3D" parent="EscalatorLinks"]
+start_position = Vector3(10.0, 8.72, -13.4)
+end_position = Vector3(10.0, 17.12, -5.2)
+bidirectional = true
 
 [node name="FiringSpots" type="Node3D" parent="."]
 

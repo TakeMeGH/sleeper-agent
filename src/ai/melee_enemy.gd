@@ -42,8 +42,7 @@ func _think(delta: float) -> void:
 	var dist: float = _flat_distance_to(_player.global_position)
 	match _state:
 		STATE_CHASE:
-			_face(_player.global_position, delta)
-			if dist <= data.reach * 0.8:
+			if dist <= data.reach * 0.8 and _within_reach_height():
 				if _cooldown <= 0.0:
 					_timer = _windup_time()
 					if _visual != null:
@@ -51,6 +50,7 @@ func _think(delta: float) -> void:
 					_set_state(STATE_WINDUP)
 			else:
 				_desired_velocity = _nav_velocity(_player.global_position, get_move_speed(), delta)
+			_face_walking(_player.global_position, data.face_player_distance, delta)
 		STATE_WINDUP:
 			_face(_player.global_position, delta)
 			_timer -= delta
@@ -94,9 +94,14 @@ func _swing_time() -> float:
 	return data.swing_seconds
 
 
-## Applies the swing: hurts the player when within reach and not behind cover.
+## True when the player's feet are within data.reach_height of this enemy's feet (vertical gap only).
+func _within_reach_height() -> bool:
+	return absf(_player.global_position.y - global_position.y) <= data.reach_height
+
+
+## Applies the swing: hurts the player when within reach (flat and vertical) and not behind cover.
 func _try_hit(flat_distance: float) -> void:
-	if flat_distance > data.reach * 1.25 or not has_line_of_fire():
+	if flat_distance > data.reach * 1.25 or not _within_reach_height() or not has_line_of_fire():
 		return
 	if _player.has_method("take_hit"):
 		var dir: Vector3 = (_player.global_position - global_position)

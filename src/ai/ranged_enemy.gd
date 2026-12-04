@@ -202,15 +202,16 @@ func _think(delta: float) -> void:
 				if _flat_distance_to(goal) <= data.spot_arrive_distance:
 					_begin_shoot()
 				else:
-					_face(goal, delta)
 					_desired_velocity = _nav_velocity(goal, get_move_speed(), delta)
+					_face_walking(goal, 0.0, delta)
 			else:
 				# No spots in the level: advance on the player until in band with a clear line.
-				_face(_player.global_position, delta)
 				if dist <= data.band_max and has_line_of_fire():
+					_face(_player.global_position, delta)
 					_begin_shoot()
 				else:
 					_desired_velocity = _nav_velocity(_player.global_position, get_move_speed(), delta)
+					_face_walking(_player.global_position, 0.0, delta)
 		STATE_SHOOT:
 			_face(_player.global_position, delta)
 			if dist > data.shot_range:

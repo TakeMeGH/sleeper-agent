@@ -65,3 +65,6 @@ extends Resource
 @export var detour_near_prop_range: float = 1.0
 ## Window (s) over which the average real speed decides "blocked" (creeping or jittering counts).
 @export var stuck_window_seconds: float = 0.4
+## Share of the enemy's speed along the contact (m/s) added to the prop's knock_speed when it knocks a prop
+## away on first touch (boss: times boss_push_factor). Only props whose data has a knock_speed are knocked.
+@export var knock_enemy_speed_share: float = 1.0

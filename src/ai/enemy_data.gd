@@ -29,8 +29,31 @@ enum Kind { MELEE, RANGED, BOSS }
 ## Prop push and detour numbers (story 021). Null = assets/data/enemies/enemy_push.tres.
 @export var push: EnemyPushData
 
+## Degrees. Steepest slope the body walks up (escalator ramps are 46 degrees).
+@export_range(0.0, 85.0) var floor_max_angle_degrees: float = 50.0
+
+@export_group("Facing")
+## How fast the body turns to face its heading or the player (higher = snappier; the lerp weight per second).
+@export var turn_rate: float = 12.0
+## While walking, speed (m/s) of the wanted velocity above which the enemy faces where it walks.
+@export var face_move_min_speed: float = 0.3
+## Melee chase: within this many metres of the player the enemy squares up to the player instead of its path
+## (0 = always faces its path while walking). Ranged kinds and the boss face their path while walking.
+@export var face_player_distance: float = 2.5
+
+@export_group("Navigation links")
+## Metres (flat) from a navigation link's exit at which the enemy counts as across it (escalators).
+@export var link_arrive_distance: float = 0.6
+## Metres (vertical) from the link exit's height that count as across it.
+@export var link_arrive_height: float = 1.0
+## Seconds after which a link crossing is given up (the path is asked again), so a blocked link cannot trap the enemy.
+@export var link_timeout_seconds: float = 6.0
+
 @export_group("Melee")
 @export var reach: float = 2.0
+## Largest vertical gap (feet to feet, metres) at which a melee attack can start or land. A dive's leap peaks at
+## 1.3 m, so 1.6 keeps diving players hittable while a player on a floor above is out of reach.
+@export var reach_height: float = 1.6
 @export var windup_seconds: float = 0.6
 @export var swing_seconds: float = 0.25
 ## Fraction of the swing at which the hit lands (0-1).

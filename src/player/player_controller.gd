@@ -6,6 +6,8 @@ extends CharacterBody3D
 signal hit_taken(damage: float, source_position: Variant)
 
 @export var move_speed: float = 5.0
+## Steepest slope in degrees the player walks up and down (the plaza escalators are 46 degrees).
+@export_range(30.0, 60.0, 0.5) var max_walk_slope_degrees: float = 50.0
 @export var mouse_sensitivity: float = 0.0025
 @export var max_pitch_degrees: float = 89.0
 
@@ -22,6 +24,7 @@ var input_locked: bool = false
 
 
 func _ready() -> void:
+	floor_max_angle = deg_to_rad(max_walk_slope_degrees)
 	# Browsers only allow pointer lock after a user click; on web the first click captures
 	# (see _unhandled_input), so capturing here would only fail with a console error.
 	if not OS.has_feature("web"):

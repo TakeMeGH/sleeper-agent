@@ -61,6 +61,9 @@ var _blocking_prop: PushableProp
 var _blocking_age: float = 999.0
 var _blocking_normal: Vector3 = Vector3.ZERO
 var _detour_prop: PushableProp
+## Exit of the navigation link being crossed (valid while _link_left > 0), and seconds left to cross it.
+var _link_exit: Vector3 = Vector3.ZERO
+var _link_left: float = 0.0
 ## Velocity the AI asked for this frame, before the push limit (used by the stuck check).
 var _wanted_velocity: Vector3 = Vector3.ZERO
 ## Props this enemy is pushing (kept while its body stays within push_keep_gap of them).
@@ -87,6 +90,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	add_to_group(&"enemies")
+	floor_max_angle = deg_to_rad(data.floor_max_angle_degrees)
 	_push = data.push if data.push != null else DEFAULT_PUSH
 	_max_health = data.health * health_multiplier
 	_health = _max_health
@@ -98,6 +102,7 @@ func _ready() -> void:
 	_agent.target_desired_distance = 0.4
 	_agent.radius = data.body_radius * data.body_scale
 	add_child(_agent)
+	_agent.link_reached.connect(_on_link_reached)
 
 
 func _physics_process(delta: float) -> void:
@@ -305,6 +310,11 @@ func _push_props(delta: float) -> void:
 			continue
 		if _push_contacts.has(prop):
 			continue
+		if prop.can_knock():
+			var share: float = _push.knock_enemy_speed_share * (_push.boss_push_factor if data.kind == EnemyData.Kind.BOSS else 1.0)
+			if prop.knock(hit.get_position(), dir, prop.data.knock_speed + share * along, self):
+				_last_pushed_prop = prop
+				continue
 		_push_contacts.append(prop)
 		# First touch: the shove. Momentum along the normal (enemy minus contact speed) x impact_fraction.
 		var closing: float = along - prop.get_point_velocity(hit.get_position()).dot(dir)
@@ -324,6 +334,13 @@ func _push_mass() -> float:
 
 ## Tracks real progress; blocked by a prop for stuck_seconds -> walk around it by a two-waypoint detour.
 func _update_stuck(delta: float, before: Vector3) -> void:
+	if _link_left > 0.0:
+		# Crossing a navigation link (escalator): never stuck, never a detour.
+		_stuck_time = 0.0
+		_window_time = 0.0
+		_window_dist = 0.0
+		_window_blocked = false
+		return
 	var moved: Vector2 = Vector2(global_position.x - before.x, global_position.z - before.z)
 	var progress: float = moved.length() / maxf(delta, 0.0001)
 	var wants: bool = Vector2(_wanted_velocity.x, _wanted_velocity.z).length() >= _push.wants_move_speed
@@ -601,9 +618,34 @@ func _flat_distance_to(point: Vector3) -> float:
 	return Vector2(d.x, d.z).length()
 
 
+## True while crossing a navigation link (escalator): steering straight to its exit, no repathing.
+func is_crossing_link() -> bool:
+	return _link_left > 0.0
+
+
+## The agent reached a navigation link: commit to walking to its exit (details["link_exit_position"]).
+func _on_link_reached(details: Dictionary) -> void:
+	if _dead or not details.has("link_exit_position"):
+		return
+	_link_exit = details["link_exit_position"] as Vector3
+	_link_left = data.link_timeout_seconds
+	if log_transitions:
+		print("%s: link reached, exit %s" % [name, _link_exit])
+
+
 ## Steers toward target using the navigation agent; falls back to a straight line if no path.
 func _nav_velocity(wanted_target: Vector3, speed: float, delta: float) -> Vector3:
 	_last_nav_target = wanted_target
+	if _link_left > 0.0:
+		_link_left -= delta
+		var to_exit: Vector3 = _link_exit - global_position
+		var flat_exit: Vector3 = Vector3(to_exit.x, 0.0, to_exit.z)
+		var arrived: bool = flat_exit.length() < data.link_arrive_distance and absf(to_exit.y) < data.link_arrive_height
+		if arrived or _link_left <= 0.0:
+			_link_left = 0.0
+			_repath_timer = 0.0
+		elif flat_exit.length() >= 0.01:
+			return flat_exit.normalized() * speed
 	var target: Vector3 = _detour_point if _detour_left > 0.0 else wanted_target
 	_repath_timer -= delta
 	if _repath_timer <= 0.0:
@@ -620,11 +662,27 @@ func _nav_velocity(wanted_target: Vector3, speed: float, delta: float) -> Vector
 	return dir.normalized() * speed
 
 
+## Turns toward a world point at data.turn_rate.
 func _face(point: Vector3, delta: float) -> void:
-	var d: Vector3 = point - global_position
-	if Vector2(d.x, d.z).length() < 0.01:
+	_face_direction(point - global_position, delta)
+
+
+## Turns toward a horizontal direction at data.turn_rate.
+func _face_direction(direction: Vector3, delta: float) -> void:
+	if Vector2(direction.x, direction.z).length() < 0.01:
 		return
-	rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), clampf(12.0 * delta, 0.0, 1.0))
+	rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), clampf(data.turn_rate * delta, 0.0, 1.0))
+
+
+## Call after _desired_velocity is set. Walking (wanted speed above face_move_min_speed): faces the walking
+## direction, or the point when within player_distance of it (0 = never). Standing: faces the point.
+## Knockback is not part of _desired_velocity, so it never turns the body.
+func _face_walking(point: Vector3, player_distance: float, delta: float) -> void:
+	var flat: Vector3 = Vector3(_desired_velocity.x, 0.0, _desired_velocity.z)
+	if flat.length() > data.face_move_min_speed and (player_distance <= 0.0 or _flat_distance_to(point) > player_distance):
+		_face_direction(flat, delta)
+	else:
+		_face(point, delta)
 
 
 ## Fires one hitscan bullet at the player with random spread. Returns true if it reached the player.

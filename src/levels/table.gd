@@ -31,6 +31,9 @@ var _rotation_blocked: bool = false
 var _resting: bool = true
 var _last_pusher: Node3D
 var _turn_shape: BoxShape3D
+var _knocked: bool = false
+var _last_knock_frame: int = -100000
+var _knock_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## Sets the data and builds the box collider. `local_box` is the visual's bounds with the pivot at its
@@ -82,6 +85,52 @@ func apply_push(contact_point: Vector3, normal: Vector3, target_speed: float, ma
 	_add_impulse(n * j, c * j)
 	pushed.emit(_velocity)
 	return j
+
+
+## True when this prop's data enables the first-touch knock.
+func can_knock() -> bool:
+	return data != null and data.knock_speed > 0.0
+
+
+## Shoots the prop away along the horizontal unit `normal` (pointing into the prop) at `speed` m/s (capped at
+## data.knock_max_speed) and spins it (data.knock_spin_degrees, direction from the side of `contact_point`
+## off the centre). Returns false, doing nothing, when knocking is off or the prop was knocked within
+## data.knock_cooldown_seconds. The prop stays on the floor and slides to a stop under its friction.
+func knock(contact_point: Vector3, normal: Vector3, speed: float, pusher: Node3D) -> bool:
+	if not can_knock():
+		return false
+	var frame: int = Engine.get_physics_frames()
+	var cooldown_frames: int = int(ceil(data.knock_cooldown_seconds * Engine.physics_ticks_per_second))
+	if frame - _last_knock_frame < cooldown_frames:
+		return false
+	var n: Vector3 = Vector3(normal.x, 0.0, normal.z)
+	if n.length_squared() < 0.000001:
+		return false
+	n = n.normalized()
+	var r: Vector3 = _arm(contact_point)
+	var torque: float = r.z * n.x - r.x * n.z
+	var sign_spin: float = signf(torque)
+	if absf(torque) < 0.02:
+		_knock_rng.seed = data.knock_seed + _knock_count_seed()
+		sign_spin = 1.0 if _knock_rng.randf() < 0.5 else -1.0
+	_last_knock_frame = frame
+	_last_pusher = pusher
+	_push_frame = frame
+	var knock_speed: float = minf(speed, data.knock_max_speed)
+	var along: float = _velocity.dot(n)
+	if along < knock_speed:
+		_velocity += n * (knock_speed - along)
+	_spin = sign_spin * deg_to_rad(data.knock_spin_degrees)
+	_knocked = _velocity.length() > data.max_speed
+	_resting = false
+	set_physics_process(true)
+	pushed.emit(_velocity)
+	return true
+
+
+## Seed offset that varies between knocks of one prop yet is reproducible.
+func _knock_count_seed() -> int:
+	return int(absf(global_position.x) * 100.0) + int(absf(global_position.z) * 100.0)
 
 
 ## Applies a horizontal impulse (N s) at a world point (used for prop-to-prop knocks).
@@ -193,6 +242,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var pushed_recently: bool = Engine.get_physics_frames() - _push_frame <= 1
 	_apply_friction(delta)
+	if _knocked and _velocity.length() <= data.max_speed:
+		_knocked = false
 	if not pushed_recently and _velocity.length() < data.rest_speed and absf(rad_to_deg(_spin)) < data.rest_turn_rate:
 		_velocity = Vector3.ZERO
 		_spin = 0.0
@@ -217,9 +268,10 @@ func _add_impulse(linear: Vector3, angular: float) -> void:
 	_velocity += linear / data.mass
 	_spin += angular / _inertia
 	var speed: float = _velocity.length()
-	if speed > data.max_speed:
-		_velocity *= data.max_speed / speed
-	var cap: float = deg_to_rad(data.max_turn_rate)
+	var speed_cap: float = maxf(data.max_speed, data.knock_max_speed) if _knocked else data.max_speed
+	if speed > speed_cap:
+		_velocity *= speed_cap / speed
+	var cap: float = deg_to_rad(maxf(data.max_turn_rate, data.knock_spin_degrees) if _knocked else data.max_turn_rate)
 	_spin = clampf(_spin, -cap, cap)
 	if _resting or not is_physics_processing():
 		_resting = false

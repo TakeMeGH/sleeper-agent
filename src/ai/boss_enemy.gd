@@ -87,13 +87,13 @@ func _think(delta: float) -> void:
 	var dist: float = _flat_distance_to(_player.global_position)
 	match _state:
 		STATE_ORBIT:
-			_face(_player.global_position, delta)
 			_orbit_timer += delta
 			if _orbit_timer >= data.orbit_flip_seconds:
 				_orbit_timer = 0.0
 				_orbit_sign = -_orbit_sign
 			_pause_timer -= delta
 			_desired_velocity = _nav_velocity(_orbit_target(), get_move_speed(), delta)
+			_face_walking(_player.global_position, 0.0, delta)
 			if _pause_timer <= 0.0 and dist <= data.shot_range and has_line_of_fire():
 				_aim_timer = 0.0
 				_set_state(STATE_AIM)
