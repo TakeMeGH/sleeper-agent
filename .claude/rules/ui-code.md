@@ -15,3 +15,4 @@ paths:
 - UI must never block the game thread
 - Scalable text and colorblind modes are mandatory, not optional
 - Test all screens at minimum and maximum supported resolutions
+- (Godot) UI layout is built as nodes in a `.tscn`, never with `Control.new()` in a script. Follow `/ui-scene-first`.
