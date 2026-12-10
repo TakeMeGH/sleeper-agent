@@ -1,16 +1,38 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cbq271fanmquw"]
 
-[ext_resource type="Script" path="res://src/ui/hud/hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://c2e7exmvr7gkr" path="res://src/ui/hud/hud.gd" id="1_hud"]
 [ext_resource type="Resource" path="res://assets/data/ui/hud.tres" id="2_data"]
+[ext_resource type="PackedScene" path="res://src/ui/hud/substance_row.tscn" id="3_g2kha"]
+[ext_resource type="PackedScene" path="res://src/ui/hud/gun_slot.tscn" id="4_rxagf"]
+[ext_resource type="PackedScene" path="res://src/ui/hud/ammo_pop.tscn" id="5_ljgop"]
+[ext_resource type="Theme" uid="uid://bxyy7xiosbw0d" path="res://assets/data/ui/hud_theme.tres" id="6_tvn8q"]
+[ext_resource type="Script" uid="uid://dy42okhrryeql" path="res://src/ui/hud/hud_frame.gd" id="7_s7scb"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/bar.tres" id="8_whmeo"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/box.tres" id="9_t210l"]
+[ext_resource type="Texture2D" uid="uid://cigj64v378qpe" path="res://assets/art/ui/hud/hud_glyph_13_left.png" id="10_air4j"]
+[ext_resource type="Texture2D" uid="uid://ba1mrrcxxifl8" path="res://assets/art/ui/hud/hud_icon_coffee.png" id="11_lb1pd"]
+[ext_resource type="Texture2D" uid="uid://dl58w3d0cb7ke" path="res://assets/art/ui/hud/hud_glyph_14_right.png" id="12_gcgkn"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/track.tres" id="13_lt7hv"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/track_bevel.tres" id="14_xy2nf"]
+[ext_resource type="Texture2D" uid="uid://dws45dlq1uf61" path="res://assets/art/ui/hud/hud_icon_heart.png" id="15_l5biy"]
+[ext_resource type="Script" uid="uid://dlugapu7lavn3" path="res://src/ui/hud/glyph_row.gd" id="16_yqmcv"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_glyphs.tres" id="17_ulf7a"]
+[ext_resource type="Script" uid="uid://ds5a1imc32lvv" path="res://src/ui/hud/hud_pulse.gd" id="18_58h30"]
+[ext_resource type="Texture2D" uid="uid://ct1ubx48pnx12" path="res://assets/art/ui/hud/hud_pulse_strip.png" id="19_u7jpa"]
+[ext_resource type="Texture2D" uid="uid://bhercwthwk47p" path="res://assets/art/ui/hud/hud_face_0.png" id="20_754np"]
+[ext_resource type="Script" uid="uid://n4wbrykw1rwy" path="res://src/ui/hud/points_counter.gd" id="21_t5oo3"]
 
-[node name="StatusBar" type="Node"]
+[node name="StatusBar" type="Node" unique_id=1161540364]
 script = ExtResource("1_hud")
 data = ExtResource("2_data")
+substance_row_scene = ExtResource("3_g2kha")
+gun_slot_scene = ExtResource("4_rxagf")
+ammo_pop_scene = ExtResource("5_ljgop")
 
-[node name="WorldLayer" type="CanvasLayer" parent="."]
+[node name="WorldLayer" type="CanvasLayer" parent="." unique_id=2008706014]
 layer = -1
 
-[node name="WorldContainer" type="SubViewportContainer" parent="WorldLayer"]
+[node name="WorldContainer" type="SubViewportContainer" parent="WorldLayer" unique_id=1611002769]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,13 +42,524 @@ grow_vertical = 2
 mouse_filter = 2
 stretch = true
 
-[node name="WorldViewport" type="SubViewport" parent="WorldLayer/WorldContainer"]
+[node name="WorldViewport" type="SubViewport" parent="WorldLayer/WorldContainer" unique_id=1284335357]
 handle_input_locally = false
+size = Vector2i(1280, 720)
 render_target_update_mode = 4
 
-[node name="WorldCamera" type="Camera3D" parent="WorldLayer/WorldContainer/WorldViewport"]
+[node name="WorldCamera" type="Camera3D" parent="WorldLayer/WorldContainer/WorldViewport" unique_id=334098592]
 unique_name_in_owner = true
 
-[node name="BarLayer" type="CanvasLayer" parent="."]
+[node name="BarLayer" type="CanvasLayer" parent="." unique_id=511886698]
 unique_name_in_owner = true
 layer = 3
+
+[node name="Root" type="Control" parent="BarLayer" unique_id=1961655324]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("6_tvn8q")
+
+[node name="Banner" type="Label" parent="BarLayer/Root" unique_id=1363293316]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_top = 0.24
+anchor_right = 1.0
+anchor_bottom = 0.24
+grow_vertical = 2
+theme_type_variation = &"HudBanner"
+text = "PISTOL"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bar" type="Control" parent="BarLayer/Root" unique_id=687788777]
+unique_name_in_owner = true
+editor_description = "Top anchor is set at runtime from HudData.bar_height_ratio (assets/data/ui/hud.tres), which the 3D view and the screen overlays share."
+texture_filter = 1
+texture_repeat = 2
+anchors_preset = 0
+anchor_top = 0.8
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("8_whmeo")
+
+[node name="Boxes" type="HBoxContainer" parent="BarLayer/Root/Bar" unique_id=734327916]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.333
+offset_top = 9.333
+offset_right = -9.333
+offset_bottom = -9.333
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="SubstancePanel" type="Control" parent="BarLayer/Root/Bar/Boxes" unique_id=1325873290]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 8.75
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("9_t210l")
+
+[node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Boxes/SubstancePanel" unique_id=1377236543]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SubstanceRows" type="VBoxContainer" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content" unique_id=1892114710]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="PlaceholderCoffee" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows" unique_id=1051975118 instance=ExtResource("3_g2kha")]
+layout_mode = 2
+preview_count = "7/9"
+
+[node name="PlaceholderCigarette" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows" unique_id=260048890 instance=ExtResource("3_g2kha")]
+layout_mode = 2
+display_name = "Cigarette"
+
+[node name="HeldRow" type="HBoxContainer" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content" unique_id=1439706000]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="LeftArrow" type="TextureRect" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow" unique_id=1660974115]
+texture_filter = 1
+custom_minimum_size = Vector2(20, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("10_air4j")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeldIcon" type="TextureRect" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow" unique_id=750816016]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("11_lb1pd")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightArrow" type="TextureRect" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow" unique_id=1734336494]
+texture_filter = 1
+custom_minimum_size = Vector2(20, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("12_gcgkn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TrackSlot" type="Control" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow" unique_id=945742672]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Track" type="Control" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot" unique_id=695647838]
+texture_filter = 1
+texture_repeat = 2
+anchors_preset = 0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -7.3335
+offset_right = -8.0
+offset_bottom = 7.3335
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("13_lt7hv")
+
+[node name="Inner" type="Control" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track" unique_id=472483601]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 1.333
+offset_top = 1.333
+offset_right = -1.333
+offset_bottom = -1.333
+mouse_filter = 2
+
+[node name="HeldFill" type="ColorRect" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/Inner" unique_id=1628045977]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.9, 0.72, 0.3, 1)
+
+[node name="TrackBevel" type="Control" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track" unique_id=1670004944]
+texture_filter = 1
+texture_repeat = 2
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("14_xy2nf")
+
+[node name="HeldPercent" type="Label" parent="BarLayer/Root/Bar/Boxes/SubstancePanel/Content/HeldRow" unique_id=1304832297]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 24)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="HeartPanel" type="Control" parent="BarLayer/Root/Bar/Boxes" unique_id=340903644]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 9.0
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("9_t210l")
+
+[node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Boxes/HeartPanel" unique_id=1392173364]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HeartRow" type="HBoxContainer" parent="BarLayer/Root/Bar/Boxes/HeartPanel/Content" unique_id=1318982807]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HeartIcon" type="TextureRect" parent="BarLayer/Root/Bar/Boxes/HeartPanel/Content/HeartRow" unique_id=185874419]
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("15_l5biy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RateRow" type="Control" parent="BarLayer/Root/Bar/Boxes/HeartPanel/Content/HeartRow" unique_id=2086922921]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("16_yqmcv")
+glyphs = ExtResource("17_ulf7a")
+tint = Color(0.45, 0.92, 0.5, 1)
+preview_text = "76"
+
+[node name="HeartUnit" type="Label" parent="BarLayer/Root/Bar/Boxes/HeartPanel/Content/HeartRow" unique_id=1321728805]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(53.333, 24)
+layout_mode = 2
+theme_type_variation = &"HudCaption"
+text = "BPM"
+vertical_alignment = 1
+
+[node name="Pulse" type="Control" parent="BarLayer/Root/Bar/Boxes/HeartPanel/Content" unique_id=978703107]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+custom_minimum_size = Vector2(220, 32)
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("18_58h30")
+back_color = Color(0.02, 0.06, 0.03, 1)
+strip = ExtResource("19_u7jpa")
+art_scale = 2.0
+tint = Color(0.45, 0.92, 0.5, 1)
+
+[node name="ZoneLabel" type="Label" parent="BarLayer/Root/Bar/Boxes/HeartPanel/Content" unique_id=1177764541]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_type_variation = &"HudZone"
+text = "NORMAL"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShiftLabel" type="Label" parent="BarLayer/Root/Bar/Boxes/HeartPanel" unique_id=173259219]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = 20.0
+theme_type_variation = &"HudShift"
+text = "SHIFT READY"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="FacePanel" type="Control" parent="BarLayer/Root/Bar/Boxes" unique_id=1829073575]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 4.5
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("9_t210l")
+
+[node name="Content" type="CenterContainer" parent="BarLayer/Root/Bar/Boxes/FacePanel" unique_id=901329859]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+mouse_filter = 2
+
+[node name="Face" type="TextureRect" parent="BarLayer/Root/Bar/Boxes/FacePanel/Content" unique_id=1768733015]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("20_754np")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RunPanel" type="Control" parent="BarLayer/Root/Bar/Boxes" unique_id=1807297374]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 9.5
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("9_t210l")
+
+[node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Boxes/RunPanel" unique_id=303765587]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="EnemiesCaption" type="Label" parent="BarLayer/Root/Bar/Boxes/RunPanel/Content" unique_id=783497992]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_type_variation = &"HudCaption"
+text = "ENEMIES LEFT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EnemiesRow" type="Control" parent="BarLayer/Root/Bar/Boxes/RunPanel/Content" unique_id=955739911]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("16_yqmcv")
+glyphs = ExtResource("17_ulf7a")
+align = 1
+preview_text = "0"
+
+[node name="WaveTimeRow" type="HBoxContainer" parent="BarLayer/Root/Bar/Boxes/RunPanel/Content" unique_id=2058914880]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="WaveLabel" type="Label" parent="BarLayer/Root/Bar/Boxes/RunPanel/Content/WaveTimeRow" unique_id=2074915021]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "WAVE 0"
+vertical_alignment = 1
+
+[node name="TimeLabel" type="Label" parent="BarLayer/Root/Bar/Boxes/RunPanel/Content/WaveTimeRow" unique_id=830065813]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "TIME 00:00"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="GunPanel" type="Control" parent="BarLayer/Root/Bar/Boxes" unique_id=152136320]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 9.25
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("9_t210l")
+
+[node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Boxes/GunPanel" unique_id=1521048654]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SlotRow" type="HBoxContainer" parent="BarLayer/Root/Bar/Boxes/GunPanel/Content" unique_id=613667406]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 29.333)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="PlaceholderSlot1" parent="BarLayer/Root/Bar/Boxes/GunPanel/Content/SlotRow" unique_id=1123294624 instance=ExtResource("4_rxagf")]
+layout_mode = 2
+
+[node name="PlaceholderSlot2" parent="BarLayer/Root/Bar/Boxes/GunPanel/Content/SlotRow" unique_id=1840246026 instance=ExtResource("4_rxagf")]
+layout_mode = 2
+preview_text = "2 -"
+
+[node name="PlaceholderSlot3" parent="BarLayer/Root/Bar/Boxes/GunPanel/Content/SlotRow" unique_id=886742062 instance=ExtResource("4_rxagf")]
+layout_mode = 2
+preview_text = "3 -"
+
+[node name="AmmoRow" type="Control" parent="BarLayer/Root/Bar/Boxes/GunPanel/Content" unique_id=1320670495]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("16_yqmcv")
+glyphs = ExtResource("17_ulf7a")
+cell_count = 7
+align = 1
+preview_text = "12/∞"
+
+[node name="PointsPanel" type="Control" parent="BarLayer/Root/Bar/Boxes" unique_id=1995478055]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 6.5
+mouse_filter = 2
+script = ExtResource("7_s7scb")
+style = ExtResource("9_t210l")
+
+[node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Boxes/PointsPanel" unique_id=731638539]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PointsHeader" type="HBoxContainer" parent="BarLayer/Root/Bar/Boxes/PointsPanel/Content" unique_id=661290385]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="PointsCaption" type="Label" parent="BarLayer/Root/Bar/Boxes/PointsPanel/Content/PointsHeader" unique_id=594860067]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudCaption"
+text = "POINTS"
+vertical_alignment = 1
+
+[node name="PointsDelta" type="Label" parent="BarLayer/Root/Bar/Boxes/PointsPanel/Content/PointsHeader" unique_id=754132903]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_type_variation = &"HudDelta"
+text = "-350"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="PointsNumber" type="Control" parent="BarLayer/Root/Bar/Boxes/PointsPanel/Content" unique_id=1018679024]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("16_yqmcv")
+glyphs = ExtResource("17_ulf7a")
+cell_count = 6
+cell_size = Vector2(20, 28)
+tint = Color(1, 0.84, 0.4, 1)
+preview_text = "1740"
+
+[node name="MultiplierSlot" type="Control" parent="BarLayer/Root/Bar/Boxes/PointsPanel/Content" unique_id=301974698]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PointsMultiplier" type="Label" parent="BarLayer/Root/Bar/Boxes/PointsPanel/Content/MultiplierSlot" unique_id=336183881]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"HudMultiplier"
+text = "x1.5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PointsCounter" type="Node" parent="BarLayer/Root/Bar/Boxes/PointsPanel" unique_id=1629211289]
+unique_name_in_owner = true
+script = ExtResource("21_t5oo3")

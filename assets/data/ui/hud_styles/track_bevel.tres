@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HudFrameStyle" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_bevel_tile.png" id="1_5a7al"]
+[ext_resource type="Script" path="res://src/ui/hud/hud_frame_style.gd" id="2_ak0kj"]
+
+[resource]
+script = ExtResource("2_ak0kj")
+bevel_texture = ExtResource("1_5a7al")
+bevel_width = 1.3333333333333333
+bevel_tint = Color(0.46, 0.46, 0.46, 1)
+bevel_flipped = true

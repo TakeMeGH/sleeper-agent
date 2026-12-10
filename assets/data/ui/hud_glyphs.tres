@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GlyphSet" format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/glyph_set.gd" id="1_vd74x"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_00_0.png" id="2_dneev"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_01_1.png" id="3_xox3l"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_02_2.png" id="4_t53te"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_03_3.png" id="5_wa3yq"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_04_4.png" id="6_e5m55"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_05_5.png" id="7_q5nbr"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_06_6.png" id="8_hiloc"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_07_7.png" id="9_88vyg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_08_8.png" id="10_4f5g0"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_09_9.png" id="11_qiuum"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_10_slash.png" id="12_0qxpn"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_11_colon.png" id="13_46175"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_12_infinity.png" id="14_o84ct"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_13_left.png" id="15_jsbqr"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_14_right.png" id="16_iecyv"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_15_minus.png" id="17_1w5wv"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_glyph_16_dot.png" id="18_wq2il"]
+
+[resource]
+script = ExtResource("1_vd74x")
+characters = "0123456789/:∞<>-."
+textures = Array[Texture2D]([ExtResource("2_dneev"), ExtResource("3_xox3l"), ExtResource("4_t53te"), ExtResource("5_wa3yq"), ExtResource("6_e5m55"), ExtResource("7_q5nbr"), ExtResource("8_hiloc"), ExtResource("9_88vyg"), ExtResource("10_4f5g0"), ExtResource("11_qiuum"), ExtResource("12_0qxpn"), ExtResource("13_46175"), ExtResource("14_o84ct"), ExtResource("15_jsbqr"), ExtResource("16_iecyv"), ExtResource("17_1w5wv"), ExtResource("18_wq2il")])

@@ -1,0 +1,42 @@
+[gd_resource type="Theme" format=3 uid="uid://bxyy7xiosbw0d"]
+
+[ext_resource type="FontFile" uid="uid://ry58k4ltdfvh" path="res://assets/fonts/liberation_sans.ttf" id="1_dbc7a"]
+
+[sub_resource type="FontVariation" id="FontVariation_uuq7j"]
+base_font = ExtResource("1_dbc7a")
+variation_embolden = 0.9
+spacing_glyph = 1
+
+[resource]
+default_font = SubResource("FontVariation_uuq7j")
+default_font_size = 20
+HudBanner/base_type = &"Label"
+HudBanner/colors/font_color = Color(1, 0.84, 0.4, 1)
+HudBanner/colors/font_outline_color = Color(0, 0, 0, 1)
+HudBanner/constants/outline_size = 5
+HudBanner/font_sizes/font_size = 52
+HudCaption/base_type = &"Label"
+HudCaption/colors/font_color = Color(0.85, 0.85, 0.82, 1)
+HudCaption/font_sizes/font_size = 20
+HudDelta/base_type = &"Label"
+HudDelta/colors/font_color = Color(1, 0.25, 0.22, 1)
+HudDelta/font_sizes/font_size = 17
+HudMultiplier/base_type = &"Label"
+HudMultiplier/colors/font_color = Color(1, 0.84, 0.4, 1)
+HudMultiplier/font_sizes/font_size = 23
+HudPop/base_type = &"Label"
+HudPop/colors/font_color = Color(0.55, 1, 0.45, 1)
+HudPop/colors/font_outline_color = Color(0, 0, 0, 1)
+HudPop/constants/outline_size = 4
+HudPop/font_sizes/font_size = 17
+HudShift/base_type = &"Label"
+HudShift/colors/font_color = Color(0.4, 0.4, 0.42, 1)
+HudShift/font_sizes/font_size = 13
+HudSlot/base_type = &"Label"
+HudSlot/colors/font_color = Color(0.92, 0.92, 0.9, 1)
+HudSlot/font_sizes/font_size = 11
+HudZone/base_type = &"Label"
+HudZone/colors/font_color = Color(0.92, 0.92, 0.9, 1)
+HudZone/font_sizes/font_size = 21
+Label/colors/font_color = Color(0.92, 0.92, 0.9, 1)
+Label/font_sizes/font_size = 20

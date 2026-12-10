@@ -1,7 +1,7 @@
 class_name PointsCounter
 extends Node
-## Animates the points balance on the status bar (story 024). The Hud builds the layout (a glyph row for the
-## number, a label for the "-N" of a spend, a label for the heart bonus multiplier) and hands the controls over;
+## Animates the points balance on the status bar (story 024). The layout is in hud.tscn (a glyph row for the
+## number, a label for the "-N" of a spend, a label for the heart bonus multiplier); the Hud hands the controls over;
 ## this node rolls the number to a new balance, punches it (scale) and flashes it (white on a gain, red on a
 ## spend), shows "-N" beside it on a spend, and shows the current heart bonus multiplier pulsing on the
 ## heartbeat. Display only: it reads a PointsWallet and changes nothing. Everything runs on real time

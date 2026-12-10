@@ -73,23 +73,21 @@ extends Resource
 @export var toss_clatter_min_speed: float = 1.0
 
 @export_group("HUD")
-## Seconds the gun's name shows big, its fade-out, font size (reference px), colour and height (share of the screen).
+## Seconds the gun's name shows big, its fade-out, and its colour. Its size and place are the Banner node in
+## src/ui/hud/hud.tscn (theme variation HudBanner).
 @export var banner_seconds: float = 1.3
 @export var banner_fade_seconds: float = 0.35
-@export var banner_font_size: float = 78.0
 @export var banner_color: Color = Color(1.0, 0.84, 0.4, 1.0)
-@export_range(0.0, 1.0, 0.01) var banner_height_ratio: float = 0.3
 ## The slot cell flashes to this colour and back over this time.
 @export var slot_flash_seconds: float = 0.6
 @export var slot_flash_color: Color = Color(1.0, 0.95, 0.7, 1.0)
-## Height of the slot row (reference px), fills of the active and other slots, and the dash shown in an empty slot.
-@export var slot_row_height: float = 44.0
+## Fills of the active and other slots, and the dash shown in an empty slot. The slot's size and font are
+## src/ui/hud/gun_slot.tscn and the HudSlot theme variation.
 @export var slot_active_fill: Color = Color(0.36, 0.28, 0.08, 1.0)
 @export var slot_idle_fill: Color = Color(0.1, 0.1, 0.11, 1.0)
 @export var empty_slot_text: String = "-"
-@export var slot_font_size: float = 16.0
-## The slot label shrinks to fit its slot, but never below this size (reference px).
-@export var slot_font_min_size: float = 9.0
+## The slot label shrinks from its theme size to fit its slot, but never below this size (pixels at the 1280x720 base).
+@export var slot_font_min_size: float = 6.0
 ## The slot machine's data, read for the tier of a carried gun (WeaponBoxData.get_tier_of / get_tier). Empty = no tier colours.
 @export var tier_source: WeaponBoxData
 ## A filled non-pistol slot's name takes its gun's tier colour.
@@ -102,11 +100,10 @@ extends Resource
 ## One grade pip glyph, and how many follow the name per grade (index = Gun.Grade: plain, pair, line, jackpot).
 @export var grade_pip_glyph: String = "*"
 @export var grade_pip_counts: PackedInt32Array = PackedInt32Array([0, 1, 2, 2])
-## The "+N" on a slot an ammo pickup filled: lives this long (s), rises this far (reference px), font and colour.
+## The "+N" on a slot an ammo pickup filled: lives this long (s) and rises this far (pixels at the 1280x720 base).
+## Its look is src/ui/hud/ammo_pop.tscn (theme variation HudPop).
 @export var pop_seconds: float = 1.1
-@export var pop_rise: float = 26.0
-@export var pop_font_size: float = 26.0
-@export var pop_color: Color = Color(0.55, 1.0, 0.45, 1.0)
+@export var pop_rise: float = 17.333
 ## Seconds the active gun's spare count takes to roll up to its new value.
 @export var ammo_roll_seconds: float = 0.45
 ## Upgrade variant (story 031): a carried gun that wins a higher grade flashes its slot in this colour over this

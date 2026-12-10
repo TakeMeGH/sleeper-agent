@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HudFrameStyle" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_bevel_tile.png" id="1_5bcvp"]
+[ext_resource type="Script" path="res://src/ui/hud/hud_frame_style.gd" id="2_85r5h"]
+
+[resource]
+script = ExtResource("2_85r5h")
+fill_color = Color(0.16, 0.16, 0.17, 1)
+overlay_texture = ExtResource("1_5bcvp")
+overlay_tint = Color(1, 1, 1, 0.18)
+overlay_scale = 2.0
+bevel_texture = ExtResource("1_5bcvp")
+bevel_width = 2.6666666666666665
+bevel_tint = Color(0.56, 0.56, 0.56, 1)

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="HudFrameStyle" format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/hud_frame_style.gd" id="1_aurhw"]
+
+[resource]
+script = ExtResource("1_aurhw")
+fill_color = Color(0.05, 0.05, 0.06, 1)

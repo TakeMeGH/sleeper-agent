@@ -1,11 +1,11 @@
 class_name Hud
 extends Node
-## Old-school status bar along the bottom of the screen, five boxes, laid out as Unity's StatusBar
-## prefab (Assets/_Game/Prefabs/UI/StatusBar.prefab): substances, heart rate, face, enemies/wave/time,
-## weapon and ammo. Every size is a Unity reference pixel at HudData.reference_width, scaled by the
-## viewport width (CanvasScaler match width); the bar is rebuilt when the viewport size changes.
-## The 3D world is re-rendered by a mirror camera into a rect ABOVE the bar, so it is never
-## behind it. The HUD only reads state through signals and getters and changes no game state.
+## Old-school status bar along the bottom of the screen, laid out as Unity's StatusBar prefab
+## (Assets/_Game/Prefabs/UI/StatusBar.prefab): substances, heart rate, face, enemies/wave/time, weapon and ammo,
+## points. The layout lives in hud.tscn (edit it in the editor); this script only fills in values. Substance rows,
+## gun slots and the "+N" ammo pops are spawned from their own scenes, because their count comes from game data.
+## The 3D world is re-rendered by a mirror camera into a rect ABOVE the bar, so it is never behind it. The HUD only
+## reads state through signals and getters and changes no game state.
 
 @export var data: HudData
 ## The player's main camera; the HUD mirrors it into the world view above the bar.
@@ -21,7 +21,14 @@ extends Node
 ## Optional Shift ability; shown as a small line in the heart box when HudData.show_shift_text is on.
 @export var shift_ability: ShiftAbility
 
-var _glyphs: Dictionary = {}
+@export_group("Spawned scenes")
+## One per SubstanceInventory.KINDS, into the substance box.
+@export var substance_row_scene: PackedScene
+## One per weapon slot, into the gun box.
+@export var gun_slot_scene: PackedScene
+## The "+N" that rises from a slot an ammo pickup filled.
+@export var ammo_pop_scene: PackedScene
+
 var _face_textures: Array[Texture2D] = []
 var _face_level: int = 0
 var _pulse_phase: float = 0.0
@@ -31,31 +38,12 @@ var _held_kind: StringName = &""
 var _countdown_seconds: int = -1
 var _rate: float = 0.0
 var _zone_color: Color = Color.WHITE
-var _font: FontVariation
-## The bevel tile's centre texels, tiled inside every panel (Unity Tiled image of a bordered sprite).
-var _overlay_center: Texture2D
-## Reference pixels to screen pixels.
-var _s: float = 1.0
 
-var _bar: Control
 var _name_labels: Dictionary = {}
 var _count_rows: Dictionary = {}
-var _held_icon: TextureRect
 var _held_icon_kind: StringName = &""
-var _held_fill: ColorRect
-var _held_track: Control
-var _held_percent: Label
-var _rate_row: GlyphRow
-var _heart_unit: Label
-var _zone_label: Label
-var _pulse: HudPulse
-var _shift_label: Label
-var _face: TextureRect
-var _enemies_row: GlyphRow
-var _wave_label: Label
-var _time_label: Label
 ## Gun slot row (story 025): one frame and label per slot, flash time left per slot, and the live "+N" pops.
-var _slot_cells: Array[HudFrame] = []
+var _slot_cells: Array[GunSlot] = []
 var _slot_labels: Array[Label] = []
 var _slot_flash: Array[float] = []
 ## Per slot: the flash's full length and colour (a new gun and an upgrade differ), the gun id and grade last drawn,
@@ -69,8 +57,7 @@ var _pip_from: Array[int] = []
 var _pip_to: Array[int] = []
 var _pip_last: Array[int] = []
 var _pops: Array[Dictionary] = []
-## The big gun-name banner and its time left.
-var _banner: Label
+## Time left of the big gun-name banner.
 var _banner_left: float = 0.0
 ## Beats of the heart since the HUD started: the Overdose slot glow pulses on them (story 032).
 var _od_beats: float = 0.0
@@ -84,43 +71,65 @@ var _count_punch: Dictionary[StringName, float] = {}
 var _last_count: Dictionary[StringName, int] = {}
 ## Real-time source for the gun effects (hitstop and slow motion must not stall or stretch them).
 var _gun_clock: RealClock = RealClock.new()
-var _ammo_row: GlyphRow
 ## Boxable parts for the tutorial (story 023): id -> Control.
 var _target_controls: Dictionary = {}
-## Animates the points balance in the sixth box (story 024); null when the bar has no points box.
+## Animates the points balance in the points box (story 024); null when HudData has no points feel.
 var _points_counter: PointsCounter
 
 @onready var _world_container: SubViewportContainer = %WorldContainer
 @onready var _world_camera: Camera3D = %WorldCamera
-@onready var _bar_layer: CanvasLayer = %BarLayer
+@onready var _bar: HudFrame = %Bar
+@onready var _banner: Label = %Banner
+@onready var _substance_rows: Container = %SubstanceRows
+@onready var _held_icon: TextureRect = %HeldIcon
+@onready var _held_fill: ColorRect = %HeldFill
+@onready var _held_percent: Label = %HeldPercent
+@onready var _rate_row: GlyphRow = %RateRow
+@onready var _heart_unit: Label = %HeartUnit
+@onready var _pulse: HudPulse = %Pulse
+@onready var _zone_label: Label = %ZoneLabel
+@onready var _shift_label: Label = %ShiftLabel
+@onready var _face: TextureRect = %Face
+@onready var _enemies_row: GlyphRow = %EnemiesRow
+@onready var _wave_label: Label = %WaveLabel
+@onready var _time_label: Label = %TimeLabel
+@onready var _slot_row: Container = %SlotRow
+@onready var _ammo_row: GlyphRow = %AmmoRow
+@onready var _points_panel: Control = %PointsPanel
+@onready var _points_number: GlyphRow = %PointsNumber
+@onready var _points_delta: Label = %PointsDelta
+@onready var _points_multiplier: Label = %PointsMultiplier
 
 
 func _ready() -> void:
 	add_to_group(HeartRateScreen.CAMERA_MIRROR_GROUP)
-	if data == null or data.pulse_texture == null or data.bevel_texture == null or camera == null or heart == null \
-			or substances == null or holder == null or run_state == null:
-		push_error("Hud needs data (with pulse and bevel textures), camera, heart, substances, holder and run_state assigned.")
+	if data == null or camera == null or heart == null or substances == null or holder == null or run_state == null \
+			or substance_row_scene == null or gun_slot_scene == null:
+		push_error("Hud needs data, camera, heart, substances, holder, run_state, substance_row_scene and gun_slot_scene assigned.")
 		set_process(false)
 		return
 	# Run after the player camera has moved so the mirror camera never lags.
 	process_priority = 100
 	# The window no longer draws 3D itself; the world view renders it above the bar.
 	get_tree().root.disable_3d = true
-	var view_bottom: float = 1.0 - data.bar_height_ratio
-	_world_container.anchor_bottom = view_bottom
-	_world_container.offset_bottom = 0.0
-	if viewmodel_container != null:
-		viewmodel_container.anchor_bottom = view_bottom
-		viewmodel_container.offset_bottom = 0.0
-	if crosshair != null:
-		crosshair.anchor_top = view_bottom * 0.5
-		crosshair.anchor_bottom = view_bottom * 0.5
+	_apply_bar_height()
 	_held_kind = SubstanceInventory.KINDS[0]
-	_load_art()
-	_build_bar()
+	for level: int in data.face_danger_steps.size() + 2:
+		_face_textures.append(load(data.face_path_format % level) as Texture2D)
+	_target_controls = {
+		&"status_bar": _bar,
+		&"substance_panel": %SubstancePanel,
+		&"heart_panel": %HeartPanel,
+		&"run_panel": %RunPanel,
+		&"gun_panel": %GunPanel,
+		&"ammo_row": _ammo_row,
+	}
+	_spawn_substance_rows()
+	_spawn_gun_slots()
+	_setup_points()
+	_shift_label.visible = data.show_shift_text
 	_connect_signals()
 	_refresh_all()
-	get_viewport().size_changed.connect(_on_viewport_resized)
 
 
 func _exit_tree() -> void:
@@ -156,7 +165,8 @@ func sync_camera() -> void:
 
 
 ## Global canvas rect of a HUD part the tutorial can box: heart_panel, coffee_row, cigarette_row,
-## substance_panel, gun_panel, ammo_row, run_panel, status_bar. Empty Rect2 for an unknown id or a hidden part.
+## substance_panel, gun_panel, ammo_row, run_panel, points_panel, status_bar. Empty Rect2 for an unknown id or a
+## hidden part.
 func get_tutorial_target_rect(id: StringName) -> Rect2:
 	var entry: Variant = _target_controls.get(id)
 	if entry == null or not is_instance_valid(entry):
@@ -173,339 +183,55 @@ static func format_time(seconds: float) -> String:
 	return "%02d:%02d" % [whole / 60, whole % 60]
 
 
-# --- Build ---------------------------------------------------------------------------------------
+# --- Setup ---------------------------------------------------------------------------------------
 
-func _load_art() -> void:
-	for i: int in data.glyph_order.length():
-		var path: String = data.glyph_path_format % [i, data.glyph_file_names[i]]
-		_glyphs[data.glyph_order[i]] = load(path) as Texture2D
-	for level: int in data.face_danger_steps.size() + 2:
-		_face_textures.append(load(data.face_path_format % level) as Texture2D)
-	var tile: Image = data.bevel_texture.get_image()
-	if tile != null:
-		var m: int = data.bevel_margin
-		_overlay_center = ImageTexture.create_from_image(
-				tile.get_region(Rect2i(m, m, tile.get_width() - 2 * m, tile.get_height() - 2 * m)))
-	_font = FontVariation.new()
-	_font.base_font = data.font if data.font != null else ThemeDB.fallback_font
-	_font.variation_embolden = data.font_embolden
-
-
-func _icon(icon_name: String) -> Texture2D:
-	var path: String = data.icon_path_format % icon_name
-	if not ResourceLoader.exists(path):
-		return null
-	return load(path) as Texture2D
-
-
-func _on_viewport_resized() -> void:
-	if _bar == null:
-		return
-	_bar.queue_free()
-	_bar = null
-	_build_bar()
-	_refresh_all()
-
-
-func _build_bar() -> void:
-	_s = get_viewport().get_visible_rect().size.x / maxf(1.0, data.reference_width)
-	_font.spacing_glyph = roundi(data.font_bold_spacing_em * data.label_font_size * _s)
-	_target_controls.clear()
-	_points_counter = null
-	_slot_cells.clear()
-	_slot_labels.clear()
-	_slot_flash.clear()
-	_slot_flash_total.clear()
-	_slot_flash_color.clear()
-	_shown_gun.clear()
-	_shown_grade.clear()
-	_pip_age.clear()
-	_pip_from.clear()
-	_pip_to.clear()
-	_pip_last.clear()
-	_pops.clear()
-	if _banner != null:
-		_banner.queue_free()
-		_banner = null
-	_held_icon_kind = &""
-	_name_labels.clear()
-	_count_rows.clear()
-	_bar = _frame(null, data.bar_color, data.bar_bevel_tint)
-	_bar.anchor_left = 0.0
-	_bar.anchor_top = 1.0 - data.bar_height_ratio
-	_bar.anchor_right = 1.0
-	_bar.anchor_bottom = 1.0
-	_bar_layer.add_child(_bar)
-	_bar.offset_left = 0.0
+## The bar's height is HudData.bar_height_ratio, shared with the 3D view, the viewmodel, the crosshair and the
+## screen overlays (they read the same value), so it is applied here rather than set in the scene.
+func _apply_bar_height() -> void:
+	var view_bottom: float = 1.0 - data.bar_height_ratio
+	_world_container.anchor_bottom = view_bottom
+	_world_container.offset_bottom = 0.0
+	_bar.anchor_top = view_bottom
 	_bar.offset_top = 0.0
-	_bar.offset_right = 0.0
-	_bar.offset_bottom = 0.0
-	_target_controls[&"status_bar"] = _bar
-	var boxes: Control = _stretched(Control.new(), _bar, data.bar_inset, data.bar_inset, data.bar_inset, data.bar_inset)
-	var w: PackedFloat32Array = data.box_width_ratios
-	var total: float = 0.0
-	for weight: float in w:
-		total += weight
-	var contents: Array[Control] = []
-	var start: float = 0.0
-	for i: int in w.size():
-		var box: HudFrame = _frame(boxes, data.box_color, data.box_bevel_tint)
-		box.set_anchor(SIDE_LEFT, start / total)
-		start += w[i]
-		box.set_anchor(SIDE_RIGHT, start / total)
-		box.set_anchor(SIDE_TOP, 0.0)
-		box.set_anchor(SIDE_BOTTOM, 1.0)
-		_set_offsets(box, data.box_gap, data.box_gap, -data.box_gap, -data.box_gap)
-		contents.append(_stretched(Control.new(), box, data.box_inset, data.box_inset, data.box_inset, data.box_inset))
-	_target_controls[&"substance_panel"] = contents[0].get_parent()
-	_target_controls[&"heart_panel"] = contents[1].get_parent()
-	_target_controls[&"run_panel"] = contents[3].get_parent()
-	_target_controls[&"gun_panel"] = contents[4].get_parent()
-	_build_substance_box(contents[0])
-	_build_heart_box(contents[1])
-	_build_face_box(contents[2])
-	_build_run_box(contents[3])
-	_build_gun_box(contents[4])
-	_build_banner()
-	_target_controls[&"ammo_row"] = _ammo_row
-	if contents.size() > 5 and data.points_feel != null:
-		_target_controls[&"points_panel"] = contents[5].get_parent()
-		_build_points_box(contents[5])
+	if viewmodel_container != null:
+		viewmodel_container.anchor_bottom = view_bottom
+		viewmodel_container.offset_bottom = 0.0
+	if crosshair != null:
+		crosshair.anchor_top = view_bottom * 0.5
+		crosshair.anchor_bottom = view_bottom * 0.5
 
 
-## A panel: fill, the faint tiled bevel texture and a bevel frame. Added to parent when not null.
-func _frame(parent: Control, fill: Color, bevel_tint: Color) -> HudFrame:
-	var frame: HudFrame = HudFrame.new()
-	frame.fill_color = fill
-	frame.overlay_texture = data.bevel_texture
-	frame.overlay_center = _overlay_center
-	frame.overlay_tint = data.panel_texture_tint
-	frame.overlay_scale = data.panel_texture_scale * _s
-	frame.bevel_texture = data.bevel_texture
-	frame.bevel_margin = data.bevel_margin
-	frame.bevel_width = data.bevel_width * _s
-	frame.bevel_tint = bevel_tint
-	if parent != null:
-		parent.add_child(frame)
-	return frame
+## Removes a container's editor placeholders before the real items are spawned into it.
+static func _clear_placeholders(container: Node) -> void:
+	for child: Node in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
 
 
-# Placement in Unity reference pixels (y up from the parent's centre, as a RectTransform), scaled by _s.
-
-func _set_offsets(c: Control, left: float, top: float, right: float, bottom: float) -> void:
-	c.offset_left = left * _s
-	c.offset_top = top * _s
-	c.offset_right = right * _s
-	c.offset_bottom = bottom * _s
-
-
-func _set_anchors(c: Control, left: float, top: float, right: float, bottom: float) -> void:
-	c.set_anchor(SIDE_LEFT, left)
-	c.set_anchor(SIDE_TOP, top)
-	c.set_anchor(SIDE_RIGHT, right)
-	c.set_anchor(SIDE_BOTTOM, bottom)
-
-
-func _adopt(c: Control, parent: Control) -> void:
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(c)
-
-
-## Stretched over the parent, inset by the margins.
-func _stretched(c: Control, parent: Control, left: float, bottom: float, right: float, top: float) -> Control:
-	_adopt(c, parent)
-	_set_anchors(c, 0.0, 0.0, 1.0, 1.0)
-	_set_offsets(c, left, top, -right, -bottom)
-	return c
-
-
-## Across the parent's width (inset left and right), centre y above the parent's centre.
-func _row(c: Control, parent: Control, y: float, height: float, left: float = 0.0, right: float = 0.0) -> Control:
-	_adopt(c, parent)
-	_set_anchors(c, 0.0, 0.5, 1.0, 0.5)
-	_set_offsets(c, left, -(y + height * 0.5), -right, -(y - height * 0.5))
-	return c
-
-
-## Fixed size, centre at (x, y) from the parent's centre.
-func _centered(c: Control, parent: Control, x: float, y: float, width: float, height: float) -> Control:
-	_adopt(c, parent)
-	_set_anchors(c, 0.5, 0.5, 0.5, 0.5)
-	_set_offsets(c, x - width * 0.5, -(y + height * 0.5), x + width * 0.5, -(y - height * 0.5))
-	return c
-
-
-## Fixed size, left edge `left` from the parent's left edge, centred vertically at y.
-func _left_at(c: Control, parent: Control, left: float, y: float, width: float, height: float) -> Control:
-	_adopt(c, parent)
-	_set_anchors(c, 0.0, 0.5, 0.0, 0.5)
-	_set_offsets(c, left, -(y + height * 0.5), left + width, -(y - height * 0.5))
-	return c
-
-
-## Fixed size, right edge `right` from the parent's right edge, centred vertically at y.
-func _right_at(c: Control, parent: Control, right: float, y: float, width: float, height: float) -> Control:
-	_adopt(c, parent)
-	_set_anchors(c, 1.0, 0.5, 1.0, 0.5)
-	_set_offsets(c, -(right + width), -(y + height * 0.5), -right, -(y - height * 0.5))
-	return c
-
-
-func _label(text: String, color: Color, font_size: float, align: HorizontalAlignment) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.add_theme_font_override("font", _font)
-	label.add_theme_font_size_override("font_size", maxi(1, roundi(font_size * _s)))
-	label.add_theme_color_override("font_color", color)
-	label.horizontal_alignment = align
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	return label
-
-
-func _image(texture: Texture2D, color: Color = Color.WHITE) -> TextureRect:
-	var image: TextureRect = TextureRect.new()
-	image.texture = texture
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	image.modulate = color
-	return image
-
-
-func _glyph_row(cells: int, cell: Vector2, align: GlyphRow.Align) -> GlyphRow:
-	var glyph_row: GlyphRow = GlyphRow.new()
-	glyph_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	glyph_row.setup(_glyphs, cells, cell * _s, data.glyph_spacing * _s, align, data.number_color)
-	return glyph_row
-
-
-func _row_width(cells: int, cell_width: float) -> float:
-	return cells * cell_width + (cells - 1) * data.glyph_spacing
-
-
-## Box 0: one row per substance (name left, "count/max" right), then the held row: < icon > item bar, percent.
-func _build_substance_box(content: Control) -> void:
-	var cell: Vector2 = data.small_cell
-	var kinds: Array[StringName] = SubstanceInventory.KINDS
-	var held_height: float = maxf(data.substance_icon_size, cell.y)
-	var top: float = (kinds.size() * (cell.y + data.row_spacing) + held_height) * 0.5
-	var count_width: float = _row_width(data.count_cells, cell.x)
-	for i: int in kinds.size():
-		var kind: StringName = kinds[i]
-		var y: float = top - cell.y * 0.5 - i * (cell.y + data.row_spacing)
-		var row: Control = _row(Control.new(), content, y, cell.y)
+## Box 0: one row per substance (name left, "count/max" right), from substance_row_scene.
+func _spawn_substance_rows() -> void:
+	_clear_placeholders(_substance_rows)
+	for kind: StringName in SubstanceInventory.KINDS:
+		var row: SubstanceRow = substance_row_scene.instantiate() as SubstanceRow
+		row.name = String(kind).capitalize().replace(" ", "")
+		_substance_rows.add_child(row)
 		var substance: SubstanceData = substances.get_substance_data(kind)
-		var display: String = substance.display_name if substance != null else String(kind).capitalize()
-		var name_label: Label = _stretched(_label(display, data.label_color, data.label_font_size,
-				HORIZONTAL_ALIGNMENT_LEFT), row, 0.0, 0.0, count_width + data.item_spacing, 0.0) as Label
-		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-		name_label.clip_text = true
-		_name_labels[kind] = name_label
-		_count_rows[kind] = _right_at(_glyph_row(data.count_cells, cell, GlyphRow.Align.RIGHT), row, 0.0, 0.0,
-				count_width, cell.y)
+		row.display_name = substance.display_name if substance != null else String(kind).capitalize()
+		_name_labels[kind] = row.name_label
+		_count_rows[kind] = row.count_row
 		_target_controls[StringName(String(kind) + "_row")] = row
 
-	var held_y: float = top - kinds.size() * (cell.y + data.row_spacing) - held_height * 0.5
-	var held: Control = _row(Control.new(), content, held_y, held_height)
-	_left_at(_image(_glyphs.get("<"), data.number_color), held, 0.0, 0.0, cell.x, cell.y)
-	_held_icon = _left_at(_image(null, data.number_color), held, cell.x, 0.0, data.substance_icon_size,
-			data.substance_icon_size) as TextureRect
-	_left_at(_image(_glyphs.get(">"), data.number_color), held, cell.x + data.substance_icon_size, 0.0, cell.x, cell.y)
-	var track_left: float = 2.0 * cell.x + data.substance_icon_size + data.item_spacing
-	var track: HudFrame = HudFrame.new()
-	track.fill_color = data.item_track_color
-	_row(track, held, 0.0, data.item_bar_height, track_left, data.percent_width + data.item_spacing)
-	_held_track = _stretched(Control.new(), track, data.track_bevel_width, data.track_bevel_width,
-			data.track_bevel_width, data.track_bevel_width)
-	_held_fill = ColorRect.new()
-	_held_fill.color = data.item_bar_color
-	_stretched(_held_fill, _held_track, 0.0, 0.0, 0.0, 0.0)
-	var track_bevel: HudFrame = HudFrame.new()
-	track_bevel.bevel_texture = data.bevel_texture
-	track_bevel.bevel_margin = data.bevel_margin
-	track_bevel.bevel_width = data.track_bevel_width * _s
-	track_bevel.bevel_tint = data.box_bevel_tint
-	track_bevel.bevel_flipped = true
-	_stretched(track_bevel, track, 0.0, 0.0, 0.0, 0.0)
-	_held_percent = _right_at(_label("", data.label_color, data.label_font_size, HORIZONTAL_ALIGNMENT_RIGHT), held,
-			0.0, 0.0, data.percent_width, data.text_height) as Label
 
-
-## Box 1: [heart] number unit, the pulse strip under it in a dark window, the zone name under that.
-func _build_heart_box(content: Control) -> void:
-	var cell: Vector2 = data.large_cell
-	var pulse_h: float = data.pulse_size.y
-	var top: float = (cell.y + data.row_spacing + pulse_h + data.row_spacing + data.text_height) * 0.5
-	var row: Control = _row(Control.new(), content, top - cell.y * 0.5, cell.y)
-	var number_width: float = _row_width(data.heart_cells, cell.x)
-	var width: float = data.heart_icon_size + data.item_spacing + number_width + data.item_spacing + data.unit_width
-	var x: float = -width * 0.5
-	_centered(_image(_icon("heart"), data.number_color), row, x + data.heart_icon_size * 0.5, 0.0,
-			data.heart_icon_size, data.heart_icon_size)
-	x += data.heart_icon_size + data.item_spacing
-	_rate_row = _centered(_glyph_row(data.heart_cells, cell, GlyphRow.Align.RIGHT), row, x + number_width * 0.5, 0.0,
-			number_width, cell.y) as GlyphRow
-	x += number_width + data.item_spacing
-	_heart_unit = _centered(_label(data.bpm_unit, data.caption_color, data.label_font_size, HORIZONTAL_ALIGNMENT_LEFT),
-			row, x + data.unit_width * 0.5, 0.0, data.unit_width, data.text_height) as Label
-
-	var pulse_y: float = top - cell.y - data.row_spacing - pulse_h * 0.5
-	_pulse = HudPulse.new()
-	_pulse.back_color = data.pulse_back_color
-	_pulse.strip = data.pulse_texture
-	_pulse.art_scale = data.pulse_art_scale * _s
-	_centered(_pulse, content, 0.0, pulse_y, data.pulse_size.x, pulse_h)
-
-	var zone_y: float = pulse_y - pulse_h * 0.5 - data.row_spacing - data.text_height * 0.5
-	_zone_label = _row(_label("", data.label_color, data.zone_font_size, HORIZONTAL_ALIGNMENT_CENTER), content,
-			zone_y, data.text_height) as Label
-
-	_shift_label = null
-	if data.show_shift_text:
-		_shift_label = _row(_label("", data.dim_color, data.shift_font_size, HORIZONTAL_ALIGNMENT_RIGHT), content,
-				top - data.shift_font_size * 0.5, data.shift_font_size) as Label
-
-
-## Box 2: the face, centred.
-func _build_face_box(content: Control) -> void:
-	_face = _centered(_image(null), content, 0.0, 0.0, data.face_size, data.face_size) as TextureRect
-
-
-## Box 3: the caption, the enemies-left number, then the wave (left) and the time (right) on one row.
-func _build_run_box(content: Control) -> void:
-	var cell: Vector2 = data.large_cell
-	var th: float = data.text_height
-	var top: float = (th + data.row_spacing + cell.y + data.row_spacing + th) * 0.5
-	_row(_label(data.enemies_text, data.caption_color, data.label_font_size, HORIZONTAL_ALIGNMENT_CENTER), content,
-			top - th * 0.5, th)
-	var number_y: float = top - th - data.row_spacing - cell.y * 0.5
-	_enemies_row = _centered(_glyph_row(data.enemies_cells, cell, GlyphRow.Align.CENTER), content, 0.0, number_y,
-			_row_width(data.enemies_cells, cell.x), cell.y) as GlyphRow
-	var row_y: float = number_y - cell.y * 0.5 - data.row_spacing - th * 0.5
-	_wave_label = _row(_label("", data.label_color, data.label_font_size, HORIZONTAL_ALIGNMENT_LEFT), content,
-			row_y, th) as Label
-	_time_label = _row(_label("", data.label_color, data.label_font_size, HORIZONTAL_ALIGNMENT_RIGHT), content,
-			row_y, th) as Label
-
-
-## Box 4 (story 025): a row of the three gun slots (active highlighted, empty ones a dimmed dash), then magazine / spare.
-func _build_gun_box(content: Control) -> void:
-	var cell: Vector2 = data.large_cell
+## Box 4 (story 025): one cell per gun slot (active highlighted, empty ones a dimmed dash), from gun_slot_scene.
+func _spawn_gun_slots() -> void:
+	_clear_placeholders(_slot_row)
 	var slots: GunSlotsData = _slots_data()
-	var row_h: float = slots.slot_row_height
-	var top: float = (row_h + data.row_spacing + cell.y) * 0.5
-	var row: Control = _row(Control.new(), content, top - row_h * 0.5, row_h)
-	var count: int = maxi(1, holder.get_slot_count())
-	for i: int in count:
-		var frame: HudFrame = _frame(null, slots.slot_idle_fill, data.box_bevel_tint)
-		_adopt(frame, row)
-		_set_anchors(frame, float(i) / count, 0.0, float(i + 1) / count, 1.0)
-		_set_offsets(frame, 2.0, 0.0, -2.0, 0.0)
-		var label: Label = _stretched(_label("", data.label_color, slots.slot_font_size, HORIZONTAL_ALIGNMENT_CENTER),
-				frame, 2.0, 0.0, 2.0, 0.0) as Label
-		_slot_cells.append(frame)
-		_slot_labels.append(label)
+	for i: int in maxi(1, holder.get_slot_count()):
+		var cell: GunSlot = gun_slot_scene.instantiate() as GunSlot
+		cell.name = "Slot%d" % (i + 1)
+		_slot_row.add_child(cell)
+		_slot_cells.append(cell)
+		_slot_labels.append(cell.label)
 		_slot_flash.append(0.0)
 		_slot_flash_total.append(slots.slot_flash_seconds)
 		_slot_flash_color.append(slots.slot_flash_color)
@@ -515,61 +241,37 @@ func _build_gun_box(content: Control) -> void:
 		_pip_from.append(0)
 		_pip_to.append(0)
 		_pip_last.append(0)
-	var ammo_y: float = top - row_h - data.row_spacing - cell.y * 0.5
-	_ammo_row = _centered(_glyph_row(data.ammo_cells, cell, GlyphRow.Align.CENTER), content, 0.0, ammo_y,
-			_row_width(data.ammo_cells, cell.x), cell.y) as GlyphRow
 	# The slots have no width until laid out; refit the names then.
-	row.resized.connect(_refresh_slots)
-	_refresh_slots()
+	_slot_row.resized.connect(_refresh_slots)
 
 
-## The big gun-name banner, hidden until a gun is acquired.
-func _build_banner() -> void:
-	var slots: GunSlotsData = _slots_data()
-	_banner = _label("", slots.banner_color, slots.banner_font_size, HORIZONTAL_ALIGNMENT_CENTER)
-	_banner.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-	_banner.add_theme_constant_override("outline_size", roundi(8.0 * _s))
-	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var y: float = slots.banner_height_ratio * (1.0 - data.bar_height_ratio)
-	_banner.set_anchor(SIDE_LEFT, 0.0)
-	_banner.set_anchor(SIDE_RIGHT, 1.0)
-	_banner.set_anchor(SIDE_TOP, y)
-	_banner.set_anchor(SIDE_BOTTOM, y)
-	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_banner.visible = false
-	_bar_layer.add_child(_banner)
+## Box 5 (story 024): PointsCounter animates the balance, the "-N" of a spend and the heart bonus multiplier.
+## Hidden when HudData has no points feel.
+func _setup_points() -> void:
+	var feel: PointsFeelData = data.points_feel
+	if feel == null:
+		_points_panel.visible = false
+		return
+	_target_controls[&"points_panel"] = _points_panel
+	_points_delta.add_theme_color_override(&"font_color", feel.delta_color)
+	_points_counter = %PointsCounter as PointsCounter
+	_points_counter.setup(feel, _points_number, _points_delta, _points_multiplier)
+	var wallet: PointsWallet = run_state.get_wallet()
+	if wallet != null:
+		_points_counter.bind(wallet)
+	else:
+		_points_counter.set_balance(0)
 
 
 func _slots_data() -> GunSlotsData:
 	return holder.slots_data if holder.slots_data != null else GunSlotsData.new()
 
 
-## Box 5 (story 024): the caption with the "-N" of a spend on its right, the balance as glyph cells, and under it
-## the heart bonus multiplier (hidden at x1). PointsCounter animates them from the run's wallet.
-func _build_points_box(content: Control) -> void:
-	var feel: PointsFeelData = data.points_feel
-	var cell: Vector2 = data.points_cell
-	var th: float = data.text_height
-	var top: float = (th + data.row_spacing + cell.y + data.row_spacing + th) * 0.5
-	_row(_label(data.points_text, data.caption_color, data.label_font_size, HORIZONTAL_ALIGNMENT_LEFT), content,
-			top - th * 0.5, th)
-	var delta_label: Label = _row(_label("", feel.delta_color, data.points_delta_font_size, HORIZONTAL_ALIGNMENT_RIGHT),
-			content, top - th * 0.5, th) as Label
-	var number_y: float = top - th - data.row_spacing - cell.y * 0.5
-	var number_row: GlyphRow = _centered(_glyph_row(data.points_cells, cell, GlyphRow.Align.RIGHT), content, 0.0,
-			number_y, _row_width(data.points_cells, cell.x), cell.y) as GlyphRow
-	number_row.set_tint(feel.rest_color)
-	var multiplier_y: float = number_y - cell.y * 0.5 - data.row_spacing - th * 0.5
-	var multiplier_label: Label = _row(_label("", feel.rest_color, data.points_multiplier_font_size,
-			HORIZONTAL_ALIGNMENT_CENTER), content, multiplier_y, th) as Label
-	_points_counter = PointsCounter.new()
-	content.add_child(_points_counter)
-	_points_counter.setup(feel, number_row, delta_label, multiplier_label)
-	var wallet: PointsWallet = run_state.get_wallet()
-	if wallet != null:
-		_points_counter.bind(wallet)
-	else:
-		_points_counter.set_balance(0)
+func _icon(icon_name: String) -> Texture2D:
+	var path: String = data.icon_path_format % icon_name
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 # --- Update --------------------------------------------------------------------------------------
@@ -607,6 +309,7 @@ func _refresh_all() -> void:
 		_on_ammo_changed(gun.data.gun_id, gun.magazine, gun.get_spare_display())
 	elif _gun_data != null:
 		_on_gun_switched(_gun_data)
+	_refresh_slots()
 	_refresh_run_state()
 	_refresh_held()
 	_refresh_shift()
@@ -628,18 +331,18 @@ func _refresh_points() -> void:
 
 
 func _refresh_shift() -> void:
-	if _shift_label == null or shift_ability == null or not is_instance_valid(shift_ability):
+	if not _shift_label.visible or shift_ability == null or not is_instance_valid(shift_ability):
 		return
 	if shift_ability.is_active():
 		var format: String = data.shift_active_formats.get(shift_ability.get_active_kind(), "")
 		_shift_label.text = format % shift_ability.get_effect_left()
-		_shift_label.add_theme_color_override("font_color", data.highlight_color)
+		_shift_label.add_theme_color_override(&"font_color", data.highlight_color)
 	elif shift_ability.get_cooldown_left() > 0.0:
 		_shift_label.text = data.shift_cooldown_format % shift_ability.get_cooldown_left()
-		_shift_label.add_theme_color_override("font_color", data.dim_color)
+		_shift_label.add_theme_color_override(&"font_color", data.dim_color)
 	else:
 		_shift_label.text = data.shift_ready_text
-		_shift_label.add_theme_color_override("font_color", data.label_color)
+		_shift_label.add_theme_color_override(&"font_color", data.label_color)
 
 
 ## Held item row: its icon, the share of the current item left as a bar and a percent ("EMPTY" at 0 items).
@@ -654,10 +357,10 @@ func _refresh_held() -> void:
 		_held_icon_kind = _held_kind
 		_held_icon.texture = _icon(String(_held_kind))
 	_held_icon.modulate = data.dim_color if empty else data.number_color
-	_held_fill.set_anchor(SIDE_RIGHT, percent / 100.0)
+	_held_fill.anchor_right = percent / 100.0
 	_held_fill.offset_right = 0.0
 	_held_percent.text = data.item_empty_text if empty else data.item_left_format.replace("{percent}", str(percent))
-	_held_percent.add_theme_color_override("font_color", data.dim_color if empty else data.label_color)
+	_held_percent.add_theme_color_override(&"font_color", data.dim_color if empty else data.label_color)
 
 
 ## A substance row: "count/max", dimmed when empty; the held substance's name highlighted.
@@ -675,7 +378,7 @@ func _refresh_slot(kind: StringName) -> void:
 	var empty: bool = count <= 0
 	count_row.set_tint(data.dim_color if empty else data.number_color)
 	var color: Color = data.dim_color if empty else (data.highlight_color if kind == _held_kind else data.label_color)
-	name_label.add_theme_color_override("font_color", color)
+	name_label.add_theme_color_override(&"font_color", color)
 
 
 func _on_count_changed(kind: StringName, count: int) -> void:
@@ -715,7 +418,7 @@ func _show_heart_number() -> void:
 func _on_zone_changed(zone: HeartRate.Zone, _previous: HeartRate.Zone) -> void:
 	_zone_color = data.zone_colors[zone]
 	_zone_label.text = data.zone_names[zone]
-	_zone_label.add_theme_color_override("font_color", _zone_color)
+	_zone_label.add_theme_color_override(&"font_color", _zone_color)
 	_rate_row.set_tint(_zone_color)
 	_pulse.tint = _zone_color
 
@@ -773,9 +476,8 @@ func _refresh_slots() -> void:
 		var overdosed: bool = gun != null and overdose != null and holder.get_slot_grade(i) == Gun.Grade.JACKPOT
 		if overdosed:
 			color = overdose.hud_label_color
-		_slot_labels[i].add_theme_color_override("font_color", color)
+		_slot_labels[i].add_theme_color_override(&"font_color", color)
 		_slot_cells[i].fill_color = overdose.hud_fill_color if overdosed else (slots.slot_active_fill if active else slots.slot_idle_fill)
-		_slot_cells[i].queue_redraw()
 		_shown_gun[i] = gun.gun_id if gun != null else &""
 		_shown_grade[i] = int(holder.get_slot_grade(i)) if gun != null else 0
 
@@ -809,15 +511,17 @@ func _on_grade_changed(slot: int, grade: Gun.Grade) -> void:
 	_refresh_slots()
 
 
-## Shrinks a slot label from slot_font_size down to slot_font_min_size until its text fits the slot width.
+## Shrinks a slot label from its theme font size down to slots.slot_font_min_size until its text fits the slot.
 func _fit_slot_label(label: Label, slots: GunSlotsData) -> void:
+	label.remove_theme_font_size_override(&"font_size")
+	var size_px: int = label.get_theme_font_size(&"font_size")
+	var min_px: int = maxi(1, roundi(slots.slot_font_min_size))
+	var font: Font = label.get_theme_font(&"font")
 	var width: float = label.size.x
-	var size_px: int = maxi(1, roundi(slots.slot_font_size * _s))
-	var min_px: int = maxi(1, roundi(slots.slot_font_min_size * _s))
-	if width > 1.0:
-		while size_px > min_px and _font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > width:
+	if width > 1.0 and font != null:
+		while size_px > min_px and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > width:
 			size_px -= 1
-	label.add_theme_font_size_override("font_size", size_px)
+	label.add_theme_font_size_override(&"font_size", size_px)
 
 
 ## A gun was given: its slot flashes and its name shows big for a moment.
@@ -827,9 +531,8 @@ func _on_gun_acquired(gun_data: GunData, slot: int) -> void:
 		_slot_flash[slot] = slots.slot_flash_seconds
 		_slot_flash_total[slot] = slots.slot_flash_seconds
 		_slot_flash_color[slot] = slots.slot_flash_color
-	if _banner != null:
-		var grade: Gun.Grade = holder.get_slot_grade(slot)
-		_show_banner(slots.get_gun_name(gun_data, grade), slots, _banner_color_for(grade, slots))
+	var grade: Gun.Grade = holder.get_slot_grade(slot)
+	_show_banner(slots.get_gun_name(gun_data, grade), slots, _banner_color_for(grade, slots))
 
 
 ## Banner colour of a gun with this grade: the Overdose colour for an Overdosed gun, else none (the usual colour).
@@ -855,24 +558,20 @@ func _apply_overdose_glow(slot: int, slots: GunSlotsData) -> void:
 
 ## Shows the big gun-name banner with this text.
 func _show_banner(text: String, slots: GunSlotsData, color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
-	if _banner != null:
-		_banner.text = text
-		_banner.add_theme_color_override("font_color", color if color.a > 0.0 else slots.banner_color)
-		_banner.visible = true
-		_banner.modulate = Color.WHITE
-		_banner_left = slots.banner_seconds + slots.banner_fade_seconds
+	_banner.text = text
+	_banner.add_theme_color_override(&"font_color", color if color.a > 0.0 else slots.banner_color)
+	_banner.visible = true
+	_banner.modulate = Color.WHITE
+	_banner_left = slots.banner_seconds + slots.banner_fade_seconds
 
 
 ## An ammo pickup filled a slot: a "+N" rises from it, and the spare of the gun in hand rolls up.
 func _on_ammo_gained(gun_id: StringName, slot: int, amount: int) -> void:
 	var slots: GunSlotsData = _slots_data()
-	if slot >= 0 and slot < _slot_cells.size():
-		var pop: Label = _label("+%d" % amount, slots.pop_color, slots.pop_font_size, HORIZONTAL_ALIGNMENT_CENTER)
-		pop.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-		pop.add_theme_constant_override("outline_size", roundi(6.0 * _s))
-		pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if slot >= 0 and slot < _slot_cells.size() and ammo_pop_scene != null:
+		var pop: Label = ammo_pop_scene.instantiate() as Label
+		pop.text = "+%d" % amount
 		_slot_cells[slot].add_child(pop)
-		_set_anchors(pop, 0.0, 0.0, 1.0, 1.0)
 		_pops.append({&"label": pop, &"age": 0.0})
 	if gun_id == _gun_id:
 		_roll_from = _ammo_spare - amount
@@ -920,7 +619,8 @@ func _tick_gun_effects(delta: float) -> void:
 			_pops.remove_at(k)
 			continue
 		var t: float = age / slots.pop_seconds
-		var lift: float = (slots.slot_row_height * 0.9 + slots.pop_rise * t) * _s
+		var cell: Control = label.get_parent() as Control
+		var lift: float = (cell.size.y * 0.9 if cell != null else 0.0) + slots.pop_rise * t
 		label.offset_top = -lift
 		label.offset_bottom = -lift
 		label.modulate.a = 1.0 - smoothstep(0.5, 1.0, t)

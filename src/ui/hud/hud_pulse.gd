@@ -1,16 +1,27 @@
+@tool
 class_name HudPulse
 extends Control
 ## The heartbeat trace: a dark window showing the pulse strip tiled sideways, one beat per strip
 ## width, scrolled by a phase (0-1 of a beat) rounded down to whole strip texels (Unity's
-## StatusBarRules.PulseOffset). Clips to its rect.
+## StatusBarRules.PulseOffset). Clips to its rect. Draws in the editor too.
 
 ## Window background.
-var back_color: Color = Color.BLACK
-## The strip (one beat per texture width) and its screen pixels per texel.
-var strip: Texture2D
-var art_scale: float = 1.0
-## Trace colour (the zone colour).
-var tint: Color = Color.WHITE:
+@export var back_color: Color = Color.BLACK:
+	set(value):
+		back_color = value
+		queue_redraw()
+## The strip (one beat per texture width).
+@export var strip: Texture2D:
+	set(value):
+		strip = value
+		queue_redraw()
+## Screen pixels per strip texel.
+@export var art_scale: float = 1.0:
+	set(value):
+		art_scale = value
+		queue_redraw()
+## Trace colour; the HUD sets it to the heart zone's colour at runtime.
+@export var tint: Color = Color.WHITE:
 	set(value):
 		tint = value
 		queue_redraw()
