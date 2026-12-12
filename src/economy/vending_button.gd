@@ -18,7 +18,7 @@ func _check_goods(context: BuyContext) -> Refusal:
 	var substance: SubstanceData = context.inventory.get_substance_data(item_data.kind)
 	if substance == null:
 		return Refusal.UNAVAILABLE
-	if context.inventory.get_count(item_data.kind) >= substance.max_count:
+	if context.inventory.get_count(item_data.kind) >= context.inventory.get_max_count(item_data.kind):
 		return Refusal.ITEM_FULL
 	return Refusal.NONE
 

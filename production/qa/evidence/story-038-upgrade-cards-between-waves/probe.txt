@@ -1,0 +1,109 @@
+# Story 038 probe (2026-12-12): .scratch/probes/p038.gd, real game.tscn instances, real RunUpgrades and UpgradeOffer, Godot 4.7.2, real time (headless).
+# Run: godot --headless --path . -s res://.scratch/probes/p038.gd   (takes about 3 minutes: the offer's beat, tweens and waves run in real seconds)
+# Sections: 1 draw, 2 values at levels 0-3 (live site or '(apply_to)'), 3 stacking, 4/4b hold during pick, 5 coffee hold, 6 keys, 7/7b gate, 8 levels, 9 restart, 10 shared data.
+# Re-run 2026-12-12 by the build after the engine-check fix round (spawner starts the offer before wave_cleared; pause kept until exit; KEY_1..3; hover clearance).
+PROBE story 038 probe: upgrade cards between waves, Godot 4.7.2-stable (official), real game.tscn, real time
+PROBE PASS 1 draw: seed 7 gives the same three ids twice | first=["long_shift", "hollow_points", "bandolier"] second=["long_shift", "hollow_points", "bandolier"]
+PROBE PASS 1 draw: three different ids in each of 200 seeded draws | bad draws=0/200 distinct ids seen=14 of 14
+PROBE PASS 1 draw: a card raised to level 3 never appears in 200 draws | card=slow_burn level=3 appearances=0/200 draws not 3 cards=0
+PROBE PASS 1 draw: with all but 2 cards maxed, 2 cards (the 2 left) | wrong draws=0/50 left=["bandolier", "bounty"]
+PROBE PASS 1 draw: with every card maxed, an empty draw | draw size=0
+PROBE PASS 1 draw: a card with weight 0 never shows (in-memory copy) | weight-0 card=slow_burn shows=0/200
+PROBE PASS 1 draw: a card with weight 10 shows in most draws (in-memory copy) | weight-10 card=thick_skin shows=175/200 (a weight-1 card shows 27/200)
+PROBE PASS 1 draw: the real pool's weights untouched by the copy test | real weights=1.0 1.0
+PROBE section 2: each upgrade at levels 0-3 in the live game (live = the real reading site; (apply_to) = fallback)
+PROBE note carried guns=[&"pistol", &"assault_rifle", &"shotgun"] rate_limits=false heart=79.2
+PROBE PASS 2 slow_burn: heart fall over 60 physics ticks (bpm) | L0=3.000(exp 3.000) L1=2.500(exp 2.500) L2=2.000(exp 2.000) L3=1.500(exp 1.500) | site=live
+PROBE PASS 2 thick_skin: bpm lost by a 10-damage hit | L0=10.000(exp 10.000) L1=8.500(exp 8.500) L2=7.000(exp 7.000) L3=5.500(exp 5.500) | site=live
+PROBE PASS 2 iron_heart: pass-out countdown length (s) | L0=5.000(exp 5.000) L1=6.000(exp 6.000) L2=7.000(exp 7.000) L3=8.000(exp 8.000) | site=live
+PROBE PASS 2 iron_heart: heart-attack countdown length (s) | L0=5.000(exp 5.000) L1=6.000(exp 6.000) L2=7.000(exp 7.000) L3=8.000(exp 8.000) | site=live
+PROBE PASS 2 strong_brew: coffee ramp at 0 s held (bpm/s) | L0=3.000(exp 3.000) L1=3.750(exp 3.750) L2=4.500(exp 4.500) L3=5.250(exp 5.250) | site=live
+PROBE PASS 2 deep_drag: cigarette ramp at 0 s held (bpm/s) | L0=-2.000(exp -2.000) L1=-2.500(exp -2.500) L2=-3.000(exp -3.000) L3=-3.500(exp -3.500) | site=live
+PROBE PASS 2 deep_pockets: coffee max count | L0=9.000(exp 9.000) L1=11.000(exp 11.000) L2=13.000(exp 13.000) L3=15.000(exp 15.000) | site=live
+PROBE PASS 2 deep_pockets: cigarette max count | L0=5.000(exp 5.000) L1=6.000(exp 6.000) L2=7.000(exp 7.000) L3=8.000(exp 8.000) | site=live
+PROBE PASS 2 deep_pockets: pick grants +1 coffee per pick (count change) | L1=1.000(exp 1.000) L2=1.000(exp 1.000) L3=1.000(exp 1.000) | site=live (SubstanceInventory counts)
+PROBE PASS 2 deep_pockets: pick grants +1 cigarette per pick (count change) | L1=1.000(exp 1.000) L2=1.000(exp 1.000) L3=1.000(exp 1.000) | site=live (SubstanceInventory counts)
+PROBE PASS 2 long_shift: slow motion seconds (try_activate) | L0=7.000(exp 7.000) L1=8.500(exp 8.500) L2=10.000(exp 10.000) L3=11.500(exp 11.500) | site=live
+PROBE PASS 2 long_shift: superspeed seconds (try_activate) | L0=8.000(exp 8.000) L1=9.500(exp 9.500) L2=11.000(exp 11.000) L3=12.500(exp 12.500) | site=live
+PROBE PASS 2 quick_recovery: Shift cooldown after the effect ends (s) | L0=8.000(exp 8.000) L1=6.500(exp 6.500) L2=5.000(exp 5.000) L3=3.500(exp 3.500) | site=live
+PROBE PASS 2 rolling_dive: dive cooldown after a dive (s) | L0=1.200(exp 1.200) L1=0.900(exp 0.900) L2=0.600(exp 0.600) L3=0.300(exp 0.300) | site=live
+PROBE PASS 2 light_feet: walk speed (m/s) | L0=5.000(exp 5.000) L1=5.300(exp 5.300) L2=5.600(exp 5.600) L3=5.900(exp 5.900) | site=(apply_to)
+PROBE PASS 2 hollow_points: rifle get_damage | L0=20.000(exp 20.000) L1=22.000(exp 22.000) L2=24.000(exp 24.000) L3=26.000(exp 26.000) | site=live
+PROBE PASS 2 hollow_points: shotgun get_damage per pellet | L0=15.000(exp 15.000) L1=16.500(exp 16.500) L2=18.000(exp 18.000) L3=19.500(exp 19.500) | site=live
+PROBE PASS 2 fast_hands: rifle get_reload_time (s) | L0=2.200(exp 2.200) L1=1.913(exp 1.913) L2=1.692(exp 1.692) L3=1.517(exp 1.517) | site=live
+PROBE PASS 2 fast_hands: shotgun get_shell_load_time (s) | L0=0.450(exp 0.450) L1=0.391(exp 0.391) L2=0.346(exp 0.346) L3=0.310(exp 0.310) | site=live
+PROBE PASS 2 fast_hands: viewmodel handling factor (raise time divisor) | L0=1.000(exp 1.000) L1=1.150(exp 1.150) L2=1.300(exp 1.300) L3=1.450(exp 1.450) | site=(apply_to)
+PROBE PASS 2 bandolier: rifle get_max_spare | L0=180.000(exp 180.000) L1=225.000(exp 225.000) L2=270.000(exp 270.000) L3=315.000(exp 315.000) | site=live
+PROBE PASS 2 bandolier: shotgun get_max_spare | L0=48.000(exp 48.000) L1=60.000(exp 60.000) L2=72.000(exp 72.000) L3=84.000(exp 84.000) | site=live
+PROBE PASS 2 bandolier: pistol get_max_spare (endless spare) | L0=0.000(exp 0.000) L1=0.000(exp 0.000) L2=0.000(exp 0.000) L3=0.000(exp 0.000) | site=live
+PROBE PASS 2 bandolier: pick adds the spare growth to the held rifle (spare change) | L1=45.000(exp 45.000) L2=45.000(exp 45.000) L3=45.000(exp 45.000) | site=live (WeaponHolder); exp=max growth capped by room
+PROBE PASS 2 bandolier: pick adds the spare growth to the held shotgun (spare change) | L1=12.000(exp 12.000) L2=12.000(exp 12.000) L3=12.000(exp 12.000) | site=live (WeaponHolder); exp=max growth capped by room
+PROBE PASS 2 bandolier: the growth is real ammo, not zero | rifle gains=[45.0, 45.0, 45.0] shotgun gains=[12.0, 12.0, 12.0]
+PROBE PASS 2 bounty: melee kill points at a calm rate (80 bpm) | L0=60.000(exp 60.000) L1=72.000(exp 72.000) L2=84.000(exp 84.000) L3=96.000(exp 96.000) | site=live
+PROBE PASS 2 bounty: melee kill points at an edge rate (40 bpm, heart bonus on top) | L0=90.000(exp 90.000) L1=108.000(exp 108.000) L2=126.000(exp 126.000) L3=144.000(exp 144.000) | site=live
+PROBE section 3: stacking with a grade boost and Overdose (Gun.setup with the real gun_slots.tres)
+PROBE PASS 3 stacking: PLAIN rifle at Hollow Points II deals base x grade x 1.2 | get_damage=24.000 exp=24.000 (base 20.0 x grade 1.00 x 1.2) overdosed=false
+PROBE PASS 3 stacking: PLAIN rifle max spare at Bandolier II = ceil(base x spare_multiplier x 1.5) | get_max_spare=270 exp=270 (base 180 x spare_mult 1.00 x 1.5)
+PROBE PASS 3 stacking: PAIR rifle at Hollow Points II deals base x grade x 1.2 | get_damage=30.000 exp=30.000 (base 20.0 x grade 1.25 x 1.2) overdosed=false
+PROBE PASS 3 stacking: PAIR rifle max spare at Bandolier II = ceil(base x spare_multiplier x 1.5) | get_max_spare=405 exp=405 (base 180 x spare_mult 1.50 x 1.5)
+PROBE PASS 3 stacking: LINE rifle at Hollow Points II deals base x grade x 1.2 | get_damage=36.000 exp=36.000 (base 20.0 x grade 1.50 x 1.2) overdosed=false
+PROBE PASS 3 stacking: LINE rifle max spare at Bandolier II = ceil(base x spare_multiplier x 1.5) | get_max_spare=540 exp=540 (base 180 x spare_mult 2.00 x 1.5)
+PROBE PASS 3 stacking: JACKPOT rifle at Hollow Points II deals base x grade x 1.2 | get_damage=48.000 exp=48.000 (base 20.0 x grade 2.00 x 1.2) overdosed=true
+PROBE PASS 3 stacking: JACKPOT rifle max spare at Bandolier II = ceil(base x spare_multiplier x 1.5) | get_max_spare=675 exp=675 (base 180 x spare_mult 2.50 x 1.5)
+PROBE section 4: the run holds during the pick. mouse_mode set/get roundtrip works headless=false
+PROBE note setup: slow motion started=true time_scale=0.30 rate=9.50 zone=0 pickup lifetime left=20.00
+PROBE PASS 4 hold: the offer is open, the tree is paused | opened=true paused=true
+PROBE NOTRUN 4 hold: the mouse is visible while the cards are up | headless: Input.mouse_mode does not keep a value (set CAPTURED, read back 0), so the mode cannot be observed here; needs a windowed capture
+PROBE PASS 4 hold: the set-up is real (slow motion running, countdown running, rate < 10, a pickup alive) | shift_active=true effect_left=6.256 countdown_left=4.200 rate=8.780 pickup_left=19.760
+PROBE PASS 4 hold: rate unchanged over 2 real seconds open | open=8.78000 after 2 s=8.78000
+PROBE PASS 4 hold: countdown_left unchanged over 2 real seconds open | open=4.20000 after 2 s=4.20000
+PROBE PASS 4 hold: run_time unchanged over 2 real seconds open | open=0.51361 after 2 s=0.51361
+PROBE PASS 4 hold: effect_left unchanged over 2 real seconds open | open=6.25600 after 2 s=6.25600
+PROBE PASS 4 hold: cooldown_left unchanged over 2 real seconds open | open=0.00000 after 2 s=0.00000
+PROBE PASS 4 hold: pickup_left unchanged over 2 real seconds open | open=19.76000 after 2 s=19.76000
+PROBE note 4 open     : rate=8.7800 countdown_left=4.2000 run_time=0.5136 effect_left=6.2560 cooldown_left=0.0000 pickup_left=19.7600
+PROBE note 4 +2 s open: rate=8.7800 countdown_left=4.2000 run_time=0.5136 effect_left=6.2560 cooldown_left=0.0000 pickup_left=19.7600
+PROBE PASS 4 resume: the heart rate falls again after the pick | before=8.7800 after 0.6 s=8.1950 paused=false
+PROBE PASS 4 resume: the danger countdown runs again | before=4.2000 after 0.6 s=3.5500
+PROBE PASS 4 resume: run time counts again | before=0.5136 after 0.6 s=0.7101
+PROBE PASS 4 resume: the slow-motion effect counts down again | before=6.2560 after 0.6 s=5.6280
+PROBE PASS 4 resume: the pickup lifetime counts down again | before=19.7600 after 0.6 s=19.5650
+PROBE NOTRUN 4 resume: the mouse mode is restored | headless: Input.mouse_mode does not keep a value, see the note above; needs a windowed capture
+PROBE PASS 4b hold: the Shift cooldown is unchanged over 2 real seconds open | cooldown at start=8.0000 open=7.23397 after 2 s=7.23397
+PROBE PASS 4b hold: run time and the pickup lifetime also unchanged | run_time 1.51698 -> 1.51698 ; pickup 18.76500 -> 18.76500
+PROBE PASS 4b resume: the Shift cooldown counts down again | before=7.2340 after 0.6 s=6.6264
+PROBE section 5: a coffee hold in progress when the offer opens
+PROBE PASS 5 hold in progress: consume_ended fired when the cards opened (coffee still pressed) | consuming before=true consume_ended count=1 is_consuming at open=false action still pressed=true
+PROBE PASS 5 hold in progress: the coffee count is unchanged, nothing spent | count at hold start=7 open=7 after 2 s=7
+PROBE PASS 5 hold in progress: the progress toward the next unit is kept, not lost or advanced | progress at 0.2 s=0.0722 open=0.3389 after 2 s=0.3389
+PROBE PASS 5 hold in progress: the heart rate has not risen during the pause | open=55.2104 after 2 s=55.2104
+PROBE section 6: picking by keys 1, 2, 3; Escape and other keys; two cards left
+PROBE PASS 6 picking: Escape, Q and 4 leave the offer open and pick nothing | open after Escape=true open after Q and 4=true levels unchanged=true paused=true
+PROBE PASS 6 picking: key 1 picks card 1 (deep_pockets), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4) | offer=["deep_pockets", "bounty", "long_shift"] level +1 others unchanged=true card_picked=1 paused=false mouse before=0 after=0
+PROBE PASS 6 picking: key 2 picks card 2 (deep_pockets), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4) | offer=["deep_drag", "deep_pockets", "quick_recovery"] level +1 others unchanged=true card_picked=1 paused=false mouse before=0 after=0
+PROBE PASS 6 picking: key 3 picks card 3 (strong_brew), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4) | offer=["long_shift", "bandolier", "strong_brew"] level +1 others unchanged=true card_picked=1 paused=false mouse before=0 after=0
+PROBE PASS 6 picking: the digit keys did not also switch the weapon slot | current_index before=0 after=0 carried=[&"pistol", &"assault_rifle", &"shotgun"]
+PROBE PASS 6 picking: with 2 cards left, 2 are shown and key 3 does nothing | cards=["bounty", "bandolier"] still open=true picks=0 levels 0,0 -> 0,0
+PROBE PASS 6 picking: key 2 then picks the second of the two cards | picked=1 level 0 -> 1, other 0 -> 0 paused=false
+PROBE section 7: the gate (real waves, real time; heart rate frozen so the run lasts)
+PROBE note delay_between_waves=5.00 waves_per_visit=3
+PROBE note wave 1: waited 1214 ms for wave_started, got=true, keys=[1]
+PROBE PASS 7 gate: wave 2 starts delay_between_waves after the pick of wave 1, not after the clear | pick to next wave=5.004 s (delay_between_waves=5.0) ; clear to next wave=7.115 s (so the offer took 2.111 s)
+PROBE note wave 2: waited 0 ms for wave_started, got=true, keys=[1, 2]
+PROBE PASS 7 gate: wave 3 starts delay_between_waves after the pick of wave 2, not after the clear | pick to next wave=5.004 s (delay_between_waves=5.0) ; clear to next wave=7.114 s (so the offer took 2.110 s)
+PROBE note wave 3: waited 0 ms for wave_started, got=true, keys=[1, 2, 3]
+PROBE PASS 7 gate: on the visit's last wave (3) the exit stays closed while the cards are up | holding at the clear=true exit closed at open=true exit closed 1 s later=true offer open=true waves cleared in visit=3
+PROBE PASS 7 gate: the exit opens after the pick on the visit's last wave | exit open=true ms from clear to release=3104
+PROBE PASS 7 gate: no offer once the run has ended | start_offer()=false holding=false open=false paused=false (pool still had 3 cards to draw)
+PROBE section 7b: every upgrade maxed
+PROBE PASS 7 gate: with every upgrade maxed a cleared wave shows no offer, never pauses, the next wave comes after delay_between_waves | holding at the clear=false offers opened=0 ever paused or holding=false clear to next wave=5.003 s (delay_between_waves=5.0)
+PROBE section 8: upgrades carry across levels
+PROBE PASS 8 across levels: the levels survive the level change | level canteen -> plaza traveled=true slow_burn=2 iron_heart=1 same RunUpgrades node=true
+PROBE PASS 8 across levels: the heart drop is still Slow Burn II in the next level (live, 60 ticks) | before travel=2.000 after travel=2.000 exp=2.000
+PROBE PASS 8 across levels: the pass-out countdown is still Iron Heart I in the next level (live) | before travel=6.000 after travel=6.000 exp=6.000
+PROBE section 9: restart
+PROBE PASS 9 restart: the new RunUpgrades has every level at 0 and the tree is not paused (reloaded while an offer was open) | offer was open and tree paused before reload=true/true; sum of levels before=3 after=0; paused now=false; new RunUpgrades node=true; old game freed=true
+PROBE PASS 9 restart: the values are back to base (live) | drop over 60 ticks=3.000 exp 3.000 ; pass-out countdown=5.000 exp 5.000 ; mouse_mode=0
+PROBE PASS 10 shared data: every touched .tres value equals its start value | 11 resources compared (pool, heart_rate, coffee, cigarette, shift_ability, dive, points, rifle, shotgun, pistol, gun_slots); changed=[]
+PROBE PASS 10 shared data: the base values read from the loaded .tres are still the story's base numbers | drop=3.00 bpm_per_damage=1.00 pass_out=5.0 coffee_max=9 cig_max=5 slow=7.0 cooldown=8.0 dive_cd=1.20 kill_melee=60 rifle dmg=20.0 max_spare=180
+PROBE TOTAL checks=86 pass=84 fail=0 notrun=2

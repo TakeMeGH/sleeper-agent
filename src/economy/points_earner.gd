@@ -47,15 +47,17 @@ func record_hit(target_id: int, kind: EnemyData.Kind, killed: bool) -> void:
 ## enemy was hit). Public so the rule can be driven without a scene.
 func close_shot(rate: float) -> int:
 	var base: int = 0
+	var kill_points: int = 0
 	var any_kill: bool = false
 	var any_hit: bool = false
 	if data != null:
 		for id: int in _kinds:
 			if _killed[id]:
-				base += data.kill_points_for(_kinds[id] as EnemyData.Kind)
+				kill_points += data.kill_points_for(_kinds[id] as EnemyData.Kind)
 				any_kill = true
 			else:
 				any_hit = true
+		base += roundi(RunUpgrades.apply_to(self, &"points.kill", float(kill_points)))
 		if any_hit:
 			base += data.hit_points
 	_kinds.clear()

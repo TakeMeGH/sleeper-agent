@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/upgrade_cards_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+debug_keep_heart_rate = 70.0
+
+[node name="UpgradeCardsCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"hover"
+draw_seed = 7
+hover_card = 1

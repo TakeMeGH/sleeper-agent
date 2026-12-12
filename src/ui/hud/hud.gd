@@ -376,7 +376,7 @@ func _refresh_slot(kind: StringName) -> void:
 	var substance: SubstanceData = substances.get_substance_data(kind)
 	var digits: int = maxi(1, (count_row.get_cell_count() - 1) / 2)
 	var cap: int = int(pow(10.0, digits)) - 1
-	var max_count: int = substance.max_count if substance != null else count
+	var max_count: int = substances.get_max_count(kind) if substance != null else count
 	count_row.set_text("%d/%d" % [clampi(count, 0, cap), clampi(max_count, 0, cap)])
 	var empty: bool = count <= 0
 	count_row.set_tint(data.dim_color if empty else data.number_color)

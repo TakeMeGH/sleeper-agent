@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://src/ui/upgrade_cards/upgrade_offer.gd" id="2_script"]
+[ext_resource type="Resource" path="res://assets/data/ui/upgrade_offer.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://src/ui/upgrade_cards/upgrade_card.tscn" id="4_card"]
+
+[node name="UpgradeOffer" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("2_script")
+data = ExtResource("3_data")
+card_scene = ExtResource("4_card")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 22
+
+[node name="Header" type="Label" parent="Root/Center/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudBanner"
+text = "CHOOSE ONE"
+horizontal_alignment = 1
+
+[node name="CardRow" type="HBoxContainer" parent="Root/Center/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="PlaceholderCard1" parent="Root/Center/Column/CardRow" instance=ExtResource("4_card")]
+layout_mode = 2
+
+[node name="PlaceholderCard2" parent="Root/Center/Column/CardRow" instance=ExtResource("4_card")]
+layout_mode = 2
+
+[node name="PlaceholderCard3" parent="Root/Center/Column/CardRow" instance=ExtResource("4_card")]
+layout_mode = 2
+
+[node name="DealPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+max_polyphony = 3
+
+[node name="HoverPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+
+[node name="PickPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true

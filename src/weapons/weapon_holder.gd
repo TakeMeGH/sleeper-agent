@@ -7,6 +7,9 @@ extends Node3D
 ## is_pistol_in_hand, fill_spare_in_hand, add_general_ammo, fill_all_spare, has_non_pistol, get_slot_data, get_slot_grade.
 ## A gun won at the slot machine (story 030) has a grade: the boost lives on that carried Gun instance.
 
+## Card id whose pick tops up every carried gun's spare by the growth of its max (story 038).
+const CARD_BANDOLIER: StringName = &"bandolier"
+
 ## Emitted when the magazine or spare ammo of a gun changes. spare is -1 for infinite.
 signal ammo_changed(gun_id: StringName, magazine: int, spare: int)
 ## Emitted when the active gun changes (also once at start).
@@ -79,6 +82,9 @@ func _ready() -> void:
 		slots_data = GunSlotsData.new()
 	for problem: String in slots_data.validate():
 		push_warning("GunSlotsData: %s" % problem)
+	var run_upgrades: RunUpgrades = RunUpgrades.find_for(self)
+	if run_upgrades != null:
+		run_upgrades.upgrade_picked.connect(_on_upgrade_picked)
 	if gun_definitions.is_empty():
 		return
 	_slots = GunSlots.new(slots_data.slot_count, gun_definitions[0].gun_id)
@@ -409,3 +415,15 @@ func _on_gun_dry_fired(gun: Gun) -> void:
 func _on_gun_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool,
 		killed: bool, direction: Vector3) -> void:
 	shot_hit.emit(position, normal, collider, damageable, killed, direction)
+
+
+## Bandolier: every carried gun with limited spare gets the spare its max just grew by.
+func _on_upgrade_picked(card: UpgradeCardData, _level: int) -> void:
+	if card.id != CARD_BANDOLIER:
+		return
+	for gun: Gun in guns:
+		if gun == null:
+			continue
+		var grown: int = gun.collect_max_spare_growth()
+		if grown > 0 and not gun.data.infinite_spare:
+			_add_ammo_to_slot(guns.find(gun), grown)

@@ -25,6 +25,11 @@ signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable
 ## Emitted for each grenade a projectile gun launches, after it is in the tree and on its way (story 035).
 signal grenade_launched(grenade: Grenade)
 
+## Upgrade stat keys this gun reads (story 038).
+const STAT_DAMAGE: StringName = &"gun.damage"
+const STAT_MAX_SPARE: StringName = &"gun.max_spare"
+const STAT_HANDLING_SPEED: StringName = &"gun.handling_speed"
+
 var data: GunData
 var magazine: int = 0
 var spare: int = 0
@@ -55,6 +60,8 @@ var _reloading: bool = false
 # Shell reload: shells this reload will load in total, and shells loaded so far.
 var _shells_total: int = 0
 var _shells_loaded: int = 0
+# Max spare as of the last grade change or collect_max_spare_growth call.
+var _max_spare_seen: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -79,6 +86,7 @@ func set_grade(new_grade: Grade, damage_mult: float, spare_mult: float, magazine
 	pierce_count = pierces
 	pierce_damage_multiplier = pierce_damage_mult
 	round_epsilon = rounding_epsilon
+	_max_spare_seen = get_max_spare()
 
 
 ## True when this gun is Overdosed (story 032: the jackpot grade). Part B's look and sound read this.
@@ -93,7 +101,7 @@ func get_magazine_size() -> int:
 
 ## Damage of one pellet: the data's damage times this gun's grade multiplier.
 func get_damage() -> float:
-	return data.damage * damage_multiplier
+	return RunUpgrades.apply_to(self, STAT_DAMAGE, data.damage * damage_multiplier)
 
 
 ## Blast radius multiplier of this gun's grenades: the Overdose factor when Overdosed (story 035), else 1.
@@ -105,7 +113,29 @@ func get_blast_radius_scale() -> float:
 
 ## Max spare ammo of this gun: the data's max spare times this gun's spare multiplier, rounded up.
 func get_max_spare() -> int:
-	return _round_up(data.max_spare * spare_multiplier)
+	var boosted: float = data.max_spare * spare_multiplier
+	if not data.infinite_spare:
+		boosted = RunUpgrades.apply_to(self, STAT_MAX_SPARE, boosted)
+	return _round_up(boosted)
+
+
+## Spare the max has grown by since it was last read here (a grade boost or an upgrade), at least 0, and
+## remembers the new max. The weapon holder pays it out as ammo when Bandolier is picked.
+func collect_max_spare_growth() -> int:
+	var current: int = get_max_spare()
+	var grown: int = maxi(current - _max_spare_seen, 0)
+	_max_spare_seen = current
+	return grown
+
+
+## Seconds of a magazine reload: the data's reload_time divided by the run's handling speed.
+func get_reload_time() -> float:
+	return data.reload_time / _handling_scale()
+
+
+## Seconds per shell of a shell-by-shell reload: the data's shell_load_time divided by the run's handling speed.
+func get_shell_load_time() -> float:
+	return data.shell_load_time / _handling_scale()
 
 
 ## Fills the magazine and the spare to the max (the slot machine's upgrade of a carried gun). Cancels a reload.
@@ -155,7 +185,7 @@ func get_reload_left() -> float:
 	if not _reloading:
 		return 0.0
 	if is_shell_reload():
-		return maxf(_reload_left, 0.0) + float(_shells_total - _shells_loaded - 1) * data.shell_load_time
+		return maxf(_reload_left, 0.0) + float(_shells_total - _shells_loaded - 1) * get_shell_load_time()
 	return maxf(_reload_left, 0.0)
 
 
@@ -164,9 +194,9 @@ func get_reload_progress() -> float:
 	if not _reloading:
 		return -1.0
 	if is_shell_reload():
-		var total: float = float(maxi(_shells_total, 1)) * data.shell_load_time
+		var total: float = float(maxi(_shells_total, 1)) * get_shell_load_time()
 		return clampf(1.0 - get_reload_left() / total, 0.0, 1.0)
-	return clampf(1.0 - _reload_left / maxf(data.reload_time, 0.001), 0.0, 1.0)
+	return clampf(1.0 - _reload_left / maxf(get_reload_time(), 0.001), 0.0, 1.0)
 
 
 ## Spare ammo for display; -1 means infinite.
@@ -218,9 +248,9 @@ func start_reload() -> void:
 		var needed: int = get_magazine_size() - magazine
 		_shells_total = needed if data.infinite_spare else mini(needed, spare)
 		_shells_loaded = 0
-		_reload_left = data.shell_load_time
+		_reload_left = get_shell_load_time()
 	else:
-		_reload_left = data.reload_time
+		_reload_left = get_reload_time()
 
 
 ## Cancels an in-progress reload (used when switching away).
@@ -251,7 +281,7 @@ func _load_shell() -> void:
 		_reloading = false
 		reloaded.emit()
 	else:
-		_reload_left += data.shell_load_time
+		_reload_left += get_shell_load_time()
 
 
 func _finish_reload() -> void:
@@ -355,6 +385,10 @@ func _collect_bodies(node: Node, into: Array[RID]) -> void:
 		into.append((node as CollisionObject3D).get_rid())
 	for child: Node in node.get_children():
 		_collect_bodies(child, into)
+
+
+func _handling_scale() -> float:
+	return maxf(RunUpgrades.apply_to(self, STAT_HANDLING_SPEED, 1.0), 0.01)
 
 
 ## Rounds up, keeping an exact product exact (30 x 1.5 is 45, not 46).

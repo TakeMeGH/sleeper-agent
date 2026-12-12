@@ -1,0 +1,36 @@
+# Story 038 follow-up probe (2026-12-12): .scratch/probes/p038b.gd, real game.tscn, Godot 4.7.2, WINDOWED (X11 under xvfb, opengl3 gl_compatibility 1280x720), real mouse mode, real InputEventMouse events.
+# Run: xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 -s res://.scratch/probes/p038b.gd
+# Covers what probe.txt left NOTRUN or unchecked: 1 mouse freed/restored, 2 a real left click picks card 2, 3 a buy hold cut by the cards (the press is made late in the 0.8 s beat, as the 0.4 s hold would otherwise finish before the cards open).
+PROBE story 038 follow-up probe: mouse mode, a real click, a buy hold cut by the cards, Godot 4.7.2-stable (official), windowed (driver X11)
+PROBE section 1: mouse mode while the cards are up (windowed)
+PROBE note round trip: set CAPTURED read 2, set VISIBLE read 0, set CAPTURED read 2 (CAPTURED=2 VISIBLE=0)
+PROBE PASS 1 mouse: freed (VISIBLE) while the cards are up and accepting | opened=true mode=0 (VISIBLE=0) paused=true
+PROBE PASS 1 mouse: restored (CAPTURED) after pick_index(1) and the release | picked=true released=true mode=2 (CAPTURED=2) paused=false
+PROBE section 2: a real left click on card 2
+PROBE note click: card 2 = iron_heart rect=[P: (500.0, 231.0), S: (280.0, 340.0)] centre=(640.0, 401.0) viewport=(1280.0, 720.0) mouse_mode=0 paused=true gun=pistol mag=12 spare=0
+PROBE PASS 2 click: a left click at card 2's centre picks card 2 (level +1, others unchanged, tree unpaused) | card=iron_heart level 0 -> 1 others unchanged=true card_picked=1 picked=iron_heart released=true paused=false
+PROBE PASS 2 click: no weapon fired (ammo of the current gun unchanged) | gun pistol -> pistol magazine 12 -> 12 spare 0 -> 0
+PROBE section 3: a buy hold at a station when the cards open
+PROBE note stations in the level canteen: 7 ["AmmoCrate@(7.55, 0.0, 4.0)", "CoffeeButton@(-7.089999, 1.1, -3.219999)", "CigaretteButton@(-7.090001, 1.1, -2.779999)", "WeaponBox@(7.5, 0.0, -5.0)", "TierButton@(7.120001, 0.3, -4.749999)", "LineButton@(7.119999, 0.3, -5.249999)", "Gate@(0.0, 0.0, -17.35)"]; player at (0.0, 0.001, -8.16); interact action=interact hold_seconds=0.40 reach=2.0
+PROBE note try AmmoCrate dist=1.0 a=0.00 pos=(7.55, 0.001, 5.0) yaw=0.00 pitch=-1.01 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=1.0 a=1.57 pos=(8.55, -0.687722, 4.0) yaw=1.57 pitch=-1.01 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=1.0 a=3.14 pos=(7.55, 0.001, 3.0) yaw=3.14 pitch=-1.01 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=1.0 a=4.71 pos=(6.55, 0.001, 4.0) yaw=-1.57 pitch=-1.01 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=1.4 a=0.00 pos=(7.55, 0.001, 5.4) yaw=0.00 pitch=-0.85 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=1.4 a=1.57 pos=(8.95, -0.750333, 4.0) yaw=1.57 pitch=-0.85 target=<null> refusal=0
+PROBE note try AmmoCrate dist=1.4 a=3.14 pos=(7.55, 0.001, 2.6) yaw=3.14 pitch=-0.85 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=1.4 a=4.71 pos=(6.164254, 0.001003, 4.0) yaw=-1.57 pitch=-0.85 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=0.7 a=0.00 pos=(7.550001, 0.000027, 4.799304) yaw=0.00 pitch=-1.16 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=0.7 a=1.57 pos=(8.324291, -0.711712, 4.0) yaw=1.57 pitch=-1.16 target=<null> refusal=0
+PROBE note try AmmoCrate dist=0.7 a=3.14 pos=(7.55, 0.000027, 3.200696) yaw=3.14 pitch=-1.16 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try AmmoCrate dist=0.7 a=4.71 pos=(6.85, 0.001, 4.0) yaw=-1.57 pitch=-1.16 target=AmmoCrate:<StaticBody3D#165826006972> refusal=2
+PROBE note try CoffeeButton dist=1.0 a=0.00 pos=(-7.087895, 0.000877, -2.201861) yaw=0.00 pitch=-0.46 target=CigaretteButton:<StaticBody3D#166144774095> refusal=0
+PROBE note try CoffeeButton dist=1.0 a=1.57 pos=(-6.089999, 0.001, -3.219999) yaw=1.57 pitch=-0.46 target=CoffeeButton:<StaticBody3D#166094442444> refusal=0
+PROBE note hold: station=CoffeeButton price=300 balance=1500 target ok=true
+PROBE note hold: offer start_offer=true, hold seen=true, last in-hold progress=0.542 before the open, opened at 0.87 s (beat 0.80), action still pressed=true
+PROBE PASS 3 buy hold: the set-up is real (a hold was running, progress in (0,1), when the cards opened) | hold seen=true last progress=0.542 cancels before open=0
+PROBE PASS 3 buy hold: hold_cancelled fired and is_holding() is false once the cards are open (action still held) | opened=true hold_cancelled=1 is_holding at open=false after 2 s=false progress at open=0.000
+PROBE PASS 3 buy hold: nothing was bought (Interactor.bought and BuyStation.bought not emitted) | interactor bought=0 station bought=0 (at open 0)
+PROBE PASS 3 buy hold: the points are unchanged during the 2 s open | start=1500 at open=1500 after 2 s=1500 price=300
+PROBE PASS 3 buy hold: after the pick with the action released, still nothing bought, no hold, tree unpaused | bought=0 balance=1500 (start 1500) holding=false paused=false
+PROBE TOTAL checks=9 pass=9 fail=0 notrun=0

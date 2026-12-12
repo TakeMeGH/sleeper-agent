@@ -70,10 +70,10 @@ func try_activate() -> bool:
 		return false
 	if heart_rate.is_slow_motion_available():
 		_active_kind = KIND_SLOW_MOTION
-		_effect_left = data.slow_seconds
+		_effect_left = RunUpgrades.apply_to(self, &"shift.slow_seconds", data.slow_seconds)
 	elif heart_rate.is_superspeed_available():
 		_active_kind = KIND_SUPERSPEED
-		_effect_left = data.superspeed_seconds
+		_effect_left = RunUpgrades.apply_to(self, &"shift.superspeed_seconds", data.superspeed_seconds)
 	else:
 		return false
 	_apply_time_scale()
@@ -147,7 +147,7 @@ func _end_effect(start_cooldown: bool) -> void:
 	_apply_time_scale()
 	ability_ended.emit(kind)
 	if start_cooldown:
-		_cooldown_left = data.cooldown_seconds
+		_cooldown_left = RunUpgrades.apply_to(self, &"shift.cooldown_seconds", data.cooldown_seconds)
 		cooldown_changed.emit(_cooldown_left)
 
 

@@ -564,7 +564,7 @@ func _update_gun_pose(delta: float) -> void:
 	if _active_gun.settle_seconds > 0.0:
 		kick = 1.0 - smoothstep(0.0, 1.0, _kick_elapsed / _active_gun.settle_seconds)
 	var raise: float = 0.0
-	var raise_seconds: float = _active_gun.raise_seconds * _raise_time_scale
+	var raise_seconds: float = _active_gun.raise_seconds * _raise_time_scale / _handling_scale()
 	if raise_seconds > 0.0 and _raise_elapsed < raise_seconds:
 		raise = 1.0 - smoothstep(0.0, 1.0, _raise_elapsed / raise_seconds)
 	var lean_target: float = 1.0 if _phase == Phase.RELOAD \
@@ -940,3 +940,8 @@ func _place_props(prop: int, wrist: Vector3, frame: Basis) -> void:
 		var extra: CPUParticles3D = fx[1]
 		idle.emitting = data.fx_enabled and visible_now
 		extra.emitting = data.fx_enabled and visible_now and _raise >= entry.fx_raised_threshold
+
+
+## The run's gun handling speed factor (1.0 without upgrades); times are divided by it.
+func _handling_scale() -> float:
+	return maxf(RunUpgrades.apply_to(self, &"gun.handling_speed", 1.0), 0.01)

@@ -226,7 +226,7 @@ func _end_safely(on_floor: bool) -> void:
 
 
 func _finish() -> void:
-	_cooldown_left = data.cooldown_seconds
+	_cooldown_left = RunUpgrades.apply_to(self, &"dive.cooldown_seconds", data.cooldown_seconds)
 	_resume_phase = Phase.IDLE
 	_hang = 1.0
 	_set_phase(Phase.IDLE)

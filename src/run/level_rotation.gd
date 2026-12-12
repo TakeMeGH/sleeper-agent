@@ -18,6 +18,9 @@ signal travel_started(from_level_id: StringName)
 @export var level_holder: Node3D
 ## The single fade layer (story 018). Levels start black and fade in once ready; travel uses it too.
 @export var screen_fade: ScreenFade
+## Optional gate (story 038: the upgrade offer). The exit of a visit's last wave opens only after gate.released
+## when gate.is_holding() at the wave's end. Empty = the exit opens at once.
+@export var gate: UpgradeOffer
 ## Level id to start at (empty = first of the rotation).
 @export var start_level_id: StringName = &""
 ## Print level and wave events.
@@ -237,7 +240,7 @@ func travel_to_next_level() -> void:
 ## Waits, presets the run totals, then pushes the heart rate out of range with a short countdown so
 ## HeartRate itself ends the run (nothing is faked on the results screen).
 func _debug_end_run() -> void:
-	await get_tree().create_timer(debug_end_run_after_seconds).timeout
+	await get_tree().create_timer(debug_end_run_after_seconds, false).timeout
 	if not is_instance_valid(heart) or heart.has_ended():
 		return
 	run_state.debug_set_totals(debug_preset_kills, debug_preset_time_seconds, debug_preset_wave)
@@ -336,6 +339,12 @@ func _on_wave_cleared(wave: int) -> void:
 	_last_cleared_wave = wave
 	_waves_cleared_in_visit += 1
 	if _waves_cleared_in_visit >= data.waves_per_visit:
+		var level: LevelBase = _level
+		if gate != null and gate.is_holding():
+			await gate.released
+			# The run ended or the level changed while the cards were up: nothing to open.
+			if _run_over or _traveling or not is_inside_tree() or _level != level:
+				return
 		open_exit()
 
 

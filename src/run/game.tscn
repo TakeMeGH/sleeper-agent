@@ -36,8 +36,11 @@
 [ext_resource type="Resource" path="res://assets/data/debug/cheats.tres" id="51_cheatdata"]
 [ext_resource type="Script" path="res://src/audio/enemy_audio.gd" id="52_enemyaudio"]
 [ext_resource type="Resource" path="res://assets/data/audio/audio_config.tres" id="53_audiocfg"]
+[ext_resource type="Script" path="res://src/upgrades/run_upgrades.gd" id="60_runup"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/upgrade_pool.tres" id="61_pool"]
+[ext_resource type="PackedScene" path="res://src/ui/upgrade_cards/upgrade_offer.tscn" id="62_offer"]
 
-[node name="Game" type="Node3D" node_paths=PackedStringArray("spawner", "player", "run_state", "heart", "level_holder", "screen_fade") groups=["game"]]
+[node name="Game" type="Node3D" node_paths=PackedStringArray("spawner", "player", "run_state", "heart", "level_holder", "screen_fade", "gate") groups=["game"]]
 script = ExtResource("1_rot")
 data = ExtResource("2_levels")
 notice_data = ExtResource("3_notice")
@@ -47,6 +50,7 @@ run_state = NodePath("RunState")
 heart = NodePath("Player/HeartRate")
 level_holder = NodePath("LevelHolder")
 screen_fade = NodePath("ScreenFade")
+gate = NodePath("UpgradeOffer")
 
 [node name="LevelHolder" type="Node3D" parent="."]
 
@@ -58,11 +62,12 @@ heart = NodePath("../Player/HeartRate")
 spawner = NodePath("../WaveSpawner")
 points_data = ExtResource("40_points")
 
-[node name="WaveSpawner" type="Node" parent="." node_paths=PackedStringArray("run_state")]
+[node name="WaveSpawner" type="Node" parent="." node_paths=PackedStringArray("run_state", "gate")]
 script = ExtResource("7_spawner")
 data = ExtResource("8_waves")
 drop_data = ExtResource("9_drops")
 run_state = NodePath("../RunState")
+gate = NodePath("../UpgradeOffer")
 
 [node name="StatusBar" parent="." node_paths=PackedStringArray("camera", "heart", "substances", "holder", "run_state", "viewmodel_container", "crosshair", "shift_ability") instance=ExtResource("5_hud")]
 camera = NodePath("../Player/Head/Camera3D")
@@ -205,3 +210,17 @@ heart = NodePath("../Player/HeartRate")
 script = ExtResource("52_enemyaudio")
 spawner = NodePath("../WaveSpawner")
 config = ExtResource("53_audiocfg")
+
+; Story 038: the run's upgrade levels and the card offer between waves (appended last so the capture scenes' node indexes hold).
+[node name="RunUpgrades" type="Node" parent="."]
+script = ExtResource("60_runup")
+pool = ExtResource("61_pool")
+draw_seed = 0
+
+[node name="UpgradeOffer" parent="." node_paths=PackedStringArray("spawner", "level_rotation", "run_state", "run_upgrades", "substances", "interactor") instance=ExtResource("62_offer")]
+spawner = NodePath("../WaveSpawner")
+level_rotation = NodePath("..")
+run_state = NodePath("../RunState")
+run_upgrades = NodePath("../RunUpgrades")
+substances = NodePath("../Player/SubstanceInventory")
+interactor = NodePath("../Player/Head/Camera3D/Interactor")

@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://src/ui/upgrade_cards/upgrade_card.gd" id="2_script"]
+[ext_resource type="Script" path="res://src/ui/hud/hud_frame.gd" id="3_frame"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/box.tres" id="4_style"]
+[ext_resource type="PackedScene" path="res://src/ui/upgrade_cards/upgrade_pip.tscn" id="5_pip"]
+
+[node name="UpgradeCard" type="Control"]
+custom_minimum_size = Vector2(280, 340)
+layout_mode = 3
+anchors_preset = 0
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+pip_scene = ExtResource("5_pip")
+
+[node name="Visual" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Frame" type="Control" parent="Visual"]
+unique_name_in_owner = true
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_frame")
+style = ExtResource("4_style")
+
+[node name="Margin" type="MarginContainer" parent="Visual"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Visual/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Visual/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Visual/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudZone"
+text = "SLOW BURN II"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Pips" type="HBoxContainer" parent="Visual/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Description" type="Label" parent="Visual/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"HudCaption"
+text = "Heart rate falls 2.5 bpm/s instead of 3."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="KeyHint" type="Label" parent="Visual/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCaption"
+text = "1"
+horizontal_alignment = 1

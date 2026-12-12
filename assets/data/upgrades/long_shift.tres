@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UpgradeCardData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
+[ext_resource type="Resource" path="res://assets/data/player/shift_ability.tres" id="3_base"]
+[ext_resource type="Texture2D" path="res://assets/ui/upgrade_icons/long_shift.png" id="9_icon"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_eff")
+stat = &"shift.slow_seconds"
+per_level = 1.5
+base_resource = ExtResource("3_base")
+base_property = &"slow_seconds"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_eff")
+stat = &"shift.superspeed_seconds"
+per_level = 1.5
+base_resource = ExtResource("3_base")
+base_property = &"superspeed_seconds"
+
+[resource]
+script = ExtResource("1_card")
+id = &"long_shift"
+display_name = "LONG SHIFT"
+category = &"abilities"
+icon = ExtResource("9_icon")
+max_level = 3
+weight = 1.0
+effects = Array[ExtResource("2_eff")]([SubResource("effect_0"), SubResource("effect_1")])
+description = "Slow motion lasts {after} s instead of {before} and superspeed {after_1} s instead of {before_1}."

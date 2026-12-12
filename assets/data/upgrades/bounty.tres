@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeCardData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
+[ext_resource type="Texture2D" path="res://assets/ui/upgrade_icons/bounty.png" id="9_icon"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_eff")
+stat = &"points.kill"
+mode = 1
+per_level = 0.2
+
+[resource]
+script = ExtResource("1_card")
+id = &"bounty"
+display_name = "BOUNTY"
+category = &"points"
+icon = ExtResource("9_icon")
+max_level = 3
+weight = 1.0
+effects = Array[ExtResource("2_eff")]([SubResource("effect_0")])
+description = "Kills pay {change} % more points."

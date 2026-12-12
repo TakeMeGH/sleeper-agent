@@ -34,6 +34,9 @@ const GROUP_SPAWN: StringName = &"spawn_point"
 ## Radius (metres, horizontal) of the ring a group's later members are placed on around the spawn point,
 ## so a group does not stack. Deterministic: member k sits at angle k x golden angle (member 0 on the marker).
 @export var spawn_jitter: float = 1.0
+## Optional gate (story 038: the upgrade offer). After a cleared wave the spawner waits while gate.is_holding(),
+## then runs delay_between_waves. Empty = no wait (test arenas and capture scenes).
+@export var gate: UpgradeOffer
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -252,6 +255,10 @@ func _run(id: int) -> void:
 		if _wave_limit > 0 and _waves_done >= _wave_limit:
 			_running = false
 			return
+		if gate != null and gate.is_holding():
+			await gate.released
+			if not _is_current(id):
+				return
 		await get_tree().create_timer(data.delay_between_waves, false).timeout
 
 
@@ -315,6 +322,9 @@ func _run_wave(id: int) -> void:
 		if _alive.is_empty():
 			break
 		await get_tree().process_frame
+	if gate != null:
+		# Before any wave_cleared listener runs, so gate.is_holding() is already true for all of them.
+		gate.start_offer()
 	wave_cleared.emit(_wave)
 
 

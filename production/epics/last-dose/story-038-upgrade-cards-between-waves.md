@@ -1,12 +1,12 @@
 # Story 038: Upgrade cards between waves: pick one of three
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -111,15 +111,27 @@ Each one changes a value the game already has in data:
 
 ## Files
 
-- `src/waves/wave_spawner.gd`, `src/run/level_rotation.gd` (the gate after a wave)
-- `src/run/run_state.gd`, `src/run/run_flow.gd` (reset on restart)
-- New: `src/upgrades/run_upgrades.gd`, `src/upgrades/upgrade_card_data.gd`, `src/upgrades/upgrade_pool.gd`, `assets/data/upgrades/*.tres`
-- New UI: `src/ui/upgrade_cards/upgrade_offer.tscn`, `upgrade_offer.gd`, `upgrade_card.tscn`, `upgrade_card.gd`
-- `src/heart/heart_rate.gd`, the dosing code in `src/dosing/`, `src/player/shift_ability.gd`, `src/player/dive_state.gd`, `src/player/player_controller.gd`
-- `src/weapons/gun.gd`, `src/viewmodel/viewmodel.gd`, `src/economy/points_earner.gd`
-- `src/run/game.tscn` (adds the offer and `RunUpgrades`)
-- Capture scenes: `src/run/game_upgrade_cards_*.tscn`
-- `.scratch/probes/p038.gd` (probe, not game code)
+New:
+- `src/upgrades/upgrade_effect.gd`, `src/upgrades/upgrade_card_data.gd`, `src/upgrades/upgrade_pool.gd`, `src/upgrades/run_upgrades.gd` (with their `.uid` files)
+- `assets/data/upgrades/*.tres` (the 14 upgrades) and `assets/data/upgrades/upgrade_pool.tres`
+- `src/ui/upgrade_cards/upgrade_offer.tscn`, `upgrade_offer.gd`, `upgrade_card.tscn`, `upgrade_card.gd`, `upgrade_pip.tscn`, `upgrade_offer_data.gd` (with their `.uid` files)
+- `assets/data/ui/upgrade_offer.tres` (the offer's timings, keys and sounds)
+- `assets/ui/upgrade_icons/*.png` (14 icons, with `.import` files)
+- `assets/audio/sfx/ui/upgrade_deal.wav`, `upgrade_hover.wav`, `upgrade_pick.wav` (placeholders, with `.import` files)
+- Capture driver and scenes: `src/run/upgrade_cards_capture.gd` (and `.uid`), `src/run/game_upgrade_cards_offer.tscn`, `_hover.tscn`, `_level.tscn`, `_pick.tscn`, `_last_wave.tscn`
+
+Changed:
+- `src/waves/wave_spawner.gd`, `src/run/level_rotation.gd` (the gate after a wave and before the exit)
+- `src/run/game.tscn` (adds `RunUpgrades` and `UpgradeOffer`, wires the gate)
+- `src/heart/heart_rate.gd`, `src/dosing/substance_inventory.gd`, `src/economy/vending_button.gd`, `src/player/shift_ability.gd`, `src/player/dive_state.gd`, `src/player/player_controller.gd`
+- `src/weapons/gun.gd`, `src/weapons/weapon_holder.gd`, `src/viewmodel/viewmodel.gd`, `src/economy/points_earner.gd`, `src/ui/hud/hud.gd`
+- `src/player/interactor.gd` (`cancel_hold()` for the pick)
+- Pause gates: `src/ui/hud/hit_arcs.gd`, `src/tutorial/tutorial_host.gd`, `src/audio/footsteps.gd`
+- `.godot/global_script_class_cache.cfg` (the new classes, written by the editor import)
+
+Not changed, though listed before the build: `src/run/run_state.gd` and `src/run/run_flow.gd`. The reset on restart comes from `RunUpgrades` living in `game.tscn`, which the restart reloads.
+
+Probes (not game code; `.scratch` is gitignored): `.scratch/probes/p038.gd`, `.scratch/probes/p038b.gd`; the icon and sound generators `.scratch/gen_upgrade_icons.py`, `.scratch/gen_upgrade_sounds.py`
 
 ## QA Test Cases
 
@@ -160,3 +172,40 @@ All for Abdul's review.
 - The player must pick: no skip and no reroll · chosen 2026-12-12 (story creation)
 - Levels instead of rarity: each upgrade goes to level 3, and a maxed one leaves the pool · chosen 2026-12-12 (story creation)
 - Starting values, tune in playtest: the per-level values above; every upgrade weighted 1.0; a 0.8 s beat before the offer · chosen 2026-12-12 (story creation)
+
+Made while building, kept by `/build-all-stories 36-38` (autonomous: "Keep it" was taken for each; change any of them in a later story):
+
+- The header reads "CHOOSE ONE", and each card shows its key (1, 2, 3) at the bottom (`assets/data/ui/upgrade_offer.tres` `header_text`; `src/ui/upgrade_cards/upgrade_card.tscn`) · kept 2026-12-12
+- Timings: the cards ignore input for 0.35 s after they finish dealing. A pick plays for 0.55 s before play resumes. A hover lifts a card 10 px and scales it to 1.06. The deal gap between cards is 0.12 s (`assets/data/ui/upgrade_offer.tres`) · kept 2026-12-12
+- The deal sting, hover tick and pick confirm are placeholder tones made by `.scratch/gen_upgrade_sounds.py`, on the SFX bus (`assets/audio/sfx/ui/upgrade_*.wav`; volumes in `upgrade_offer.tres`) · kept 2026-12-12
+- The 14 icons are new flat icons drawn by `.scratch/gen_upgrade_icons.py` in the HUD's outlined style, not reused HUD glyphs (`assets/ui/upgrade_icons/`) · kept 2026-12-12
+- Strong Brew and Deep Drag say "25 % faster" instead of numbers, because the coffee and cigarette ramps are curves, not one value (`assets/data/upgrades/strong_brew.tres`, `deep_drag.tres`) · kept 2026-12-12
+- Fast Hands: "15 % faster" multiplies a handling rate by 1 + 0.15 per level, and the reload, round-load and raise times are divided by it (level 3: × 0.69). The same reading as Strong Brew's "faster". The substance hand is not changed (`src/weapons/gun.gd`, `src/viewmodel/viewmodel.gd`) · kept 2026-12-12
+- Bandolier's spare added at the pick shows the usual ammo-gained notice (`src/weapons/weapon_holder.gd`) · kept 2026-12-12
+- Light Feet's +6 % per level scales the base walking speed. The heart rate's speed factor and superspeed multiply on top (`src/player/player_controller.gd`) · kept 2026-12-12
+- Bounty's kill points are rounded to the nearest whole point (`src/economy/points_earner.gd`) · kept 2026-12-12
+- Cards are 280 × 340 px with a 96 px icon, 28 px apart, and the header sits 22 px above them (`src/ui/upgrade_cards/upgrade_card.tscn`, `upgrade_offer.tscn`) · kept 2026-12-12
+- Keys 1-3 pick at once and do not show a hover first · kept 2026-12-12
+- A hold at a station or with a substance that finishes during the 0.8 s beat, before the cards open, still completes. A hold still running when the cards open is cancelled with nothing spent (`src/ui/upgrade_cards/upgrade_offer.gd`, `src/player/interactor.gd`) · kept 2026-12-12
+
+## Completion Notes
+**Completed**: 2026-12-12 (by `/build-all-stories 36-38`, autonomous; decisions in `production/session-logs/decision-log.md`)
+**Criteria**: 15/17 passing (2 deferred to playtest: the offer's moment, and hover and pick; motion and sound only, as the stills show the rest)
+**Deviations** (advisory):
+- Light Feet's walking speed and Fast Hands' gun raise were measured through `RunUpgrades.apply_to`, the call their sites make, not as a speed or a time in play.
+- Engine check advisories, not fixed:
+  - `RunUpgrades.apply_to` does a group lookup on every call, several times a frame;
+  - a second `RunUpgrades` in the tree would take the pick-time grants;
+  - audio and screen-effect nodes that run while paused (the heartbeat, music, the slow-motion filter on the SFX bus) were not checked during a pick;
+  - `upgrade_offer.gd`'s class doc comment still names a wave-cleared handler that was removed.
+- Not changed, though `## Files` listed them before the build: `src/run/run_state.gd`, `src/run/run_flow.gd`. The reset comes from the scene reload on restart (probed).
+- Capture scenes from older stories that clear a wave in `game.tscn` now stop at an offer until a pick.
+- Every capture run ends with "3 resources still in use at exit" and an ObjectDB leak warning; no source named.
+**Test Evidence**: waived at qa.level minimal. Run: OBSERVED, `production/qa/evidence/story-038-upgrade-cards-between-waves/`:
+- 10 screenshots;
+- `probe.txt`: 84 of 86, 0 fail, 2 not run headless;
+- `probe-followup.txt`: 9 of 9 windowed, covering the 2 not run;
+- `stamp.txt`.
+
+The feel sign-off in `production/qa/evidence/story-038-upgrade-cards-between-waves-evidence.md` is open.
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
