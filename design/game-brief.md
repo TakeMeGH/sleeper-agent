@@ -48,8 +48,10 @@
 - Slot machine upgrades, bought at the machine for the run: Tier Luck makes better tiers likelier (a low-level machine can't give Legendary, the top level can't give Common) and Line Luck makes lines and the jackpot likelier.
 - Max Ammo: enemies no longer drop ammo; a rare Max Ammo power-up (a few kills in a hundred, and always from the boss) fills every carried gun's spare, with a banner and a sting, and vanishes if it is left.
 - Grenade launcher (added 2026-12-10): a Legendary gun from the slot machine; its grenades arc and explode on impact, hurting every enemy in the blast, and the player's own blast lowers their heart rate.
-- Grenade blasts shove props (added 2026-12-12): a blast throws the canteen's tables and the plaza's railings and bins away from it; they slide and spin upright, come to rest, and never leave the level.
+- Grenade blasts shove props (added 2026-12-12; real physics since 2026-12-12): a blast throws the canteen's tables and the plaza's railings and bins away from it with real physics: they can tip, flip and tumble, land on any side and come to rest, and never leave the level. A blast can throw a railing or bin over a balcony edge to the floor below; an invisible wall keeps the player and enemies from falling through the gap.
 - Upgrade cards between waves (added 2026-12-12): when a wave is cleared, three upgrade cards appear and the player picks one (heart, substances, abilities, movement, guns or points); upgrades level up to 3, last for the run and reset on restart.
+- Slow motion as a zone (added 2026-12-12; it replaces the whole-game slow motion of the Shift, ability-look and slow-motion-edge lines above): Shift in the slow zone places a sphere of slow time where the player stands. Only what is inside slows, and the player who placed it never does. A clear edge and a tint inside show where it is. One authority decides what is slowed, so a later multiplayer build could hand that to a server; multiplayer itself stays out of scope.
+- Enemy doors (added 2026-12-12): an enemy door stays open until every enemy that came through it is out, so none moves or shoots behind a closed door; the player can never go through an enemy door, open or closed.
 
 ## Out of scope — not building this
 - Multiplayer.

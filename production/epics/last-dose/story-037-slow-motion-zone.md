@@ -1,7 +1,7 @@
 # Story 037: Slow motion as a zone: a bubble of slow time instead of slowing the whole game
 
 > **Epic**: Last Dose
-> **Status**: Blocked — BLOCKED: awaiting Abdul's review. It replaces the brief's global slow motion (MVP features 8, 14 and 17), the brief has no line for it yet, and the brief lists multiplayer as out of scope.
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
@@ -11,7 +11,7 @@
 ## Context
 
 **GDD**: `design/game-brief.md`
-**Requirement**: none yet. Proposed as a new brief MVP feature once Abdul approves; the brief is unchanged.
+**Requirement**: Brief MVP feature 39 (added 2026-12-12; approved by Abdul 2026-12-12, after playing: "make the area slow motion have a visual cue that shows the area that gets slow motion"). It replaces the whole-game slow motion of features 8, 14 and 17. Multiplayer stays out of scope.
 *(Reference: Faceless Void's Chronosphere in Dota 2, in spirit. The look, name and sounds are Last Dose's own.)*
 
 **Why**: Abdul is thinking about making the game multiplayer. Slow motion today slows the whole game (`Engine.time_scale`), which cannot work when several players share one world. As a zone, only what is inside it slows, and a server can decide who is affected.
@@ -29,7 +29,7 @@
 
 ## Acceptance Criteria
 
-*Proposed; not in the brief yet. From Abdul's call (2026-12-12), relayed by another session:*
+*From the brief's MVP list ("Slow motion as a zone…", added 2026-12-12) and Abdul's call (2026-12-12). The cue was chosen by Abdul: a clear edge and a tint inside.*
 
 **Rules: the zone**
 
@@ -59,7 +59,7 @@
 
 **Feel**
 
-- [ ] **The zone can be seen from inside and out**: a clear edge on the sphere and a tint inside, so the player can see what is slowed and where it stops.
+- [ ] **The zone can be seen from inside and out**: a clear, glowing edge on the sphere and a tint inside, so the player can see what is slowed and where it stops. From outside, the sphere reads as one bubble wherever it stands. From inside, its edge shows where the player and enemies cross it. (Abdul chose this cue on 2026-12-12; no ring on the floor.)
 - [ ] **Placing it has weight**: a pulse spreads from the player to the edge, with today's slow-motion start sound.
 - [ ] **Story 013's look**: the colour grade and muffled audio show while the player is inside their zone, and ease off as they step out. Sounds from things inside the zone (gunshots, booms, steps) are pitched down and muffled wherever the player stands; the world outside sounds normal.
 - [ ] Slowed enemies, grenades and props read clearly as slowed from outside the zone too: the same motion, only slower, with nothing popping or stuttering.
@@ -78,7 +78,7 @@
   - `PushableProp` (`table.gd`), thrown bodies (`launch_corpse`), `DropPickup`;
   - positional audio pitch per voice.
 - **`Engine.time_scale`** is then written only for the hitstop. A local hitstop is a later multiplayer problem.
-- **`RigidBody3D`s** (`gun_toss.gd`, `death_collapse.gd`): Jolt cannot slow one body. Scale its velocity on entering and leaving the zone, or leave these two at normal time and say so.
+- **`RigidBody3D`s** (`gun_toss.gd`, `death_collapse.gd`, and the props tumbling after a blast from story 039): Jolt cannot slow one body. For a tumbling prop, scale its velocity and spin by the zone's scale on entering and back on leaving, and its gravity by the scale squared, so its arc is the same arc, only slower. The tossed gun and the death collapse may do the same, or stay at normal time; say which.
 - **No networking in this story.** The authority stands in for the server. The point is that its answer would be the same on a server, so a later multiplayer story can move it there without changing the systems that ask it.
 - **Audit `time_scale` and `delta` users** (`grep -rn time_scale src`) before starting, and list each system as positional (asks the zone) or global (normal time).
 - Check `docs/engine-reference/godot/` for `AnimationTree`, `GPUParticles3D.speed_scale` and audio pitch changes since 4.3 before using them.
@@ -131,15 +131,16 @@ Plus a probe (`probe.txt`) for the rules (the scale at positions, crossing the e
 
 ## Dependencies
 
-- Depends on: `story-006-shift-ability.md`, `story-016-slow-motion-player-edge.md`, `story-013-ability-screen-feel.md`, `story-036-blasts-move-tables-and-railings.md` (same folder)
+- Depends on: `story-006-shift-ability.md`, `story-016-slow-motion-player-edge.md`, `story-013-ability-screen-feel.md`, `story-036-blasts-move-tables-and-railings.md`, `story-039-blasted-props-tumble.md` (same folder; built before this one)
 - Also touches: stories 011 (hitstop), 021 (pushable props), 035 (grenades)
 - Unlocks: a later multiplayer story, if the brief takes multiplayer in
 
 ## Calls beyond the design
 
-All for Abdul's review; none are in the brief yet.
+All for Abdul's review. The zone itself was approved and added to the brief on 2026-12-12.
 
-- Slow motion becomes a zone in the spirit of Chronosphere, and one authority (later the server) decides who is affected · asked for by Abdul 2026-12-12 (call, relayed)
+- Slow motion becomes a zone in the spirit of Chronosphere, and one authority (later the server) decides who is affected · asked for by Abdul 2026-12-12 (call, relayed); approved 2026-12-12
+- The zone shows as a clear edge and a tint inside, with no floor ring · chosen by Abdul 2026-12-12
 - Things inside slow down rather than freeze: the scale inside starts at today's 0.3, and 0 in data freezes them · chosen 2026-12-12 (story creation)
 - The zone sits where the player stood when they pressed Shift and does not follow them · chosen 2026-12-12 (story creation)
 - The caster is never slowed; story 016's player time scale (0.7) is retired, so against slowed enemies the player's edge grows from about 2.3× to about 3.3× · chosen 2026-12-12 (story creation)
