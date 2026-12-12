@@ -49,6 +49,7 @@
 - Max Ammo: enemies no longer drop ammo; a rare Max Ammo power-up (a few kills in a hundred, and always from the boss) fills every carried gun's spare, with a banner and a sting, and vanishes if it is left.
 - Grenade launcher (added 2026-12-10): a Legendary gun from the slot machine; its grenades arc and explode on impact, hurting every enemy in the blast, and the player's own blast lowers their heart rate.
 - Grenade blasts shove props (added 2026-12-12): a blast throws the canteen's tables and the plaza's railings and bins away from it; they slide and spin upright, come to rest, and never leave the level.
+- Upgrade cards between waves (added 2026-12-12): when a wave is cleared, three upgrade cards appear and the player picks one (heart, substances, abilities, movement, guns or points); upgrades level up to 3, last for the run and reset on restart.
 
 ## Out of scope — not building this
 - Multiplayer.

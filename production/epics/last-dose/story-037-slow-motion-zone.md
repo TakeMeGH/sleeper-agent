@@ -11,7 +11,7 @@
 ## Context
 
 **GDD**: `design/game-brief.md`
-**Requirement**: none yet. Proposed as brief MVP feature 38 once Abdul approves; the brief is unchanged.
+**Requirement**: none yet. Proposed as a new brief MVP feature once Abdul approves; the brief is unchanged.
 *(Reference: Faceless Void's Chronosphere in Dota 2, in spirit. The look, name and sounds are Last Dose's own.)*
 
 **Why**: Abdul is thinking about making the game multiplayer. Slow motion today slows the whole game (`Engine.time_scale`), which cannot work when several players share one world. As a zone, only what is inside it slows, and a server can decide who is affected.
