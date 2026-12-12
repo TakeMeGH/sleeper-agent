@@ -1,0 +1,41 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS A1 scale inside / on the edge / outside | centre 0.30 edge(8.00 m) 0.30 out(8.01 m) 1.00
+PROBE PASS A2 two zones overlapping take the slowest | overlap 0.10 (zones 0.3 and 0.1)
+PROBE PASS A3 the owner is never slowed by its own zone | owner at centre 1.00
+PROBE PASS A4 Engine.time_scale untouched by zones | time_scale 1.000
+PROBE PASS L1 look spawned with the zone, sized to it | look true radius 8.00 pulse 1.00
+PROBE PASS L2 look freed with the zone | valid after removal: false
+PROBE INFO heart 45.0 bpm, slow motion available true, cooldown 0.00
+PROBE PASS S1 Shift in the slow zone places a zone at the feet | placed true zones 1 radius 8.0 scale 0.30
+PROBE PASS S2 slow motion leaves Engine.time_scale at 1.0 | time_scale 1.000 active true
+PROBE PASS P1 the caster moves at full speed inside their zone | walk 15 frames: no zone 1.250 m, own zone 1.250 m, PlayerTime x1.00
+PROBE PASS P2 the caster's weapons, reload and consumables run on PlayerTime x1.0 | live multiplier 1.00
+PROBE PASS P3 own-zone flag for the look and the dive hang | in own zone true
+PROBE PASS E1 enemy inside moves at 0.3x, outside at full speed, same frames | 30 frames: inside 0.525 m (0.30x), outside 1.750 m (1.00x), ratio 0.30, scales latched true
+PROBE PASS E2 fire-rate timer inside runs at 0.3x, outside at 1x | cooldown 1.0 after 0.5 s: inside 0.850, outside 0.500
+PROBE PASS E3 animations inside run at the zone's scale (AnimationTree zone_scale) | parameters/zone_scale/scale = 0.30
+PROBE PASS E4 death fall tween runs at the zone's scale | pivot tilt after 8 frames: inside 0.5 deg, outside 5.3 deg
+PROBE PASS H1 hitstop freezes, then returns to 1.0 with the zone still slowing | during 0.050, after 1.000, enemy inside x0.30, zones 1
+PROBE PASS G1 grenade slows to 0.3x as its centre crosses the edge | step before 0.3359 m, after 0.1009 m (0.30x), crossing at 7.57 m from centre
+PROBE PASS G2 no snap and velocity kept across the edge | largest step 0.3359 m, velocity change at the edge 0.0600 m/s (gravity step <= 0.2000)
+PROBE PASS T1 tumble in the zone: gravity x scale^2, velocity x scale | gravity_scale 0.090, speed world 2.998 / own 9.994 m/s
+PROBE PASS T2 leaving the zone gives the tumble its speed back | inside 2.998 m/s -> outside 9.570 m/s (expected 9.832), gravity_scale 1.00
+PROBE PASS F1 a tumble frozen 2 s in a scale-0 zone keeps its sideways velocity and spin on exit | frozen true, moved 0.0000 m in 2 s; sideways 2.005 -> 1.995 m/s, spin 12.132 -> 11.990 rad/s, freeze after false
+PROBE PASS R1 a rider dropped in a 0.3 zone moves at s, not s^2 | rider x0.30 gravity_scale 0.090; world speed 1.485 -> 1.470 m/s over its first own tick (s^2 would be x0.3)
+PROBE PASS R2 a rider that came to rest in a zone is back on normal time after it | in zone: can_sleep false, speed 0.000 m/s; after: gravity_scale 1.00, x1.00, can_sleep true
+PROBE PASS F4 a trail released in a scale-0 zone is freed within its lifetime after the zone ends | held at speed_scale 0: true; freed 48 frames after the zone ended (limit 54)
+PROBE PASS V1 a voice played inside the zone has its zone pitch on the frame it plays | played at physics frame 802, pitch read at the end of tick 802: 0.580 (playing true), zone pitch 0.580
+PROBE PASS V2 the voice gets its own pitch back when the zone ends | pitch 1.000
+PROBE PASS W1 wave/spawn timers (SceneTreeTimer) run on normal time while a zone is up | 0.5 s timer took 31 physics frames
+PROBE PASS W2 heart rate falls at normal speed while a zone is up | fell 1.500 bpm in 0.5 s, expected 1.500
+PROBE PASS W3 ability cooldown counts real seconds, untouched by zones | cooldown 8.00 -> 7.50; zone removed at the effect's end: true
+PROBE PASS C1 level change removes every zone | zones after travel_started: 0
+PROBE PASS C2 run end removes every zone, nothing left slowed | zones 0, time_scale 1.00
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS C3 restart: no zone and normal time in the new scene | zones 0, time_scale 1.00
+PROBE TOTAL checks=32 pass=32 fail=0

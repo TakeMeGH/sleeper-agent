@@ -1,5 +1,6 @@
 class_name GunToss
 extends Node
+## Story 037: runs on normal time; a slow-motion zone does not slow the tossed gun (decided 2026-12-12).
 ## Spawns the physics prop of a gun that was replaced (story 025): a RigidBody3D copy of the viewmodel gun,
 ## built like story 018's dropped gun (physics layer 8, mask 1, continuous CD, box from the mesh bounds, spawn
 ## pulled back off any wall). Props lie for toss_lifetime, then fade; at most toss_max_props live at once.

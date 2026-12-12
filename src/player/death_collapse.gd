@@ -1,5 +1,6 @@
 class_name DeathCollapse
 extends Node
+## Story 037: runs on normal time; zones are cleared on run end and never slow the dropped gun (decided 2026-12-12).
 ## The death collapse (story 018): the knees buckle (camera drops), then the view tips over, falls to the
 ## floor, rolls a little and settles. Camera-only (no ragdoll for the player); the arms drop out of view and
 ## the gun falls out as a RigidBody3D. Runs in unscaled real time (RealClock), so hitstop and slow motion

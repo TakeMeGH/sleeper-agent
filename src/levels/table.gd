@@ -16,7 +16,13 @@ extends CharacterBody3D
 ## visual and the riders live under the "Pose" child, which carries the tilt. The footprint is then the box's outline
 ## seen from above. A tumbling prop thuds when it lands (contact monitoring, louder for a harder impact), and hands its
 ## momentum on to a prop it strikes that is not tumbling (that one tumbles too, or takes a flat knock when the strike is
-## slow). Pause and slow motion need nothing here: a paused tree stops Jolt, and Engine.time_scale slows it.
+## slow). A paused tree stops Jolt, and the kill hitstop (Engine.time_scale) slows it.
+## Story 037: inside a slow-motion zone the prop runs on the zone's time (TimeZones, asked once per physics frame at the
+## box's centre). The kinematic push scales its own step; its velocity stays in its own time units. Jolt has no
+## per-body time scale, so a tumbling body is slowed from outside by a TimeZoneBody (velocity x new/old scale, gravity x
+## scale^2, damping x scale; frozen kinematic in a zone of scale ~0), so it follows the same arc, only slower, and gets
+## its speed back on leaving. Its timers (rest, settle, unstick) count its own time; the rest, thud and chain checks,
+## get_point_velocity, get_push_velocity and get_yaw_rate use its own time units.
 ## The level builder (LevelBase) wraps the imported prop scene in one of these.
 
 ## Emitted when a push impulse is applied, and when a blast throws it (push_velocity = prop velocity right after).
@@ -102,6 +108,11 @@ var _stuck_reason: String = ""
 const FALLEN_RIDER_GROUP: StringName = &"fallen_rider"
 var _ground_ray: PhysicsRayQueryParameters3D
 var _ground_ray_frame: int = -1
+## Story 037: the zone's time scale this physics frame, and the one the tumble body's velocities are scaled by now.
+var _time_scale: float = 1.0
+## Story 037: puts the tumble body on its zone's time (null while not tumbling).
+var _tumble_time: TimeZoneBody
+var _time_zones: TimeZones
 
 
 ## Sets the data and builds the box collider. `local_box` is the visual's bounds with the pivot at its
@@ -353,8 +364,9 @@ func apply_impulse_at(world_point: Vector3, impulse: Vector3) -> void:
 ## Horizontal velocity of the prop's material at a world point (translation + spin; the tumble body's while tumbling).
 func get_point_velocity(world_point: Vector3) -> Vector3:
 	if _tumble != null:
+		# Story 037: in the prop's own time units, like the kinematic _velocity.
 		var lever: Vector3 = world_point - _tumble.global_transform * _box.get_center()
-		var moving: Vector3 = _tumble.linear_velocity + _tumble.angular_velocity.cross(lever)
+		var moving: Vector3 = _tumble_time.own_linear_velocity() + _tumble_time.own_angular_velocity().cross(lever)
 		return Vector3(moving.x, 0.0, moving.z)
 	var r: Vector3 = _arm(world_point)
 	return _velocity + Vector3(_spin * r.z, 0.0, -_spin * r.x)
@@ -363,14 +375,15 @@ func get_point_velocity(world_point: Vector3) -> Vector3:
 ## Current horizontal velocity of the prop's centre.
 func get_push_velocity() -> Vector3:
 	if _tumble != null:
-		return Vector3(_tumble.linear_velocity.x, 0.0, _tumble.linear_velocity.z)
+		var own: Vector3 = _tumble_time.own_linear_velocity()
+		return Vector3(own.x, 0.0, own.z)
 	return _velocity
 
 
 ## Current turn rate in degrees per second (positive = counter-clockwise seen from above).
 func get_yaw_rate() -> float:
 	if _tumble != null:
-		return rad_to_deg(_tumble.angular_velocity.y)
+		return rad_to_deg(_tumble_time.own_angular_velocity().y)
 	return rad_to_deg(_spin)
 
 
@@ -453,11 +466,14 @@ static func get_all(tree: SceneTree) -> Array[PushableProp]:
 	return result
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(engine_delta: float) -> void:
 	if data == null:
 		set_physics_process(false)
 		return
+	# Story 037: the prop's own time step (its zone's scale x the engine step).
+	var delta: float = engine_delta * _latch_time_scale()
 	if _tumble != null:
+		_scale_tumble_body(_time_scale)
 		_tumble_step(delta)
 		return
 	var pushed_recently: bool = Engine.get_physics_frames() - _push_frame <= 1
@@ -478,6 +494,61 @@ func _physics_process(delta: float) -> void:
 	var wanted: Vector3 = _velocity * delta
 	if wanted.length_squared() > 0.0000001:
 		_move(wanted, pushed_recently, delta)
+
+
+## Time scale the prop runs at (its zone's this physics frame; 1.0 outside every zone). Story 037.
+func get_time_scale() -> float:
+	return _time_scale
+
+
+## Asks TimeZones for the scale at the box's centre (the tumble body's while it tumbles) and keeps it for the frame.
+func _latch_time_scale() -> float:
+	if _time_zones == null or not is_instance_valid(_time_zones):
+		_time_zones = TimeZones.find_for(self)
+	var center: Vector3 = (_tumble.global_transform * _box.get_center()) if _tumble != null \
+			else global_position + Vector3.UP * _box_center_y
+	_time_scale = 1.0 if _time_zones == null else _time_zones.time_scale_at(center)
+	return _time_scale
+
+
+## Story 037: puts the tumble body on time_scale (TimeZoneBody). The last step's velocity and spin (world units, for the
+## contact impact and the chain hand-on) follow the same change; they are cleared while frozen.
+func _scale_tumble_body(time_scale: float) -> void:
+	var old: float = _tumble_time.time_scale
+	if not _tumble_time.update(time_scale):
+		return
+	var now: float = _tumble_time.time_scale
+	if now <= 0.0:
+		_tumble_prev_velocity = Vector3.ZERO
+		_tumble_prev_spin = Vector3.ZERO
+	elif old <= 0.0:
+		_tumble_prev_velocity = _tumble.linear_velocity
+		_tumble_prev_spin = _tumble.angular_velocity
+	else:
+		_tumble_prev_velocity *= now / old
+		_tumble_prev_spin *= now / old
+
+
+## Normal-time damping of the tumble body (the settle damping once damped), applied at its zone's scale.
+func _apply_tumble_time() -> void:
+	var linear: float = data.tumble_settle_damp if _tumble_damped else data.tumble_linear_damp
+	var angular: float = data.tumble_settle_damp if _tumble_damped else data.tumble_angular_damp
+	_tumble_time.set_damping(linear, angular)
+
+
+## The scale the tumble body's velocities are in now (1.0 while not tumbling; 0 while frozen).
+func _tumble_s() -> float:
+	return 1.0 if _tumble_time == null else _tumble_time.time_scale
+
+
+## Linear speed of the tumble body in its own time units (m/s of its zone's time; kept while frozen).
+func get_tumble_local_speed() -> float:
+	return 0.0 if _tumble_time == null else _tumble_time.own_linear_velocity().length()
+
+
+## The tumble body's time driver (null while not tumbling), for probes.
+func get_tumble_time() -> TimeZoneBody:
+	return _tumble_time
 
 
 func _arm(world_point: Vector3) -> Vector3:
@@ -730,8 +801,10 @@ func _begin_tumble() -> void:
 	# A heavy tumbling prop landing on a fallen bottle could squeeze it through the one-sided floor: they pass instead.
 	for fallen: Node in get_tree().get_nodes_in_group(FALLEN_RIDER_GROUP):
 		_tumble.add_collision_exception_with(fallen)
-	_tumble.linear_velocity = _velocity
-	_tumble.angular_velocity = Vector3(0.0, _spin, 0.0)
+	# Story 037: the body starts on its zone's time (the kinematic slide and spin are in the prop's own time units).
+	_tumble_time = TimeZoneBody.new(_tumble, data.blast_speed_cap, deg_to_rad(data.blast_spin_cap))
+	_latch_time_scale()
+	_tumble_time.adopt(_time_scale, _velocity, Vector3(0.0, _spin, 0.0))
 	_tumble_prev_velocity = _tumble.linear_velocity
 	_tumble_prev_spin = _tumble.angular_velocity
 	_last_thud_age = -INF
@@ -773,16 +846,16 @@ func _tumble_step(delta: float) -> void:
 		return
 	if not _tumble_damped and _tumble_age >= data.tumble_settle_after_seconds:
 		_tumble_damped = true
-		_tumble.linear_damp = data.tumble_settle_damp
-		_tumble.angular_damp = data.tumble_settle_damp
+		_apply_tumble_time()
 	if _unsticking:
 		_unstick_step(delta)
 		return
 	_tumble_contacts(delta)
 	_tumble_prev_velocity = _tumble.linear_velocity
 	_tumble_prev_spin = _tumble.angular_velocity
-	var still: bool = _tumble.linear_velocity.length() < data.tumble_rest_speed \
-			and rad_to_deg(_tumble.angular_velocity.length()) < data.tumble_rest_turn_rate
+	# Story 037: compared in the body's own time units (a slowed body is not "still" just for being slow).
+	var still: bool = _tumble_time.own_linear_velocity().length() < data.tumble_rest_speed \
+			and rad_to_deg(_tumble_time.own_angular_velocity().length()) < data.tumble_rest_turn_rate
 	_tumble_still = _tumble_still + delta if still else 0.0
 	if _tumble_still >= data.tumble_rest_seconds and _is_held():
 		if not _unstick_gave_up and _stuck_escape() != Vector3.ZERO:
@@ -800,7 +873,7 @@ func _unstick_step(delta: float) -> void:
 	var escape: Vector3 = _stuck_escape()
 	if escape != Vector3.ZERO and _unstick_time < data.settle_unstick_max_seconds:
 		_unstick_time += delta
-		_tumble.linear_velocity = escape * data.settle_unstick_speed
+		_tumble.linear_velocity = escape * data.settle_unstick_speed * _tumble_s()
 		_tumble.angular_velocity = Vector3.ZERO
 		_tumble_still = 0.0
 		_tumble_prev_velocity = _tumble.linear_velocity
@@ -856,6 +929,7 @@ func _settle() -> void:
 	pose.origin.y += _floor_snap(pose)
 	_tumble.free()
 	_tumble = null
+	_tumble_time = null
 	_tumble_box = null
 	var axes: Array[Vector3] = [pose.basis.x, pose.basis.y, pose.basis.z]
 	var up_index: int = 0
@@ -957,9 +1031,11 @@ func _drop_riders() -> void:
 			body.has_floor = true
 			body.out_y = body.floor_point.y - data.rider_fall_limit
 		if _tumble != null:
+			# Story 037: the rider leaves on the prop's time, capped in own units (not slowed a second time).
 			var lever: Vector3 = body.global_position - _tumble.global_transform * _box.get_center()
-			body.linear_velocity = (_tumble.linear_velocity + _tumble.angular_velocity.cross(lever)).limit_length(data.rider_max_speed)
-			body.angular_velocity = _tumble.angular_velocity
+			var own_spin: Vector3 = _tumble_time.own_angular_velocity()
+			var own: Vector3 = (_tumble_time.own_linear_velocity() + own_spin.cross(lever)).limit_length(data.rider_max_speed)
+			body.adopt_time(_tumble_time.time_scale, own, own_spin, data.rider_max_speed)
 		rider.reparent(body, true)
 		count += 1
 	_riders.clear()
@@ -991,8 +1067,8 @@ func _add_tumble_impulse(world_point: Vector3, impulse: Vector3) -> void:
 	var pose: Transform3D = _tumble.global_transform
 	var center: Vector3 = pose * _box.get_center()
 	var turn: Vector3 = _world_inverse_inertia(pose.basis, (world_point - center).cross(impulse)) * data.blast_spin_factor
-	_tumble.linear_velocity = (_tumble.linear_velocity + impulse / data.mass).limit_length(data.blast_speed_cap)
-	_tumble.angular_velocity = (_tumble.angular_velocity + turn).limit_length(deg_to_rad(data.blast_spin_cap))
+	# Story 037: the impulse and the caps act in the body's own time units (stored while frozen).
+	_tumble_time.add_own_velocity(impulse / data.mass, turn, data.blast_speed_cap, deg_to_rad(data.blast_spin_cap))
 	_tumble_still = 0.0
 	_tumble_prev_velocity = _tumble.linear_velocity
 	_tumble_prev_spin = _tumble.angular_velocity
@@ -1000,10 +1076,13 @@ func _add_tumble_impulse(world_point: Vector3, impulse: Vector3) -> void:
 
 ## This step's contacts of the tumble body: the landing thud, and the momentum handed on to a prop it strikes.
 func _tumble_contacts(delta: float) -> void:
-	if _tumble.get_contact_count() == 0:
+	# Story 037: a body frozen by a zone of scale ~0 makes no impacts, thuds or hand-ons.
+	if _tumble_time.is_frozen() or _tumble.get_contact_count() == 0:
 		return
 	# The velocity change of this step that gravity did not make came from the contacts: that is the impact.
-	var impact: float = (_tumble.linear_velocity - _tumble_prev_velocity - get_gravity() * delta).length()
+	# Story 037: in the body's own time units (gravity's world share this step is g x scale x its own delta).
+	var s: float = _tumble_s()
+	var impact: float = (_tumble.linear_velocity - _tumble_prev_velocity - get_gravity() * s * delta).length() / s
 	_try_thud(impact)
 	for body: Node3D in _tumble.get_colliding_bodies():
 		var other: PushableProp = body as PushableProp
@@ -1046,7 +1125,10 @@ func _hand_on(other: PushableProp) -> void:
 	if line.length_squared() < 0.000001:
 		return
 	line = line.normalized()
-	var mine: float = (_tumble_prev_velocity + _tumble_prev_spin.cross(point - center)).dot(line)
+	# Story 037: both props in their own time units (this one's last step is in world units at its scale; the struck,
+	# kinematic one's point velocity is in its own units already), so a chain inside a zone behaves as outside.
+	var s: float = maxf(_tumble_s(), TimeZoneBody.FREEZE_BELOW)
+	var mine: float = (_tumble_prev_velocity + _tumble_prev_spin.cross(point - center)).dot(line) / s
 	var approach: float = mine - other.get_point_velocity(point).dot(line)
 	if approach < data.chain_knock_min_speed:
 		return
@@ -1056,8 +1138,8 @@ func _hand_on(other: PushableProp) -> void:
 		other.strike(point, line * j)
 	else:
 		other.apply_impulse_at(point, line * j)
-	var after: float = _tumble_prev_velocity.dot(line) - j / data.mass
-	_tumble.linear_velocity += line * (after - _tumble.linear_velocity.dot(line))
+	var after: float = _tumble_prev_velocity.dot(line) / s - j / data.mass
+	_tumble.linear_velocity += line * (after * s - _tumble.linear_velocity.dot(line))
 
 
 ## True when this prop handed on to (or took from) `other` within data.chain_pair_window_seconds of world time.
@@ -1202,14 +1284,35 @@ class FallenRider extends RigidBody3D:
 	var out_y: float = -INF
 	## Metres above floor_point it is put back at (half its largest side).
 	var rest_lift: float = 0.0
+	## Story 037: puts the rider on its zone's time (its damping and can_sleep at normal time are read in _ready).
+	var _time: TimeZoneBody
+	var _zones: TimeZones
 
 	func _ready() -> void:
+		_time = TimeZoneBody.new(self)
 		sleeping_state_changed.connect(_on_sleeping_state_changed)
 
+	## Story 037: starts on the time of the prop it fell off (velocities in own units; frozen below the threshold).
+	func adopt_time(time_scale_now: float, own_linear: Vector3, own_angular: Vector3, own_speed_cap: float) -> void:
+		_time.speed_cap = own_speed_cap
+		_time.adopt(time_scale_now, own_linear, own_angular)
+		set_physics_process(true)
+
+	## The scale its velocities are in now (1.0 at normal time, 0 while frozen).
+	func get_time_scale() -> float:
+		return 1.0 if _time == null else _time.time_scale
+
 	func _on_sleeping_state_changed() -> void:
-		set_physics_process(not sleeping)
+		# Story 037: keeps checking while on a zone's time, so the zone's end puts it back on normal time.
+		set_physics_process(not sleeping or not is_equal_approx(get_time_scale(), 1.0))
 
 	func _physics_process(_delta: float) -> void:
+		# Story 037: a rider falling off a prop that tumbles in a zone falls on the zone's time too.
+		if _zones == null or not is_instance_valid(_zones):
+			_zones = TimeZones.find_for(self)
+		_time.update(1.0 if _zones == null else _zones.time_scale_at(global_position))
+		if sleeping and is_equal_approx(get_time_scale(), 1.0):
+			set_physics_process(false)
 		if global_position.y >= out_y:
 			return
 		linear_velocity = Vector3.ZERO

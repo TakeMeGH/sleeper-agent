@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://src/viewmodel/viewmodel.tscn" id="13_vm"]
 [ext_resource type="Script" path="res://src/player/shift_ability.gd" id="14_shift"]
 [ext_resource type="Resource" path="res://assets/data/player/shift_ability.tres" id="15_shiftdata"]
+[ext_resource type="Resource" path="res://assets/data/player/time_zone.tres" id="15_zonedata"]
 
 [ext_resource type="Script" path="res://src/player/dive_state.gd" id="17_dive"]
 [ext_resource type="Resource" path="res://assets/data/player/dive.tres" id="18_divedata"]
@@ -60,6 +61,7 @@ substances = Array[ExtResource("9_sdata")]([ExtResource("11_coffee"), ExtResourc
 script = ExtResource("14_shift")
 data = ExtResource("15_shiftdata")
 heart_rate = NodePath("../HeartRate")
+zone_data = ExtResource("15_zonedata")
 
 [node name="PlayerTime" type="Node" parent="." node_paths=PackedStringArray("shift_ability")]
 script = ExtResource("99_ptime")

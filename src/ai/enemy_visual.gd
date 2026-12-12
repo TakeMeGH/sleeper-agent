@@ -4,6 +4,9 @@ extends Node3D
 ## foot-matched time scale), one-shot attack (full body for melee, upper body for ranged and boss), hand prop
 ## with muzzle point, muzzle flash and tracers, stagger jolt, reload pose and a code-driven death fall.
 ## Built by EnemyBase when EnemyData.visual is set. All numbers come from EnemyVisualData.
+## Story 037: EnemyBase hands its zone's time scale to set_time_scale every physics frame. It scales the whole
+## AnimationTree (a TimeScale node at the root, on top of the walk/run foot-matching scale), the death fall, tumble and
+## fade tweens, and this node's own timers (attack age, muzzle flash, tracers, stagger, reload, lean, aim blend).
 
 ## Emitted when an attack clip is started.
 signal attack_started
@@ -13,6 +16,8 @@ const LOCO_WALK: StringName = &"walk"
 const LOCO_RUN: StringName = &"run"
 const PARAM_LOCO: StringName = &"parameters/loco/transition_request"
 const PARAM_SCALE: StringName = &"parameters/loco_scale/scale"
+## Root time scale of the whole tree (story 037: the zone's time scale).
+const PARAM_ZONE_SCALE: StringName = &"parameters/zone_scale/scale"
 const PARAM_ATTACK_REQUEST: StringName = &"parameters/attack_shot/request"
 const PARAM_ATTACK_ACTIVE: StringName = &"parameters/attack_shot/active"
 
@@ -58,6 +63,10 @@ var _loop_flags: Dictionary = {}
 var _upper_bones: Array[StringName] = []
 var _flash_amount: float = 0.0
 var _attack_age: float = 1000000.0
+## Story 037: the zone's time scale (set by EnemyBase each physics frame).
+var _time_scale: float = 1.0
+## The corpse fade tween (scaled with the zone like the fall).
+var _fade_tween: Tween
 
 
 ## Builds the model scaled to target_height metres. attack_clip_override replaces EnemyVisualData.attack_clip
@@ -115,6 +124,25 @@ func update_locomotion(speed: float) -> void:
 		_locomotion = state
 		_tree.set(PARAM_LOCO, String(state))
 	_tree.set(PARAM_SCALE, time_scale)
+
+
+## Story 037: the time scale of this body's zone (1.0 outside every zone). Scales every animation, tween and timer
+## of the visual; the walk and run foot-matching scale (update_locomotion) stays on top of it.
+func set_time_scale(time_scale: float) -> void:
+	var value: float = maxf(time_scale, 0.0)
+	if is_equal_approx(value, _time_scale):
+		return
+	_time_scale = value
+	if _tree != null:
+		_tree.set(PARAM_ZONE_SCALE, _time_scale)
+	for tween: Tween in [_fall_tween, _fade_tween]:
+		if tween != null and tween.is_valid():
+			tween.set_speed_scale(_time_scale)
+
+
+## The time scale the visual runs at (1.0 outside every zone).
+func get_time_scale() -> float:
+	return _time_scale
 
 
 ## Starts the attack clip (once per physics frame at most). Melee: full body; ranged and boss: upper body.
@@ -287,6 +315,7 @@ func play_death(fall_direction: Vector3) -> void:
 	var axis: Vector3 = _fall_axis(fall_direction)
 	_pivot.rotation = Vector3.ZERO
 	_fall_tween = create_tween()
+	_fall_tween.set_speed_scale(_time_scale)
 	_fall_tween.tween_method(_apply_fall.bind(axis), 0.0, 1.0, maxf(_data.death_fall_seconds, 0.01)) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
@@ -300,6 +329,7 @@ func play_launch(fall_direction: Vector3, seconds: float, turns: float, center_h
 		_fall_tween.kill()
 	var axis: Vector3 = _fall_axis(fall_direction)
 	_fall_tween = create_tween()
+	_fall_tween.set_speed_scale(_time_scale)
 	_fall_tween.tween_method(_apply_tumble.bind(axis, maxf(turns, 0.0), center_height), 0.0, 1.0, maxf(seconds, 0.01)) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -330,8 +360,9 @@ func fade_out(seconds: float) -> void:
 			mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mesh_instance.set_surface_override_material(i, copy)
 			fade_materials.append(copy)
-	var tween: Tween = create_tween()
-	tween.tween_method(_apply_fade.bind(fade_materials), 1.0, 0.0, maxf(seconds, 0.01))
+	_fade_tween = create_tween()
+	_fade_tween.set_speed_scale(_time_scale)
+	_fade_tween.tween_method(_apply_fade.bind(fade_materials), 1.0, 0.0, maxf(seconds, 0.01))
 
 
 ## Probe/capture: holds the pose after seconds. kind is &"idle", &"walk", &"run" or &"attack"
@@ -417,9 +448,11 @@ func get_skeleton() -> Skeleton3D:
 	return _skeleton
 
 
-func _process(delta: float) -> void:
+func _process(engine_delta: float) -> void:
 	if _data == null:
 		return
+	# Story 037: the visual's own timers run on its zone's time.
+	var delta: float = engine_delta * _time_scale
 	_attack_age += delta
 	if _muzzle_flash_left > 0.0:
 		_muzzle_flash_left -= delta
@@ -603,19 +636,23 @@ func _build_tree() -> void:
 		for bone: StringName in _upper_bones:
 			shot.set_filter_path(NodePath("%s:%s" % [prefix, bone]), true)
 	root.add_node(&"attack_shot", shot)
+	# Story 037: the zone's time scale over the whole tree (locomotion, its foot-matching scale and the attack).
+	root.add_node(&"zone_scale", AnimationNodeTimeScale.new())
 	root.connect_node(&"loco", 0, &"idle")
 	root.connect_node(&"loco", 1, &"walk")
 	root.connect_node(&"loco", 2, &"run")
 	root.connect_node(&"loco_scale", 0, &"loco")
 	root.connect_node(&"attack_shot", 0, &"loco_scale")
 	root.connect_node(&"attack_shot", 1, &"attack")
-	root.connect_node(&"output", 0, &"attack_shot")
+	root.connect_node(&"zone_scale", 0, &"attack_shot")
+	root.connect_node(&"output", 0, &"zone_scale")
 	_tree = AnimationTree.new()
 	_tree.name = "AnimationTree"
 	_tree.tree_root = root
 	_model.add_child(_tree)
 	_tree.anim_player = _tree.get_path_to(_anim_player)
 	_tree.active = true
+	_tree.set(PARAM_ZONE_SCALE, _time_scale)
 
 
 func _build_flash_mesh() -> void:

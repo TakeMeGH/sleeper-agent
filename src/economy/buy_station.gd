@@ -8,6 +8,8 @@ extends StaticBody3D
 ## _deliver(context) (gives the goods; only called after the check passed and the points were taken) and
 ## optionally _on_bought(context) / _on_refused(reason) for the station's own feel. The points are taken
 ## through PointsWallet.try_spend, all or nothing; the cash sound and the roll-down come from the wallet's signals.
+## Story 037: every station is in TimeZones.EXEMPT_GROUP, so a slow-motion zone never re-pitches its sounds (a player
+## using a station is never slowed, and the station runs on normal time).
 ## Front of a station is its local -Z.
 
 ## Physics layer of every station collider, so the look ray can find it (the world is layer 1).
@@ -22,6 +24,11 @@ signal bought(station: BuyStation)
 signal refused(station: BuyStation, reason: Refusal)
 
 @export var data: BuyStationData
+
+
+## Story 037: every station is exempt from slow-motion zones (normal time; its sounds are never re-pitched).
+func _init() -> void:
+	add_to_group(TimeZones.EXEMPT_GROUP)
 
 
 ## First prompt line: what the station sells.

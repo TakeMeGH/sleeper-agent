@@ -1,0 +1,112 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+PROBE PASS 1.table.rest.0.3 canteen table thrown by a real grenade at 0.3 m reaches, then comes to rest within 10 s | gap 0.3 m: falloff 1.00, peak tilt 173, rest tilt 90, moved 6.13 m, rest after 142 ticks (2.4 s), peak speed 8.9 m/s
+PROBE PASS 1.table.rest.1.0 canteen table thrown by a real grenade at 1.0 m reaches, then comes to rest within 10 s | gap 1.0 m: falloff 1.00, peak tilt 154, rest tilt 0, moved 6.64 m, rest after 117 ticks (1.9 s), peak speed 8.4 m/s
+PROBE PASS 1.table.rest.2.5 canteen table thrown by a real grenade at 2.5 m reaches, then comes to rest within 10 s | gap 2.5 m: falloff 0.72, peak tilt 180, rest tilt 180, moved 3.37 m, rest after 102 ticks (1.7 s), peak speed 5.7 m/s
+PROBE PASS 1.table.rest.4.0 canteen table thrown by a real grenade at 4.0 m reaches, then comes to rest within 10 s | gap 4.0 m: falloff 0.44, peak tilt 44, rest tilt 1, moved 0.74 m, rest after 119 ticks (2.0 s), peak speed 3.4 m/s
+PROBE PASS 1.table.tip45 some canteen table props tip past 45 degrees over the four distances | gap 0.3 m: falloff 1.00, peak tilt 173, rest tilt 90, moved 6.13 m, rest after 142 ticks (2.4 s), peak speed 8.9 m/s; gap 1.0 m: falloff 1.00, peak tilt 154, rest tilt 0, moved 6.64 m, rest after 117 ticks (1.9 s), peak speed 8.4 m/s; gap 2.5 m: falloff 0.72, peak tilt 180, rest tilt 180, moved 3.37 m, rest after 102 ticks (1.7 s), peak speed 5.7 m/s; gap 4.0 m: falloff 0.44, peak tilt 44, rest tilt 1, moved 0.74 m, rest after 119 ticks (2.0 s), peak speed 3.4 m/s
+PROBE PASS 1.table.far_less the far canteen table (4 m) moves less than the near ones (0.3 m, 1 m) | moved 0.3 m: 6.13, 1 m: 6.64, 2.5 m: 3.37, 4 m: 0.74; slowest rest 142 ticks
+PROBE PASS 1.railing.rest.0.3 plaza railing thrown by a real grenade at 0.3 m reaches, then comes to rest within 10 s | gap 0.3 m: falloff 1.00, peak tilt 173, rest tilt 90, moved 7.92 m, rest after 139 ticks (2.3 s), peak speed 10.0 m/s
+PROBE PASS 1.railing.rest.1.0 plaza railing thrown by a real grenade at 1.0 m reaches, then comes to rest within 10 s | gap 1.0 m: falloff 1.00, peak tilt 171, rest tilt 90, moved 8.09 m, rest after 115 ticks (1.9 s), peak speed 9.4 m/s
+PROBE PASS 1.railing.rest.2.5 plaza railing thrown by a real grenade at 2.5 m reaches, then comes to rest within 10 s | gap 2.5 m: falloff 0.72, peak tilt 144, rest tilt 90, moved 4.18 m, rest after 83 ticks (1.4 s), peak speed 6.4 m/s
+PROBE PASS 1.railing.rest.4.0 plaza railing thrown by a real grenade at 4.0 m reaches, then comes to rest within 10 s | gap 4.0 m: falloff 0.44, peak tilt 92, rest tilt 90, moved 1.75 m, rest after 57 ticks (0.9 s), peak speed 3.9 m/s
+PROBE PASS 1.railing.tip45 some plaza railing props tip past 45 degrees over the four distances | gap 0.3 m: falloff 1.00, peak tilt 173, rest tilt 90, moved 7.92 m, rest after 139 ticks (2.3 s), peak speed 10.0 m/s; gap 1.0 m: falloff 1.00, peak tilt 171, rest tilt 90, moved 8.09 m, rest after 115 ticks (1.9 s), peak speed 9.4 m/s; gap 2.5 m: falloff 0.72, peak tilt 144, rest tilt 90, moved 4.18 m, rest after 83 ticks (1.4 s), peak speed 6.4 m/s; gap 4.0 m: falloff 0.44, peak tilt 92, rest tilt 90, moved 1.75 m, rest after 57 ticks (0.9 s), peak speed 3.9 m/s
+PROBE PASS 1.railing.far_less the far plaza railing (4 m) moves less than the near ones (0.3 m, 1 m) | moved 0.3 m: 7.92, 1 m: 8.09, 2.5 m: 4.18, 4 m: 1.75; slowest rest 139 ticks
+PROBE PASS 1.bin.rest.0.3 plaza bin thrown by a real grenade at 0.3 m reaches, then comes to rest within 10 s | gap 0.3 m: falloff 1.00, peak tilt 91, rest tilt 90, moved 8.79 m, rest after 147 ticks (2.5 s), peak speed 10.3 m/s
+PROBE PASS 1.bin.rest.1.0 plaza bin thrown by a real grenade at 1.0 m reaches, then comes to rest within 10 s | gap 1.0 m: falloff 1.00, peak tilt 102, rest tilt 90, moved 9.36 m, rest after 148 ticks (2.5 s), peak speed 9.7 m/s
+PROBE PASS 1.bin.rest.2.5 plaza bin thrown by a real grenade at 2.5 m reaches, then comes to rest within 10 s | gap 2.5 m: falloff 0.72, peak tilt 100, rest tilt 90, moved 4.96 m, rest after 137 ticks (2.3 s), peak speed 6.6 m/s
+PROBE PASS 1.bin.rest.4.0 plaza bin thrown by a real grenade at 4.0 m reaches, then comes to rest within 10 s | gap 4.0 m: falloff 0.44, peak tilt 90, rest tilt 90, moved 2.04 m, rest after 67 ticks (1.1 s), peak speed 3.9 m/s
+PROBE PASS 1.bin.tip45 some plaza bin props tip past 45 degrees over the four distances | gap 0.3 m: falloff 1.00, peak tilt 91, rest tilt 90, moved 8.79 m, rest after 147 ticks (2.5 s), peak speed 10.3 m/s; gap 1.0 m: falloff 1.00, peak tilt 102, rest tilt 90, moved 9.36 m, rest after 148 ticks (2.5 s), peak speed 9.7 m/s; gap 2.5 m: falloff 0.72, peak tilt 100, rest tilt 90, moved 4.96 m, rest after 137 ticks (2.3 s), peak speed 6.6 m/s; gap 4.0 m: falloff 0.44, peak tilt 90, rest tilt 90, moved 2.04 m, rest after 67 ticks (1.1 s), peak speed 3.9 m/s
+PROBE PASS 1.bin.far_less the far plaza bin (4 m) moves less than the near ones (0.3 m, 1 m) | moved 0.3 m: 8.79, 1 m: 9.36, 2.5 m: 4.96, 4 m: 2.04; slowest rest 148 ticks
+PROBE PASS 1.flip135 some props (tables, railings, bins over the twelve throws) flip past 135 degrees | flips: ["table 0.3 m (173)", "table 1.0 m (154)", "table 2.5 m (180)", "railing 0.3 m (173)", "railing 1.0 m (171)", "railing 2.5 m (144)"]
+PROBE PASS 2.block.wall a table behind a wall from the blast does not move | props reached 0, moved 0.000 m, tumbled false
+PROBE PASS 2.control.wall control: the same blast with no wall moves the table | props reached 1, moved 6.79 m
+PROBE PASS 2.block.bench a table behind a bench from the blast does not move | props reached 0, moved 0.000 m, tumbled false
+PROBE PASS 2.control.bench control: the same blast with no bench moves the table | props reached 1, moved 6.79 m
+PROBE PASS 2.overdose.reach an Overdosed (x1.3) blast reaches a table 5.4 m away that a normal blast does not | normal: reached 0 moved 0.00 m; Overdosed: reached 1, falloff 0.41, moved 1.03 m
+PROBE PASS 2.overdose.throw at 4.0 m the Overdosed blast throws a table at least as far as the normal one | normal: falloff 0.44 moved 0.74 m; Overdosed: falloff 0.61 moved 2.03 m
+PROBE PASS 3.add.table table: a second blast on a still-tumbling prop adds to its speed | after blast 1 v=(3.711505, 3.152769, -0.414065), 3 ticks later (3.622728, 2.906723, -0.237996), right after blast 2 (7.210895, 6.052876, -0.633126) (change 4.79 m/s)
+PROBE PASS 3.caps.table table: speed and spin never exceed the caps in the .tres (12 m/s, 720 deg/s) | max speed 12.00 m/s (cap 12.0), max spin 720 deg/s (cap 720), rested after 205 ticks
+PROBE PASS 3.add.railing railing: a second blast on a still-tumbling prop adds to its speed | after blast 1 v=(4.902925, 2.614993, -0.643231), 3 ticks later (4.829748, 2.088409, -0.633631), right after blast 2 (9.41109, 4.61348, -1.235055) (change 5.27 m/s)
+PROBE PASS 3.caps.railing railing: speed and spin never exceed the caps in the .tres (12 m/s, 720 deg/s) | max speed 12.00 m/s (cap 12.0), max spin 720 deg/s (cap 720), rested after 147 ticks
+PROBE PASS 10.scale.fall with time_scale 0.3 the first landing takes about 1/0.3 as many frames of wall time | scale 1.0: 76 frames (76 physics ticks), scale 0.3: 249 frames (249 ticks), ratio 3.28 (want 3.33), apex 2.75 vs 2.79 m
+PROBE PASS 10.scale.velocity per physics step the airborne velocity change is scaled by the time scale (0.3) | dv_y per tick -0.1943 at 1.0, -0.0587 at 0.3, ratio 0.30
+PROBE PASS 10.pause with the tree paused a tumbling prop does not move for 1 s and resumes after | tumbling true, held for 60 ticks true (drift 0.00000 m), moved after resume 1.441 m
+WARNING: Jolt Physics job system exceeded the maximum number of jobs. This should not happen. Please report this. Waiting for jobs to become available...
+     at: CreateJob (modules/jolt_physics/spaces/jolt_job_system.cpp:123)
+PROBE PASS 11.landing thudded fires only on landings above 1.5 m/s, louder volume for a harder landing (17 natural thuds from 9 tumbles) | softest 1.6 m/s at -17.7 dB, hardest 8.3 m/s at 0.0 dB, volume monotone with impact true, thuds below the minimum 0
+PROBE PASS 11.cooldown no two thuds of one prop closer than the cooldown (0.12 s = 7 ticks) | closest pair 8 ticks apart
+PROBE PASS 11.rule thud: none at 1.0 m/s, volume rises 2 -> 5 -> 9 m/s, a second thud inside the cooldown is dropped | fired [0.0, 1.0, 1.0, 1.0], volumes [-16.615385055542, -8.307692527771, 0.0] dB, immediate repeat blocked true
+PROBE PASS 12.fast a tumbling table striking a resting one at 6 m/s makes it tumble | struck table tumbled true, moved 0.61 m, rest tilt 0
+PROBE PASS 12.slow a strike at 1.8 m/s (chain tumble starts at 2.5, knock at 0.5) only knocks it, no tumble | struck table tumbled false, moved 0.064 m, rest tilt 0.0
+PROBE PASS 12.natural a real blast throwing a table into a resting one 0.15 m ahead makes that one tumble or move | struck table tumbled true, moved 1.32 m, rest tilt 0
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+EXIT open level=canteen
+PROBE INFO 9 rider canteen_dynamic_bottle_1 at (-4.467369, 0.073174, -14.26491) (parent Fallen_canteen_dynamic_bottle_1); first thing below it: canteen_main_col:<StaticBody3D#292913418890> at y 0.000
+PROBE INFO 9 rider canteen_dynamic_bowl_1 at (-3.917478, 0.457814, -15.18101) (parent Fallen_canteen_dynamic_bowl_1); first thing below it: canteen_main_col:<StaticBody3D#292913418890> at y 0.000
+PROBE PASS 9.close close blast: the table tips past 35 degrees and its bottles and bowls end on the floor | peak tilt 177, rest tilt 0, dropped 2 of 2, floor 0.00, rider mesh lowest/top above floor/gap to the static surface under it [0.0, 0.146, 0.0, 0.456, 0.531, -0.003] (table top was 0.96), table riders left 0
+PROBE PASS 9.far far blast that only slides keeps the riders on top | gap 4.8 m: peak tilt 9, moved 0.37 m, riders 2 still on (of 2)
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+EXIT open level=canteen
+PROBE INFO approach (-1.0, 0.0, 0.0): capsule does not fit at (5.7123, 0.000004, -4.27946)
+PROBE INFO approach (1.0, 0.0, 0.0): capsule does not fit at (-1.32614, 0.000004, -4.27946)
+PROBE INFO 7 lying table Prop9 after 1 blasts: tilt 90 degrees at (2.19308, 0.000004, -4.27946), box size as it lies (0.857412, 1.170764, 2.909729)
+PROBE INFO approach (-1.0, 0.0, 0.0): capsule does not fit at (5.7123, 0.000004, -4.27946)
+PROBE INFO approach (1.0, 0.0, 0.0): capsule does not fit at (-1.32614, 0.000004, -4.27946)
+PROBE PASS 7.enemy an enemy pushes a table lying on its side/upside down with no tick overlapping beyond the 4 mm skin | lying tilt 90, enemy travelled 6.56 m of the 5.96 m to clear the table, table moved 3.97 m (84 ticks moving, 85 pushed signals), overlap ticks vs collider box 0, vs visual box 2, 130 ticks
+PROBE PASS 7.player the player walking into the lying table is blocked by it | table lies at tilt 90; player progressed 2.72 m along the line, near face at 2.99 m, overlap ticks 0, table moved 0.185 m
+PROBE PASS 7.rethrow a second blast throws the lying table again | blast reached 4 props, tumbling right after true, moved 5.69 m, tilt 90 -> 23, rested after 382 ticks
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+EXIT open level=canteen
+PROBE PASS 7.dive the dive goes over an upright table that a blast moved | blast at 4.2 m from its end (tumbled, landed upright); moved 0.71 m, tilt 0.7; peak feet height over the footprint 0.919 vs table top 0.882 (floor 0.000), ticks over 68, overlap ticks 0, past false on top true
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=0 first_wave=1
+EXIT open level=plaza
+PROBE PASS 5.enemy_push an enemy pushing a plaza railing toward the balcony edge stops at the edge (still on the balcony, not tumbling) | Prop37 pushed 4 s toward the edge (apply_push as EnemyBase does): moved 0.142 m toward it, dy 0.0000 m, tilt 0.0
+PROBE INFO 5.edge.Prop26 physically on the floor below: true; body at rest in the engine but PushableProp still tumbling: false
+PROBE PASS 5.edge.Prop26 railing Prop26 blasted at the 8.4 m balcony edge goes over, falls and rests on the floor below | blast reached 2 props, rested after 403 ticks, box lowest point 0.00 m (started at 8.39, fell 8.39 m), floor under it 0.00 m, lowest corner 0.000 m above it, tilt 90, overlap false, outside false
+PROBE INFO 5.edge.Prop36 physically on the floor below: true; body at rest in the engine but PushableProp still tumbling: false
+PROBE PASS 5.edge.Prop36 railing Prop36 blasted at the 8.4 m balcony edge goes over, falls and rests on the floor below | blast reached 2 props, rested after 163 ticks, box lowest point 0.00 m (started at 8.40, fell 8.40 m), floor under it 0.00 m, lowest corner 0.000 m above it, tilt 90, overlap false, outside false
+PROBE INFO 5.edge.Prop24 physically on the floor below: true; body at rest in the engine but PushableProp still tumbling: false
+PROBE PASS 5.edge.Prop24 railing Prop24 blasted at the 16.8 m balcony edge goes over, falls and rests on the floor below | blast reached 2 props, rested after 226 ticks, box lowest point 0.00 m (started at 16.80, fell 16.80 m), floor under it 0.00 m, lowest corner 0.000 m above it, tilt 90, overlap false, outside false
+PROBE INFO 5.edge.Prop32 physically on the floor below: true; body at rest in the engine but PushableProp still tumbling: false
+PROBE PASS 5.edge.Prop32 railing Prop32 blasted at the 16.8 m balcony edge goes over, falls and rests on the floor below | blast reached 2 props, rested after 221 ticks, box lowest point 0.00 m (started at 16.80, fell 16.80 m), floor under it 0.00 m, lowest corner 0.000 m above it, tilt 90, overlap false, outside false
+PROBE INFO 6 gap at (6.08, 8.385, -27.64), outward (0.0, 0.0, 1.0), wall Wall_Prop26 centre plane 0.20 m beyond the gap centre, solid on layer 1 across the gap: false
+PROBE INFO 6 balcony run-up behind the gap: 7.96 m of floor before static geometry
+PROBE PASS 6.walk the player walking into the gap is stopped by the balcony wall | max progress -0.30 m past the gap centre (wall plane at 0.20), lowest y 8.40 (floor 8.39)
+PROBE PASS 6.control.walk control: with the wall switched off the player walks out of the gap and falls | max progress 14.58 m, lowest y 0.00 (floor 8.39)
+PROBE PASS 6.dive a dive into the gap is stopped by the balcony wall | started 3.0 m from the gap, max progress -0.68 m past the gap centre (wall plane at 0.20), lowest y 8.40 (floor 8.39), dive took 109 ticks
+PROBE PASS 6.superspeed superspeed (x2.34) into the gap is stopped by the balcony wall | max progress -0.32 m past the gap centre (wall plane at 0.20), lowest y 8.40, active true
+PROBE PASS 6.enemy a living enemy driven into the gap (real EnemyBase move, 5 m/s) is stopped by the balcony wall | max progress -0.35 m (wall plane at 0.20), lowest y 8.40
+PROBE PASS 6.control.enemy control: with the wall switched off the enemy goes out of the gap and falls | max progress 8.94 m, lowest y 0.00
+PROBE PASS 6.grenade a grenade thrown through the gap passes the balcony wall | exploded at (6.08, 0.0, -16.14005): 11.50 m past the gap centre (wall plane at 0.20), 8.39 m below the balcony
+PROBE PASS 6.shot a gun shot through the gap passes the balcony wall (and never hits it) | hit plaza_main_col at (6.079998, 0.000001, -2.167801), 25.47 m past the gap centre (wall plane at 0.20), collider layer 1
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=0 first_wave=1
+EXIT open level=plaza
+PROBE INFO 8 candidate blast (4.065, 8.9, -28.5) would reach 3 railings
+PROBE PASS 8.rebake one blast throwing several railings gives one navigation re-bake | blast at (4.065, 8.9, -28.5) reached 3 railings, 4 railings moved 0.3 m or more (2 fell to the floor below), rested after 194 ticks, re-bakes 1
+PROBE PASS 8.path after a railing falls to the floor below, a nav path across its new spot goes around it | railing Prop25 now at (-2.644784, 0.0, -24.09686) (was (2.05, 8.385, -27.64)), 4 lines evaluated, 0 paths cross it: ["7 points goes around", "7 points goes around", "7 points goes around", "9 points goes around"]
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+EXIT open level=canteen
+WARNING: Fallen rider Fallen_canteen_dynamic_bottle_11 left the level at (1.954577, -1.043223, 4.639881); put back on the floor at (1.976944, 0.000004, 4.632807)
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _physics_process (res://src/levels/table.gd:1324)
+PROBE PASS 4.canteen.floor canteen sweep: no prop's box (lowest corner) ends more than 2 cm (+1 mm of noise) below its floor | 32 blasts (32 reached a prop), 16 props, worst rest 337 ticks (5.6 s), 0 prop-checks more than 2.1 cm below the floor (worst 0.0 m; Jolt penetration slop is 0.02), 0 overlapping static geometry with the box shrunk 3 cm per side (1 with it shrunk 5 mm), 0 outside bounds, 0 not at rest, 14 props end tilted >30 deg. 
+PROBE PASS 4.canteen.static canteen sweep: no prop overlaps static geometry after settling (box shrunk 3 cm per side, above the 2 cm Jolt slop) | 32 blasts (32 reached a prop), 16 props, worst rest 337 ticks (5.6 s), 0 prop-checks more than 2.1 cm below the floor (worst 0.0 m; Jolt penetration slop is 0.02), 0 overlapping static geometry with the box shrunk 3 cm per side (1 with it shrunk 5 mm), 0 outside bounds, 0 not at rest, 14 props end tilted >30 deg. 
+PROBE PASS 4.canteen.bounds canteen sweep: no prop is outside the level bounds, all settle within 900 ticks | 32 blasts (32 reached a prop), 16 props, worst rest 337 ticks (5.6 s), 0 prop-checks more than 2.1 cm below the floor (worst 0.0 m; Jolt penetration slop is 0.02), 0 overlapping static geometry with the box shrunk 3 cm per side (1 with it shrunk 5 mm), 0 outside bounds, 0 not at rest, 14 props end tilted >30 deg. 
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=0 first_wave=1
+EXIT open level=plaza
+PROBE PASS 4.plaza.floor plaza sweep: no prop's box (lowest corner) ends more than 2 cm (+1 mm of noise) below its floor | 36 blasts (36 reached a prop), 37 props, worst rest 367 ticks (6.1 s), 0 prop-checks more than 2.1 cm below the floor (worst 0.0129 m; Jolt penetration slop is 0.02), 0 overlapping static geometry with the box shrunk 3 cm per side (192 with it shrunk 5 mm), 0 outside bounds, 0 not at rest, 32 props end tilted >30 deg. 
+PROBE PASS 4.plaza.static plaza sweep: no prop overlaps static geometry after settling (box shrunk 3 cm per side, above the 2 cm Jolt slop) | 36 blasts (36 reached a prop), 37 props, worst rest 367 ticks (6.1 s), 0 prop-checks more than 2.1 cm below the floor (worst 0.0129 m; Jolt penetration slop is 0.02), 0 overlapping static geometry with the box shrunk 3 cm per side (192 with it shrunk 5 mm), 0 outside bounds, 0 not at rest, 32 props end tilted >30 deg. 
+PROBE PASS 4.plaza.bounds plaza sweep: no prop is outside the level bounds, all settle within 900 ticks | 36 blasts (36 reached a prop), 37 props, worst rest 367 ticks (6.1 s), 0 prop-checks more than 2.1 cm below the floor (worst 0.0129 m; Jolt penetration slop is 0.02), 0 overlapping static geometry with the box shrunk 3 cm per side (192 with it shrunk 5 mm), 0 outside bounds, 0 not at rest, 32 props end tilted >30 deg. 
+PROBE NOTRUN 13.canteen frame time needs the Performance monitor, which is 0 headless; run with the 'frame' argument under xvfb (see the second part of this file)
+PROBE NOTRUN 13.balcony frame time needs the Performance monitor, which is 0 headless; run with the 'frame' argument under xvfb (see the second part of this file)
+PROBE TOTAL checks=67 pass=65 fail=0 notrun=2

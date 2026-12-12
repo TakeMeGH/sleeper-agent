@@ -2,6 +2,11 @@ class_name EnemyBase
 extends CharacterBody3D
 ## Shared enemy body: placeholder capsule, navigation, take_hit, knockback, death and drops.
 ## Subclasses (MeleeEnemy, RangedEnemy, BossEnemy) implement _think().
+## Story 037: an enemy runs on its zone's time. Once per physics frame it asks TimeZones for the time scale at its
+## position and scales its own delta by it (movement, turning, aim, fire rate, reload, swings, timers, the dead body
+## and its fade), and hands it to its EnemyVisual (animations). Its velocity stays in its own time units: move_and_slide
+## gets velocity x scale and the velocity is divided back after, so crossing a zone's edge changes only how fast it
+## moves, never its velocity (no snap).
 
 signal damaged(amount: float, health_left: float)
 signal died(enemy: EnemyBase)
@@ -89,6 +94,10 @@ var _shot_sounds_played: int = 0
 ## Debug/capture only: skips the AI step so the enemy stands where it was spawned.
 var debug_freeze_ai: bool = false
 
+## Story 037: time scale at this body's position, latched once per physics frame (1.0 outside every zone).
+var _time_scale: float = 1.0
+var _time_zones: TimeZones
+
 
 func _ready() -> void:
 	collision_layer = LAYER_ENEMY
@@ -116,7 +125,9 @@ func _ready() -> void:
 	_agent.link_reached.connect(_on_link_reached)
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(engine_delta: float) -> void:
+	# Story 037: this enemy's own time step (its zone's scale x the engine step).
+	var delta: float = engine_delta * _latch_time_scale()
 	if _dead:
 		_slide_dead_body(delta)
 		return
@@ -137,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	var before: Vector3 = global_position
-	move_and_slide()
+	_move_scaled()
 	_push_props(delta)
 	_update_stuck(delta, before)
 	if _visual != null and not debug_freeze_ai:
@@ -212,7 +223,7 @@ func _slide_dead_body(delta: float) -> void:
 			velocity += get_gravity() * delta
 		else:
 			velocity.y = 0.0
-		move_and_slide()
+		_move_scaled()
 		if _dying_left <= 0.0 and _visual == null:
 			queue_free()
 	if _visual != null:
@@ -227,7 +238,7 @@ func _fly_dead_body(delta: float) -> void:
 	velocity.x = _knockback.x
 	velocity.z = _knockback.z
 	velocity += get_gravity() * delta
-	move_and_slide()
+	_move_scaled()
 	if _air_grace <= 0.0 and is_on_floor():
 		_airborne = false
 		velocity.y = 0.0
@@ -247,6 +258,32 @@ func _corpse_step(delta: float) -> void:
 
 func _exit_tree() -> void:
 	_corpses.erase(self)
+
+
+## Time scale this enemy runs at (its zone's, latched this physics frame; 1.0 outside every zone). Story 037.
+func get_time_scale() -> float:
+	return _time_scale
+
+
+## Asks TimeZones for the scale at this body's centre, keeps it for the frame and hands it to the visual.
+func _latch_time_scale() -> float:
+	if _time_zones == null or not is_instance_valid(_time_zones):
+		_time_zones = TimeZones.find_for(self)
+	# The body's centre (the collision capsule's middle, standing or lying), as the brief defines "in the zone".
+	var center: Vector3 = _collision.global_position if _collision != null else global_position
+	_time_scale = 1.0 if _time_zones == null else _time_zones.time_scale_at(center)
+	if _visual != null:
+		_visual.set_time_scale(_time_scale)
+	return _time_scale
+
+
+## move_and_slide on this enemy's time: the move uses velocity x the time scale, then the velocity (changed by the
+## slide) is divided back, so it stays in the enemy's own time units and never compounds between frames.
+func _move_scaled() -> void:
+	var m: float = maxf(_time_scale, TimeZones.MIN_SCALE)
+	velocity *= m
+	move_and_slide()
+	velocity /= m
 
 
 ## Number of dead bodies currently kept (for probes).

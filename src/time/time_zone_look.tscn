@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/time/time_zone_look.gd" id="1_look"]
+[ext_resource type="Resource" path="res://assets/data/player/time_zone_look.tres" id="2_lookdata"]
+[ext_resource type="Shader" path="res://src/time/time_zone_look.gdshader" id="3_shader"]
+[ext_resource type="Shader" path="res://src/time/time_zone_look_far.gdshader" id="4_shader_far"]
+
+[sub_resource type="SphereMesh" id="Mesh_zone"]
+radius = 1.0
+height = 2.0
+radial_segments = 48
+rings = 24
+
+[sub_resource type="ShaderMaterial" id="Mat_zone_near"]
+render_priority = -1
+shader = ExtResource("3_shader")
+
+[sub_resource type="ShaderMaterial" id="Mat_zone"]
+render_priority = -2
+next_pass = SubResource("Mat_zone_near")
+shader = ExtResource("4_shader_far")
+
+[node name="TimeZoneLook" type="Node3D" node_paths=PackedStringArray("sphere", "place_voice")]
+script = ExtResource("1_look")
+data = ExtResource("2_lookdata")
+sphere = NodePath("Sphere")
+place_voice = NodePath("PlaceVoice")
+
+[node name="Sphere" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_zone")
+surface_material_override/0 = SubResource("Mat_zone")
+
+[node name="PlaceVoice" type="AudioStreamPlayer3D" parent="."]
+bus = &"SFX"

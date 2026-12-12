@@ -1,0 +1,50 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+Movie Maker mode enabled, recording movie in 1280×720 @ 30 FPS...
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+CAPTURE mode edge, level ready at physics frame 1, movie frame 0
+CAPTURE waves stopped (spawner.stop) at physics frame 2
+CAPTURE zone placed via ShiftAbility at (0.2, 0.001, 9.5) radius 8.0 scale 0.30 for 7.0 s (heart frozen at 45.0 bpm), physics frame 21, movie frame 10
+CAPTURE player stepped out to (0.2, 0.267401, -4.5), 14.0 m from the zone centre (physics frame 31, movie frame 15)
+CAPTURE fired=true at physics frame 51, movie frame 25
+CAPTURE side-on view at (-6.69, 0.27, 3.22) looking at the edge (0.2, 0.001, 2.0) (physics frame 53, movie frame 26)
+CAPTURE grenade 2.73 m outside the edge: world 35.01 m/s (x1.00, own 35.01 m/s) physics frame 57, movie frame 28
+CAPTURE grenade 2.15 m outside the edge: world 35.02 m/s (x1.00, own 35.02 m/s) physics frame 58, movie frame 29
+CAPTURE grenade 1.57 m outside the edge: world 35.02 m/s (x1.00, own 35.03 m/s) physics frame 59, movie frame 29
+CAPTURE grenade 0.99 m outside the edge: world 35.03 m/s (x1.00, own 35.04 m/s) physics frame 60, movie frame 30
+CAPTURE grenade 0.41 m outside the edge: world 35.04 m/s (x1.00, own 35.05 m/s) physics frame 61, movie frame 30
+CAPTURE grenade 0.17 m inside the edge: world 35.05 m/s (x1.00, own 35.06 m/s) physics frame 62, movie frame 31
+CAPTURE grenade 0.34 m inside the edge: world 10.52 m/s (x0.30, own 35.06 m/s) physics frame 63, movie frame 31
+CAPTURE grenade crossed the edge at physics frame 63, movie frame 31
+CAPTURE grenade 0.52 m inside the edge: world 10.52 m/s (x0.30, own 35.06 m/s) physics frame 64, movie frame 32
+CAPTURE grenade 0.69 m inside the edge: world 10.52 m/s (x0.30, own 35.07 m/s) physics frame 65, movie frame 32
+CAPTURE grenade 0.87 m inside the edge: world 10.52 m/s (x0.30, own 35.07 m/s) physics frame 66, movie frame 33
+CAPTURE grenade 1.04 m inside the edge: world 10.52 m/s (x0.30, own 35.08 m/s) physics frame 67, movie frame 33
+CAPTURE grenade 1.21 m inside the edge: world 10.52 m/s (x0.30, own 35.08 m/s) physics frame 68, movie frame 34
+CAPTURE grenade 1.39 m inside the edge: world 10.52 m/s (x0.30, own 35.08 m/s) physics frame 69, movie frame 34
+CAPTURE grenade 1.56 m inside the edge: world 10.53 m/s (x0.30, own 35.09 m/s) physics frame 70, movie frame 35
+CAPTURE grenade 1.74 m inside the edge: world 10.53 m/s (x0.30, own 35.09 m/s) physics frame 71, movie frame 35
+CAPTURE grenade 1.91 m inside the edge: world 10.53 m/s (x0.30, own 35.10 m/s) physics frame 72, movie frame 36
+CAPTURE grenade 2.08 m inside the edge: world 10.53 m/s (x0.30, own 35.10 m/s) physics frame 73, movie frame 36
+CAPTURE grenade 2.26 m inside the edge: world 10.53 m/s (x0.30, own 35.11 m/s) physics frame 74, movie frame 37
+CAPTURE grenade 2.43 m inside the edge: world 10.53 m/s (x0.30, own 35.11 m/s) physics frame 75, movie frame 37
+CAPTURE grenade 2.61 m inside the edge: world 10.53 m/s (x0.30, own 35.12 m/s) physics frame 76, movie frame 38
+CAPTURE grenade 2.78 m inside the edge: world 10.54 m/s (x0.30, own 35.12 m/s) physics frame 77, movie frame 38
+CAPTURE grenade 2.95 m inside the edge: world 10.54 m/s (x0.30, own 35.13 m/s) physics frame 78, movie frame 39
+CAPTURE blast at physics frame 128 (movie frame 64) at (0.200361, 0.000004, 13.42402), 3.9 m from the zone centre, scale there x0.30
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+--------------------------------------------------------------------------------
+Done recording movie at path: /tmp/claude-0/s/030045536102/scratchpad/cap037d/edge/shot.png
+300 frames at 30 FPS (movie length: 00:00:10:00), recorded in 00:02:17 (7% of real-time speed).
+CPU render time: 13.32 seconds (average: 44.40 ms/frame)
+GPU render time: 13.78 seconds (average: 45.94 ms/frame)
+Encoding time: 57.35 seconds (average: 191.17 ms/frame)
+--------------------------------------------------------------------------------

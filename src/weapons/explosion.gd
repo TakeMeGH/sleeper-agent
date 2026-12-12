@@ -3,7 +3,9 @@ extends Node3D
 ## The look and sound of a grenade blast (story 035): a flash of light that fades, a fireball, smoke that hangs, sparks
 ## and debris, a scorch mark that fades (capped), a boom picked by the listener's distance, and a camera shake by
 ## distance on the player's GunFeel. The nodes and their tuning live in explosion.tscn; the grenade calls play().
-## It runs on world time (slow motion slows it) and frees itself when everything is done.
+## Story 037: it runs on its zone's time: each frame it asks TimeZones for the scale at its centre and scales its own
+## delta (flash, scorch fade, lifetime) and the particles' speed_scale by it; the boom is re-pitched per voice by
+## TimeZones. It frees itself when everything is done.
 
 ## Every explosion still playing is in this group (LevelRotation frees them on a level change).
 const GROUP: StringName = &"grenade_explosions"
@@ -47,6 +49,8 @@ var _life: float = 0.0
 var _scorch_alpha: float = 0.0
 var _playing: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _time_scale: float = 1.0
+var _time_zones: TimeZones
 
 
 ## Plays the blast at `center` on a surface with `normal`. `radius_scale` grows the fireball and the scorch (an
@@ -74,15 +78,18 @@ func play(center: Vector3, normal: Vector3, radius_scale: float, tint: Color, da
 		particles.restart()
 		_life = maxf(_life, particles.lifetime + 0.2)
 	_place_scorch(up, radius_scale)
+	_time_scale = -1.0
+	_latch_time_scale()
 	_play_boom(center)
 	_shake(center, data)
 	_life = maxf(_life, flash_seconds)
 	_playing = true
 
 
-func _process(delta: float) -> void:
+func _process(engine_delta: float) -> void:
 	if not _playing:
 		return
+	var delta: float = engine_delta * _latch_time_scale()
 	_age += delta
 	if flash != null:
 		var k: float = clampf(1.0 - _age / maxf(flash_seconds, 0.001), 0.0, 1.0)
@@ -95,7 +102,25 @@ func _process(delta: float) -> void:
 		queue_free()
 
 
-## Seconds since the blast (world time).
+## The time scale at the blast's centre (1.0 outside every zone). Story 037.
+func get_time_scale() -> float:
+	return _time_scale
+
+
+## Asks TimeZones for the scale at the centre and hands it to the particles.
+func _latch_time_scale() -> float:
+	if _time_zones == null or not is_instance_valid(_time_zones):
+		_time_zones = TimeZones.find_for(self)
+	var value: float = 1.0 if _time_zones == null else _time_zones.time_scale_at(global_position)
+	if not is_equal_approx(value, _time_scale):
+		_time_scale = value
+		for particles: CPUParticles3D in [fireball, smoke, sparks, debris]:
+			if particles != null:
+				particles.speed_scale = _time_scale
+	return _time_scale
+
+
+## Seconds since the blast (its own time).
 func get_age() -> float:
 	return _age
 

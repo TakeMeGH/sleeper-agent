@@ -1,12 +1,12 @@
 # Story 037: Slow motion as a zone: a bubble of slow time instead of slowing the whole game
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -33,27 +33,27 @@
 
 **Rules: the zone**
 
-- [ ] Pressing Shift in the slow zone (10–60 bpm) places a **slow-motion zone** instead of slowing the whole game.
+- [x] Pressing Shift in the slow zone (10–60 bpm) places a **slow-motion zone** instead of slowing the whole game.
   - The zone is a sphere of a set radius, centred where the player stands when they press Shift.
   - It stays where it was placed for its duration (it does not follow the player), then the cooldown runs as today.
   - Superspeed is unchanged.
-- [ ] **Inside the zone, time runs at the zone's time scale** (data; starts at today's 0.3, and 0 freezes everything inside, as Chronosphere does). That covers:
+- [x] **Inside the zone, time runs at the zone's time scale** (data; starts at today's 0.3, and 0 freezes everything inside, as Chronosphere does). That covers:
   - enemies: movement, turning, aim, fire rate, reload, melee swings and animations;
   - grenades in flight;
   - pushable props, including tables and railings shoved by a blast (story 036);
   - thrown bodies and corpses, drops and pickups;
   - effects: particles, blood, smoke, the explosion and scorch fade.
-- [ ] **Outside the zone everything runs at normal time.** Slow motion no longer touches `Engine.time_scale`.
-- [ ] **Crossing the edge.** Something is in the zone while its centre is inside the sphere. It slows the moment it enters and returns to normal the moment it leaves: a grenade fired into the zone slows as it crosses the edge, and an enemy walking out speeds up. Nothing jitters, snaps position or loses its velocity at the edge.
-- [ ] **The caster is never slowed**, inside the zone or out (Chronosphere's rule). The player moves, looks, fires, reloads and consumes at normal speed. Story 016's player time scale (0.7) is retired. Its other edge stays: while the player is inside their own zone, the dive hangs in the air longer (data).
-- [ ] **The caster's own grenades slow too.** Only the player is immune: a grenade they fire inside the zone hangs in the air until it leaves.
-- [ ] **Things with no place in the world run on normal time**: wave and spawn timers, the heart rate and its fall, ability cooldowns, and the slot machine and buy stations (a player using them is never slowed). The completion notes list what each did under the old global slow motion.
-- [ ] **One authority decides.** A single class owns the zones and answers "what time scale applies to this thing now?".
+- [x] **Outside the zone everything runs at normal time.** Slow motion no longer touches `Engine.time_scale`.
+- [x] **Crossing the edge.** Something is in the zone while its centre is inside the sphere. It slows the moment it enters and returns to normal the moment it leaves: a grenade fired into the zone slows as it crosses the edge, and an enemy walking out speeds up. Nothing jitters, snaps position or loses its velocity at the edge.
+- [x] **The caster is never slowed**, inside the zone or out (Chronosphere's rule). The player moves, looks, fires, reloads and consumes at normal speed. Story 016's player time scale (0.7) is retired. Its other edge stays: while the player is inside their own zone, the dive hangs in the air longer (data).
+- [x] **The caster's own grenades slow too.** Only the player is immune: a grenade they fire inside the zone hangs in the air until it leaves.
+- [x] **Things with no place in the world run on normal time**: wave and spawn timers, the heart rate and its fall, ability cooldowns, and the slot machine and buy stations (a player using them is never slowed). The completion notes list what each did under the old global slow motion.
+- [x] **One authority decides.** A single class owns the zones and answers "what time scale applies to this thing now?".
   - Every world-time system asks it and never decides for itself, so a server can later own the answer while clients only show it.
   - The answer depends only on the zones and positions, never on a camera, a screen effect or anything else local to one player.
   - Props inside a zone are moved by the same simulation, so a server can run them later.
   - Several zones can exist at once (one per player in a later multiplayer build). Something inside two zones takes the slowest scale.
-- [ ] **Hitstop and reset.**
+- [x] **Hitstop and reset.**
   - A kill's hitstop (story 011) still freezes the game briefly, then returns everything to its zone's speed.
   - On run end, level change or restart the zone is removed and everything is back to normal time, with no stuck state.
 
@@ -63,7 +63,7 @@
 - [ ] **Placing it has weight**: a pulse spreads from the player to the edge, with today's slow-motion start sound.
 - [ ] **Story 013's look**: the colour grade and muffled audio show while the player is inside their zone, and ease off as they step out. Sounds from things inside the zone (gunshots, booms, steps) are pitched down and muffled wherever the player stands; the world outside sounds normal.
 - [ ] Slowed enemies, grenades and props read clearly as slowed from outside the zone too: the same motion, only slower, with nothing popping or stuttering.
-- [ ] Every value is in data: the radius, duration, time scale inside, cooldown, dive hang inside the zone, and the look and sound.
+- [x] Every value is in data: the radius, duration, time scale inside, cooldown, dive hang inside the zone, and the look and sound.
 
 ---
 
@@ -98,14 +98,22 @@
 ## Files
 
 - `src/player/shift_ability.gd`, `src/player/shift_ability_data.gd`, `assets/data/player/shift_ability.tres`
-- `src/player/player_time.gd`, `src/player/dive_state.gd`
-- New: the authority and the zone (for example `src/time/time_zones.gd`, `src/time/time_zone.gd`, `src/time/time_zone.tscn`, `src/time/time_zone_data.gd`, `assets/data/player/time_zone.tres`)
-- `src/ai/enemy_base.gd`, `src/ai/enemy_visual.gd`, `src/ai/ranged_enemy.gd`, `src/ai/melee_enemy.gd`, `src/ai/boss_enemy.gd`, `src/ai/drop_pickup.gd`
-- `src/weapons/grenade.gd`, `src/weapons/explosion.gd`, `src/weapons/gun_toss.gd`, `src/player/death_collapse.gd`
-- `src/levels/table.gd`
-- `src/ui/screen_effects/ability_look.gd`, `assets/data/player/ability_look.tres` (story 013's look)
-- `src/economy/slot_cues.gd`, `src/economy/weapon_box.gd`, `src/weapons/real_clock.gd` (users of the global scale)
-- `src/run/game.tscn` (adds the authority)
+- `src/player/player_time.gd`, `src/player/dive_state.gd`, `src/player/dive_data.gd` (doc only), `src/player/death_collapse.gd` (doc only), `src/player/player.tscn` (sets the zone data on ShiftAbility)
+- New: the authority and the zone, all in `src/time/`:
+  - `time_zones.gd` (the authority), `time_zone_data.gd`, `time_zone_voices.gd` (per-voice pitch), `time_zone_body.gd` (Jolt bodies)
+  - `time_zone_look.tscn`, `time_zone_look.gd`, `time_zone_look_data.gd`
+  - `time_zone_look.gdshader` (near skin), `time_zone_look_far.gdshader` (far wall), `time_zone_look.gdshaderinc`
+  - `.uid`s
+- New: `assets/data/player/time_zone.tres`, `assets/data/player/time_zone_look.tres`
+- New: `assets/audio/sfx/synth/sfx_time_zone_place.wav` and `.import` (placeholder, generated by `.scratch/gen_zone_place.py`)
+- `src/ai/enemy_base.gd`, `src/ai/enemy_visual.gd`, `src/ai/drop_pickup.gd` (`ranged_enemy.gd`, `melee_enemy.gd`, `boss_enemy.gd` unchanged: they get the scaled delta through `_think`)
+- `src/weapons/grenade.gd`, `src/weapons/explosion.gd`, `src/weapons/gun_toss.gd` (doc only), `src/weapons/real_clock.gd`
+- `src/levels/table.gd`, `src/levels/spawn_door.gd` (comment only)
+- `src/ui/screen_effects/ability_look.gd` (`ability_look.tres` unchanged)
+- `src/economy/slot_cues.gd`, `src/economy/weapon_box.gd`, `src/economy/buy_station.gd`, `src/economy/vending_machine.gd` (exempt from zone pitch)
+- `src/run/game.tscn` (adds the `TimeZones` node)
+- `.godot/global_script_class_cache.cfg` (new class names)
+- Capture driver: `src/run/slow_zone_capture.gd` and `.uid`, plus scenes `src/run/game_slow_zone_{inside,outside,edge,table}.tscn`
 - `.scratch/probes/p037.gd` (probe, not game code)
 
 ## QA Test Cases
@@ -125,7 +133,7 @@
 
 Plus a probe (`probe.txt`) for the rules (the scale at positions, crossing the edge, caster immune, global timers at normal time, reset on run end), and sign-off on the feel in `production/qa/evidence/story-037-slow-motion-zone-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `production/qa/evidence/story-037-slow-motion-zone/` (6 screenshots, 4 capture logs, `probe.txt` 32/32, `regression-039-probe.txt`, `regression-040-probe.txt`, `stamp.txt`) and `production/qa/evidence/story-037-slow-motion-zone-evidence.md` (feel sign-off open)
 
 ---
 
@@ -148,3 +156,60 @@ All for Abdul's review. The zone itself was approved and added to the brief on 2
 - Global timers (waves, spawns, heart rate, cooldowns) run at normal time while a zone is up · chosen 2026-12-12 (story creation)
 - Built single-player first, with one authority class standing in for the server; no networking in this story · chosen 2026-12-12 (story creation)
 - Starting values, tune in playtest · chosen 2026-12-12 (story creation): radius 8 m, duration 7 s and cooldown 8 s (today's values), time scale inside 0.3.
+- The tossed gun and the gun dropped on death stay on normal time (the brief let either way) · chosen 2026-12-12 (dev-story)
+- Sounds from inside a zone are pitched per voice to 60 % of the zone's slowing, never below 0.35. There is no per-voice muffle: Godot's per-voice low-pass fades with distance and would not muffle near sounds. Story 013's bus muffle applies while the player is in their own zone · chosen 2026-12-12 (dev-story)
+- No slow-motion start sound existed, so placing the zone plays a new placeholder, a synthesised falling "whoomp" at −3 dB · chosen 2026-12-12 (dev-story)
+- The look: a cold cyan edge (0.3, 0.65, 0.8) with a fresnel rim, a faint blue tint, slow drifting bands on the inner wall, and a 0.35 s pulse growing from 5 % of the radius. It draws in two passes, and both sort under smoke and fire · chosen 2026-12-12 (dev-story)
+- A zone slower than 0.01 freezes Jolt bodies (constant `TimeZoneBody.FREEZE_BELOW`), because Jolt otherwise sleeps them and loses their velocity. While slowed, bodies never sleep · chosen 2026-12-12 (engine check)
+- The slot machine, buy stations and vending machines are exempt from zone pitch (a player using them is never slowed) · chosen 2026-12-12 (dev-story)
+
+## Completion Notes
+**Completed**: 2026-12-12 (dev-story then story-done, one story at a time as Abdul chose on 2026-12-12)
+**Criteria**: 10/14 passing. 4 Feel criteria are deferred to Abdul's sign-off, because stills and a probe cannot judge motion, the pulse or sound:
+- the zone seen from inside and out;
+- placing it has weight;
+- story 013's look and the sound inside;
+- slowed things read as slowed.
+
+**What each system did under the old whole-game slow motion, and what it does now:**
+
+| System | Now | Under the old global slow motion |
+|---|---|---|
+| `ShiftAbility` | Places a zone; writes `Engine.time_scale` for the hitstop only | The only writer of `Engine.time_scale` (0.3 × hitstop) |
+| `PlayerTime` | Multiplier always 1.0 (retired) | Gave player systems 0.7 / 0.3 so the player ran at 0.7 |
+| Player movement, gun, gun feel, consumables, viewmodel, footsteps | Normal time (the caster is never slowed) | 0.7 through `PlayerTime` |
+| `dive_state` | The hang is latched while the player is inside their own zone | A 2.0 hang while slow motion was active |
+| Enemies (`EnemyBase`, ranged, melee, boss) and corpses | Positional | 0.3 through the engine delta |
+| `EnemyVisual` (tree, fall, tumble and fade tweens, timers) | Positional | Slowed through the engine delta |
+| `Grenade`, its trail, `Explosion` | Positional | Physics and process delta at 0.3 |
+| `PushableProp` push and tumble, and the items they drop | Positional; Jolt bodies through `TimeZoneBody` | Engine delta at 0.3; Jolt slowed by `Engine.time_scale` |
+| `DropPickup` | Positional; collecting is never slowed | Slowed |
+| `gun_toss`, `death_collapse` | Normal time | Slowed through Jolt and the delta |
+| `heart_rate`, `interactor`, `real_clock`, HUD clocks | Normal time; only a hitstop is undone | Real seconds; undid slow motion and hitstop |
+| Wave spawner (`create_timer`), `spawn_door` | Normal time | Slowed to 0.3 |
+| `slot_cues`, `weapon_box`, buy stations, vending machines | Exempt; only a hitstop bends their pitch | Voices pitched by `Engine.time_scale` (0.3) |
+| Positional voices (enemies, SFX, booms, thuds, drops) | Pitched per voice inside a zone | Not per voice; only `AbilityLook`'s bus effects |
+| `AbilityLook` (story 013) | Follows the player being inside their own zone | Followed the ability's start and end |
+| `run_end_screen` | Unchanged; still resets `Engine.time_scale` on restart | The same |
+
+**Deviations** (advisory):
+- Files outside the planned list: `src/player/player.tscn`, `src/economy/buy_station.gd`, `src/economy/vending_machine.gd`, plus comment-only lines in `spawn_door.gd`, `dive_data.gd`, `gun_toss.gd` and `death_collapse.gd`.
+- Also new beyond the list's examples: the helpers `time_zone_voices.gd`, `time_zone_body.gd` and `time_zone_look_data.gd`, the shader trio, a capture driver with 4 scenes, and a placeholder sound.
+- "Today's slow-motion start sound" did not exist, so the pulse plays a new placeholder.
+- Positional voices are pitched but not muffled per voice (see Calls).
+- The zone's shader was compiled and seen in Compatibility only. Forward+ (Abdul's Windows build) is unchecked here.
+- **Known gaps**, rare and cosmetic:
+  - an enemy pushing a prop across the edge is not converted between the two scales;
+  - a grenade trail's life is not extended by a zone placed over it after its grenade blew;
+  - items dropped off tables have no spin cap in data.
+- Story 035 (the grenade) is still In Progress; this story builds on it as it stands.
+
+**Test Evidence**: Integration, tests waived at qa.level minimal. Run: OBSERVED, in `production/qa/evidence/story-037-slow-motion-zone/`:
+- 6 screenshots and 4 capture logs;
+- `probe.txt`: 32 of 32, 0 fail;
+- `regression-039-probe.txt` (65 pass, 2 NOTRUN frame-time, 0 fail) and `regression-040-probe.txt` (24 of 24);
+- `stamp.txt`.
+
+The feel sign-off in `production/qa/evidence/story-037-slow-motion-zone-evidence.md` is open.
+
+**Reviewed by**: self, no independent review (solo mode). Engine check by godot-specialist: 4 bugs and 8 risks found, all fixed and covered by probe lines F1, R1, R2, F4, V1 and V2.

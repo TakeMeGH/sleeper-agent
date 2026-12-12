@@ -4,8 +4,6 @@
 
 [resource]
 script = ExtResource("1_sdata")
-slow_time_scale = 0.3
-player_time_scale = 0.7
 slow_seconds = 7.0
 superspeed_multiplier = 1.8
 superspeed_seconds = 8.0

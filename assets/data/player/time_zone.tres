@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TimeZoneData" format=3]
+
+[ext_resource type="Script" path="res://src/time/time_zone_data.gd" id="1_tzdata"]
+[ext_resource type="PackedScene" path="res://src/time/time_zone_look.tscn" id="2_look"]
+
+[resource]
+script = ExtResource("1_tzdata")
+radius = 8.0
+time_scale_inside = 0.3
+center_height = 0.0
+voice_pitch_follow = 0.6
+voice_min_pitch = 0.35
+look_scene = ExtResource("2_look")

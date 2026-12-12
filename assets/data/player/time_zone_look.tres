@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TimeZoneLookData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/time/time_zone_look_data.gd" id="1_lookdata"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_time_zone_place.wav" id="2_place"]
+
+[resource]
+script = ExtResource("1_lookdata")
+outside_color = Color(0.3, 0.65, 0.8, 0.7)
+inside_color = Color(0.2, 0.4, 0.65, 0.07)
+rim_power = 2.5
+edge_brightness = 1.4
+wall_base = 0.12
+far_wall_share = 0.4
+pattern_strength = 0.22
+band_speed = 0.06
+band_density = 6.0
+pulse_brightness = 1.2
+pulse_width = 0.12
+pulse_seconds = 0.35
+pulse_start_fraction = 0.05
+place_sound = ExtResource("2_place")
+place_sound_volume_db = -3.0
+place_sound_unit_size = 8.0

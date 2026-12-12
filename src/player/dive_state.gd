@@ -35,7 +35,8 @@ var _resume_phase: Phase = Phase.IDLE
 var _resume_time: float = 0.0
 ## Local direction shares: x = sideways (+ right), y = forward (+ forward), locked at dive start.
 var _side_forward: Vector2 = Vector2.ZERO
-## Hang factor latched at dive start (slow_motion_hang_factor in slow motion, else 1.0); lengthens the
+## Hang factor latched at dive start (slow_motion_hang_factor while the player is inside their own slow-motion zone,
+## story 037; else 1.0); lengthens the
 ## leap and fall phases and is kept until the dive ends, so a dive that latched it always finishes coherently.
 var _hang: float = 1.0
 var _player_time: PlayerTime
@@ -89,7 +90,7 @@ func try_start(input_dir: Vector2, speed_factor: float = 1.0) -> bool:
 	# Hang is latched here (not live): the leap and fall share one factor and gravity stays coherent.
 	var player_time: PlayerTime = _get_player_time()
 	_hang = data.slow_motion_hang_factor \
-			if player_time != null and player_time.is_slow_motion_active() else 1.0
+			if player_time != null and player_time.is_in_own_zone() else 1.0
 	dive_started.emit(_direction)
 	_set_phase(Phase.DIVE_LAUNCH)
 	return true

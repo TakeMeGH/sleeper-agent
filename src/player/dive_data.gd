@@ -31,7 +31,8 @@ extends Resource
 ## (2 * fall_distance / fall_seconds^2) and the horizontal speed while airborne.
 @export var fall_seconds: float = 0.26
 @export var fall_distance: float = 1.3
-## Multiplier on the leap and fall phase times when the dive starts in slow motion (story 016).
+## Multiplier on the leap and fall phase times when the dive starts inside the player's own slow-motion zone (story 016,
+## kept by story 037).
 @export var slow_motion_hang_factor: float = 2.0
 
 ## No-stuck guards: the airborne phase ends after max_airborne_seconds, or after stall_frames

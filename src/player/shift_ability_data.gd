@@ -3,11 +3,9 @@ extends Resource
 ## Tuning for the Shift ability (slow motion / superspeed). Durations and cooldown are REAL seconds.
 
 @export_group("Slow motion")
-## Engine.time_scale while slow motion runs.
-@export var slow_time_scale: float = 0.3
-## Time scale of the player (movement, weapons, arms, dive) while slow motion runs (story 016).
-@export var player_time_scale: float = 0.7
-## Real seconds slow motion lasts.
+## Story 037: slow motion places a zone; its radius and time scale inside are in TimeZoneData (time_zone.tres). The
+## player is never slowed (story 016's player_time_scale is retired).
+## Real seconds slow motion (the zone) lasts.
 @export var slow_seconds: float = 7.0
 
 @export_group("Superspeed")

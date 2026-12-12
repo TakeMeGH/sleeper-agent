@@ -29,7 +29,8 @@ var _players: Array[AnimationPlayer] = []
 ## True from close_when_clear() until the door starts closing or open() is called again.
 var _close_pending: bool = false
 ## Seconds the doorway must stay empty before this pending close, and how long it has been empty so far (game time:
-## physics delta, so it pauses with the tree and slows with Engine.time_scale).
+## physics delta, so it pauses with the tree and slows only for the kill hitstop; story 037's slow-motion zones leave it
+## on normal time, with the wave and spawn timers).
 var _close_wait: float = 0.0
 var _empty_for: float = 0.0
 

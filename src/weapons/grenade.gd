@@ -8,6 +8,9 @@ extends Node3D
 ## It never touches the player who fired it in flight, but its blast reaches them (self-damage through the player's
 ## take_hit, so the heart rate and the hit arc react). A grenade outlives its gun: a switch, toss or swap does not
 ## stop it. Level changes free it through GROUP without a blast (LevelRotation._free_dynamic_nodes).
+## Story 037: it flies on its zone's time. Each physics step it asks TimeZones for the scale at its position and
+## steps by delta x scale; its velocity (m/s of its own time) is kept, so it slows the moment its centre crosses a
+## zone's edge and speeds up when it leaves, on the same path, with no snap. The caster's own grenades slow too.
 
 ## Every grenade in flight is in this group.
 const GROUP: StringName = &"grenades"
@@ -51,6 +54,9 @@ var _velocity: Vector3 = Vector3.ZERO
 var _age: float = 0.0
 var _done: bool = false
 var _exclude: Array[RID] = []
+## Story 037: the scale at its position this physics step, and the authority (found by group).
+var _time_scale: float = 1.0
+var _time_zones: TimeZones
 
 
 ## Sets the grenade up before it is added to the tree. damage and push are the full values at the centre.
@@ -96,10 +102,16 @@ func launch(from: Vector3, velocity: Vector3, camera_origin: Vector3) -> void:
 		explode(hit["position"], hit["normal"])
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(engine_delta: float) -> void:
 	if _done or data == null:
 		return
-	# World time: delta is the engine's scaled step, so the grenade slows down in slow motion like enemies and physics.
+	# Story 037: its own time step, the engine step (hitstop) x the time scale of the zone it is in.
+	if _time_zones == null or not is_instance_valid(_time_zones):
+		_time_zones = TimeZones.find_for(self)
+	_time_scale = 1.0 if _time_zones == null else _time_zones.time_scale_at(global_position)
+	var delta: float = engine_delta * _time_scale
+	if trail != null:
+		trail.speed_scale = _time_scale
 	_age += delta
 	var start: Vector3 = global_position
 	var before: Vector3 = _velocity
@@ -122,7 +134,12 @@ func _physics_process(delta: float) -> void:
 		explode(global_position, Vector3.UP)
 
 
-## Seconds since launch (world time).
+## The time scale it flew at this physics step (1.0 outside every zone). Story 037.
+func get_time_scale() -> float:
+	return _time_scale
+
+
+## Seconds since launch (its own time).
 func get_age() -> float:
 	return _age
 
@@ -213,7 +230,14 @@ func _release_trail() -> void:
 	get_parent().add_child(trail)
 	trail.global_transform = keep
 	trail.add_to_group(GROUP)
-	get_tree().create_timer(trail.lifetime + 0.1, false).timeout.connect(trail.queue_free)
+	# Story 037: the trail left behind fades on the time of the zone it hangs in (ReleasedTrail frees it).
+	var fade: ReleasedTrail = ReleasedTrail.new()
+	fade.name = "ReleasedTrail"
+	fade.particles = trail
+	fade.zones = _time_zones if _time_zones != null and is_instance_valid(_time_zones) else TimeZones.find_for(self)
+	var zone_left: float = 0.0 if fade.zones == null else fade.zones.get_time_left_at(trail.global_position)
+	fade.wall_cap = zone_left + trail.lifetime + 0.1
+	trail.add_child(fade)
 	trail = null
 
 
@@ -250,3 +274,30 @@ static func _use_alpha_texture(particles: CPUParticles3D) -> void:
 	if material.albedo_texture == null or material.blend_mode == BaseMaterial3D.BLEND_MODE_ADD:
 		return
 	material.albedo_texture = AlphaTextureCache.get_alpha(material.albedo_texture)
+
+
+## Story 037: a grenade's trail left behind. Every physics frame it takes the time scale of the zone at the trail's
+## position (speed_scale) and ages in that time; the trail is freed once its particles have lived out their lifetime
+## in it, or at the latest wall_cap seconds after release (the zone's time left there + the lifetime), so a trail left
+## in a frozen zone never hangs on after the zone has gone.
+class ReleasedTrail extends Node:
+	## The released trail (this node's parent).
+	var particles: CPUParticles3D
+	var zones: TimeZones
+	## Seconds of engine time after which the trail is freed whatever its zone.
+	var wall_cap: float = 0.0
+	var _own_age: float = 0.0
+	var _wall_age: float = 0.0
+
+	func _physics_process(delta: float) -> void:
+		if particles == null or not is_instance_valid(particles):
+			queue_free()
+			return
+		var scale: float = 1.0
+		if zones != null and is_instance_valid(zones):
+			scale = zones.time_scale_at(particles.global_position)
+		particles.speed_scale = scale
+		_own_age += delta * scale
+		_wall_age += delta
+		if _own_age >= particles.lifetime + 0.1 or _wall_age >= wall_cap:
+			particles.queue_free()
