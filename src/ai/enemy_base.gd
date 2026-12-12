@@ -91,7 +91,8 @@ var debug_freeze_ai: bool = false
 func _ready() -> void:
 	collision_layer = LAYER_ENEMY
 	# Enemies collide with the world and each other so spawn groups spread out.
-	collision_mask = LAYER_WORLD | LAYER_ENEMY
+	# Story 039: the balcony walls stop a living enemy where a railing is gone (a corpse may still go over).
+	collision_mask = LAYER_WORLD | LAYER_ENEMY | LevelBase.LAYER_PEOPLE_BARRIER
 	if data == null:
 		push_error("EnemyBase %s has no EnemyData" % name)
 		set_physics_process(false)

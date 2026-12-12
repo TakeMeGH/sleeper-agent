@@ -178,7 +178,8 @@ func _apply(result: Blast.Result, center: Vector3) -> void:
 	for prop_hit: Blast.Hit in result.props:
 		var prop: PushableProp = prop_hit.target as PushableProp
 		if prop != null and is_instance_valid(prop):
-			prop.blast_shove(prop_hit.point, prop_hit.direction, prop_hit.falloff)
+			# Story 039: the prop tumbles as a real 3D body (a prop still tumbling takes the throw on top).
+			prop.blast_throw(prop_hit.point, prop_hit.direction, prop_hit.falloff)
 	if relay:
 		holder.close_blast(gun_data, center)
 
@@ -220,7 +221,7 @@ func _cast(from: Vector3, to: Vector3) -> Dictionary:
 	if from.is_equal_approx(to):
 		return {}
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to,
-			data.collision_mask & ~BuyStation.LAYER_INTERACT, _exclude)
+			data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER, _exclude)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 

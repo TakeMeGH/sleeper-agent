@@ -1,12 +1,12 @@
 # Story 039: Blasted props tumble with real physics, and railings can fall off the balcony
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -32,26 +32,26 @@
 
 **Rules**
 
-- [ ] **Real physics in a blast.** A grenade blast (story 035) throws the pushable props it reaches as real 3D bodies: the canteen's tables and the plaza's railings and bins. They can lift, tip, flip and roll, land on any side or upside down, and come to rest on their own.
+- [x] **Real physics in a blast.** A grenade blast (story 035) throws the pushable props it reaches as real 3D bodies: the canteen's tables and the plaza's railings and bins. They can lift, tip, flip and roll, land on any side or upside down, and come to rest on their own.
   - The throw falls off with the blast's falloff, as in story 036. A prop near the centre is thrown hard enough to flip; one at the blast's edge may only rock or slide.
   - The blast pushes at the prop's point nearest the centre, so an off-centre or low blast spins and tips it more.
   - Walls and static props still block the blast, as they do for enemies. An Overdosed launcher's bigger blast reaches further.
-- [ ] **Several blasts.** A prop still tumbling when a second blast reaches it takes that throw too, under a speed and spin cap (data).
-- [ ] **It stays in the level.** A tumbling prop collides with walls, floors, benches, pillars, other props, the player and enemies. It never ends up inside geometry, under a floor or outside the level, even after many blasts against a wall, in a corner or under a balcony.
-- [ ] **Off the balcony.** On the plaza's balconies (8.4 m and 16.8 m up), a blast can throw a railing or a bin over the edge. It falls to the floor below, lands and comes to rest there as a prop.
+- [x] **Several blasts.** A prop still tumbling when a second blast reaches it takes that throw too, under a speed and spin cap (data).
+- [x] **It stays in the level.** A tumbling prop collides with walls, floors, benches, pillars, other props, the player and enemies. It never ends up inside geometry, under a floor or outside the level, even after many blasts against a wall, in a corner or under a balcony.
+- [x] **Off the balcony.** On the plaza's balconies (8.4 m and 16.8 m up), a blast can throw a railing or a bin over the edge. It falls to the floor below, lands and comes to rest there as a prop.
   - An invisible wall along every balcony edge keeps the player and enemies from falling, wherever a railing is gone. It stops walking, superspeed and the dive.
   - The wall stops only the player and enemies: props, grenades and bullets pass through it.
   - An enemy's push still stops at a balcony edge (story 036's ledge check); only a blast sends a prop over.
   - A falling prop hurts no one.
-- [ ] **Wherever it lands, it is still a prop.** Once at rest, upright or not:
+- [x] **Wherever it lands, it is still a prop.** Once at rest, upright or not:
   - enemies push it and never pass through it (story 021);
   - it blocks the player. The dive goes over an upright table as today; a table on its side or upside down is cleared or stops the dive by its height, as any obstacle does (story 017);
   - enemies path around a railing or bin at its new place, on the balcony or on the floor below (the navigation re-bake);
   - another blast throws it again.
-- [ ] **What rides on a table.** Bottles and bowls on a table that tips over fall off and lie on the floor; none floats where the table top was. A table that only slides keeps them on top, as today.
-- [ ] **World time** (story 016): in slow motion a tumbling prop slows like the rest of the physics.
-- [ ] No visible frame drop when one blast throws several railings on a balcony, nor in the canteen when a blast lands among the tables during a full wave.
-- [ ] Every value is in data: each prop kind's mass, throw strength at the centre, lift, how much an off-centre blast spins it, the caps, bounce, friction, when it counts as at rest, and the landing sound.
+- [x] **What rides on a table.** Bottles and bowls on a table that tips over fall off and lie on the floor; none floats where the table top was. A table that only slides keeps them on top, as today.
+- [x] **World time** (story 016): in slow motion a tumbling prop slows like the rest of the physics.
+- [x] No visible frame drop when one blast throws several railings on a balcony, nor in the canteen when a blast lands among the tables during a full wave.
+- [x] Every value is in data: each prop kind's mass, throw strength at the centre, lift, how much an off-centre blast spins it, the caps, bounce, friction, when it counts as at rest, and the landing sound.
 
 **Feel**
 
@@ -97,14 +97,20 @@
 
 ## Files
 
-- `src/levels/table.gd` (`PushableProp`), `src/levels/pushable_prop_data.gd`, `assets/data/levels/table_push.tres`, `railing_push.tres`, `loose_prop_push.tres`
-- `src/weapons/grenade.gd`
-- `src/levels/level_base.gd` (riders, the navigation re-bake)
-- `src/levels/plaza.tscn` (the balcony walls)
-- `src/ai/enemy_base.gd` (pushing a prop that lies in any pose), if needed
-- New: `assets/audio/sfx/props/prop_thud.wav` (placeholder)
-- Capture: `src/run/grenade_capture.gd` and new capture scenes `src/run/game_props_tumble_*.tscn`
-- `.scratch/probes/p039.gd` (probe, not game code)
+- `src/levels/table.gd` (`PushableProp`: `blast_throw` replaces `blast_shove`; the hand-off to a temporary `RigidBody3D` "Tumble" child and back in the landed pose under a "Pose" child; riders, thud, chain hits, the knock rule for lying tables)
+- `src/levels/pushable_prop_data.gd` (new Blast, Tumble, Riders, Landing sound and Chain hits values; story 036's shove values removed)
+- `assets/data/levels/table_push.tres`, `assets/data/levels/railing_push.tres`, `assets/data/levels/loose_prop_push.tres`
+- `src/levels/level_base.gd` (riders through `add_rider`, the re-bake trigger in 3D, `LAYER_PEOPLE_BARRIER`)
+- `src/levels/plaza.tscn` (`BalconyWalls`: 31 strips on layer 9; the nav bake mask leaves layer 9 out)
+- `src/weapons/grenade.gd` (calls `blast_throw`; its mask leaves layer 9 out)
+- `src/weapons/blast.gd` (a tumbling body counts as its prop; reach and line of sight leave layer 9 out) — not in the planned list
+- `src/weapons/gun.gd` (the shot ray leaves layer 9 out) — not in the planned list
+- `src/ai/enemy_base.gd` (a living enemy's mask includes layer 9; a corpse's does not)
+- `src/player/player.tscn` (collision mask 257) — not in the planned list
+- `project.godot` (layer 9 named "people_barrier") — not in the planned list
+- New: `assets/audio/sfx/props/prop_thud.wav` and `.import` (placeholder, generated)
+- Capture: `src/run/props_tumble_capture.gd` (+ `.uid`), a new driver in place of extending `grenade_capture.gd`, and `src/run/game_props_tumble_canteen_flip.tscn`, `game_props_tumble_canteen_rest.tscn`, `game_props_tumble_plaza_over.tscn`, `game_props_tumble_plaza_wall.tscn`, `game_props_tumble_enemy_push_lying.tscn`
+- `.scratch/probes/p039.gd` (probe, not game code, gitignored)
 
 ## QA Test Cases
 
@@ -124,7 +130,7 @@
 
 Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `production/qa/evidence/story-039-blasted-props-tumble-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `production/qa/evidence/story-039-blasted-props-tumble/` (8 screenshots, 5 capture logs, `probe.txt` 67/67, `regression-021-push.txt`, `stamp.txt`) and `production/qa/evidence/story-039-blasted-props-tumble-evidence.md` (feel sign-off open)
 
 ---
 
@@ -145,3 +151,29 @@ All for Abdul's review.
 - Bottles and bowls fall to the floor when their table tips over · chosen 2026-12-12 (story creation)
 - A thud when a tumbling prop lands (placeholder sound) · chosen 2026-12-12 (story creation)
 - A falling prop hurts no one · chosen 2026-12-12 (story creation)
+- Hand-off to Jolt while tumbling (a temporary `RigidBody3D` child), not one rigid body throughout, so story 021's tuned enemy push stays as it was · chosen 2026-12-12 (build, gameplay-programmer)
+- An enemy's first-touch knock no longer applies to a table tilted past 30° or still tumbling; it is pushed at walking speed instead of shot off at up to 12 m/s · chosen 2026-12-12 (build)
+- Balcony walls only behind the 31 dynamic railings above 4 m; corpses pass them (only a living enemy's mask has layer 9) · chosen 2026-12-12 (build)
+- A prop that falls more than 40 m (out of the level) is put back where its tumble started · chosen 2026-12-12 (build)
+- Fallen bottles and bowls are small loose bodies: the player can kick them, tumbling props pass through them, and one that falls below the floor is put back · chosen 2026-12-12 (build)
+- A tumbling prop that strikes a resting one at 2.5 m/s or more makes it tumble too; slower strikes only knock it · chosen 2026-12-12 (build)
+
+## Completion Notes
+**Completed**: 2026-12-12 (dev-story then story-done, one story at a time as Abdul chose on 2026-12-12)
+**Criteria**: 9/12 passing (3 Feel criteria deferred to Abdul's sign-off: the flip and clatter, the railing going over, the thud; motion and sound, which stills and a probe cannot judge)
+**Deviations** (advisory):
+- Files outside the planned list: `src/weapons/blast.gd`, `src/weapons/gun.gd`, `src/player/player.tscn`, `project.godot`; a new capture driver `src/run/props_tumble_capture.gd` in place of extending `grenade_capture.gd`.
+- Behaviour change: an enemy no longer knocks a lying or tumbling table off at up to 12 m/s; it pushes it at walking speed. Upright tables are unchanged (story 021 sweep, `regression-021-push.txt`).
+- Unexplained, guarded: plaza Prop43 (16.8 m balcony) leaves the level once in a 36-blast sweep; the 40 m fall guard puts it back where its tumble started.
+- Jolt prints "job system exceeded the maximum number of jobs" once per 36-blast sweep (not fatal, not seen in the captures).
+- Shot 03 is partial: the dropped bottles are on the floor in the log but small in the shot, and a bottle pokes through a table that landed on another table's riders.
+- Jolt is not deterministic run to run, so where a table lands differs between runs; the probe's checks hold over whole sweeps.
+- Story 035 (the grenade) is still In Progress; this story builds on it as it stands.
+**Test Evidence**: Integration, tests waived at qa.level minimal. Run: OBSERVED, `production/qa/evidence/story-039-blasted-props-tumble/`:
+- 8 screenshots and 5 capture logs;
+- `probe.txt`: 67 of 67 (65 headless, 2 frame-time windowed), 0 fail;
+- `regression-021-push.txt`: story 021's walk-in sweep, before and after, unchanged;
+- `stamp.txt`.
+
+The feel sign-off in `production/qa/evidence/story-039-blasted-props-tumble-evidence.md` is open.
+**Reviewed by**: self, no independent review (solo mode); engine check by godot-specialist, no wrong or deprecated API

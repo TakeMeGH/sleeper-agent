@@ -14,6 +14,11 @@ const PUSH_DATA_PATHS: Array[String] = [
 ]
 ## Visual-only props (bottles, bowls) in this group ride on the nearest PushableProp table once the level is built.
 const GROUP_TABLE_DECOR: StringName = &"table_decor"
+## Physics layer 9 ("people_barrier", project.godot): the invisible walls along the plaza's balcony edges (story 039).
+## The player and living enemies collide with it; props, tumble bodies, fallen bottles, corpses, grenades, blasts and
+## bullet rays leave it out, and the navigation bake does not parse it. Layer 10 stays free for story 040's player-only
+## doorway layer.
+const LAYER_PEOPLE_BARRIER: int = 256
 
 ## Id used by LevelRotation (matches `level_ids` in levels.tres).
 @export var level_id: StringName = &""
@@ -25,9 +30,11 @@ const GROUP_TABLE_DECOR: StringName = &"table_decor"
 ## shadows; casting double-sided shadows from every level mesh fixes it on all renderers.
 @export var double_sided_shadows: bool = true
 @export_group("Navigation around props")
-## Seconds a pushed prop (one whose data carves the navigation mesh) must have been still before the re-bake.
+## Seconds a pushed or blasted prop (one whose data carves the navigation mesh) must have been still before the re-bake.
+## Every carving prop must be at rest (none pushed or tumbling), so one blast throwing several railings re-bakes once.
 @export var nav_rebake_delay: float = 1.0
-## Metres a carving prop's footprint corner must have moved since the last bake for a re-bake to run.
+## Metres a carving prop's footprint corner must have moved since the last bake for a re-bake to run (in 3D, so a
+## railing that fell straight off a balcony to the floor below counts).
 @export var nav_rebake_min_move: float = 0.3
 
 ## Carving prop -> its NavigationObstacle3D (under nav_region), and the footprint outline it was last baked with.
@@ -124,6 +131,8 @@ func _sync_prop_obstacles() -> void:
 		var outline: PackedVector3Array = _footprint_outline(prop)
 		var origin: Vector3 = prop.global_position
 		obstacle.global_transform = Transform3D(Basis.IDENTITY, origin)
+		# A tumbled prop lies lower or higher than it stood (story 039).
+		obstacle.height = prop.get_box_aabb_world().end.y - origin.y
 		var local: PackedVector3Array = PackedVector3Array()
 		for p: Vector3 in outline:
 			local.append(Vector3(p.x - origin.x, 0.0, p.z - origin.z))
@@ -152,7 +161,7 @@ func _props_moved_since_bake() -> bool:
 		var now: PackedVector3Array = _footprint_outline(prop)
 		var then: PackedVector3Array = _baked_outlines[prop]
 		for i: int in now.size():
-			if Vector2(now[i].x - then[i].x, now[i].z - then[i].z).length() >= nav_rebake_min_move:
+			if now[i].distance_to(then[i]) >= nav_rebake_min_move:
 				return true
 	return false
 
@@ -278,8 +287,9 @@ func _launch_in_game() -> void:
 	queue_free()
 
 
-## Reparents every `table_decor` node (bottles, bowls: visual only, no collider) under the PushableProp
-## nearest to it on the floor plane, keeping its world transform, so it moves with the table.
+## Hands every `table_decor` node (bottles, bowls: visual only, no collider) to the PushableProp nearest to it on the
+## floor plane as a rider (PushableProp.add_rider, keeping its world transform): it moves with the table, and falls off
+## to the floor when a blast tips the table over (story 039).
 func _attach_table_decor() -> void:
 	var tables: Array[PushableProp] = get_pushable_props()
 	if tables.is_empty():
@@ -296,4 +306,4 @@ func _attach_table_decor() -> void:
 			if distance < best_distance:
 				best_distance = distance
 				best = table
-		decor.reparent(best, true)
+		best.add_rider(decor)

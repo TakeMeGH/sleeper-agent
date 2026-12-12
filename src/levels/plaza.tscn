@@ -32,6 +32,7 @@ adjustment_saturation = 0.85
 
 [sub_resource type="NavigationMesh" id="NavMesh_1"]
 geometry_parsed_geometry_type = 1
+geometry_collision_mask = 4294967039
 cell_size = 0.25
 cell_height = 0.25
 agent_height = 1.75
@@ -39,6 +40,9 @@ agent_radius = 0.5
 agent_max_climb = 0.25
 agent_max_slope = 50.0
 filter_ledge_spans = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_balcony_wall"]
+size = Vector3(4.174, 4, 0.3)
 
 [node name="Plaza" type="Node3D" node_paths=PackedStringArray("nav_region", "player_start", "level_exit")]
 script = ExtResource("1_lvl")
@@ -400,3 +404,253 @@ height = 4.4
 gate_width = 2.4
 level_material = ExtResource("100_envi")
 wall_rect = Rect2(0.75, 0, 0.25, 0.25)
+
+[node name="BalconyWalls" type="Node3D" parent="."]
+
+[node name="Wall_Prop15" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11.981121, 10.388, -17.4)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop15"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop16" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11.981121, 18.8, -21.28)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop16"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop17" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11.981121, 18.8, -13.2)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop17"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop18" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -11.971115, 10.388, -8.63)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop18"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop19" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -11.971115, 10.388, -4.61)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop19"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop20" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -11.971115, 18.8, 2.78)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop20"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop21" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -11.971115, 18.8, 6.8)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop21"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop22" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.11, 10.385, 12.745879)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop22"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop23" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.983121, 18.8, -1.28)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop23"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop24" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 18.797, -27.38112)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop24"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop25" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.05, 10.385, -27.44112)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop25"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop26" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.08, 10.385, -27.44112)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop26"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop27" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.95, 10.385, 8.794115)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop27"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop28" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 10.083, 18.79, 0.7588846)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop28"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop29" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.041121, 18.79, 10.81)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop29"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop30" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.0711155, 10.388, -21.47)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop30"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop31" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.0711155, 18.79, -5.09)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop31"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop32" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.0711155, 18.8, -21.16)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop32"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop33" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.0711155, 18.8, -17.18)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop33"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop34" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.018121, 10.415, 6.797)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop34"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop35" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12.001115, 18.803, -25.265)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop35"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop36" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.03, 10.415, -27.51112)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop36"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop37" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.92, 10.415, 8.761115)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop37"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop38" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.03, 18.803, -27.38112)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop38"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop39" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -11.983115, 10.409, -21.413)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop39"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop40" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.032, 18.797, -27.19712)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop40"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop41" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.99, 10.409, -27.501122)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop41"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop42" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.07, 10.409, 8.841115)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop42"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop43" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.07, 18.797, -27.401121)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop43"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop44" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(-1, 0, 0.0001, 0, 1, 0, -0.0001, 0, -1, 6.17998, 10.409, 12.798885)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop44"]
+shape = SubResource("BoxShape3D_balcony_wall")
+
+[node name="Wall_Prop45" type="StaticBody3D" parent="BalconyWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.083, 10.4, -15.300885)
+collision_layer = 256
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BalconyWalls/Wall_Prop45"]
+shape = SubResource("BoxShape3D_balcony_wall")

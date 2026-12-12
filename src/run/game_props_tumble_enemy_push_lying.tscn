@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/props_tumble_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"canteen"
+debug_override_player_pose = true
+debug_player_position = Vector3(0.2, 0.05, 9.5)
+debug_player_yaw_degrees = 0.0
+metadata/tutorial_step = "none"
+
+[node name="PropsTumbleCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"enemy"
+target = Vector3(1.25, 0.1, 4.75)
+enemy_view_distance = 4.0
+enemy_gap = 3.0
+pause_after_push = 40

@@ -1,0 +1,50 @@
+CAPTURE level ready at physics frame 1, movie frame 0
+CAPTURE fired=true at physics frame 61, movie frame 30
+CAPTURE blast at physics frame 68 (movie frame 34) at (-13.30363, 8.397902, -4.504476)
+CAPTURE +6 physics frames (movie 37): Prop18 tilt   9 at (-11.93, 8.63, -9.15) tumbling riders 0 | Prop19 tilt  45 at (-11.08, 9.13, -4.67) tumbling riders 0
+CAPTURE +12 physics frames (movie 40): Prop18 tilt  18 at (-11.71, 8.78, -9.67) tumbling riders 0 | Prop19 tilt  88 at (-10.25, 9.96, -4.74) tumbling riders 0
+CAPTURE +18 physics frames (movie 43): Prop18 tilt  26 at (-11.49, 8.84, -10.17) tumbling riders 0 | Prop19 tilt 127 at (-9.71, 10.67, -4.81) tumbling riders 0
+CAPTURE +24 physics frames (movie 46): Prop18 tilt  34 at (-11.28, 8.82, -10.67) tumbling riders 0 | Prop19 tilt 164 at (-9.37, 11.12, -4.87) tumbling riders 0
+CAPTURE +30 physics frames (movie 49): Prop18 tilt  23 at (-11.35, 8.72, -10.99) tumbling riders 0 | Prop19 tilt 161 at (-9.09, 11.25, -4.93) tumbling riders 0
+CAPTURE +36 physics frames (movie 52): Prop18 tilt  13 at (-11.41, 8.58, -11.31) tumbling riders 0 | Prop19 tilt 129 at (-8.75, 11.11, -4.99) tumbling riders 0
+CAPTURE +42 physics frames (movie 55): Prop18 tilt   3 at (-11.47, 8.40, -11.63) tumbling riders 0 | Prop19 tilt 100 at (-8.29, 10.79, -5.04) tumbling riders 0
+CAPTURE +48 physics frames (movie 58): Prop18 tilt   1 at (-11.47, 8.40, -11.72) tumbling riders 0 | Prop19 tilt  72 at (-7.71, 10.37, -5.08) tumbling riders 0
+CAPTURE +54 physics frames (movie 61): Prop18 tilt   3 at (-11.47, 8.40, -11.76) tumbling riders 0 | Prop19 tilt  46 at (-7.04, 9.91, -5.13) tumbling riders 0
+CAPTURE +60 physics frames (movie 64): Prop18 tilt   6 at (-11.47, 8.40, -11.76) tumbling riders 0 | Prop19 tilt  22 at (-6.32, 9.44, -5.18) tumbling riders 0
+CAPTURE +66 physics frames (movie 67): Prop18 tilt   8 at (-11.48, 8.40, -11.76) tumbling riders 0 | Prop19 tilt   1 at (-5.59, 8.98, -5.22) tumbling riders 0
+CAPTURE +72 physics frames (movie 70): Prop18 tilt   8 at (-11.48, 8.40, -11.76) tumbling riders 0 | Prop19 tilt  22 at (-4.90, 8.51, -5.27) tumbling riders 0
+CAPTURE +78 physics frames (movie 73): Prop18 tilt   8 at (-11.48, 8.40, -11.76) tumbling riders 0 | Prop19 tilt  41 at (-4.25, 8.02, -5.31) tumbling riders 0
+CAPTURE +84 physics frames (movie 76): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  59 at (-3.67, 7.49, -5.36) tumbling riders 0
+CAPTURE +90 physics frames (movie 79): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  76 at (-3.16, 6.90, -5.40) tumbling riders 0
+CAPTURE +96 physics frames (movie 82): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  92 at (-2.70, 6.23, -5.45) tumbling riders 0
+CAPTURE +102 physics frames (movie 85): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt 107 at (-2.30, 5.48, -5.49) tumbling riders 0
+CAPTURE +108 physics frames (movie 88): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt 121 at (-1.94, 4.64, -5.53) tumbling riders 0
+CAPTURE +114 physics frames (movie 91): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt 133 at (-1.61, 3.71, -5.57) tumbling riders 0
+CAPTURE +120 physics frames (movie 94): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt 145 at (-1.31, 2.69, -5.61) tumbling riders 0
+CAPTURE +126 physics frames (movie 97): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt 156 at (-1.02, 1.58, -5.64) tumbling riders 0
+CAPTURE +132 physics frames (movie 100): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt 139 at (-0.62, 0.88, -5.68) tumbling riders 0
+CAPTURE +138 physics frames (movie 103): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  86 at (-0.04, 0.06, -5.76) tumbling riders 0
+CAPTURE +144 physics frames (movie 106): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  90 at (0.11, 0.05, -5.81) tumbling riders 0
+CAPTURE +150 physics frames (movie 109): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  90 at (0.18, 0.05, -5.82) tumbling riders 0
+CAPTURE +156 physics frames (movie 112): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  90 at (0.20, 0.05, -5.82) tumbling riders 0
+CAPTURE +162 physics frames (movie 115): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  90 at (0.20, 0.05, -5.82) tumbling riders 0
+CAPTURE +168 physics frames (movie 118): Prop18 tilt   8 at (-11.40, 8.40, -11.76) riders 0 | Prop19 tilt  90 at (0.20, 0.05, -5.82) tumbling riders 0
+CAPTURE settled 169 physics frames after the blast (movie frame 118)
+CAPTURE rest Prop18 tilt 8 at (-11.40, 8.40, -11.76) moved 3.23 m, riders left 0
+CAPTURE rest Prop19 tilt 90 at (-0.36, -0.00, -5.78) moved 14.53 m, riders left 0
+CAPTURE walk starts at (-15.0, 8.45, -4.6) toward (-5.0, 8.45, -4.6) (movie frame 119)
+CAPTURE walk +10 (movie 123): player at (-14.25, 8.40, -4.60) on floor true, speed 5.00
+CAPTURE walk +20 (movie 128): player at (-13.42, 8.40, -4.60) on floor true, speed 5.00
+CAPTURE walk +30 (movie 133): player at (-12.58, 8.40, -4.60) on floor true, speed 5.00
+CAPTURE walk +40 (movie 138): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +50 (movie 143): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +60 (movie 148): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +70 (movie 153): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +80 (movie 158): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +90 (movie 163): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +100 (movie 168): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +110 (movie 173): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk +120 (movie 178): player at (-12.47, 8.40, -4.60) on floor true, speed 0.00
+CAPTURE walk key released, player at (-12.47136, 8.398438, -4.6) (movie frame 179)
+CAPTURE player at (-12.47136, 8.398438, -4.6), on floor true
+CAPTURE paused at physics frame 388 (movie frame 194)

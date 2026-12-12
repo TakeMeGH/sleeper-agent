@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="PushablePropData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PushablePropData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/levels/pushable_prop_data.gd" id="1_s"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/props/prop_thud.wav" id="2_thud"]
 
 [resource]
 script = ExtResource("1_s")
@@ -16,7 +17,50 @@ bounce_min_speed = 0.6
 max_speed = 4.0
 max_turn_rate = 90.0
 rotate_shrink = 0.02
-blast_shove_speed = 8.5
-blast_spin_degrees = 300.0
-blast_spin_centre_share = 0.3
+blast_throw_speed = 8.0
+blast_lift_speed = 3.0
+blast_spin_factor = 0.25
 blast_speed_cap = 12.0
+blast_spin_cap = 720.0
+tumble_friction = 0.6
+tumble_bounce = 0.1
+tumble_linear_damp = 0.2
+tumble_angular_damp = 0.6
+tumble_rest_speed = 0.08
+tumble_rest_turn_rate = 6.0
+tumble_rest_seconds = 0.25
+tumble_settle_after_seconds = 5.0
+tumble_settle_damp = 6.0
+tumble_support_probe = 0.05
+tumble_fall_limit = 40.0
+settle_lift = 0.03
+rider_drop_degrees = 35.0
+rider_mass = 0.4
+rider_friction = 0.7
+rider_bounce = 0.15
+rider_min_size = 0.04
+rider_collision_mask = 1
+thud_stream = ExtResource("2_thud")
+thud_bus = &"SFX"
+thud_min_speed = 1.5
+thud_full_speed = 8.0
+thud_min_volume_db = -18.0
+thud_max_volume_db = 0.0
+thud_cooldown_seconds = 0.12
+thud_pitch = 1.35
+thud_unit_size = 6.0
+thud_max_distance = 45.0
+tumble_max_contacts = 16
+knock_max_tilt_degrees = 30.0
+settle_floor_snap = 0.05
+settle_inside_tolerance = 0.03
+settle_unstick_speed = 0.4
+settle_unstick_max_seconds = 0.5
+settle_clear_mask = 1
+rider_fall_limit = 1.0
+rider_max_speed = 5.0
+thud_max_polyphony = 2
+chain_tumble_speed = 2.5
+chain_knock_min_speed = 0.5
+chain_bounce = 0.2
+chain_pair_window_seconds = 0.5

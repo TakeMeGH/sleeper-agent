@@ -65,7 +65,8 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.transform = Transform3D(Basis.IDENTITY, center)
-	query.collision_mask = data.collision_mask & ~BuyStation.LAYER_INTERACT
+	# Story 039: the balcony walls stop people only; a blast reaches and sees through them.
+	query.collision_mask = data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
 	var overlaps: Array[Dictionary] = _overlaps(space, query, maxi(data.max_overlap_results, 1))
@@ -78,8 +79,10 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 		var body: CollisionObject3D = overlap.get("collider") as CollisionObject3D
 		if body == null:
 			continue
-		if body is PushableProp:
-			props[body.get_instance_id()] = body as PushableProp
+		# A prop, or the Jolt body of a prop a blast is tumbling (story 039): both are the prop.
+		var as_prop: PushableProp = PushableProp.from_body(body)
+		if as_prop != null:
+			props[as_prop.get_instance_id()] = as_prop
 			continue
 		var target: Node3D = _target_of(body)
 		if target == null:
@@ -97,7 +100,7 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 		hit.falloff = falloff(hit.distance, inner, radius, data.edge_fraction)
 		if hit.falloff <= 0.0:
 			continue
-		if not _in_line(space, lifted, _sight_points(target_bodies[id] as Array, hit), target_rids, data.collision_mask):
+		if not _in_line(space, lifted, _sight_points(target_bodies[id] as Array, hit), target_rids, data.collision_mask & ~LevelBase.LAYER_PEOPLE_BARRIER):
 			continue
 		result.hits.append(hit)
 	for id: int in props:
@@ -108,8 +111,8 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 		if hit.falloff <= 0.0:
 			continue
 		var skip: Array[RID] = target_rids.duplicate()
-		skip.append(prop.get_rid())
-		if not _in_line(space, lifted, _sight_points(bodies, hit), skip, data.collision_mask):
+		skip.append_array(prop.get_body_rids())
+		if not _in_line(space, lifted, _sight_points(bodies, hit), skip, data.collision_mask & ~LevelBase.LAYER_PEOPLE_BARRIER):
 			continue
 		result.props.append(hit)
 	result.hits.sort_custom(func(a: Hit, b: Hit) -> bool: return a.distance < b.distance)

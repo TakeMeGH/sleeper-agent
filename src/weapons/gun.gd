@@ -344,7 +344,7 @@ func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, 
 	var enemies_hit: int = 0
 	while true:
 		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			from, end, 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT)
+			from, end, 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER)
 		query.exclude = skip
 		var hit: Dictionary = space.intersect_ray(query)
 		if hit.is_empty():
