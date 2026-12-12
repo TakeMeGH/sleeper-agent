@@ -2,6 +2,8 @@ class_name RangedEnemy
 extends EnemyBase
 ## Runs to a Marker3D firing spot (group `firing_spot`), shoots only with a clear line of fire,
 ## reloads when the magazine is empty. States: move_to_spot -> shoot <-> reload.
+## Story 040: never shoots from an enemy door's doorway. With every spot taken it advances on the player, and it used to
+## stop at once at its spawn point behind the door (in band, and the leaves have no collider, so the line was clear).
 
 const STATE_MOVE_TO_SPOT: StringName = &"move_to_spot"
 const STATE_SHOOT: StringName = &"shoot"
@@ -182,8 +184,8 @@ func _think(delta: float) -> void:
 					_desired_velocity = _nav_velocity(goal, get_move_speed(), delta)
 					_face_walking(goal, 0.0, delta)
 			else:
-				# No spots in the level: advance on the player until in band with a clear line.
-				if dist <= data.band_max and has_line_of_fire():
+				# No free spot: advance on the player until in band with a clear line, and out of any doorway.
+				if dist <= data.band_max and has_line_of_fire() and not is_in_doorway():
 					_face(_player.global_position, delta)
 					_begin_shoot()
 				else:
@@ -191,7 +193,10 @@ func _think(delta: float) -> void:
 					_face_walking(_player.global_position, 0.0, delta)
 		STATE_SHOOT:
 			_face(_player.global_position, delta)
-			if dist > data.shot_range:
+			if is_in_doorway():
+				# Pushed or knocked back into a doorway: walk out before shooting again (story 040).
+				_choose_new_spot()
+			elif dist > data.shot_range:
 				_choose_new_spot()
 			elif not has_line_of_fire():
 				_aim_timer = 0.0

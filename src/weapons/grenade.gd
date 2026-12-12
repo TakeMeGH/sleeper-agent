@@ -221,7 +221,8 @@ func _cast(from: Vector3, to: Vector3) -> Dictionary:
 	if from.is_equal_approx(to):
 		return {}
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to,
-			data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER, _exclude)
+			data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER
+			& ~LevelBase.LAYER_PLAYER_BARRIER, _exclude)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 

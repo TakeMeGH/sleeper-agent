@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/enemy_doors_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"plaza"
+metadata/tutorial_step = "none"
+
+[node name="EnemyDoorsCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"player_stopped"
+door_name = &"DoorGroundNorth"
+walk_from = 3.0
+walk_pitch_degrees = -5.0
+walk_frames = 120
+stopped_turn_degrees = 50.0
+stopped_pitch_degrees = -10.0

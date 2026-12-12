@@ -62,4 +62,4 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 037 | Slow motion as a zone: a bubble of slow time instead of slowing the whole game | Integration | Ready | N/A |
 | 038 | Upgrade cards between waves: pick one of three | Integration | Complete | N/A |
 | 039 | Blasted props tumble with real physics, and railings can fall off the balcony | Integration | Complete | N/A |
-| 040 | Enemy doors stay open until their enemies are out, and the player never goes through | Integration | Ready | N/A |
+| 040 | Enemy doors stay open until their enemies are out, and the player never goes through | Integration | Complete | N/A |

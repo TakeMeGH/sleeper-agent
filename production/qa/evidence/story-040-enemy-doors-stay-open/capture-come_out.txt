@@ -1,0 +1,24 @@
+CAPTURE come_out level canteen door DoorNW ready at physics frame 1, movie frame 0; threshold (-8.0967, 0.0, -9.1133), out (1.0, 0.0, -0.0002); close_delay 1.50 s, physics 60 Hz
+CAPTURE f=1 movie=0 door CLOSED pending false empty 0.00 s zone 0 | player (-4.597, 0.05, -10.614) depth 3.50 | 
+CAPTURE f=7 movie=3 door CLOSED pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=13 movie=6 door CLOSED pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=19 movie=9 door CLOSED pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE door open() at physics frame 21 (movie frame 10)
+CAPTURE f=25 movie=12 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=31 movie=15 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=37 movie=18 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=43 movie=21 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=49 movie=24 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=55 movie=27 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=61 movie=30 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=67 movie=33 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=73 movie=36 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE f=79 movie=39 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | 
+CAPTURE spawned melee at (-8.71, 0.0, -9.07) (depth -0.61, frozen false) at physics frame 84 (movie frame 42), door OPENING
+CAPTURE f=85 movie=42 door OPENING pending false empty 0.00 s zone 0 | player (-4.597, 0.001, -10.614) depth 3.50 | melee (-8.71, 0.0, -9.07) depth -0.61 in_zone false state chase frozen false
+CAPTURE f=91 movie=45 door OPENING pending false empty 0.00 s zone 1 | player (-4.597, 0.001, -10.614) depth 3.50 | melee (-8.382327, 0.000882, -9.193007) depth -0.29 in_zone true state chase frozen false
+CAPTURE f=97 movie=48 door OPENING pending false empty 0.00 s zone 1 | player (-4.597, 0.001, -10.614) depth 3.50 | melee (-8.054654, 0.000882, -9.316013) depth 0.04 in_zone true state chase frozen false
+CAPTURE f=103 movie=51 door OPENING pending false empty 0.00 s zone 1 | player (-4.597, 0.001, -10.614) depth 3.50 | melee (-7.726981, 0.000882, -9.43902) depth 0.37 in_zone true state chase frozen false
+CAPTURE spawned melee at (-9.447369, 0.0, -8.394509) (depth -1.35, frozen false) at physics frame 108 (movie frame 54), door OPENING
+CAPTURE f=108 movie=54 door OPENING pending false empty 0.00 s zone 1 | player (-4.597, 0.001, -10.614) depth 3.50 | melee (-7.45392, 0.000882, -9.541526) depth 0.64 in_zone true state chase frozen false; melee (-9.447369, 0.0, -8.394509) depth -1.35 in_zone false state chase frozen false
+CAPTURE paused at physics frame 108 (movie frame 54): first member 0.64 m past the threshold, 2 of 3 spawned

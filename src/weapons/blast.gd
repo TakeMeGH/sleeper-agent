@@ -66,7 +66,7 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 	query.shape = sphere
 	query.transform = Transform3D(Basis.IDENTITY, center)
 	# Story 039: the balcony walls stop people only; a blast reaches and sees through them.
-	query.collision_mask = data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER
+	query.collision_mask = data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER & ~LevelBase.LAYER_PLAYER_BARRIER
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
 	var overlaps: Array[Dictionary] = _overlaps(space, query, maxi(data.max_overlap_results, 1))
@@ -100,7 +100,7 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 		hit.falloff = falloff(hit.distance, inner, radius, data.edge_fraction)
 		if hit.falloff <= 0.0:
 			continue
-		if not _in_line(space, lifted, _sight_points(target_bodies[id] as Array, hit), target_rids, data.collision_mask & ~LevelBase.LAYER_PEOPLE_BARRIER):
+		if not _in_line(space, lifted, _sight_points(target_bodies[id] as Array, hit), target_rids, data.collision_mask & ~LevelBase.LAYER_PEOPLE_BARRIER & ~LevelBase.LAYER_PLAYER_BARRIER):
 			continue
 		result.hits.append(hit)
 	for id: int in props:
@@ -112,7 +112,7 @@ static func reach(space: PhysicsDirectSpaceState3D, center: Vector3, normal: Vec
 			continue
 		var skip: Array[RID] = target_rids.duplicate()
 		skip.append_array(prop.get_body_rids())
-		if not _in_line(space, lifted, _sight_points(bodies, hit), skip, data.collision_mask & ~LevelBase.LAYER_PEOPLE_BARRIER):
+		if not _in_line(space, lifted, _sight_points(bodies, hit), skip, data.collision_mask & ~LevelBase.LAYER_PEOPLE_BARRIER & ~LevelBase.LAYER_PLAYER_BARRIER):
 			continue
 		result.props.append(hit)
 	result.hits.sort_custom(func(a: Hit, b: Hit) -> bool: return a.distance < b.distance)

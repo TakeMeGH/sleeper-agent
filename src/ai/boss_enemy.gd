@@ -112,7 +112,8 @@ func _think(delta: float) -> void:
 			_pause_timer -= delta
 			_desired_velocity = _nav_velocity(_orbit_target(), get_move_speed(), delta)
 			_face_walking(_player.global_position, 0.0, delta)
-			if _pause_timer <= 0.0 and dist <= data.shot_range and has_line_of_fire():
+			# Story 040: never stops to aim from an enemy door's doorway; the orbit walks it out first.
+			if _pause_timer <= 0.0 and dist <= data.shot_range and has_line_of_fire() and not is_in_doorway():
 				_aim_timer = 0.0
 				_set_state(STATE_AIM)
 			elif not has_line_of_fire():
@@ -123,6 +124,10 @@ func _think(delta: float) -> void:
 			else:
 				_no_line_timer = 0.0
 		STATE_AIM:
+			if is_in_doorway():
+				# Knocked back into a doorway while aiming: orbit (walk) out before aiming again (story 040).
+				_set_state(STATE_ORBIT)
+				return
 			_face(_player.global_position, delta)
 			_aim_timer += delta
 			if _aim_timer >= data.aim_seconds:
@@ -134,6 +139,11 @@ func _think(delta: float) -> void:
 					_pause_timer = data.no_line_wait_seconds
 					_set_state(STATE_ORBIT)
 		STATE_BURST:
+			if is_in_doorway():
+				# Knocked back into a doorway while firing: stop the burst and orbit (walk) out first (story 040).
+				_pause_timer = data.burst_pause_seconds
+				_set_state(STATE_ORBIT)
+				return
 			_face(_player.global_position, delta)
 			_shot_timer -= delta
 			if _shot_timer <= 0.0:

@@ -149,6 +149,7 @@ cheat_freeze_heart={
 [layer_names]
 
 3d_physics/layer_9="people_barrier"
+3d_physics/layer_10="player_barrier"
 
 [physics]
 

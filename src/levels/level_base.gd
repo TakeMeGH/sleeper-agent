@@ -16,9 +16,12 @@ const PUSH_DATA_PATHS: Array[String] = [
 const GROUP_TABLE_DECOR: StringName = &"table_decor"
 ## Physics layer 9 ("people_barrier", project.godot): the invisible walls along the plaza's balcony edges (story 039).
 ## The player and living enemies collide with it; props, tumble bodies, fallen bottles, corpses, grenades, blasts and
-## bullet rays leave it out, and the navigation bake does not parse it. Layer 10 stays free for story 040's player-only
-## doorway layer.
+## bullet rays leave it out, and the navigation bake does not parse it.
 const LAYER_PEOPLE_BARRIER: int = 256
+## Physics layer 10 ("player_barrier", project.godot): the invisible walls across the enemy doorways (SpawnDoorway,
+## story 040). Only the player's mask includes it: enemies, props, tumble bodies, corpses, grenades, blasts and bullet
+## rays leave it out, and the navigation bake does not parse it.
+const LAYER_PLAYER_BARRIER: int = 512
 
 ## Id used by LevelRotation (matches `level_ids` in levels.tres).
 @export var level_id: StringName = &""

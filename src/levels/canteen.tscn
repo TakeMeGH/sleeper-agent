@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_dynamic_bowl.fbx" id="23_art_canteen_dynamic_bowl"]
 [ext_resource type="Script" path="res://src/levels/spawn_door.gd" id="24_spawn_door"]
 [ext_resource type="Resource" path="res://assets/data/levels/spawn_door.tres" id="25_spawn_door_data"]
+[ext_resource type="PackedScene" path="res://src/levels/spawn_doorway.tscn" id="26_spawn_doorway"]
 [ext_resource type="PackedScene" path="res://src/economy/ammo_crate.tscn" id="95_crate"]
 [ext_resource type="PackedScene" path="res://src/economy/vending_machine.tscn" id="96_vend"]
 [ext_resource type="PackedScene" path="res://src/economy/weapon_box.tscn" id="97_box"]
@@ -30,6 +31,7 @@ adjustment_saturation = 0.85
 
 [sub_resource type="NavigationMesh" id="NavMesh_1"]
 geometry_parsed_geometry_type = 1
+geometry_collision_mask = 4294966783
 cell_size = 0.25
 cell_height = 0.25
 agent_height = 1.75
@@ -301,29 +303,45 @@ transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.430, 
 
 [node name="SpawnDoors" type="Node3D" parent="."]
 
-[node name="DoorNW" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="DoorNW" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors", "doorway")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnNW")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_1"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_1")]
+doorway = NodePath("Doorway")
 
-[node name="DoorNE" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="Doorway" parent="SpawnDoors/DoorNW" instance=ExtResource("26_spawn_doorway")]
+transform = Transform3D(-0.0002, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0002, -8.0967, 0.0000, -9.1133)
+
+[node name="DoorNE" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors", "doorway")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnNE")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_8"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_8")]
+doorway = NodePath("Doorway")
 
-[node name="DoorSE" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="Doorway" parent="SpawnDoors/DoorNE" instance=ExtResource("26_spawn_doorway")]
+transform = Transform3D(0.0002, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0002, 8.1033, 0.0000, 9.0504)
+
+[node name="DoorSE" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors", "doorway")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnSE")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_7"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_7")]
+doorway = NodePath("Doorway")
 
-[node name="DoorSW" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="Doorway" parent="SpawnDoors/DoorSE" instance=ExtResource("26_spawn_doorway")]
+transform = Transform3D(0.0002, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0002, 8.1033, 0.0000, -9.1125)
+
+[node name="DoorSW" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors", "doorway")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnSW")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_2"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_2")]
+doorway = NodePath("Doorway")
+
+[node name="Doorway" parent="SpawnDoors/DoorSW" instance=ExtResource("26_spawn_doorway")]
+transform = Transform3D(-0.0002, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0002, -8.0967, 0.0000, 9.0496)
 
 [node name="FiringSpots" type="Node3D" parent="."]
 

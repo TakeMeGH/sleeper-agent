@@ -78,6 +78,8 @@ var _pushing_now: bool = false
 var _body_root: Node3D
 var _visual: EnemyVisual
 var _collision: CollisionShape3D
+## Height of the standing collision capsule (data.body_height x body_scale); _fit_doorway() cuts it while in a doorway.
+var _full_height: float = 0.0
 var _last_hit_direction: Vector3 = Vector3.ZERO
 var _corpse_age: float = 0.0
 var _corpse_fading: bool = false
@@ -124,6 +126,7 @@ func _physics_process(delta: float) -> void:
 	if not debug_freeze_ai:
 		_think(delta)
 	_wanted_velocity = _desired_velocity
+	_fit_doorway()
 	_drive_push_contacts(delta)
 	_knockback *= exp(-data.knockback_decay * delta)
 	var horizontal: Vector3 = _desired_velocity + _knockback
@@ -636,6 +639,35 @@ func has_line_of_fire() -> bool:
 	return _has_clear_line(_eye_position())
 
 
+## Story 040: an enemy taller than a doorway's clearance (the boss, 2.34 m, under 2.15 m lintels) keeps a capsule of
+## SpawnDoorData.enemy_clearance while its body is in the doorway zone, so it can walk out; full height once out.
+func _fit_doorway() -> void:
+	if _collision == null or not (_collision.shape is CapsuleShape3D):
+		return
+	# Enemies no taller than every doorway's clearance never need the per-frame zone lookup.
+	if _full_height <= SpawnDoorway.get_lowest_clearance():
+		return
+	var shape: CapsuleShape3D = _collision.shape as CapsuleShape3D
+	var height: float = minf(_full_height, SpawnDoorway.get_clearance(get_tree(), self))
+	height = maxf(height, shape.radius * 2.0)
+	if not is_equal_approx(shape.height, height):
+		shape.height = height
+		_collision.position.y = height * 0.5
+
+
+## Height of the collision capsule now (shorter than the body while it is cut for a doorway).
+func get_collision_height() -> float:
+	if _collision != null and _collision.shape is CapsuleShape3D:
+		return (_collision.shape as CapsuleShape3D).height
+	return 0.0
+
+
+## True while this enemy's body is in an enemy door's doorway zone (SpawnDoorway, story 040). Ranged enemies and the boss
+## do not stop to shoot from a doorway: they walk out first, so none is left behind a door that closes.
+func is_in_doorway() -> bool:
+	return is_inside_tree() and SpawnDoorway.contains_body(get_tree(), self)
+
+
 ## Eyes / muzzle position in world space.
 func get_eye_position() -> Vector3:
 	return _eye_position()
@@ -836,6 +868,7 @@ func _build_body() -> void:
 	var shape: CapsuleShape3D = CapsuleShape3D.new()
 	shape.radius = data.body_radius * s
 	shape.height = data.body_height * s
+	_full_height = shape.height
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	collision.shape = shape
 	collision.position.y = data.body_height * s * 0.5
@@ -904,6 +937,9 @@ func _become_corpse() -> void:
 	var local_fall: Vector3 = global_basis.orthonormalized().inverse() * fall
 	var s: float = data.body_scale
 	var axis: Vector3 = Vector3.UP.cross(local_fall).normalized()
+	# A body that dies in a doorway (its capsule cut by _fit_doorway) lies with its full length.
+	if _collision.shape is CapsuleShape3D:
+		(_collision.shape as CapsuleShape3D).height = _full_height
 	_collision.basis = Basis(axis, PI * 0.5)
 	_collision.position = local_fall * data.body_height * s * 0.5 + Vector3.UP * data.body_radius * s
 	_visual.set_reloading(false)
