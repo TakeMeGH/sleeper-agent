@@ -103,6 +103,10 @@ var _dip_seconds: float = 0.0
 var _dip_depth: float = 0.0
 var _dip_degrees: float = 0.0
 var _dip_elapsed: float = 1e9
+## How far the gun has leaned into its reload pose, 0-1 (story 035).
+var _reload_lean: float = 0.0
+## The arms root's transform in the gun pivot, before the lean moves it back (story 035).
+var _arms_rest: Transform3D = Transform3D.IDENTITY
 
 # Arms rig.
 var _arms_root: Node3D
@@ -519,13 +523,15 @@ func _show_gun(gun_id: StringName) -> void:
 	for id: StringName in _gun_models:
 		(_gun_models[id] as Node3D).visible = (id == gun_id)
 	_active_gun = _gun_entries.get(gun_id) as ViewmodelGunData
+	_reload_lean = 0.0
 	if _active_gun == null:
 		return
 	if _arms_root != null:
-		_arms_root.transform = Transform3D(
+		_arms_rest = Transform3D(
 				Basis.from_euler(_to_radians(_active_gun.arms_root_rotation_degrees)) * _fbx_basis()
 				* Basis.from_scale(Vector3.ONE * _active_gun.arms_scale),
 				_active_gun.arms_root_position)
+		_arms_root.transform = _arms_rest
 		_set_curl_axes(_grip, _active_gun)
 		_set_curl_axes(_free, _active_gun)
 	(_magazine.mesh as BoxMesh).size = _active_gun.magazine_size
@@ -561,14 +567,25 @@ func _update_gun_pose(delta: float) -> void:
 	var raise_seconds: float = _active_gun.raise_seconds * _raise_time_scale
 	if raise_seconds > 0.0 and _raise_elapsed < raise_seconds:
 		raise = 1.0 - smoothstep(0.0, 1.0, _raise_elapsed / raise_seconds)
-	_gun_pivot.position = _active_gun.hold_position + Vector3(
+	var lean_target: float = 1.0 if _phase == Phase.RELOAD \
+			or (_phase == Phase.FINISH and _progress < _active_gun.reload_pose_release_at) else 0.0
+	_reload_lean = move_toward(_reload_lean, lean_target, delta / maxf(_active_gun.reload_pose_seconds, 0.001))
+	var lean: float = _ease(_reload_lean)
+	var pose_position: Vector3 = _active_gun.hold_position + Vector3(
 			_kick_side * _active_gun.kick_side * kick,
 			-_active_gun.raise_dip_depth * _raise_depth_scale * raise - _dip_depth * dip,
 			_active_gun.kick_back * kick)
-	_gun_pivot.basis = Basis.from_euler(_to_radians(Vector3(
+	var pose_degrees: Vector3 = Vector3(
 			_active_gun.kick_pitch_degrees * kick - _active_gun.raise_dip_degrees * raise + _dip_degrees * dip,
 			0.0,
-			-_kick_side * _active_gun.kick_roll_degrees * kick)))
+			-_kick_side * _active_gun.kick_roll_degrees * kick)
+	_gun_pivot.position = pose_position + _active_gun.reload_pose_offset * lean
+	_gun_pivot.basis = Basis.from_euler(_to_radians(pose_degrees + _active_gun.reload_pose_degrees * lean))
+	if _arms_root != null:
+		# The shoulders do not lean with the gun: the arms root keeps its unleaned place, and the hands follow the gun
+		# through their targets. Without this, a rolled gun swings the free upper arm into view.
+		var unleaned: Transform3D = Transform3D(Basis.from_euler(_to_radians(pose_degrees)), pose_position)
+		_arms_root.transform = _gun_pivot.transform.affine_inverse() * unleaned * _arms_rest if lean > 0.0 else _arms_rest
 
 
 ## A gun was just given: the next switch raises it slower and deeper (GunSlotsData scales).

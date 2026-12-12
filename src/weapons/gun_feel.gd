@@ -259,8 +259,8 @@ func _on_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageab
 			if corpse != null and corpse.has_method("corpse_hit") and bool(corpse.call("is_dead")):
 				# A shot into a dead body: blood and a push, no hit marker, no kill.
 				_effects.spawn_blood_hit(position, normal, direction, false)
-				var gun_now: Gun = holder.get_current_gun()
-				var strength: float = (gun_now.data.pushback if gun_now != null else 1.0) * data.kill_push_speed_per_pushback
+				# The push of the shot behind this hit: the gun in hand, or a grenade blast's push at that body (story 035).
+				var strength: float = holder.get_hit_pushback() * data.kill_push_speed_per_pushback
 				corpse.call("corpse_hit", direction, strength)
 			else:
 				_effects.spawn_wall_impact(position, normal)
@@ -273,20 +273,20 @@ func _on_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageab
 	if not killed:
 		return
 	_kills += 1
-	var gun: Gun = holder.get_current_gun()
-	var entry: GunFeelData = _entries.get(gun.data.gun_id) as GunFeelData if gun != null else null
-	_push_body(collider, direction, gun)
+	# A kill by a grenade blast pushes with the blast's push and stops time by the launcher's feel (story 035).
+	var hit_gun: GunData = holder.get_hit_gun_data()
+	var entry: GunFeelData = _entries.get(hit_gun.gun_id) as GunFeelData if hit_gun != null else null
+	_push_body(collider, direction, holder.get_hit_pushback())
 	if shift_ability != null and entry != null:
 		shift_ability.request_hitstop(entry.hitstop_seconds, data.hitstop_max_seconds, data.hitstop_time_scale)
 
 
-func _push_body(collider: Object, direction: Vector3, gun: Gun) -> void:
+func _push_body(collider: Object, direction: Vector3, pushback: float) -> void:
 	var body: Object = collider
 	if body != null and not body.has_method("apply_death_push") and body is Node:
 		body = (body as Node).get_parent()
 	if body == null or not body.has_method("apply_death_push"):
 		return
-	var pushback: float = gun.data.pushback if gun != null else 1.0
 	body.call("apply_death_push", direction.normalized() * pushback * data.kill_push_speed_per_pushback)
 
 

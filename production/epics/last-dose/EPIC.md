@@ -11,7 +11,7 @@ A first-person shooter against waves of armed humans where your heart is the clo
 
 ## Scope
 
-The brief's MVP list, in its Build order. Out of scope is the brief's own list: multiplayer, more than 2 substances, more than 2 levels / 3 enemy types / 7 guns, permanent upgrades, unlocks and save files, crafting, story and a full settings menu.
+The brief's MVP list, in its Build order. Out of scope is the brief's own list: multiplayer, more than 2 substances, more than 2 levels / 3 enemy types / 8 guns, permanent upgrades, unlocks and save files, crafting, story and a full settings menu.
 
 Stories 011–023 cover the port-parity items (brief MVP features 12–24), added 2026-11-25 from the Unity version's later stories. The brief's *Art & audio direction* is covered by stories 012–014.
 
@@ -57,3 +57,4 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 032 | Overdose: the rare jackpot that upgrades the gun | Integration | Complete | N/A |
 | 033 | Slot machine upgrades: Tier Luck and Line Luck | Integration | Complete | N/A |
 | 034 | Max Ammo: a rare power-up replaces enemy ammo drops | Integration | Complete | N/A |
+| 035 | Grenade launcher: a Legendary gun whose grenades explode on impact | Integration | In Progress | N/A |

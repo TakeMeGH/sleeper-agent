@@ -37,6 +37,7 @@ spot_check_height = 1.7
 aim_seconds = 0.7
 spread_degrees = 4.0
 shot_range = 40.0
+blast_launch_scale = 0.0
 armour_points = 300.0
 armour_absorb_fraction = 0.7
 orbit_step_degrees = 22.0

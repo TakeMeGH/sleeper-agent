@@ -36,3 +36,7 @@ extends Resource
 ## Seconds per shell for a shell-by-shell reload (the shotgun, Unity shell_load_time). 0 = magazine reload.
 ## A shell reload loads one shell each interval until full or out of spare, and a shot interrupts it.
 @export var shell_load_time: float = 0.0
+@export_group("Projectile")
+## When set, each pellet launches this grenade instead of a hitscan ray (story 035: the grenade launcher). Null for
+## every hitscan gun. A projectile gun's damage is the blast's damage at the centre, and pushback its full push.
+@export var projectile: GrenadeData

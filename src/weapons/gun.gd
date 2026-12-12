@@ -1,6 +1,7 @@
 class_name Gun
 extends Node
-## One gun's runtime state (magazine, spare ammo, cooldown, reload) and hitscan firing.
+## One gun's runtime state (magazine, spare ammo, cooldown, reload) and its firing: hitscan rays, or grenades for a
+## projectile gun (story 035: GunData.projectile; the grenade launcher).
 ## A gun also carries the grade it was won with at the slot machine (story 030): the boost belongs to this
 ## instance, never to the shared GunData, and ends when the instance is freed (the gun is tossed).
 
@@ -21,6 +22,8 @@ signal dry_fired
 ## Emitted for every ray that hits something. damageable: the collider (or parent) has take_hit().
 ## killed: that hit took the target's health to zero. direction is the unit shot direction.
 signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool, direction: Vector3)
+## Emitted for each grenade a projectile gun launches, after it is in the tree and on its way (story 035).
+signal grenade_launched(grenade: Grenade)
 
 var data: GunData
 var magazine: int = 0
@@ -91,6 +94,13 @@ func get_magazine_size() -> int:
 ## Damage of one pellet: the data's damage times this gun's grade multiplier.
 func get_damage() -> float:
 	return data.damage * damage_multiplier
+
+
+## Blast radius multiplier of this gun's grenades: the Overdose factor when Overdosed (story 035), else 1.
+func get_blast_radius_scale() -> float:
+	if data == null or data.projectile == null or not is_overdosed():
+		return 1.0
+	return data.projectile.overdose_radius_multiplier
 
 
 ## Max spare ammo of this gun: the data's max spare times this gun's spare multiplier, rounded up.
@@ -186,7 +196,10 @@ func try_fire(camera: Camera3D, exclude: Array[RID]) -> bool:
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	var origin: Vector3 = camera.global_position
 	for i: int in data.pellets:
-		_fire_ray(space, camera.global_transform.basis, origin, exclude)
+		if data.projectile != null:
+			_launch_grenade(camera)
+		else:
+			_fire_ray(space, camera.global_transform.basis, origin, exclude)
 	shot_fired.emit()
 	ammo_changed.emit(magazine, get_spare_display())
 	if magazine <= 0:
@@ -252,7 +265,9 @@ func _finish_reload() -> void:
 	ammo_changed.emit(magazine, get_spare_display())
 
 
-func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, exclude: Array[RID]) -> void:
+## The aimed direction of one ray or grenade: the camera's forward, turned by the aim tremor and scattered in the
+## spread cone (both from the heart rate, set by the player each frame).
+func _shot_direction(basis: Basis) -> Vector3:
 	if tremor_degrees != Vector2.ZERO:
 		basis = basis * Basis.from_euler(Vector3(deg_to_rad(tremor_degrees.y), deg_to_rad(tremor_degrees.x), 0.0))
 	var direction: Vector3 = -basis.z
@@ -261,6 +276,38 @@ func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, 
 		var angle: float = _rng.randf() * TAU
 		var radius: float = sqrt(_rng.randf()) * spread
 		direction = (basis * Vector3(cos(angle) * sin(radius), sin(angle) * sin(radius), -cos(radius))).normalized()
+	return direction
+
+
+## Launches one grenade along the aimed direction from GrenadeData.spawn_offset (camera space). The grenade carries
+## this gun's damage, pushback and blast scale at launch, relays its blast through the WeaponHolder, and outlives this
+## gun (it is added to the holder's grenade parent, not under the gun). Piercing does not apply to grenades.
+func _launch_grenade(camera: Camera3D) -> void:
+	var g: GrenadeData = data.projectile
+	if g.grenade_scene == null:
+		push_warning("Gun %s: its GrenadeData has no grenade_scene." % data.gun_id)
+		return
+	var grenade: Grenade = g.grenade_scene.instantiate() as Grenade
+	if grenade == null:
+		push_warning("Gun %s: grenade_scene's root is not a Grenade." % data.gun_id)
+		return
+	var holder: WeaponHolder = get_parent() as WeaponHolder
+	var shooter: CollisionObject3D = holder.exclude_body if holder != null else null
+	var tint: Color = Color(0.0, 0.0, 0.0, 0.0)
+	if is_overdosed() and holder != null and holder.slots_data != null and holder.slots_data.overdose_feel != null:
+		tint = holder.slots_data.overdose_feel.color
+	grenade.setup(g, get_damage(), data.pushback, get_blast_radius_scale(), holder, data, shooter, tint)
+	var parent: Node = holder.get_grenade_parent() if holder != null else null
+	if parent == null:
+		parent = camera.get_tree().current_scene if camera.get_tree().current_scene != null else camera.get_tree().root
+	parent.add_child(grenade)
+	var direction: Vector3 = _shot_direction(camera.global_transform.basis)
+	grenade.launch(camera.global_transform * g.spawn_offset, direction * g.launch_speed, camera.global_position)
+	grenade_launched.emit(grenade)
+
+
+func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, exclude: Array[RID]) -> void:
+	var direction: Vector3 = _shot_direction(basis)
 	var end: Vector3 = origin + direction * data.max_range
 	var from: Vector3 = origin
 	var skip: Array[RID] = exclude.duplicate()

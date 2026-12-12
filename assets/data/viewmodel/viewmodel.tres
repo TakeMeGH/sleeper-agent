@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_poly_pizza/Grenade_Launcher.glb" id="q_gl"]
 
 [sub_resource type="Resource" id="Key_1"]
 script = ExtResource("4_key")
@@ -836,9 +837,146 @@ reload_keys = Array[ExtResource("4_key")]([SubResource("Key_15"), SubResource("K
 finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("Key_28")])
 
 
+
+[sub_resource type="Resource" id="Key_gl_r1"]
+script = ExtResource("4_key")
+time = 0
+position = Vector3(0, -0.104, -0.0065)
+rotation_degrees = Vector3(40, -6, 178)
+curl = Vector3(40, 45, 25)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_r2"]
+script = ExtResource("4_key")
+time = 0.12
+position = Vector3(-0.04, -0.2, 0.03)
+rotation_degrees = Vector3(35, -6, 178)
+curl = Vector3(25, 30, 15)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_r3"]
+script = ExtResource("4_key")
+time = 0.4
+position = Vector3(-0.31, -0.34, 0.13)
+rotation_degrees = Vector3(-7.9, -5.69, -179.11)
+curl = Vector3(20, 25, 10)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_r4"]
+script = ExtResource("4_key")
+time = 0.5
+position = Vector3(-0.31, -0.325, 0.13)
+rotation_degrees = Vector3(-7.9, -5.69, -179.11)
+curl = Vector3(45, 50, 25)
+prop = 2
+
+[sub_resource type="Resource" id="Key_gl_r5"]
+script = ExtResource("4_key")
+time = 0.8
+position = Vector3(0, -0.154, -0.0065)
+rotation_degrees = Vector3(40, -6, 178)
+curl = Vector3(45, 50, 25)
+prop = 2
+
+[sub_resource type="Resource" id="Key_gl_r6"]
+script = ExtResource("4_key")
+time = 1
+position = Vector3(0, -0.104, -0.0065)
+rotation_degrees = Vector3(40, -6, 178)
+curl = Vector3(45, 50, 25)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_f1"]
+script = ExtResource("4_key")
+time = 0
+position = Vector3(0, -0.104, -0.0065)
+rotation_degrees = Vector3(40, -6, 178)
+curl = Vector3(40, 45, 25)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_f2"]
+script = ExtResource("4_key")
+time = 0.25
+position = Vector3(-0.02, -0.11, -0.02)
+rotation_degrees = Vector3(40, -6, 150)
+curl = Vector3(10, 10, 10)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_f3"]
+script = ExtResource("4_key")
+time = 0.45
+position = Vector3(0.07, -0.09, -0.02)
+rotation_degrees = Vector3(40, -6, 150)
+curl = Vector3(15, 15, 10)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_f4"]
+script = ExtResource("4_key")
+time = 0.65
+position = Vector3(-0.15, -0.22, 0.04)
+rotation_degrees = Vector3(20, -10, 90)
+curl = Vector3(30, 40, 20)
+prop = 0
+
+[sub_resource type="Resource" id="Key_gl_f5"]
+script = ExtResource("4_key")
+time = 1
+position = Vector3(-0.365, -0.14, 0.07)
+rotation_degrees = Vector3(20, -10, 90)
+curl = Vector3(45, 60, 25)
+prop = 3
+
+[sub_resource type="Resource" id="Gun_grenade_launcher"]
+script = ExtResource("2_gun")
+gun_id = &"grenade_launcher"
+model = ExtResource("q_gl")
+model_offset = Vector3(0.047, 0.016, 0.0056)
+model_rotation_degrees = Vector3(0, 12, 0)
+model_scale = 0.24
+model_fix_degrees = Vector3(0, -90, 0)
+hold_position = Vector3(0.19, -0.2, -0.36)
+kick_back = 0.1
+kick_pitch_degrees = 12
+kick_side = 0.02
+kick_roll_degrees = 5
+settle_seconds = 0.45
+raise_seconds = 0.6
+raise_dip_depth = 0.12
+raise_dip_degrees = 35
+arms_root_position = Vector3(-0.16, -1.583, 0.26)
+arms_root_rotation_degrees = Vector3(0, -15, 0)
+arms_scale = 1
+reach_limit = 0.98
+forearm_twist_follow = 0.5
+curl_axis = Vector3(-1, 0, 0)
+thumb_axis = Vector3(0, 0, 0)
+curl_joint_weights = Vector3(1, 1.1, 0.7)
+grip_position = Vector3(0.032, -0.022, 0.099)
+grip_rotation_degrees = Vector3(0, 8, -90)
+grip_curl = Vector3(35, 85, 25)
+grip_pole = Vector3(0.6, -1, 0.2)
+magazine_size = Vector3(0.075, 0.03, 0.025)
+magazine_offset = Vector3(0, -0.035, -0.09)
+magazine_rotation_degrees = Vector3(0, 0, 0)
+shell_size = Vector3(0.045, 0.045, 0.07)
+shell_offset = Vector3(0, -0.03, -0.095)
+shell_rotation_degrees = Vector3(0, 0, 0)
+reload_pose_offset = Vector3(0, 0.03, 0.05)
+reload_pose_degrees = Vector3(6, 10, -24)
+reload_pose_seconds = 0.22
+reload_pose_release_at = 0.5
+shell_reload = true
+shell_cycle_seconds = 0.65
+reload_in_at = 0
+blend_in_speed = 8
+blend_out_speed = 4
+finish_seconds = 0.55
+reload_keys = Array[ExtResource("4_key")]([SubResource("Key_gl_r1"), SubResource("Key_gl_r2"), SubResource("Key_gl_r3"), SubResource("Key_gl_r4"), SubResource("Key_gl_r5"), SubResource("Key_gl_r6")])
+finish_keys = Array[ExtResource("4_key")]([SubResource("Key_gl_f1"), SubResource("Key_gl_f2"), SubResource("Key_gl_f3"), SubResource("Key_gl_f4"), SubResource("Key_gl_f5")])
+
 [resource]
 script = ExtResource("1_data")
-guns = Array[ExtResource("2_gun")]([SubResource("Gun_pistol"), SubResource("Gun_smg"), SubResource("Gun_shotgun"), SubResource("Gun_revolver"), SubResource("Gun_assault_rifle"), SubResource("Gun_lmg"), SubResource("Gun_marksman_rifle")])
+guns = Array[ExtResource("2_gun")]([SubResource("Gun_pistol"), SubResource("Gun_smg"), SubResource("Gun_shotgun"), SubResource("Gun_revolver"), SubResource("Gun_assault_rifle"), SubResource("Gun_lmg"), SubResource("Gun_marksman_rifle"), SubResource("Gun_grenade_launcher")])
 substances = Array[ExtResource("3_sub")]([SubResource("Sub_coffee"), SubResource("Sub_cigarette")])
 render_layer = 20
 view_near = 0.01

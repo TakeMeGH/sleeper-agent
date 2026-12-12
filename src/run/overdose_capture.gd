@@ -6,6 +6,8 @@ extends Node
 ## &"hand" (the glow and the HUD slot), &"pierce" (two enemies in a row, one shot through both), &"pierce_side" (the same
 ## shot seen from a camera to the side, tracer kept up), &"muzzle" (one shot with no enemies) or &"banner".
 @export var mode: StringName = &"hand"
+## Gun given Overdosed (story 035 captures the launcher). Empty = the SMG.
+@export var gun: GunData
 ## Physics frames after the level is ready: when the gun is given, and when the shot is fired (pierce).
 @export var give_after: int = 4
 @export var fire_after: int = 70
@@ -45,9 +47,9 @@ func _physics_process(_delta: float) -> void:
 	var age: int = _frame - _ready_at
 	if _side_set:
 		_holder.camera.global_transform = _side_pose
-	var smg: GunData = load("res://assets/data/weapons/smg.tres") as GunData
 	if age == give_after:
-		_holder.give_gun(smg, mode == &"banner", Gun.Grade.JACKPOT)
+		var given: GunData = gun if gun != null else load("res://assets/data/weapons/smg.tres") as GunData
+		_holder.give_gun(given, mode == &"banner", Gun.Grade.JACKPOT)
 		_holder.switch_to(1)
 		print("CAPTURE give at frame %d" % _frame)
 	if (mode == &"pierce" or mode == &"pierce_side") and age == give_after + 2:

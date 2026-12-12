@@ -50,6 +50,8 @@ var _push_lean: float = 0.0
 var _push_lean_target: float = 0.0
 var _push_lean_blend: float = 0.2
 var _dead: bool = false
+## The running death fall or blast tumble (story 035 replaces the fall with a tumble).
+var _fall_tween: Tween
 var _last_attack_frame: int = -1
 var _hold_left: float = -1.0
 var _loop_flags: Dictionary = {}
@@ -282,16 +284,34 @@ func play_death(fall_direction: Vector3) -> void:
 		_modifier.aim_weight = 0.0
 	if _tree != null:
 		_tree.active = false
+	var axis: Vector3 = _fall_axis(fall_direction)
+	_pivot.rotation = Vector3.ZERO
+	_fall_tween = create_tween()
+	_fall_tween.tween_method(_apply_fall.bind(axis), 0.0, 1.0, maxf(_data.death_fall_seconds, 0.01)) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## A body a grenade blast threw (story 035): in place of the fall, it tumbles `turns` times about its middle
+## (center_height above the feet) over `seconds`, ending lying along fall_direction (world space) as play_death leaves it.
+func play_launch(fall_direction: Vector3, seconds: float, turns: float, center_height: float) -> void:
+	if not _dead:
+		play_death(fall_direction)
+	if _fall_tween != null and _fall_tween.is_valid():
+		_fall_tween.kill()
+	var axis: Vector3 = _fall_axis(fall_direction)
+	_fall_tween = create_tween()
+	_fall_tween.tween_method(_apply_tumble.bind(axis, maxf(turns, 0.0), center_height), 0.0, 1.0, maxf(seconds, 0.01)) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## The horizontal axis (local) a body falls about to lie along fall_direction (world space).
+func _fall_axis(fall_direction: Vector3) -> Vector3:
 	var local_dir: Vector3 = global_basis.orthonormalized().inverse() * fall_direction
 	local_dir.y = 0.0
 	if local_dir.length() < 0.001:
 		local_dir = Vector3(0, 0, 1)
 	local_dir = local_dir.normalized()
-	var axis: Vector3 = Vector3.UP.cross(local_dir).normalized()
-	_pivot.rotation = Vector3.ZERO
-	var tween: Tween = create_tween()
-	tween.tween_method(_apply_fall.bind(axis), 0.0, 1.0, maxf(_data.death_fall_seconds, 0.01)) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	return Vector3.UP.cross(local_dir).normalized()
 
 
 ## Fades the whole body (model and props) to transparent over seconds.
@@ -461,6 +481,15 @@ func _update_aim(delta: float) -> void:
 func _apply_fall(amount: float, axis: Vector3) -> void:
 	_pivot.basis = Basis(axis, amount * PI * 0.5)
 	_pivot.position.y = _data.death_lift * amount
+
+
+## Tumble: a quarter turn plus `turns` whole turns about the body's middle, settling over the last quarter onto the
+## lying pose's pivot (the feet, lifted by death_lift).
+func _apply_tumble(amount: float, axis: Vector3, turns: float, center_height: float) -> void:
+	_pivot.basis = Basis(axis, amount * (PI * 0.5 + TAU * turns))
+	var middle: Vector3 = Vector3(0.0, center_height, 0.0)
+	var about_middle: Vector3 = middle - _pivot.basis * middle
+	_pivot.position = about_middle.lerp(Vector3(0.0, _data.death_lift, 0.0), smoothstep(0.75, 1.0, amount))
 
 
 func _apply_fade(opacity: float, fade_materials: Array[StandardMaterial3D]) -> void:

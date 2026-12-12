@@ -84,6 +84,9 @@ func get_visible_tracer_count() -> int:
 
 func _on_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, _killed: bool,
 		direction: Vector3) -> void:
+	# A grenade blast's hits are not rays: no tracer or far-side impact (story 035).
+	if holder.is_relaying_blast():
+		return
 	_hits.append({&"position": position, &"normal": normal, &"collider": collider, &"damageable": damageable,
 			&"direction": direction})
 
@@ -93,6 +96,9 @@ func _on_shot_fired(_gun_data: GunData) -> void:
 	_hits.clear()
 	var gun: Gun = holder.get_current_gun()
 	if gun == null or not gun.is_overdosed() or camera == null:
+		return
+	# A projectile gun's grenades show their own tinted trail instead of tracers (story 035).
+	if gun.data.projectile != null:
 		return
 	# The hits of one ray share its direction; rays that hit nothing report nothing and go straight ahead.
 	var rays: Array[Array] = []

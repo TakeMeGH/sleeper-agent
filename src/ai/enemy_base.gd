@@ -14,6 +14,8 @@ const FLASH_SECONDS: float = 0.12
 const VISUAL_SCENE: PackedScene = preload("res://src/ai/enemy_visual.tscn")
 ## Push and detour numbers used when EnemyData.push is not set.
 const DEFAULT_PUSH: EnemyPushData = preload("res://assets/data/enemies/enemy_push.tres")
+## Seconds after a blast throws a body before landing is checked (it starts on the floor).
+const AIR_GRACE_SECONDS: float = 0.1
 
 ## Dead bodies still lying around, oldest first (capped by EnemyVisualData.live_corpse_cap).
 static var _corpses: Array[EnemyBase] = []
@@ -43,6 +45,9 @@ var _repath_timer: float = 0.0
 var _material: StandardMaterial3D
 var _flash: float = 0.0
 var _dying_left: float = 0.0
+## A killed body thrown by a blast is in the air (story 035); _air_grace keeps the floor check off just after the throw.
+var _airborne: bool = false
+var _air_grace: float = 0.0
 
 var _push: EnemyPushData
 var _stuck_time: float = 0.0
@@ -145,9 +150,10 @@ func _physics_process(delta: float) -> void:
 			_material.albedo_color = data.body_color.lerp(Color(1, 1, 1), _flash / FLASH_SECONDS * 0.7)
 
 
-## Pushes a killed body: horizontal velocity along the shot (decays, capped). Ignored while alive.
+## Pushes a killed body: horizontal velocity along the shot (decays, capped). Ignored while alive, and while a blast
+## has the body in the air (launch_corpse owns that motion).
 func apply_death_push(push_velocity: Vector3) -> void:
-	if not _dead or data == null:
+	if not _dead or data == null or _airborne:
 		return
 	var flat: Vector3 = Vector3(push_velocity.x, 0.0, push_velocity.z)
 	_knockback += flat
@@ -155,6 +161,32 @@ func apply_death_push(push_velocity: Vector3) -> void:
 		_knockback = _knockback.normalized() * data.max_knockback_speed * 2.0
 	if _visual != null:
 		_dying_left = maxf(_dying_left, data.death_slide_seconds)
+
+
+## Throws a body a grenade blast just killed (story 035): `launch_velocity` m/s, its upward part kept (unlike
+## apply_death_push), scaled by data.blast_launch_scale. The body flies with gravity, tumbles `turns` times, lands
+## and lies as a normal corpse. Ignored while alive, for a scale of 0 (too heavy to fly) and with no upward speed.
+func launch_corpse(launch_velocity: Vector3, turns: float) -> void:
+	if not _dead or data == null or data.blast_launch_scale <= 0.0:
+		return
+	var throw: Vector3 = launch_velocity * data.blast_launch_scale
+	if throw.y <= 0.0:
+		return
+	_knockback = Vector3(throw.x, 0.0, throw.z)
+	velocity = Vector3(throw.x, throw.y, throw.z)
+	_airborne = true
+	_air_grace = AIR_GRACE_SECONDS
+	_dying_left = maxf(_dying_left, data.death_slide_seconds)
+	set_physics_process(true)
+	if _visual != null:
+		var fall: Vector3 = _knockback.normalized() if _knockback.length() > 0.001 else global_basis.z
+		var flight: float = 2.0 * throw.y / maxf(get_gravity().length(), 0.1)
+		_visual.play_launch(fall, flight, turns, data.body_height * data.body_scale * 0.5)
+
+
+## True while a blast has this killed body in the air.
+func is_airborne() -> bool:
+	return _airborne
 
 
 ## A shot into a dead body: pushes it (a fraction of the kill push). Does nothing while alive.
@@ -165,7 +197,9 @@ func corpse_hit(direction: Vector3, strength: float) -> void:
 
 
 func _slide_dead_body(delta: float) -> void:
-	if _dying_left > 0.0:
+	if _airborne:
+		_fly_dead_body(delta)
+	elif _dying_left > 0.0:
 		_dying_left -= delta
 		_knockback *= exp(-data.knockback_decay * delta)
 		velocity.x = _knockback.x
@@ -179,6 +213,21 @@ func _slide_dead_body(delta: float) -> void:
 			queue_free()
 	if _visual != null:
 		_corpse_step(delta)
+
+
+## A thrown body in the air: gravity, a light air drag, and the world only (corpses collide with nothing else). On
+## landing it slides the rest of the way like any killed body.
+func _fly_dead_body(delta: float) -> void:
+	_air_grace = maxf(_air_grace - delta, 0.0)
+	_knockback *= exp(-data.air_drag * delta)
+	velocity.x = _knockback.x
+	velocity.z = _knockback.z
+	velocity += get_gravity() * delta
+	move_and_slide()
+	if _air_grace <= 0.0 and is_on_floor():
+		_airborne = false
+		velocity.y = 0.0
+		_dying_left = maxf(_dying_left, data.death_slide_seconds)
 
 
 ## Corpse timeline: lingers corpse_linger, fades corpse_fade, then is removed.

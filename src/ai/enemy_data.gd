@@ -101,6 +101,12 @@ enum Kind { MELEE, RANGED, BOSS }
 ## Exponential decay rate of the knockback speed (per second).
 @export var knockback_decay: float = 8.0
 @export var max_knockback_speed: float = 10.0
+## Story 035: how far a grenade blast throws this enemy's body when it kills it (1 = the blast's full throw; 0 = too
+## heavy to fly: it falls over where it stood).
+@export var blast_launch_scale: float = 1.0
+## Exponential decay of a thrown body's horizontal speed while it is in the air (per second; on the floor
+## knockback_decay applies).
+@export var air_drag: float = 0.4
 
 @export_group("Drops")
 ## Story 034: the general ammo drop is gone; kept at 0 in every .tres so the legacy test scenes still load.

@@ -47,12 +47,13 @@
 - Overdose: a rare jackpot (two or more lines) Overdoses the gun, in the spirit of Pack-a-Punch: double damage, a bigger magazine, more spare ammo, shots that pierce enemies, a glow that pulses with the heart, and a new name.
 - Slot machine upgrades, bought at the machine for the run: Tier Luck makes better tiers likelier (a low-level machine can't give Legendary, the top level can't give Common) and Line Luck makes lines and the jackpot likelier.
 - Max Ammo: enemies no longer drop ammo; a rare Max Ammo power-up (a few kills in a hundred, and always from the boss) fills every carried gun's spare, with a banner and a sting, and vanishes if it is left.
+- Grenade launcher (added 2026-12-10): a Legendary gun from the slot machine; its grenades arc and explode on impact, hurting every enemy in the blast, and the player's own blast lowers their heart rate.
 
 ## Out of scope — not building this
 - Multiplayer.
 - More than 2 substances, or tolerance (heart-rate zones replace it).
 - More than the two levels (canteen and plaza; a second level added 2026-11-15) or the three enemy types; zombies (replaced by humans on 2026-11-14).
-- More than the seven guns (pistol, SMG, shotgun, and the revolver, assault rifle, LMG and marksman rifle added 2026-11-29).
+- More than the eight guns (pistol, SMG, shotgun, and the revolver, assault rifle, LMG and marksman rifle added 2026-11-29, and the grenade launcher added 2026-12-10).
 - Permanent upgrades, unlocks, save files, and any currency that lasts past a run (removed 2026-11-12; in-run points added 2026-11-29).
 - Base building, brewing or crafting.
 - Story, cutscenes and a full settings menu.

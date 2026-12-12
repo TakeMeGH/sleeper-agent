@@ -29,6 +29,8 @@
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
+[ext_resource type="Resource" path="res://assets/data/weapons/grenade_launcher.tres" id="g_grenade_launcher"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_poly_pizza/Grenade_Launcher.glb" id="m_gl"]
 
 
 [sub_resource type="Resource" id="E_smg"]
@@ -153,6 +155,16 @@ chances = PackedFloat32Array(0.34, 0.4, 0.2, 0.06)
 script = ExtResource("r_script")
 chances = PackedFloat32Array(0.26, 0.42, 0.24, 0.08)
 
+
+[sub_resource type="Resource" id="E_grenade_launcher"]
+script = ExtResource("2_entry")
+gun = ExtResource("g_grenade_launcher")
+weight = 1.0
+tier = 4
+world_model = ExtResource("m_gl")
+world_length = 0.65
+world_rotation_degrees = Vector3(0, 180, 0)
+
 [resource]
 script = ExtResource("1_data")
 item_name = "SLOT MACHINE"
@@ -166,7 +178,7 @@ upgrade_description = "Hold to upgrade your gun"
 offer_description = "Hold to take the gun"
 upgrade_prompt_format = "UPGRADE {gun}"
 refuse_clip = ExtResource("5_refuse")
-pool = Array[ExtResource("2_entry")]([SubResource("E_smg"), SubResource("E_sg"), SubResource("E_revolver"), SubResource("E_assault_rifle"), SubResource("E_lmg"), SubResource("E_marksman_rifle")])
+pool = Array[ExtResource("2_entry")]([SubResource("E_smg"), SubResource("E_sg"), SubResource("E_revolver"), SubResource("E_assault_rifle"), SubResource("E_lmg"), SubResource("E_marksman_rifle"), SubResource("E_grenade_launcher")])
 roll_seconds = 4.0
 offer_seconds = 8.0
 tiers = Array[ExtResource("t_script")]([SubResource("Tier_1"), SubResource("Tier_2"), SubResource("Tier_3"), SubResource("Tier_4"), SubResource("Tier_5")])

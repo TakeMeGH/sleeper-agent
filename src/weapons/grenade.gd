@@ -1,0 +1,250 @@
+class_name Grenade
+extends Node3D
+## A launched grenade (story 035). It flies on world time under gravity, casting the whole path it moves each physics
+## step (so it cannot tunnel through a thin wall or an enemy at speed), and explodes on the first thing it touches or at
+## the end of its flight time. Its blast is Blast.reach(): the grenade applies the damage and push, relays each enemy
+## hit through the WeaponHolder (points, hit markers, blood, impact sounds) and spawns the explosion scene.
+##
+## It never touches the player who fired it in flight, but its blast reaches them (self-damage through the player's
+## take_hit, so the heart rate and the hit arc react). A grenade outlives its gun: a switch, toss or swap does not
+## stop it. Level changes free it through GROUP without a blast (LevelRotation._free_dynamic_nodes).
+
+## Every grenade in flight is in this group.
+const GROUP: StringName = &"grenades"
+
+## Emitted when it goes off, after the hits were applied: the centre and what the blast reached.
+signal exploded(center: Vector3, result: Blast.Result)
+
+## The grenade's body (spun in flight).
+@export var body: Node3D
+## The blinking light.
+@export var blink_light: OmniLight3D
+## The smoke trail, left behind to fade when the grenade goes off.
+@export var trail: CPUParticles3D
+## The puff of smoke at the muzzle, emitted once at launch.
+@export var launch_puff: CPUParticles3D
+## Seconds of one blink of the light (on, then off).
+@export var blink_seconds: float = 0.2
+## Spin of the body around its flight axis, in degrees per second.
+@export var spin_degrees_per_second: float = 900.0
+## Seconds of flight before the trail starts, so its first puffs are not right in front of the camera (0.07 s at
+## 35 m/s is about 2.5 m).
+@export var trail_delay_seconds: float = 0.07
+
+## The grenade's data (set by setup).
+var data: GrenadeData
+## Full damage at the centre and the full push (the gun's damage and pushback at launch).
+var damage: float = 0.0
+var pushback: float = 1.0
+## Blast radius multiplier (an Overdosed launcher).
+var radius_scale: float = 1.0
+## Relays the blast's enemy hits for points and feedback; may be gone by the time it lands.
+var holder: WeaponHolder
+## The gun's data, reported with the relayed hits.
+var gun_data: GunData
+## The player who fired: skipped in flight, takes the self-damage share of the blast.
+var owner_body: CollisionObject3D
+## Colour of the trail and light when alpha > 0 (the Overdose colour).
+var tint: Color = Color(0.0, 0.0, 0.0, 0.0)
+
+var _velocity: Vector3 = Vector3.ZERO
+var _age: float = 0.0
+var _done: bool = false
+var _exclude: Array[RID] = []
+
+
+## Sets the grenade up before it is added to the tree. damage and push are the full values at the centre.
+func setup(grenade_data: GrenadeData, full_damage: float, full_pushback: float, blast_scale: float,
+		relay: WeaponHolder, gun: GunData, shooter: CollisionObject3D, tint_color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	data = grenade_data
+	damage = full_damage
+	pushback = full_pushback
+	radius_scale = blast_scale
+	holder = relay
+	gun_data = gun
+	owner_body = shooter
+	tint = tint_color
+	_exclude.clear()
+	if owner_body != null:
+		_collect_bodies(owner_body, _exclude)
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	if trail != null:
+		_use_alpha_texture(trail)
+		if tint.a > 0.0:
+			trail.color = tint
+		trail.emitting = trail_delay_seconds <= 0.0
+	if launch_puff != null:
+		_use_alpha_texture(launch_puff)
+	if blink_light != null and tint.a > 0.0:
+		blink_light.light_color = tint
+
+
+## Launches from `from` with `velocity` (m/s). `camera_origin` is where the aim starts: when the muzzle sits past a
+## wall the player stands against, the grenade goes off where the camera-to-muzzle line meets it.
+func launch(from: Vector3, velocity: Vector3, camera_origin: Vector3) -> void:
+	global_position = from
+	_velocity = velocity
+	_face_velocity()
+	if launch_puff != null:
+		launch_puff.global_position = from
+		launch_puff.restart()
+	var hit: Dictionary = _cast(camera_origin, from)
+	if not hit.is_empty():
+		explode(hit["position"], hit["normal"])
+
+
+func _physics_process(delta: float) -> void:
+	if _done or data == null:
+		return
+	# World time: delta is the engine's scaled step, so the grenade slows down in slow motion like enemies and physics.
+	_age += delta
+	var start: Vector3 = global_position
+	var before: Vector3 = _velocity
+	_velocity.y -= data.gravity * delta
+	var end: Vector3 = start + (before + _velocity) * 0.5 * delta
+	var hit: Dictionary = _cast(start, end)
+	if not hit.is_empty():
+		global_position = hit["position"]
+		explode(hit["position"], hit["normal"])
+		return
+	global_position = end
+	if trail != null and not trail.emitting and _age >= trail_delay_seconds:
+		trail.emitting = true
+	_face_velocity()
+	if body != null:
+		body.rotate_object_local(Vector3.FORWARD, deg_to_rad(spin_degrees_per_second) * delta)
+	if blink_light != null:
+		blink_light.visible = fmod(_age, blink_seconds) < blink_seconds * 0.5
+	if _age >= data.max_flight_seconds:
+		explode(global_position, Vector3.UP)
+
+
+## Seconds since launch (world time).
+func get_age() -> float:
+	return _age
+
+
+## Current velocity in m/s.
+func get_velocity() -> Vector3:
+	return _velocity
+
+
+## True once it went off.
+func has_exploded() -> bool:
+	return _done
+
+
+## Goes off at `center` (on a surface with `normal`): applies the blast, relays the enemy hits, spawns the explosion,
+## then frees itself. Public so a probe can set a blast off anywhere. Returns what the blast reached.
+func explode(center: Vector3, normal: Vector3 = Vector3.UP) -> Blast.Result:
+	if _done:
+		return Blast.Result.new()
+	_done = true
+	var result: Blast.Result = Blast.reach(get_world_3d().direct_space_state, center, normal, data, radius_scale)
+	_apply(result, center)
+	_spawn_explosion(center, normal)
+	_release_trail()
+	exploded.emit(center, result)
+	queue_free()
+	return result
+
+
+func _apply(result: Blast.Result, center: Vector3) -> void:
+	var relay: bool = holder != null and is_instance_valid(holder)
+	for hit: Blast.Hit in result.hits:
+		var target: Node3D = hit.target
+		if target == null or not is_instance_valid(target):
+			continue
+		var hit_damage: float = damage * hit.falloff
+		var push: Vector3 = hit.direction * pushback * hit.falloff
+		if target == owner_body:
+			# The player's own blast: the hit path lowers the heart rate and points the hit arc at the blast.
+			target.call("take_hit", hit_damage * data.self_damage_factor, push, center)
+			continue
+		var was_dead: bool = target.has_method("is_dead") and bool(target.call("is_dead"))
+		var killed: bool = false
+		if not was_dead:
+			target.call("take_hit", hit_damage, push)
+			killed = target.has_method("is_dead") and bool(target.call("is_dead"))
+		if relay:
+			holder.relay_blast_hit(hit.point, -hit.direction, hit.collider, not was_dead, killed, hit.direction,
+					pushback * hit.falloff, gun_data)
+		if killed and target.has_method("launch_corpse"):
+			# After the relay, so the throw replaces the kill push GunFeel just gave the body.
+			target.call("launch_corpse", _throw_velocity(hit), data.launch_turns)
+	for prop_hit: Blast.Hit in result.props:
+		var prop: PushableProp = prop_hit.target as PushableProp
+		if prop != null and is_instance_valid(prop):
+			prop.apply_impulse_at(prop_hit.point, prop_hit.direction * data.prop_push_speed * prop_hit.falloff * prop.get_mass())
+	if relay:
+		holder.close_blast(gun_data, center)
+
+
+## Velocity a kill is thrown with: out along the blast's horizontal direction and up, from launch_min_fraction of
+## the full throw at the edge to all of it at the centre.
+func _throw_velocity(hit: Blast.Hit) -> Vector3:
+	var out: Vector3 = Vector3(hit.direction.x, 0.0, hit.direction.z)
+	out = out.normalized() if out.length() > 0.001 else Vector3.ZERO
+	var share: float = lerpf(data.launch_min_fraction, 1.0, clampf(hit.falloff, 0.0, 1.0))
+	return (out * data.launch_out_speed + Vector3.UP * data.launch_up_speed) * share
+
+
+func _spawn_explosion(center: Vector3, normal: Vector3) -> void:
+	if data.explosion_scene == null or get_parent() == null:
+		return
+	var explosion: Explosion = data.explosion_scene.instantiate() as Explosion
+	if explosion == null:
+		return
+	get_parent().add_child(explosion)
+	explosion.play(center, normal, radius_scale, tint, data)
+
+
+## Leaves the trail behind to fade out instead of vanishing with the grenade.
+func _release_trail() -> void:
+	if trail == null or get_parent() == null:
+		return
+	var keep: Transform3D = trail.global_transform
+	trail.emitting = false
+	remove_child(trail)
+	get_parent().add_child(trail)
+	trail.global_transform = keep
+	trail.add_to_group(GROUP)
+	get_tree().create_timer(trail.lifetime + 0.1, false).timeout.connect(trail.queue_free)
+	trail = null
+
+
+func _cast(from: Vector3, to: Vector3) -> Dictionary:
+	if from.is_equal_approx(to):
+		return {}
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to,
+			data.collision_mask & ~BuyStation.LAYER_INTERACT, _exclude)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _face_velocity() -> void:
+	if _velocity.length() < 0.01:
+		return
+	var forward: Vector3 = _velocity.normalized()
+	var up: Vector3 = Vector3.UP if absf(forward.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
+	global_basis = Basis.looking_at(forward, up)
+
+
+func _collect_bodies(node: Node, into: Array[RID]) -> void:
+	if node is CollisionObject3D:
+		into.append((node as CollisionObject3D).get_rid())
+	for child: Node in node.get_children():
+		_collect_bodies(child, into)
+
+
+## The Kenney sprites are grey on black with no alpha: blended smoke takes a white copy whose alpha is the brightness.
+static func _use_alpha_texture(particles: CPUParticles3D) -> void:
+	var quad: QuadMesh = particles.mesh as QuadMesh
+	if quad == null or not (quad.material is StandardMaterial3D):
+		return
+	var material: StandardMaterial3D = quad.material as StandardMaterial3D
+	if material.albedo_texture == null or material.blend_mode == BaseMaterial3D.BLEND_MODE_ADD:
+		return
+	material.albedo_texture = AlphaTextureCache.get_alpha(material.albedo_texture)

@@ -75,6 +75,18 @@ extends Resource
 @export var shell_offset: Vector3 = Vector3.ZERO
 @export var shell_rotation_degrees: Vector3 = Vector3.ZERO
 
+@export_group("Reload pose")
+## The whole gun leans into this pose while it reloads (story 035: the launcher tilts to show its drum), and back
+## once the finish timeline passes reload_pose_release_at. Zero offset and angles = the gun stays put.
+## Metres added to hold_position (camera space).
+@export var reload_pose_offset: Vector3 = Vector3.ZERO
+## Degrees added to the gun's pitch, yaw and roll (YXZ Euler, like the kick).
+@export var reload_pose_degrees: Vector3 = Vector3.ZERO
+## Seconds to lean in or back.
+@export var reload_pose_seconds: float = 0.2
+## Point of the finish timeline (0-1) the gun starts back to its hold.
+@export_range(0.0, 1.0) var reload_pose_release_at: float = 0.6
+
 @export_group("Reload motion")
 ## True: the free hand loops the shell cycle every shell_cycle_seconds while the gun reloads.
 @export var shell_reload: bool = false

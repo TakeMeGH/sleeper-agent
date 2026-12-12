@@ -69,6 +69,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_dead.wav" id="s60"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_swarming.wav" id="s61"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_melee_hit.wav" id="s62"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_grenade_launch.wav" id="gl_shot"]
 
 [sub_resource type="Resource" id="p_out"]
 script = ExtResource("part")
@@ -319,11 +320,45 @@ thump_pitch_scale = 1.0
 reload_volume = 0.8
 reload_parts = Array[ExtResource("part")]([SubResource("mk_out"), SubResource("mk_in"), SubResource("mk_bolt")])
 
+
+[sub_resource type="Resource" id="gl_shell"]
+script = ExtResource("part")
+event_id = &"shell"
+trigger = 1
+clips = Array[AudioStream]([ExtResource("s7"), ExtResource("s8"), ExtResource("s9"), ExtResource("s10")])
+volume = 0.9
+
+[sub_resource type="Resource" id="gl_close"]
+script = ExtResource("part")
+event_id = &"close"
+trigger = 2
+clips = Array[AudioStream]([ExtResource("s3")])
+volume = 0.7
+
+[sub_resource type="Resource" id="g_grenade_launcher"]
+script = ExtResource("gun")
+gun_id = &"grenade_launcher"
+shot_clips = Array[AudioStream]([ExtResource("gl_shot")])
+shot_volume = 0.95
+shot_pitch_variation = 0.04
+shot_pitch_scale = 1.0
+shot_volume_variation = 0.08
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s26"), ExtResource("s27"), ExtResource("s28"), ExtResource("s29")])
+tail_volume = 0.3
+tail_pitch_scale = 0.6
+use_thump = true
+thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.45
+thump_pitch_scale = 0.8
+reload_volume = 0.85
+reload_parts = Array[ExtResource("part")]([SubResource("gl_shell"), SubResource("gl_close")])
+
 [resource]
 script = ExtResource("cfg")
 sfx_bus = &"SFX"
 music_bus = &"Music"
-guns = Array[ExtResource("gun")]([SubResource("g_pistol"), SubResource("g_smg"), SubResource("g_shotgun"), SubResource("g_revolver"), SubResource("g_assault_rifle"), SubResource("g_lmg"), SubResource("g_marksman_rifle")])
+guns = Array[ExtResource("gun")]([SubResource("g_pistol"), SubResource("g_smg"), SubResource("g_shotgun"), SubResource("g_revolver"), SubResource("g_assault_rifle"), SubResource("g_lmg"), SubResource("g_marksman_rifle"), SubResource("g_grenade_launcher")])
 dry_click_clips = Array[AudioStream]([ExtResource("s33"), ExtResource("s34")])
 dry_click_volume = 0.7
 voices_2d = 12

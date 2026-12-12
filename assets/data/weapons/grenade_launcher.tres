@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GunData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/gun_data.gd" id="1_gundata"]
+[ext_resource type="Resource" path="res://assets/data/weapons/grenade_launcher_grenade.tres" id="2_grenade"]
+
+[resource]
+script = ExtResource("1_gundata")
+gun_id = &"grenade_launcher"
+display_name = "Grenade Launcher"
+short_name = "LAUNCHER"
+damage = 100.0
+fire_rate = 1.4
+automatic = false
+pellets = 1
+spread_degrees = 0.5
+max_range = 200.0
+pushback = 10.0
+magazine_size = 6
+starting_spare = 12
+max_spare = 24
+infinite_spare = false
+reload_time = 3.9
+shell_load_time = 0.65
+projectile = ExtResource("2_grenade")

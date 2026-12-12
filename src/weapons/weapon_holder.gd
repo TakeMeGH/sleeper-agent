@@ -30,8 +30,12 @@ signal ammo_gained(gun_id: StringName, slot: int, amount: int)
 ## Emitted when the gun in a slot gets a grade: a gun was given with one (after slots_changed), or a carried
 ## gun was upgraded to a higher one. The HUD reads get_slot_grade(slot).
 signal grade_changed(slot: int, grade: Gun.Grade)
-## Relays Gun.shot_hit for every ray that hit something (see Gun for the arguments).
+## Relays Gun.shot_hit for every ray that hit something (see Gun for the arguments), and every target a grenade blast
+## reached (relay_blast_hit, story 035).
 signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool, direction: Vector3)
+## Emitted when a grenade's blast went off, after its hits were relayed through shot_hit. It closes the blast the way
+## shot_fired closes a shot: points pay it, impact sounds reset their per-shot caps. data is the launcher's data.
+signal blast_landed(data: GunData, position: Vector3)
 
 ## Slot 1 gun first (the pistol); any further entries fill slots 2 and 3 silently at the start (test scenes).
 @export var gun_definitions: Array[GunData] = []
@@ -44,6 +48,9 @@ signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable
 @export var fire_buffer_seconds: float = 0.25
 ## Player time source handed to every gun (optional; guns find the scene's PlayerTime when null).
 @export var player_time: PlayerTime
+## Where launched grenades are added (null = the current scene). Grenades outlive the gun that fired them; a level
+## change frees them through Grenade.GROUP.
+@export var grenade_parent: Node
 
 ## One entry per slot; null for an empty slot.
 var guns: Array[Gun] = []
@@ -61,6 +68,10 @@ var _skip_fire: bool = false
 ## a shot fires or fire_buffer_seconds of real time pass.
 var _fire_buffered: int = 0
 var _fire_buffer_expiry_usec: int = 0
+# While a grenade blast's hit is relayed through shot_hit: the launcher's data and the push at that target.
+var _relaying_blast: bool = false
+var _relay_gun: GunData
+var _relay_pushback: float = 0.0
 
 
 func _ready() -> void:
@@ -310,6 +321,54 @@ func _add_ammo_to_slot(slot: int, amount: int) -> int:
 	if added > 0:
 		ammo_gained.emit(gun.data.gun_id, slot, added)
 	return added
+
+
+## The node launched grenades are added to: grenade_parent, else the current scene, else the tree root.
+func get_grenade_parent() -> Node:
+	if grenade_parent != null and is_instance_valid(grenade_parent):
+		return grenade_parent
+	if not is_inside_tree():
+		return null
+	return get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+
+
+## Relays one target a grenade blast reached as shot_hit, so points, hit markers, blood and impact sounds treat it like
+## a ray's hit. While it is relayed, get_hit_gun_data() and get_hit_pushback() answer for the blast, not the gun in hand.
+func relay_blast_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool,
+		direction: Vector3, pushback: float, gun_data: GunData) -> void:
+	_relaying_blast = true
+	_relay_gun = gun_data
+	_relay_pushback = pushback
+	shot_hit.emit(position, normal, collider, damageable, killed, direction)
+	_relaying_blast = false
+	_relay_gun = null
+
+
+## Closes a grenade blast after its relayed hits: emits blast_landed.
+func close_blast(gun_data: GunData, position: Vector3) -> void:
+	blast_landed.emit(gun_data, position)
+
+
+## True while a grenade blast's hit is being relayed through shot_hit.
+func is_relaying_blast() -> bool:
+	return _relaying_blast
+
+
+## The gun behind the shot_hit being emitted: the launcher while a blast hit is relayed, else the gun in hand.
+func get_hit_gun_data() -> GunData:
+	if _relaying_blast:
+		return _relay_gun
+	var gun: Gun = get_current_gun()
+	return gun.data if gun != null else null
+
+
+## Push strength behind the shot_hit being emitted: the blast's push at that target while relayed, else the pushback of
+## the gun in hand (1 when there is none).
+func get_hit_pushback() -> float:
+	if _relaying_blast:
+		return _relay_pushback
+	var gun: Gun = get_current_gun()
+	return gun.data.pushback if gun != null else 1.0
 
 
 func _make_gun(gun_data: GunData, grade: Gun.Grade = Gun.Grade.PLAIN) -> Gun:

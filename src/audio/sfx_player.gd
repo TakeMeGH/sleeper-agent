@@ -68,6 +68,7 @@ func _ready() -> void:
 		holder.shot_fired.connect(on_shot_fired)
 		holder.dry_fired.connect(on_dry_fired)
 		holder.shot_hit.connect(on_shot_hit)
+		holder.blast_landed.connect(on_blast_landed)
 		holder.reloaded.connect(on_reloaded)
 		holder.shell_loaded.connect(on_shell_loaded)
 		holder.gun_acquired.connect(on_gun_acquired)
@@ -120,6 +121,14 @@ func on_shot_fired(data: GunData) -> void:
 		if overdose != null and gun != null and gun.is_overdosed():
 			_play_ring(&"overdose", &"overdose_shot_layer", overdose.shot_layer_clip,
 					overdose.shot_layer_volume * factor, pitch * overdose.shot_layer_pitch_scale)
+	_flesh_played = 0
+	_kill_played = 0
+	_surface_played = 0
+
+
+## A grenade blast went off after its hits were relayed (story 035): closes it like a shot, so the next shot or blast
+## gets its own flesh, kill and surface caps. The boom itself is the explosion scene's.
+func on_blast_landed(_data: GunData, _position: Vector3) -> void:
 	_flesh_played = 0
 	_kill_played = 0
 	_surface_played = 0

@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Wood (grip)"
+albedo_color = Color(0.62, 0.41, 0.2, 1)
+roughness = 1.0

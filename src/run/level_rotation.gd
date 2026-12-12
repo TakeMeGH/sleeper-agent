@@ -321,7 +321,8 @@ func _start_visit_waves() -> void:
 
 
 func _free_dynamic_nodes() -> void:
-	for group: StringName in [&"enemies", DropPickup.GROUP_AMMO, DropPickup.GROUP_DOSE]:
+	for group: StringName in [&"enemies", DropPickup.GROUP_AMMO, DropPickup.GROUP_DOSE, Grenade.GROUP, Explosion.GROUP,
+			Explosion.SCORCH_GROUP]:
 		for n: Node in get_tree().get_nodes_in_group(group):
 			n.queue_free()
 

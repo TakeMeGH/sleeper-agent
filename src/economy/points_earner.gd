@@ -5,6 +5,7 @@ extends Node
 ## however many pellets land. A shot pays the kill amount of each enemy it killed, plus the hit amount once when
 ## it also hurt an enemy it did not kill. The payout is multiplied by the heart bonus band at that moment and
 ## rounded to whole points. Hits on a dead body pay nothing (the gun reports them as not damageable).
+## A grenade blast (story 035) is paid the same way: its relayed hits are collected and blast_landed closes it.
 
 ## Emitted once per paying shot, after the wallet got the points. killed: the shot killed at least one enemy.
 signal payout_made(amount: int, killed: bool, band: PointsData.Band, multiplier: float)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	if holder != null:
 		holder.shot_hit.connect(_on_shot_hit)
 		holder.shot_fired.connect(_on_shot_fired)
+		holder.blast_landed.connect(_on_blast_landed)
 
 
 ## Collects one damaging ray of the shot being collected. Several rays at one enemy count as one target; a
@@ -84,4 +86,8 @@ func _on_shot_hit(_position: Vector3, _normal: Vector3, collider: Object, damage
 
 
 func _on_shot_fired(_gun: GunData) -> void:
+	close_shot(heart.get_rate() if heart != null else 80.0)
+
+
+func _on_blast_landed(_gun: GunData, _position: Vector3) -> void:
 	close_shot(heart.get_rate() if heart != null else 80.0)

@@ -1,0 +1,129 @@
+p035 — story 035 grenade launcher probe. Godot 4.7.2 headless, run 2026-12-10: .scratch/probes/p035.gd
+
+==== falloff
+PASS  falloff 1 at the centre 
+PASS  falloff 1 at the inner radius 
+PASS  falloff 0.625 halfway out 
+PASS  falloff = edge fraction at the radius 
+PASS  falloff 0 past the radius 
+==== blast reach
+PASS  one target with two colliders is reached once 1
+PASS  distance measured to the surface (2.0 m) 2.00000008940697
+PASS  falloff at 2.0 m is 0.8125 0.81249998323619
+PASS  push direction points away from the centre 
+PASS  a target past the radius is not reached 
+PASS  a wall between blocks the blast 
+PASS  without the wall the same target is reached 
+PASS  other targets never block (both in a line reached) 2
+PASS  hits are sorted nearest first 
+PASS  a blast at a target's feet is full damage 1.0
+PASS  the overlap read returns all 201 bodies, past one query's 128 201
+PASS  a target is reached among 200 other colliders (more than one query holds) 1
+PASS  at 6 m: out of a normal blast 
+PASS  at 6 m: inside an Overdosed blast (x1.3) 
+PASS  Overdosed falloff scales with the radius 0.32211537172015
+==== grenades
+PASS  the launcher's grenade data is set 
+PASS  a shot launches one grenade 
+PASS  the magazine goes 6 -> 5 5
+PASS  the grenade is in the grenades group 
+PASS  it carries the gun's damage (100) and pushback (10) 
+PASS  it flies an arc (35 m/s, gravity 12) at 0.167 s: (0.142814, 1.372483, -6.283158) vs (0.12, 1.333333, -6.283333)
+PASS  it explodes on the wall (0.164587, 0.939522, -11.85)
+PASS  the victim was reached once [100.0]
+PASS  victim damage = 100 x falloff 100.0 vs 100.0
+PASS  victim push = 10 x falloff, away from the centre 
+PASS  a dead body takes no hit 
+PASS  each reached target is relayed once (1 damageable, 1 dead) 2
+PASS  relayed hits report the launcher and the blast's push 
+PASS  the blast is closed once (blast_landed) 
+PASS  the shooter is out of range: no self-damage 
+PASS  the grenade frees itself 
+PASS  an explosion plays 
+PASS  only the holder is outside reach of the relay context afterwards 
+==== self-damage
+PASS  a blast 2.4 m away reaches the shooter 
+PASS  self-damage = 100 x falloff x 0.3 24.6310404874384
+PASS  the hit's source is the blast centre (hit arc) 
+PASS  the shooter's own hit is not relayed for points 0
+==== wall in the face
+PASS  a muzzle past the wall goes off at once 
+PASS  ...and hurts the shooter [30.0]
+==== outlives its gun
+PASS  the launcher was tossed 
+PASS  the grenade still went off and hit 
+PASS  its hit was still relayed for points 
+==== no tunnelling, max flight, world time, aim
+PASS  a 2 cm wall at 20 m stops it (0.58 m steps) (0.273543, -0.308205, -19.99)
+PASS  touching nothing, it explodes at its max flight time 0.51666666666667
+PASS  a second grenade launches after the cooldown 
+PASS  in slow motion it flies on world time (x0.25) 0.0333 s
+PASS  aim tremor bends the launch (3 deg yaw) 3.000 deg
+==== grades
+PASS  pair: blast damage 125, max spare 36 
+PASS  line: blast damage 150, max spare 48 
+PASS  Overdose: damage 200, magazine 9, max spare 60 200.0 9 60
+PASS  Overdose: blast radius x1.3 
+PASS  an Overdosed grenade carries the radius scale and the Overdose tint 
+==== props
+PASS  a table in the radius is reported as a prop, not a target 
+PASS  the blast shoves the table away from the centre (2.59781, 0.0, 0.0)
+==== data
+PASS  name, short name 
+PASS  semi-automatic, 6-round drum loaded round by round 
+PASS  limited spare (12 of 24) 
+PASS  viewmodel (shell reload), feel and audio entries 
+PASS  in the slot machine pool at T5 (tier index 4) beside the LMG 
+PASS  same weight as the LMG 
+PASS  it has a world model for the reels and the offer 
+PASS  tier source names it Legendary 
+  offer labels: ["LEGENDARY GRENADE LAUNCHER", "LEGENDARY GRENADE LAUNCHER · PAIR", "LEGENDARY GRENADE LAUNCHER · LINE", "LEGENDARY OVERDOSED GRENADE LAUNCHER"]
+PASS  the offer reads LEGENDARY GRENADE LAUNCHER (plain), with the grade for pair and line 
+PASS  an Overdosed pull reads OVERDOSED GRENADE LAUNCHER LEGENDARY OVERDOSED GRENADE LAUNCHER
+PASS  the HUD slot and banner use the short name LAUNCHER OVERDOSED LAUNCHER
+---- shots-to-kill (one target, damage per blast; story 028 format)
+gun                       melee          ranged_pistol  ranged_shotgun ranged_smg     boss           
+launcher direct (<=1 m)   1 / 0.0s       1 / 0.0s       1 / 0.0s       1 / 0.0s       9 / 5.7s       
+launcher at 3 m           1 / 0.0s       1 / 0.0s       1 / 0.0s       1 / 0.0s       15 / 10.0s     
+launcher at edge (5 m)    2 / 0.7s       2 / 0.7s       2 / 0.7s       2 / 0.7s       36 / 25.0s     
+launcher Overdose direct  1 / 0.0s       1 / 0.0s       1 / 0.0s       1 / 0.0s       5 / 2.9s       
+lmg (story 028)           4 / 0.3s       3 / 0.2s       4 / 0.3s       3 / 0.2s       65 / 5.8s      
+  a magazine is 6 grenades (9 Overdosed); a drum reload of 6 is 3.9 s; self-damage at the centre 30 bpm, 3 m 18.8, edge 7.5
+==== slot machine
+  tier level 0: launcher 0.00 %, LMG 0.00 %, failed pulls 0
+PASS  level 0: no failed pull 
+PASS  level 0: the launcher never lands 
+  tier level 1: launcher 1.05 %, LMG 1.03 %, failed pulls 0
+PASS  level 1: no failed pull 
+PASS  level 1: the launcher lands about 1 % 1.050 %
+PASS  level 1: about as often as the LMG 
+  tier level 4: launcher 17.50 %, LMG 17.52 %, failed pulls 0
+PASS  level 4: no failed pull 
+PASS  level 4: the launcher lands about 17.5 % 17.50 %
+==== game scene
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  launcher in hand in the game 
+PASS  the launcher fires in the game 
+PASS  one grenade kills both melee enemies (50 hp each) 
+  thrown bodies: peak 1.52 m, 61 frames in the air
+PASS  the blast throws both killed bodies into the air 
+PASS  ...up over 1 m (every kill gets 60-100 % of 6.5 m/s up) 1.52 m
+PASS  ...and they land (no longer in the air) 
+PASS  ...away from the blast (over 1.5 m further out) 3.34 -> 6.57 m
+  payouts: [{ "amount": 120, "killed": true }]
+PASS  one payout for the blast, paying two kills [{ "amount": 120, "killed": true }]
+PASS  hit feedback counted both hits 2
+==== boss armour
+PASS  the boss's armour takes part of a direct blast fired true, mag 4, blast (-0.080835, 0.788956, -1.673678), boss at (0.006378, 0.001, -1.119471), health lost 30.0, armour used 70.0
+PASS  a dead boss is too heavy to throw (blast_launch_scale 0) 
+==== self-damage in the game
+PASS  a blast at your feet lowers your heart rate 120.0 -> 94.4
+PASS  ...through the hit path, with the blast as the arc's source 
+PASS  ...by at most 30 bpm (100 x 0.3) 25.6
+==== ammo and level change
+PASS  the ammo crate fills it to 24 
+PASS  Max Ammo fills it to 24 
+PASS  a grenade is in flight 
+PASS  a level change frees grenades in flight without a blast 
+RESULT passed=95 failed=0
