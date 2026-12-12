@@ -178,7 +178,7 @@ func _apply(result: Blast.Result, center: Vector3) -> void:
 	for prop_hit: Blast.Hit in result.props:
 		var prop: PushableProp = prop_hit.target as PushableProp
 		if prop != null and is_instance_valid(prop):
-			prop.apply_impulse_at(prop_hit.point, prop_hit.direction * data.prop_push_speed * prop_hit.falloff * prop.get_mass())
+			prop.blast_shove(prop_hit.point, prop_hit.direction, prop_hit.falloff)
 	if relay:
 		holder.close_blast(gun_data, center)
 

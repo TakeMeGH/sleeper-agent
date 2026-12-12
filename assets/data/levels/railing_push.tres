@@ -16,3 +16,7 @@ bounce_min_speed = 0.6
 max_speed = 4.0
 max_turn_rate = 90.0
 rotate_shrink = 0.02
+blast_shove_speed = 8.5
+blast_spin_degrees = 300.0
+blast_spin_centre_share = 0.3
+blast_speed_cap = 12.0

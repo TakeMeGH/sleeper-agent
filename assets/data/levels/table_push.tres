@@ -21,3 +21,7 @@ knock_spin_degrees = 300.0
 knock_max_speed = 12.0
 knock_cooldown_seconds = 0.5
 knock_seed = 1
+blast_shove_speed = 7.5
+blast_spin_degrees = 300.0
+blast_spin_centre_share = 0.3
+blast_speed_cap = 12.0

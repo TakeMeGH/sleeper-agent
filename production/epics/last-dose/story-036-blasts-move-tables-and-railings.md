@@ -1,12 +1,12 @@
 # Story 036: Grenade blasts shove canteen tables and plaza railings
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: [set by /dev-story when implementation begins]
+> **Last Updated**: 2026-12-12
 
 ## Context
 
@@ -82,14 +82,14 @@
 
 ## Files
 
-- `src/weapons/grenade.gd`
-- `src/weapons/grenade_data.gd`, `assets/data/weapons/grenade_launcher_grenade.tres`
-- `src/levels/table.gd` (PushableProp: the blast shove and the ledge check)
-- `src/levels/pushable_prop_data.gd`
+- `src/levels/table.gd` (PushableProp: `blast_shove`, the ledge check, the raised cap while shoved)
+- `src/levels/pushable_prop_data.gd` (the "Blast" and "Ledge" groups)
 - `assets/data/levels/table_push.tres`, `assets/data/levels/railing_push.tres`, `assets/data/levels/loose_prop_push.tres`
-- `src/levels/level_base.gd` (only if the re-bake needs a change)
-- Capture scenes: `src/run/game_grenade_props_canteen.tscn`, `src/run/game_grenade_props_plaza.tscn`
-- `.scratch/probes/p036.gd` (probe, not game code)
+- `src/weapons/grenade.gd` (`_apply` calls `blast_shove`)
+- `src/weapons/grenade_data.gd`, `assets/data/weapons/grenade_launcher_grenade.tres` (`prop_push_speed` removed)
+- `src/run/grenade_capture.gd` (the `props` and `props_enemy` capture modes)
+- Capture scenes: `src/run/game_grenade_props_canteen.tscn`, `src/run/game_grenade_props_plaza.tscn`, `src/run/game_grenade_props_enemy.tscn`
+- `.scratch/probes/p036.gd` (probe, not game code; `.scratch` is gitignored)
 
 ## QA Test Cases
 
@@ -128,3 +128,19 @@ Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `productio
   - shove speed at the centre: table 7.5 m/s (about 3 m of slide), railing 8.5 m/s (about 3.5 m), bin 9 m/s (about 4 m); the blast's falloff takes a table at the edge to about 0.3 m;
   - spin up to 300 °/s, the table knock's value, scaled by the falloff and how far off centre the blast is;
   - speed cap while shoved 12 m/s, the knock's cap.
+- The ledge check also stops a prop that an enemy pushes at walking speed toward a balcony edge; before, nothing stopped it, and it would have hung in the air (`src/levels/table.gd`) · kept 2026-12-12 by the autonomous build, for Abdul's review
+- A blast at dead centre still spins the prop at 0.3 of the spin × falloff, with a seeded sign (`blast_spin_centre_share`, `pushable_prop_data.gd` and the three push `.tres`) · kept 2026-12-12 by the autonomous build, for Abdul's review
+- The ledge check's values: margin 0.03 m, ray drop 0.25 m, probe radius 0.2 m, ground mask 1 (`pushable_prop_data.gd` "Ledge" group). Its resolution is 8 support points and 6 search steps (`LEDGE_PROBES`, `LEDGE_SEARCH_STEPS` in `table.gd`) · kept 2026-12-12 by the autonomous build, for Abdul's review
+- A third capture scene shows the enemy push (`src/run/game_grenade_props_enemy.tscn`), and the capture script gained the `props` and `props_enemy` modes (`src/run/grenade_capture.gd`) · kept 2026-12-12 by the autonomous build, for Abdul's review
+
+## Completion Notes
+**Completed**: 2026-12-12 (by `/build-all-stories 36-38`, autonomous; decisions in `production/session-logs/decision-log.md`)
+**Criteria**: 7/10 passing (3 deferred to playtest: no visible frame drop with a full wave and rendering; both Feel criteria)
+**Deviations** (advisory):
+- Story 035, a dependency, is not Complete (In Progress, awaiting its feel sign-off); built on its code as committed.
+- Follow-up probe check `1_stop_at_enemy` fails as written: a table rests 0.4 mm inside a frozen enemy's capsule. That is inside the 4 mm contact skin, and 0 overlap ticks by p036's measure. Judged met; Abdul may overrule.
+- Story 021's probe p021f: physics average 3.84 / max 14.6 ms with this change, against 3.28 / 11.4 ms on HEAD. The ledge rays are a likely cause, not isolated.
+- Hardcoded values: the dead-centre threshold `0.02` in `blast_shove` repeats `knock`'s existing literal; `LEDGE_PROBES` and `LEDGE_SEARCH_STEPS` are search resolution, not gameplay values.
+- Engine check advisories, not fixed: an untyped `Dictionary` in `grenade_capture.gd`; `PushableProp.get_mass()` now unused; `configure()` appends support points without clearing them.
+**Test Evidence**: waived at qa.level minimal. Run: OBSERVED, `production/qa/evidence/story-036-blasts-move-tables-and-railings/` (8 screenshots, `probe.txt` 208/208, `probe-followup.txt` 3 of 4, `stamp.txt`). The feel sign-off in `production/qa/evidence/story-036-blasts-move-tables-and-railings-evidence.md` is open.
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)

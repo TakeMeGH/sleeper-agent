@@ -32,8 +32,6 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var edge_fraction: float = 0.25
 ## The player's own blast lowers their heart rate by the falloff damage times this factor (through the hit path).
 @export var self_damage_factor: float = 0.3
-## Speed change in m/s the blast gives a pushable prop (story 021) at full falloff, away from the centre.
-@export var prop_push_speed: float = 3.0
 ## Blast radius multiplier of an Overdosed launcher (story 032's piercing does not apply to grenades).
 @export var overdose_radius_multiplier: float = 1.3
 ## Metres the blast centre is lifted off the surface it hit, along the surface normal, for the line-of-sight rays.
