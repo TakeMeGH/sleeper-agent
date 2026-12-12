@@ -48,6 +48,7 @@
 - Slot machine upgrades, bought at the machine for the run: Tier Luck makes better tiers likelier (a low-level machine can't give Legendary, the top level can't give Common) and Line Luck makes lines and the jackpot likelier.
 - Max Ammo: enemies no longer drop ammo; a rare Max Ammo power-up (a few kills in a hundred, and always from the boss) fills every carried gun's spare, with a banner and a sting, and vanishes if it is left.
 - Grenade launcher (added 2026-12-10): a Legendary gun from the slot machine; its grenades arc and explode on impact, hurting every enemy in the blast, and the player's own blast lowers their heart rate.
+- Grenade blasts shove props (added 2026-12-12): a blast throws the canteen's tables and the plaza's railings and bins away from it; they slide and spin upright, come to rest, and never leave the level.
 
 ## Out of scope — not building this
 - Multiplayer.

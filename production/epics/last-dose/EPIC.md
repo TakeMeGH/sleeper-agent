@@ -58,3 +58,5 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 033 | Slot machine upgrades: Tier Luck and Line Luck | Integration | Complete | N/A |
 | 034 | Max Ammo: a rare power-up replaces enemy ammo drops | Integration | Complete | N/A |
 | 035 | Grenade launcher: a Legendary gun whose grenades explode on impact | Integration | In Progress | N/A |
+| 036 | Grenade blasts shove canteen tables and plaza railings | Integration | Ready | N/A |
+| 037 | Slow motion as a zone: a bubble of slow time instead of slowing the whole game | Integration | Blocked | N/A |
