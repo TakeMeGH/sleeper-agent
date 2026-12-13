@@ -3,7 +3,7 @@
 > **Story**: `production/epics/last-dose/story-022-level-art-canteen-and-plaza.md`
 > **Type**: Visual/Feel
 > **Captured**: 2026-11-26, Godot 4.7.2, windowed 1280x720 (Movie Maker, `.scratch/capture.sh`)
-> **Status**: waiting on sign-off
+> **Status**: signed off by Abdul on 2026-12-13, after playing the game on Windows.
 
 ## Screenshots
 
@@ -53,5 +53,5 @@
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
-- [ ] Matches the Unity version side by side, canteen and plaza (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)
+- [x] Matches the Unity version side by side, canteen and plaza (Abdul, 2026-12-13)

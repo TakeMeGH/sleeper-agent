@@ -31,4 +31,4 @@ Known weak spots for the reviewer: arm placement per gun, muzzle offset, bullet-
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

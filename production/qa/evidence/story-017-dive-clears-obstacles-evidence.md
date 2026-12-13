@@ -49,4 +49,4 @@ Positions come from the DIVE lines in each capture's `.log`. The first-person fr
 - **AC7, numbers in data:** COVERED. `air_step_margin`, `air_step_probe_distance`, `air_step_search_steps` and `air_step_max_reach` are in `assets/data/player/dive.tres`.
 
 ## Sign-off
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

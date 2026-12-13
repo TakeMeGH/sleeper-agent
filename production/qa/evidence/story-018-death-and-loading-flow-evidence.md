@@ -67,4 +67,4 @@ Stamp: `story-018-death-and-loading-flow/stamp.txt`.
 - Several tips rotating without a repeat.
 
 ## Sign-off
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

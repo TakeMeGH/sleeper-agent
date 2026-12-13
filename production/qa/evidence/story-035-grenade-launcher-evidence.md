@@ -3,7 +3,7 @@
 > **Story**: `production/epics/last-dose/story-035-grenade-launcher.md`
 > **Type**: Integration
 > **Captured**: 2026-12-10, Godot 4.7.2, windowed 1280x720 (Movie Maker, `.scratch/capture.sh`). The test range for the launcher in hand; the plaza for everything else.
-> **Status**: awaiting the person's sign-off on the feel. A real explosion sound stays open (see the end). The model is Quaternius's "Grenade Launcher" (Poly Pizza, CC0) since 2026-12-10, in project colours; 01-05 and 07-10 show it.
+> **Status**: signed off by Abdul on 2026-12-13, after playing the game on Windows, with the placeholder launch and boom sounds as they are. A real explosion sound can still replace them later (see the end). The model is Quaternius's "Grenade Launcher" (Poly Pizza, CC0) since 2026-12-10, in project colours; 01-05 and 07-10 show it.
 
 ## Screenshots
 
@@ -57,4 +57,8 @@ These are the build's own review, from the stills and the probe. Motion and soun
 
 - **The sounds.** The launch and the two booms are synthesized placeholders (`.scratch/gen_grenade_sounds.py`, seed 35). The tail and the thump reuse the shotgun's layers.
 - **The reload.** Its own motion now (12); the drum still does not swing open (one mesh), and the sounds are the shotgun's shell parts at 0.65 s per round.
-- **Feel sign-off**: the shot's weight, the boom, the shake by distance, the blast, the thrown bodies and the reload in motion, and the model's size, angle and colours in hand.
+- **Feel sign-off**: given by Abdul on 2026-12-13: the shot's weight, the boom, the shake by distance, the blast, the thrown bodies and the reload in motion, and the model's size, angle and colours in hand.
+
+## Sign-off
+
+- [x] Approved — art/feel, with the placeholder sounds (Abdul, 2026-12-13)
