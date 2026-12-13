@@ -151,7 +151,7 @@ Probes (not game code; `.scratch` is gitignored): `.scratch/probes/p038.gd`, `.s
 
 Plus a probe (`probe.txt`) for the rules: the draw (three different upgrades, maxed ones removed, repeatable with the seed), every upgrade's effect at each level, stacking with grades and Overdose, the run held during the pick (heart rate and countdown unchanged), and everything reset on restart. Sign-off on the feel goes in `production/qa/evidence/story-038-upgrade-cards-between-waves-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created (see Completion Notes)
 
 ---
 
@@ -190,7 +190,7 @@ Made while building, kept by `/build-all-stories 36-38` (autonomous: "Keep it" w
 
 ## Completion Notes
 **Completed**: 2026-12-12 (by `/build-all-stories 36-38`, autonomous; decisions in `production/session-logs/decision-log.md`)
-**Criteria**: 15/17 passing (2 deferred to playtest: the offer's moment, and hover and pick; motion and sound only, as the stills show the rest)
+**Criteria**: 17/17 passing (the 2 deferred to playtest were signed off by Abdul on 2026-12-13 after playing)
 **Deviations** (advisory):
 - Light Feet's walking speed and Fast Hands' gun raise were measured through `RunUpgrades.apply_to`, the call their sites make, not as a speed or a time in play.
 - Engine check advisories, not fixed:
@@ -207,5 +207,5 @@ Made while building, kept by `/build-all-stories 36-38` (autonomous: "Keep it" w
 - `probe-followup.txt`: 9 of 9 windowed, covering the 2 not run;
 - `stamp.txt`.
 
-The feel sign-off in `production/qa/evidence/story-038-upgrade-cards-between-waves-evidence.md` is open.
+The feel sign-off in `production/qa/evidence/story-038-upgrade-cards-between-waves-evidence.md` was given by Abdul on 2026-12-13.
 **Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)

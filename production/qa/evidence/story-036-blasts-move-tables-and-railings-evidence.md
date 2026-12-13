@@ -4,7 +4,7 @@
 > **Type**: Integration
 > **Captured**: 2026-12-12, Godot 4.7.2 (official Linux build), Movie Maker 1280x720 under xvfb with the Compatibility renderer (software GL in the cloud container, so lighting and fog are not the Forward+ look of a Windows build). The canteen and a plaza balcony at 8.4 m.
 > **Built by**: `/build-all-stories 36-38` (autonomous run); decisions in `production/session-logs/decision-log.md`.
-> **Status**: awaiting the person's sign-off on the feel.
+> **Status**: signed off by Abdul on 2026-12-13, after playing on Windows.
 
 ## Screenshots
 
@@ -74,6 +74,10 @@ This is the build's own review, from the stills and the probe. A still cannot sh
 
 ## Sign-off
 
-- [ ] Approved: a blast among the canteen tables looks like it threw them (jump, slide, turn, slow down, rest; no jitter, no wild spin, no endless slide), by eye in play
-- [ ] Approved: a blast on a balcony scatters the railings and they stop short of the edge without a visible snap, by eye in play
-- [ ] Approved: no visible frame drop with a blast among the tables during a full wave, and on a balcony of railings
+- [x] Approved: a blast among the canteen tables looks like it threw them (jump, slide, turn, slow down, rest; no jitter, no wild spin, no endless slide), by eye in play
+- [x] Approved: a blast on a balcony scatters the railings and they stop short of the edge without a visible snap, by eye in play
+- [x] Approved: no visible frame drop with a blast among the tables during a full wave, and on a balcony of railings
+
+Stories 039 and 037 later changed the push: blasted props now tumble, railings can go over the balcony edge, and slow motion is a zone. Those were signed off on their own docs. This sign-off is for the blast push as it plays now.
+
+**Approved by**: Abdul **Date**: 2026-12-13

@@ -108,7 +108,7 @@
 
 Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `production/qa/evidence/story-036-blasts-move-tables-and-railings-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created (see Completion Notes)
 
 ---
 
@@ -135,12 +135,12 @@ Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `productio
 
 ## Completion Notes
 **Completed**: 2026-12-12 (by `/build-all-stories 36-38`, autonomous; decisions in `production/session-logs/decision-log.md`)
-**Criteria**: 7/10 passing (3 deferred to playtest: no visible frame drop with a full wave and rendering; both Feel criteria)
+**Criteria**: 10/10 passing (the 3 deferred to playtest were signed off by Abdul on 2026-12-13 after playing; stories 039 and 037 later changed the push)
 **Deviations** (advisory):
 - Story 035, a dependency, is not Complete (In Progress, awaiting its feel sign-off); built on its code as committed.
 - Follow-up probe check `1_stop_at_enemy` fails as written: a table rests 0.4 mm inside a frozen enemy's capsule. That is inside the 4 mm contact skin, and 0 overlap ticks by p036's measure. Judged met; Abdul may overrule.
 - Story 021's probe p021f: physics average 3.84 / max 14.6 ms with this change, against 3.28 / 11.4 ms on HEAD. The ledge rays are a likely cause, not isolated.
 - Hardcoded values: the dead-centre threshold `0.02` in `blast_shove` repeats `knock`'s existing literal; `LEDGE_PROBES` and `LEDGE_SEARCH_STEPS` are search resolution, not gameplay values.
 - Engine check advisories, not fixed: an untyped `Dictionary` in `grenade_capture.gd`; `PushableProp.get_mass()` now unused; `configure()` appends support points without clearing them.
-**Test Evidence**: waived at qa.level minimal. Run: OBSERVED, `production/qa/evidence/story-036-blasts-move-tables-and-railings/` (8 screenshots, `probe.txt` 208/208, `probe-followup.txt` 3 of 4, `stamp.txt`). The feel sign-off in `production/qa/evidence/story-036-blasts-move-tables-and-railings-evidence.md` is open.
+**Test Evidence**: waived at qa.level minimal. Run: OBSERVED, `production/qa/evidence/story-036-blasts-move-tables-and-railings/` (8 screenshots, `probe.txt` 208/208, `probe-followup.txt` 3 of 4, `stamp.txt`). The feel sign-off in `production/qa/evidence/story-036-blasts-move-tables-and-railings-evidence.md` was given by Abdul on 2026-12-13.
 **Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)

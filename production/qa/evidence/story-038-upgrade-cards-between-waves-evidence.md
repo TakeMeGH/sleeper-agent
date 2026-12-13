@@ -4,7 +4,7 @@
 > **Type**: Integration
 > **Captured**: 2026-12-12, Godot 4.7.2 (official Linux build), Movie Maker 1280x720 at 30 fps under xvfb with the Compatibility renderer. The cloud container renders in software GL, so the lighting is not the Forward+ look of a Windows build. The canteen; every offer follows a real cleared wave.
 > **Built by**: `/build-all-stories 36-38` (autonomous run); decisions in `production/session-logs/decision-log.md`.
-> **Status**: awaiting the person's sign-off on the feel. The sounds are placeholders.
+> **Status**: signed off by Abdul on 2026-12-13, after playing on Windows. The placeholder sounds are kept as they are.
 
 ## Screenshots
 
@@ -98,6 +98,8 @@ This is the build's own review, from the stills and the probe. A still cannot sh
 
 ## Sign-off
 
-- [ ] Approved: the offer's moment (beat, dim, cards dealing in with the sting), hover (lift, light, tick) and the pick (pulse, confirm sound, the others falling away, play resuming with no lurch), by eye and ear in play
-- [ ] Approved: the cards read at 1280×720 and the 14 icons are distinct and fit their upgrades
-- [ ] Approved: the placeholder sounds, or a note on what to change
+- [x] Approved: the offer's moment (beat, dim, cards dealing in with the sting), hover (lift, light, tick) and the pick (pulse, confirm sound, the others falling away, play resuming with no lurch), by eye and ear in play
+- [x] Approved: the cards read at 1280×720 and the 14 icons are distinct and fit their upgrades
+- [x] Approved: the placeholder sounds, or a note on what to change
+
+**Approved by**: Abdul **Date**: 2026-12-13
