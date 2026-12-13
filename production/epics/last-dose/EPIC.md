@@ -67,4 +67,4 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 040 | Enemy doors stay open until their enemies are out, and the player never goes through | Integration | Complete | N/A |
 | 041 | Gun sway: the gun lags behind a turn, tilts into a strafe and bobs while walking | Visual/Feel | In Progress | N/A |
 | 042 | Projectile bullets: every bullet flies, can be seen, and slows inside a slow-motion zone | Integration | In Progress | N/A |
-| 043 | Bug: an enemy spawned at the plaza's north end can fall through the floor | Integration | Ready | N/A |
+| 043 | Bug: an enemy spawned at the plaza's north end can fall through the floor | Integration | In Progress | N/A |

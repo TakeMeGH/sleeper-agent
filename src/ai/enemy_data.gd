@@ -31,6 +31,12 @@ enum Kind { MELEE, RANGED, BOSS }
 
 ## Degrees. Steepest slope the body walks up (escalator ramps are 46 degrees).
 @export_range(0.0, 85.0) var floor_max_angle_degrees: float = 50.0
+## Story 043: metres below its level's lowest floor (LevelBase.get_lowest_floor_y, taken from the navigation mesh) at
+## which a body counts as fallen out of the level. A living enemy is then put back on the navigation mesh at the
+## reachable point nearest its spawn, with a warning (health, armour and its place in the wave kept); a dead body is
+## removed. No floor lies below the lowest one, so nothing in play gets this deep; 4 m is reached about 0.9 s into a
+## fall, so the rescue comes quickly.
+@export var fall_rescue_depth: float = 4.0
 
 @export_group("Facing")
 ## How fast the body turns to face its heading or the player (higher = snappier; the lerp weight per second).

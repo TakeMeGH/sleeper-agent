@@ -1,7 +1,7 @@
 # Story 043: Bug: an enemy spawned at the plaza's north end can fall through the floor
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: S
@@ -67,9 +67,12 @@
 
 ## Files
 
-- `src/ai/enemy_base.gd`, `src/ai/enemy_data.gd` (or `src/levels/level_base.gd`): the safety net and its limit
-- `src/levels/plaza.tscn`: only if the cause is in the level
-- Probe: `.scratch/probes/p043.gd` (gitignored); its log is kept as `production/qa/evidence/story-043-enemy-falls-through-plaza-floor/probe.txt`
+- `src/ai/enemy_base.gd`: the fall net (`_check_fall`, `rescue_from_fall`, spawn position, getters)
+- `src/ai/enemy_data.gd`: `fall_rescue_depth` (4.0 m, default in the script, so no `.tres` changed)
+- `src/levels/level_base.gd`: the level joins the group `level`; `get_lowest_floor_y()` (from the navigation mesh baked at load) and `find_current()`
+- `src/levels/plaza.tscn`: not changed; the fall is not in today's level (commit 34fab0d's spawn points fixed it)
+- New capture scenes: `src/run/game_floor_north_ground.tscn`, `src/run/game_floor_north_upper.tscn` (story 040's `enemy_doors_capture.gd`, plaza north doors)
+- Probe: `.scratch/probes/p043.gd` (gitignored; copy kept as `script_p043.gd.txt`); its log is `production/qa/evidence/story-043-enemy-falls-through-plaza-floor/probe.txt`
 
 ## QA Test Cases
 
@@ -84,7 +87,7 @@
 - `probe.txt`: every spawn point of both levels, every enemy type, the lowest height and the end position of each spawn, before and after any fix;
 - a retained screenshot in `production/qa/evidence/story-043-enemy-falls-through-plaza-floor/` of an enemy at the plaza's north spawns standing on the floor after it has come out (the old spot's floor, if the cause was there).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `production/qa/evidence/story-043-enemy-falls-through-plaza-floor/` (screenshots 01-02 of the plaza north doors, 2 capture logs, `probe.txt`: repro before the net 45/47 with the 2 fails at the old spot, repro with the net 68/68, net mode 35/35; regression probes 021, 039, 040; `stamp.txt`) and `production/qa/evidence/story-043-enemy-falls-through-plaza-floor-evidence.md`
 
 ---
 
@@ -98,3 +101,10 @@
 For Abdul's review.
 
 - A fallen enemy is put back on the navigation mesh near its spawn, keeping its health; a fallen body is removed · chosen 2026-12-13 (story creation)
+- The fall no longer happens: only the old Spawn1Front spot drops an enemy (the group member spread north of it, onto a spot with no collider); commit 34fab0d's new spawn points fixed it, so `plaza.tscn` is unchanged · found 2026-12-13 (build)
+- The lowest floor is the lowest vertex of the navigation mesh baked when the level loads (`LevelBase.get_lowest_floor_y()`: canteen 0.267, plaza 0.322), not a value set per level; re-bakes after props move do not change it · chosen 2026-12-13 (build)
+- `fall_rescue_depth` is 4.0 m below that floor, on `EnemyData` with the default in the script; a fall reaches it about 0.9 s in · chosen 2026-12-13 (build)
+- A put-back enemy stands still at the navmesh point nearest its spawn, with its velocity, knockback, link, detour and stuck state cleared and a new path asked for; no signal fires · chosen 2026-12-13 (build)
+- A rescue can land behind a closed door, inside its doorway; the enemy walks out through the leaves (no collider). Re-opening the door would need `spawn_door.gd`; left as a known limit, since today's spawn points have no fall · chosen 2026-12-13 (build)
+- An enemy that has no level (a test scene, or added before its level's `_ready`) has no net · chosen 2026-12-13 (build)
+- The canteen's DoorAreaA spawn marker sits 0.7 m under a surface of the collision mesh, and one spot of its spread is inside a wall with no floor; no enemy fell there, and it is outside this story, so it is noted, not changed · found 2026-12-13 (build)

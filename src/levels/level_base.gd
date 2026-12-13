@@ -22,6 +22,8 @@ const LAYER_PEOPLE_BARRIER: int = 256
 ## story 040). Only the player's mask includes it: enemies, props, tumble bodies, corpses, grenades, blasts and bullet
 ## rays leave it out, and the navigation bake does not parse it.
 const LAYER_PLAYER_BARRIER: int = 512
+## Group of the level loaded in the game (story 043). EnemyBase finds its level, and the level's lowest floor, through it.
+const GROUP: StringName = &"level"
 
 ## Id used by LevelRotation (matches `level_ids` in levels.tres).
 @export var level_id: StringName = &""
@@ -46,6 +48,8 @@ var _baked_outlines: Dictionary = {}
 var _rebake_wait: float = -1.0
 var _baking: bool = false
 var _rebake_pending: bool = false
+## World y of the lowest navigation mesh vertex, read once after the load bake (story 043). -INF = no polygons.
+var _lowest_floor_y: float = -INF
 
 
 func _ready() -> void:
@@ -70,6 +74,8 @@ func _ready() -> void:
 	_sync_prop_obstacles()
 	nav_region.bake_navigation_mesh(false)
 	_record_baked_outlines()
+	_lowest_floor_y = _navmesh_lowest_y()
+	add_to_group(GROUP)
 	nav_region.bake_finished.connect(_on_bake_finished)
 	set_physics_process(false)
 	var polygons: int = nav_region.navigation_mesh.get_polygon_count()
@@ -96,6 +102,42 @@ func rebake_navigation() -> void:
 	_sync_prop_obstacles()
 	nav_region.bake_navigation_mesh(false)
 	_record_baked_outlines()
+
+
+## Lowest floor of the level, in world y (story 043). Navmesh-derived: the lowest vertex of the navigation mesh baked at
+## load, so it is the lowest floor anything walks on (the baked mesh rests on the floor's surface, from a few centimetres
+## up to about one cell_height above it). Re-bakes after props move are not re-read: they never change the floors. -INF
+## when the bake produced no polygons (no limit). EnemyBase puts a living enemy back on the mesh, and removes a dead
+## body, once it is EnemyData.fall_rescue_depth below this.
+func get_lowest_floor_y() -> float:
+	return _lowest_floor_y
+
+
+## The level loaded in the game (story 043): a LevelBase in GROUP that is in the tree and not queued for deletion (during
+## a level change the old one can still be listed), preferring one whose navigation region is on `map`. Null when none.
+static func find_current(tree: SceneTree, map: RID = RID()) -> LevelBase:
+	var fallback: LevelBase = null
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var level: LevelBase = node as LevelBase
+		if level == null or not level.is_inside_tree() or level.is_queued_for_deletion():
+			continue
+		if not map.is_valid() or (level.nav_region != null and level.nav_region.get_navigation_map() == map):
+			return level
+		if fallback == null:
+			fallback = level
+	return fallback
+
+
+## World y of the lowest vertex of the baked navigation mesh, -INF when it has no polygons.
+func _navmesh_lowest_y() -> float:
+	var mesh: NavigationMesh = nav_region.navigation_mesh
+	if mesh == null or mesh.get_polygon_count() == 0:
+		return -INF
+	var xf: Transform3D = nav_region.global_transform
+	var lowest: float = INF
+	for vertex: Vector3 in mesh.get_vertices():
+		lowest = minf(lowest, (xf * vertex).y)
+	return lowest
 
 
 ## True while a background navigation re-bake (after a prop was pushed) is running.

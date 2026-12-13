@@ -2,6 +2,8 @@ class_name EnemyBase
 extends CharacterBody3D
 ## Shared enemy body: placeholder capsule, navigation, take_hit, knockback, death and drops.
 ## Subclasses (MeleeEnemy, RangedEnemy, BossEnemy) implement _think().
+## Story 043: a fall net. A body more than data.fall_rescue_depth below its level's lowest floor (LevelBase) has fallen
+## out of the level: a living enemy is put back on the navigation mesh nearest its spawn, a dead body is removed.
 ## Story 037: an enemy runs on its zone's time. Once per physics frame it asks TimeZones for the time scale at its
 ## position and scales its own delta by it (movement, turning, aim, fire rate, reload, swings, timers, the dead body
 ## and its fade), and hands it to its EnemyVisual (animations). Its velocity stays in its own time units: move_and_slide
@@ -98,6 +100,15 @@ var debug_freeze_ai: bool = false
 var _time_scale: float = 1.0
 var _time_zones: TimeZones
 
+## Story 043: world y below which this body has fallen out of its level (the level's lowest floor minus
+## data.fall_rescue_depth). INF until the first physics frame (which sets the net up), -INF when there is no level.
+var _fall_limit_y: float = INF
+var _fall_ready: bool = false
+## Where the body stood on its first physics frame in the tree: the spawner sets global_position after add_child.
+var _spawn_position: Vector3 = Vector3.ZERO
+var _fall_level: LevelBase
+var _fall_rescues: int = 0
+
 
 func _ready() -> void:
 	collision_layer = LAYER_ENEMY
@@ -126,6 +137,9 @@ func _ready() -> void:
 
 
 func _physics_process(engine_delta: float) -> void:
+	# Story 043: one comparison per frame (also true on the first frame, which sets the fall net up).
+	if global_position.y < _fall_limit_y and _check_fall():
+		return
 	# Story 037: this enemy's own time step (its zone's scale x the engine step).
 	var delta: float = engine_delta * _latch_time_scale()
 	if _dead:
@@ -258,6 +272,98 @@ func _corpse_step(delta: float) -> void:
 
 func _exit_tree() -> void:
 	_corpses.erase(self)
+
+
+## Story 043: where this enemy stood on its first physics frame in the tree (its spawn position).
+func get_spawn_position() -> Vector3:
+	return _spawn_position
+
+
+## Story 043: world y below which this body counts as fallen out of its level (the level's lowest floor minus
+## data.fall_rescue_depth). INF before the first physics frame, -INF when there is no limit (no level was found).
+func get_fall_limit_y() -> float:
+	return _fall_limit_y
+
+
+## Story 043: times this enemy was put back on the navigation mesh after falling out of the level.
+func get_fall_rescue_count() -> int:
+	return _fall_rescues
+
+
+## Story 043: puts this living enemy back on the navigation mesh at the reachable point nearest its spawn
+## (NavigationServer3D.map_get_closest_point), still: velocity, knockback and the AI's wanted velocity zeroed and the
+## stuck, detour, push and navigation-link state reset, so it walks on as from a fresh spawn. Health, armour, groups and
+## signals are untouched (the same node, counted once by its wave). Logs a warning. The physics step calls it when the
+## body is below get_fall_limit_y(); probes may call it directly. Does nothing to a dead body.
+func rescue_from_fall() -> void:
+	if _dead:
+		return
+	var fell_at: Vector3 = global_position
+	var back: Vector3 = _spawn_position
+	var map: RID = _agent.get_navigation_map() if _agent != null else RID()
+	if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0:
+		# The baked mesh rests on the floor's surface (a few cm up to a cell height above it), so its nearest point is
+		# a spot the body settles down onto, never one inside the floor: no lift is needed.
+		back = NavigationServer3D.map_get_closest_point(map, _spawn_position)
+	global_position = back
+	velocity = Vector3.ZERO
+	_knockback = Vector3.ZERO
+	_desired_velocity = Vector3.ZERO
+	_wanted_velocity = Vector3.ZERO
+	_reset_motion_state()
+	_fall_rescues += 1
+	push_warning("EnemyBase %s fell out of the level at %s (below y %.2f); put back on the navigation mesh at %s, nearest its spawn %s" % [
+		name, fell_at, _fall_limit_y, back, _spawn_position])
+
+
+## Runs when the body is below _fall_limit_y. The first call (first physics frame, the limit still INF) records the spawn
+## position and sets the limit from the level. After that a living enemy is put back (rescue_from_fall) and a dead body
+## is removed. Returns true when the physics step should end here.
+func _check_fall() -> bool:
+	if not _fall_ready:
+		_setup_fall_net()
+		return false
+	if not is_instance_valid(_fall_level) or not _fall_level.is_inside_tree() or _fall_level.is_queued_for_deletion():
+		# The level is gone (a level change frees it): nothing to measure against, so no net.
+		_fall_limit_y = -INF
+		return false
+	if _dead:
+		# The wave counted the death on `died`; _exit_tree takes the body off the corpse list.
+		push_warning("EnemyBase %s: dead body fell out of the level at %s (below y %.2f); removed" % [
+			name, global_position, _fall_limit_y])
+		set_physics_process(false)
+		queue_free()
+		return true
+	rescue_from_fall()
+	return true
+
+
+func _setup_fall_net() -> void:
+	_fall_ready = true
+	_spawn_position = global_position
+	var map: RID = _agent.get_navigation_map() if _agent != null else RID()
+	_fall_level = LevelBase.find_current(get_tree(), map)
+	var lowest: float = _fall_level.get_lowest_floor_y() if _fall_level != null else -INF
+	_fall_limit_y = lowest - data.fall_rescue_depth if is_finite(lowest) else -INF
+
+
+## Clears the stuck, detour, push and navigation-link state; the next AI step asks for a new path.
+func _reset_motion_state() -> void:
+	_link_left = 0.0
+	_link_exit = Vector3.ZERO
+	_end_detour(false)
+	_detour_points.clear()
+	_detour_index = 0
+	_detour_attempt = 0
+	_detour_prop = null
+	_window_time = 0.0
+	_window_dist = 0.0
+	_window_blocked = false
+	_wall_normal = Vector3.ZERO
+	_blocking_prop = null
+	_blocking_normal = Vector3.ZERO
+	_push_contacts.clear()
+	_pushing_now = false
 
 
 ## Time scale this enemy runs at (its zone's, latched this physics frame; 1.0 outside every zone). Story 037.
