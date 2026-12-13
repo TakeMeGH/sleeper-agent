@@ -221,6 +221,11 @@ func get_gun_pivot() -> Node3D:
 	return _gun_pivot
 
 
+## The camera that draws the viewmodel layer in its SubViewport (story 042: the muzzle's screen point).
+func get_view_camera() -> Camera3D:
+	return _view_camera
+
+
 ## 1-based visual layer all viewmodel geometry is on.
 func get_render_layer() -> int:
 	return data.render_layer

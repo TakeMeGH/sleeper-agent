@@ -78,6 +78,8 @@ func _ready() -> void:
 		if holder.exclude_body != null:
 			_effects.exclude = [holder.exclude_body.get_rid()]
 	_build_muzzle_flash()
+	# Story 042: the player's bullet streaks start at the muzzle as seen on screen.
+	holder.muzzle_locator = get_muzzle_point
 	holder.shot_fired.connect(_on_shot_fired)
 	holder.shot_hit.connect(_on_shot_hit)
 	holder.dry_fired.connect(_on_dry_fired)
@@ -259,7 +261,7 @@ func _on_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageab
 			if corpse != null and corpse.has_method("corpse_hit") and bool(corpse.call("is_dead")):
 				# A shot into a dead body: blood and a push, no hit marker, no kill.
 				_effects.spawn_blood_hit(position, normal, direction, false)
-				# The push of the shot behind this hit: the gun in hand, or a grenade blast's push at that body (story 035).
+				# The push of the shot behind this hit: the bullet's own gun (story 042), or a grenade blast's push at that body (story 035).
 				var strength: float = holder.get_hit_pushback() * data.kill_push_speed_per_pushback
 				corpse.call("corpse_hit", direction, strength)
 			else:
@@ -273,7 +275,8 @@ func _on_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageab
 	if not killed:
 		return
 	_kills += 1
-	# A kill by a grenade blast pushes with the blast's push and stops time by the launcher's feel (story 035).
+	# The gun behind the hit: the bullet's own gun, even after a switch (story 042), or a grenade blast's launcher,
+	# whose kill pushes with the blast's push and stops time by the launcher's feel (story 035).
 	var hit_gun: GunData = holder.get_hit_gun_data()
 	var entry: GunFeelData = _entries.get(hit_gun.gun_id) as GunFeelData if hit_gun != null else null
 	_push_body(collider, direction, holder.get_hit_pushback())
@@ -366,6 +369,23 @@ func _remove_applied_offset() -> void:
 	if camera == null or not is_instance_valid(camera):
 		return
 	_apply_camera_offset(Vector3.ZERO, Vector3.ZERO, 0.0)
+
+
+## Story 042: where the held gun's muzzle shows on screen, as a point in the main camera's 3D space. The muzzle flash's
+## point (GunFeelData.muzzle_offset in the viewmodel's gun pivot) is taken to the viewmodel camera's screen point and put
+## back into the main camera at the same depth; the player's bullet streaks start there. The camera position when there
+## is no viewmodel or no feel entry for the gun.
+func get_muzzle_point(gun_data: GunData) -> Vector3:
+	var entry: GunFeelData = _entries.get(gun_data.gun_id) as GunFeelData
+	var view_camera: Camera3D = viewmodel.get_view_camera() if viewmodel != null else null
+	if entry == null or view_camera == null:
+		return camera.global_position
+	# Relative to the main camera, so the view camera's copy of its transform (made in _process) cannot lag a frame.
+	var local: Vector3 = camera.global_transform.affine_inverse() \
+			* (viewmodel.get_gun_pivot().global_transform * entry.muzzle_offset)
+	var screen: Vector2 = view_camera.unproject_position(view_camera.global_transform * local)
+	screen *= camera.get_viewport().get_visible_rect().size / view_camera.get_viewport().get_visible_rect().size
+	return camera.project_position(screen, -local.z)
 
 
 ## The pooled world effects built in _ready (null when no effects_data is set).

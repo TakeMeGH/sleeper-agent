@@ -10,8 +10,8 @@ extends CharacterBody3D
 
 signal damaged(amount: float, health_left: float)
 signal died(enemy: EnemyBase)
-## Emitted for every bullet fired; hit_player is true when the ray reached the player.
-signal shot_fired(hit_player: bool)
+## Emitted for every bullet fired, at the trigger pull (story 042: the bullet lands later, so there is no hit result).
+signal shot_fired()
 
 const LAYER_WORLD: int = 1
 const LAYER_ENEMY: int = 2
@@ -817,16 +817,16 @@ func _face_walking(point: Vector3, player_distance: float, delta: float) -> void
 		_face(point, delta)
 
 
-## Fires one hitscan bullet at the player with random spread. Returns true if it reached the player.
-func _fire_shot(bullet_damage: float, spread_degrees: float, max_range: float) -> bool:
+## Fires one bullet at where the player is now (never ahead of them), with random spread. Story 042: the bullet flies;
+## it hits the player only if they are still in its path when it arrives.
+func _fire_shot(bullet_damage: float, spread_degrees: float, max_range: float) -> void:
 	if _player == null or not is_instance_valid(_player):
-		return false
+		return
 	var dir: Vector3 = (_player_chest() - _eye_position()).normalized()
 	if spread_degrees > 0.0:
 		dir = spread_direction(dir, spread_degrees, aim_rng.randf() * TAU, sqrt(aim_rng.randf()))
-	var reached: bool = _fire_ray(dir, bullet_damage, max_range)
+	_fire_bullet(dir, bullet_damage, max_range)
 	_play_shot_sound()
-	return reached
 
 
 ## Rotates dir by an angle off-axis: radius_fraction (0-1) of max_degrees, around the axis at angle_radians.
@@ -836,12 +836,16 @@ static func spread_direction(dir: Vector3, max_degrees: float, angle_radians: fl
 	return (basis * Vector3(cos(angle_radians) * sin(radius), sin(angle_radians) * sin(radius), -cos(radius))).normalized()
 
 
-## Casts one bullet ray from the eyes along dir; a player hit calls take_hit(damage, dir, source). True on a hit.
-func _fire_ray(dir: Vector3, bullet_damage: float, max_range: float) -> bool:
+## Fires one bullet (story 042) along dir from the eyes, or from the muzzle when the visual has one, aimed so it crosses
+## the eye ray at the player's distance; the attack clip and the muzzle flash play now. The bullet is Bullets' from
+## here: it flies at data.gun's bullet speed (BulletLookData's enemy fallback without a gun), sweeps LAYER_WORLD only
+## (so it passes through enemies), and calls the player's take_hit(damage, dir, this enemy's position at the pull) only
+## if the player is in its path when it arrives. It keeps flying after this enemy dies.
+func _fire_bullet(dir: Vector3, bullet_damage: float, max_range: float) -> void:
 	var origin: Vector3 = _eye_position()
 	var ray_dir: Vector3 = dir
 	if _visual != null and _visual.has_muzzle():
-		# Shoot from the muzzle, aimed so the ray crosses the eye ray at the player's distance.
+		# Shoot from the muzzle, aimed so the bullet crosses the eye ray at the player's distance.
 		var converge: float = 20.0
 		if _player != null and is_instance_valid(_player):
 			converge = maxf(origin.distance_to(_player_chest()), 1.0)
@@ -849,21 +853,23 @@ func _fire_ray(dir: Vector3, bullet_damage: float, max_range: float) -> bool:
 		ray_dir = (origin + dir * converge - muzzle).normalized()
 		origin = muzzle
 		_visual.play_attack()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin, origin + ray_dir * max_range, LAYER_WORLD)
-	query.exclude = [get_rid()]
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if _visual != null and _visual.has_muzzle():
-		var end: Vector3 = hit["position"] if not hit.is_empty() else origin + ray_dir * max_range
-		_visual.show_shot(origin, end)
-	var hit_player: bool = false
-	if not hit.is_empty():
-		var collider: Object = hit["collider"]
-		if collider is Node and (collider as Node).is_in_group(&"player") and collider.has_method("take_hit"):
-			collider.call("take_hit", bullet_damage, ray_dir, global_position)
-			hit_player = true
-	shot_fired.emit(hit_player)
-	return hit_player
+		_visual.show_muzzle_flash()
+	var bullets: Bullets = Bullets.find_or_create(self)
+	var gun: RangedGunData = data.gun
+	var shot: Bullets.Shot = Bullets.Shot.new()
+	shot.rules = Bullets.Rules.ENEMY
+	shot.damage = bullet_damage
+	shot.collision_mask = LAYER_WORLD
+	var exclude: Array[RID] = [get_rid()]
+	shot.exclude = exclude
+	shot.max_range = max_range
+	shot.source_position = global_position
+	shot.speed = gun.bullet_speed if gun != null else bullets.look.enemy_speed
+	shot.color = gun.bullet_color if gun != null else bullets.look.enemy_color
+	shot.width = gun.bullet_width if gun != null else bullets.look.enemy_width
+	var directions: Array[Vector3] = [ray_dir]
+	bullets.fire(shot, origin, directions, origin)
+	shot_fired.emit()
 
 
 ## Builds the shot-sound player from data.gun (RangedGunData): the clip, level, distance falloff and bus come

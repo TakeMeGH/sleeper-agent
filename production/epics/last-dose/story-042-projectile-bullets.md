@@ -1,7 +1,7 @@
 # Story 042: Projectile bullets: every bullet flies, can be seen, and slows inside a slow-motion zone
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
@@ -100,12 +100,15 @@ The grenade (story 035) is already a projectile that steps by its zone's scale (
 
 ## Files
 
-- New: `src/weapons/bullets.gd`, `src/weapons/bullet_look_data.gd` (+ `.uid`), `assets/data/weapons/bullet_look.tres`
-- `src/weapons/gun.gd`, `src/weapons/gun_data.gd` (`bullet_speed`), the 7 hitscan gun `.tres` in `assets/data/weapons/`
-- `src/ai/enemy_base.gd`, `src/ai/ranged_gun_data.gd` (`bullet_speed`), `assets/data/enemies/ranged_*.tres`, `boss.tres`
-- `src/ai/enemy_visual.gd`, `src/ai/enemy_visual_data.gd` (tracers replaced by the bullet streak)
-- `src/weapons/weapon_holder.gd` (relay timing), `src/run/game.tscn` (the `Bullets` node)
-- New capture: `src/run/bullets_capture.gd` and `src/run/game_bullets_*.tscn`
+- New: `src/weapons/bullets.gd` (+ `.uid`), `src/weapons/bullet_look_data.gd` (+ `.uid`), `assets/data/weapons/bullet_look.tres`
+- `src/weapons/gun.gd`, `gun_data.gd`, `weapon_holder.gd`, `gun_feel.gd`, `overdose_feel.gd`, `overdose_feel_data.gd`
+- `src/economy/points_earner.gd`, `src/audio/sfx_player.gd`, `src/viewmodel/viewmodel.gd`
+- `src/ai/enemy_base.gd`, `ranged_enemy.gd`, `enemy_visual.gd`, `enemy_visual_data.gd`, `ranged_gun_data.gd`
+- `assets/data/weapons/`: `pistol.tres`, `smg.tres`, `shotgun.tres`, `revolver.tres`, `assault_rifle.tres`, `lmg.tres`, `marksman_rifle.tres`, `overdose_feel.tres`
+- `assets/data/enemies/`: `ranged_pistol.tres`, `ranged_shotgun.tres`, `ranged_smg.tres`, `boss.tres`
+- `src/run/game.tscn` (the `Bullets` node), `src/run/overdose_capture.gd` (a removed tracer setting)
+- New capture: `src/run/bullets_capture.gd` (+ `.uid`), `src/run/game_bullets_{player,zone,enemy,shotgun,overdose}.tscn`
+- `.godot/global_script_class_cache.cfg`
 
 ## QA Test Cases
 
@@ -135,7 +138,7 @@ Also needed:
 - the regression probes of stories 032 (pierce), 035 (grenade) and 037 (zones) still passing;
 - sign-off on the feel in `production/qa/evidence/story-042-projectile-bullets-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `production/qa/evidence/story-042-projectile-bullets/` (screenshots 01-06, 5 capture logs, `probe-60.txt` 45/45, `probe-30.txt` and `probe-144.txt` 44/44, the two 60 Hz-physics runs 44/44, regression probes 037-041, `stamp.txt`) and `production/qa/evidence/story-042-projectile-bullets-evidence.md` (feel sign-off waiting on Abdul)
 
 ---
 
@@ -153,3 +156,11 @@ For Abdul's review.
 - Starting speeds: player guns 120 m/s, marksman rifle 200 m/s, enemy guns 60 m/s; tune in play · chosen 2026-12-13 (story creation)
 - Enemies aim where the player is, never ahead of them, so moving and diving dodge shots · chosen 2026-12-13 (story creation)
 - No bullet drop, and enemy bullets still never hurt enemies · chosen 2026-12-13 (story creation)
+- Remove the old Overdose tracer settings (6) and the enemy tracer settings (5); the bullet streak replaces both · chosen by Abdul 2026-12-13 (build)
+- Streak look: player bullets `Color(1, 0.9, 0.6)` at 0.025 m, enemy bullets `Color(1, 0.5, 0.3)` at 0.035 m, an Overdosed gun's bullets its Overdose colour; length = speed × zone scale × 0.02 s, between 0.15 and 4 m and never longer than the distance flown; muzzle join 6 m; live cap 256 (`assets/data/weapons/bullet_look.tres`, the gun `.tres` files) · chosen 2026-12-13 (build)
+- Points and the per-shot impact-sound caps close a trigger pull when its last bullet ends (new `WeaponHolder.shot_landed`), kept apart per pull so overlapping shots pay separately · chosen 2026-12-13 (build)
+- A hit is credited to the gun that fired the bullet, even after a switch, and a tossed gun's bullet still lands (`WeaponHolder` hit context, `get_hit_shot_id`) · chosen 2026-12-13 (build)
+- The Overdose exit blood of a pierce is spawned as the bullet goes through, not after the shot (`overdose_feel.gd`) · chosen 2026-12-13 (build)
+- A body that moves onto a bullet between ticks is hit (rays hit from inside); a bullet that starts inside a solid prop stops there (`bullets.gd`) · chosen 2026-12-13 (build)
+- A zone's speed change applies per physics tick (up to one tick late at the edge), and streaks are drawn at the physics rate without smoothing, both as the grenade does (`bullets.gd`) · chosen 2026-12-13 (build)
+- `EnemyBase.shot_fired()` carries no hit result, `fire_once()` returns the bullets launched, and `_fire_ray` is renamed `_fire_bullet` (`enemy_base.gd`, `ranged_enemy.gd`) · chosen 2026-12-13 (build)

@@ -4,8 +4,9 @@ extends AudioEmitter
 ## public so a probe can trigger every reaction without input. Shots, clicks and reloads are 2D voices;
 ## flesh, kill and surface impacts come from a capped pool of AudioStreamPlayer3D voices.
 ##
-## Order note: Gun emits shot_hit for every pellet BEFORE shot_fired, so on_shot_fired closes a shot and
-## resets the per-shot flesh / kill / surface counters.
+## Order note (story 042): bullets fly, so the hits of a shot arrive AFTER shot_fired, at impact. The per-shot
+## flesh / kill / surface counters are kept per shot id (WeaponHolder.get_hit_shot_id) and released when shot_landed
+## (or blast_landed for a grenade) closes that shot, so overlapping shots keep their own caps.
 
 @export var config: AudioConfig
 @export var holder: WeaponHolder
@@ -26,9 +27,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _last_pick: Dictionary = {}
 var _consume_voices: Dictionary = {}
 var _consume_counts: Dictionary = {}
-var _flesh_played: int = 0
-var _kill_played: int = 0
-var _surface_played: int = 0
+# Shot id -> impact sounds played for that shot so far (x flesh, y kill, z surface).
+var _played: Dictionary[int, Vector3i] = {}
 var _reload_gun: Gun = null
 var _reload_done: Array[bool] = []
 # Gun voice rings (Unity GunFeedback): ring name -> Array[AudioStreamPlayer]; _ring_next: ring name -> next index.
@@ -69,6 +69,7 @@ func _ready() -> void:
 		holder.dry_fired.connect(on_dry_fired)
 		holder.shot_hit.connect(on_shot_hit)
 		holder.blast_landed.connect(on_blast_landed)
+		holder.shot_landed.connect(on_shot_landed)
 		holder.reloaded.connect(on_reloaded)
 		holder.shell_loaded.connect(on_shell_loaded)
 		holder.gun_acquired.connect(on_gun_acquired)
@@ -99,7 +100,8 @@ func tick(real_delta: float) -> void:
 	_update_reload()
 
 
-## Plays the gun's shot take (rotated), plus tail and thump layers, then closes the shot (resets the hit caps).
+## Plays the gun's shot take (rotated), plus tail and thump layers. The shot's impact caps are released by
+## on_shot_landed; hits reported without a shot id (a probe calling on_shot_hit directly) are reset here, as before.
 ## One pitch and one volume factor are drawn per shot and shared by every layer (Unity), so the layers stay coherent.
 func on_shot_fired(data: GunData) -> void:
 	var gun_audio: GunAudioData = config.get_gun_audio(data.gun_id)
@@ -121,17 +123,18 @@ func on_shot_fired(data: GunData) -> void:
 		if overdose != null and gun != null and gun.is_overdosed():
 			_play_ring(&"overdose", &"overdose_shot_layer", overdose.shot_layer_clip,
 					overdose.shot_layer_volume * factor, pitch * overdose.shot_layer_pitch_scale)
-	_flesh_played = 0
-	_kill_played = 0
-	_surface_played = 0
+	_played.erase(0)
 
 
-## A grenade blast went off after its hits were relayed (story 035): closes it like a shot, so the next shot or blast
-## gets its own flesh, kill and surface caps. The boom itself is the explosion scene's.
+## Every bullet of a shot has ended (story 042): releases that shot's flesh, kill and surface caps.
+func on_shot_landed(_data: GunData, shot_id: int) -> void:
+	_played.erase(shot_id)
+
+
+## A grenade blast went off after its hits were relayed (story 035): closes it like a shot, releasing its flesh, kill
+## and surface caps. The boom itself is the explosion scene's.
 func on_blast_landed(_data: GunData, _position: Vector3) -> void:
-	_flesh_played = 0
-	_kill_played = 0
-	_surface_played = 0
+	_played.erase(holder.get_hit_shot_id() if holder != null else 0)
 
 
 ## Plays the dry click (rotated takes) on its own ring.
@@ -167,20 +170,23 @@ func on_shell_loaded(gun_id: StringName) -> void:
 
 
 ## Plays an impact at the hit point: flesh for a damageable hit, the heavier kill sound for a kill, a surface
-## sound for the world. Each is capped per shot (config flesh_per_shot, kill_per_shot, surface_sounds_per_shot).
+## sound for the world. Each is capped per shot id (config flesh_per_shot, kill_per_shot, surface_sounds_per_shot).
 func on_shot_hit(position: Vector3, _normal: Vector3, collider: Object, damageable: bool,
 		killed: bool, _direction: Vector3) -> void:
+	var shot_id: int = holder.get_hit_shot_id() if holder != null else 0
+	var played: Vector3i = _played.get(shot_id, Vector3i.ZERO)
 	if damageable and killed:
-		if _kill_played < config.kill_per_shot:
-			_kill_played += 1
+		if played.y < config.kill_per_shot:
+			played.y += 1
 			_play_3d(&"kill", _pick(config.kill_clips, &"kill"), position, config.kill_volume, config.kill_pitch_variation)
 	elif damageable:
-		if _flesh_played < config.flesh_per_shot:
-			_flesh_played += 1
+		if played.x < config.flesh_per_shot:
+			played.x += 1
 			_play_3d(&"hit", _pick(config.flesh_clips, &"flesh"), position, config.flesh_volume, config.flesh_pitch_variation)
-	elif not _is_dead_body(collider) and _surface_played < config.surface_sounds_per_shot:
-		_surface_played += 1
+	elif not _is_dead_body(collider) and played.z < config.surface_sounds_per_shot:
+		played.z += 1
 		_play_3d(&"surface", _pick(config.surface_clips, &"surface"), position, config.surface_volume, config.surface_pitch_variation)
+	_played[shot_id] = played
 
 
 ## A points payout: the soft tick for a hit, the brighter clink for a kill. Payouts within

@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://assets/data/ui/hit_arcs.tres" id="95_arcsdata"]
 [ext_resource type="Script" path="res://src/run/level_rotation.gd" id="1_rot"]
 [ext_resource type="Script" path="res://src/time/time_zones.gd" id="70_zones"]
+[ext_resource type="Script" path="res://src/weapons/bullets.gd" id="71_bullets"]
+[ext_resource type="Resource" path="res://assets/data/weapons/bullet_look.tres" id="72_bulletlook"]
 [ext_resource type="Resource" path="res://assets/data/levels/levels.tres" id="2_levels"]
 [ext_resource type="Resource" path="res://assets/data/levels/level_notice.tres" id="3_notice"]
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="4_player"]
@@ -60,6 +62,12 @@ script = ExtResource("70_zones")
 heart = NodePath("../Player/HeartRate")
 level_rotation = NodePath("..")
 look_parent = NodePath("..")
+
+[node name="Bullets" type="Node3D" parent="." node_paths=PackedStringArray("heart", "level_rotation")]
+script = ExtResource("71_bullets")
+look = ExtResource("72_bulletlook")
+heart = NodePath("../Player/HeartRate")
+level_rotation = NodePath("..")
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
 

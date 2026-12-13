@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BulletLookData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/bullet_look_data.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+streak_seconds = 0.02
+min_streak_length = 0.15
+max_streak_length = 4.0
+muzzle_join_distance = 6.0
+live_cap = 256
+enemy_speed = 60.0
+enemy_color = Color(1, 0.5, 0.3, 1)
+enemy_width = 0.035
