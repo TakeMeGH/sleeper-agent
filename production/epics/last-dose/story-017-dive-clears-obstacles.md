@@ -1,12 +1,12 @@
 # Story 017: The dive clears obstacles
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -74,7 +74,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/`: mid-leap above a table, landing on the far side, a landing on a table top + sign-off in `production/qa/evidence/story-017-dive-obstacles-evidence.md`
 
-**Status**: [x] Created — production/qa/evidence/story-017-dive-clears-obstacles-evidence.md (sign-off pending)
+**Status**: [x] Created — production/qa/evidence/story-017-dive-clears-obstacles-evidence.md (signed off by Abdul 2026-12-13)
 
 ---
 
@@ -82,3 +82,19 @@
 
 - Depends on: `story-007-dive.md`, `story-009-levels-and-rotation.md`, `story-016-slow-motion-player-edge.md` (same folder)
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 7/7 passing (the slow-motion hang in criterion 6 is superseded by story 037: it applies while the player is inside their own zone; feel and the plaza heights by Abdul's sign-off)
+**Deviations** (advisory):
+- `production/session-logs/build-notes.md`, listed in Files, was never written.
+- The first-person screenshots are hard to read; positions come from the capture logs.
+- In the plaza, 7 dives end on higher surfaces than without the lift (y 1.18 to 2.43), judged in play.
+- Shooting and the cooldown were not re-tested after the change. The story names `story-017-dive-obstacles-evidence.md`; the doc in use is `story-017-dive-clears-obstacles-evidence.md`.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-017-dive-clears-obstacles/`; sign-off in `production/qa/evidence/story-017-dive-clears-obstacles-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- The edge lift is capped at a 0.8 m step and 1.3 m above the start floor (`assets/data/player/dive.tres`) · kept 2026-12-13
+- Each canteen table has a fixed bench 0.5 m behind it, so a table dive usually ends on the bench (canteen layout) · kept 2026-12-13
+- After a lift the slide can climb a walkable slope, so a plaza dive can end up to 2.4 m high (`src/player/dive_state.gd`) · kept 2026-12-13

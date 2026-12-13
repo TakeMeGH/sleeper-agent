@@ -1,12 +1,12 @@
 # Story 035: Grenade launcher: a Legendary gun whose grenades explode on impact
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-10
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -148,7 +148,7 @@
 
 Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `production/qa/evidence/story-035-grenade-launcher-evidence.md`.
 
-**Status**: [x] Created: screenshots 01-08 (with 06b) and `probe.txt` (p035 90/90, with the shots-to-kill table and the seeded slot rates) in `production/qa/evidence/story-035-grenade-launcher/`; sign-off file `production/qa/evidence/story-035-grenade-launcher-evidence.md` (awaiting the person); tests waived at qa.level minimal
+**Status**: [x] Created: screenshots 01-08 (with 06b) and `probe.txt` (p035 95/95, with the shots-to-kill table and the seeded slot rates) in `production/qa/evidence/story-035-grenade-launcher/`; sign-off file `production/qa/evidence/story-035-grenade-launcher-evidence.md` (signed off by Abdul 2026-12-13); tests waived at qa.level minimal
 
 ---
 
@@ -176,29 +176,18 @@ Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `productio
 - Thrown-body starting values, tune in playtest · chosen 2026-12-10: 6.5 m/s up and 5 m/s out at the centre, 60 % of that at the edge (`launch_min_fraction`), 1 tumble, air drag 0.4/s; the boss's `blast_launch_scale` 0, every other enemy 1
 - The model is Quaternius's "Grenade Launcher" from Poly Pizza (CC0) · chosen by the user 2026-12-10 ("search grenade launcher model and implement it")
 - A grenade in flight outlives its gun and still pays points; a level change removes it without a blast · chosen 2026-12-10 (story creation)
+- The smoke trail starts 0.07 s (about 2.5 m) out and the muzzle puff is small, so neither fills the view (`grenade.gd` `trail_delay_seconds`, `gun_feel.tres`) · kept 2026-12-13
+- The grenade spawns 0.12 m right, 0.1 m down and 0.45 m forward of the camera; the blast centre is lifted 0.15 m (`grenade_launcher_grenade.tres`) · kept 2026-12-13
+- Blast shake is full inside 4 m and felt out to 18 m (`grenade_launcher_grenade.tres`) · kept 2026-12-13
+- A scorch lasts 10 s with a 2 s fade, at most 8 (`explosion.gd`) · kept 2026-12-13
+- The Overdosed trail and blast are tinted magenta (`grenade.gd` tint) · kept 2026-12-13
+- The reload leans and rolls the gun, the free hand loads from below and a drum spin ends it; the drum does not open (`viewmodel.gd`, `ViewmodelGunData.reload_pose_*`) · kept 2026-12-13
+- The launch and boom stay synthesized placeholder sounds (`assets/audio/sfx/synth/sfx_grenade_*.wav`) · kept 2026-12-13
 
 ## Completion Notes
-
-- **Built**: 2026-12-10, in session (not yet closed by `/story-done`). Status stays In Progress: the boom waits on a real sound, and the feel waits on the person's sign-off.
-- **Criteria**:
-  - **Rules (gun, grenade, blast, thrown bodies)**: covered by `.scratch/probes/p035.gd`, 95/95 (`production/qa/evidence/story-035-grenade-launcher/probe.txt`). Part A drives `Blast` and real grenades in a bare physics world; part B checks the data, the seeded slot rates and the launcher in the game scene with real enemies, points and the heart rate. The thrown-body checks: both killed melee enemies leave the floor, peak at 1.50 m, are in the air about 1 s, land, and end 3.2 m further from the blast; a dead boss does not fly. Regression probes p024-p034 and pfix_enemy pass (617 checks); p027 and p030 had their pool-content checks updated for the seventh gun.
-  - **Seen on screen**: 01 in hand, 02 recoil, 03 mid-arc, 04 a blast on three enemies, 05 the offer, 06 the HUD slots, 07 Overdosed in hand, 08 an Overdosed blast, 09 thrown bodies mid-flip (09b enlarged), 10 the reload loading a round, 10b the drum spin, 10c the whole reload in 12 frames. 01-05 and 07-10 show the Quaternius model in its new colours. Review notes per criterion are in the evidence file.
-  - **Open**:
-    - a real explosion sound (synthesized placeholders);
-    - the drum does not swing open (the model is one mesh); the reload sounds are still the shotgun's shell parts, timed to the 0.65 s round;
-    - feel sign-off: the shot's weight, the boom, the shake by distance, the blast, the thrown bodies and the reload in motion, and the model's size, angle and colours in hand.
-- **Shots-to-kill** (one target, damage per blast; story 028's format, from the probe):
-
-  | Gun | melee | ranged_pistol | ranged_shotgun | ranged_smg | boss |
-  |---|---|---|---|---|---|
-  | launcher direct (≤1 m) | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 9 / 5.7 s |
-  | launcher at 3 m | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 15 / 10.0 s |
-  | launcher at the edge (5 m) | 2 / 0.7 s | 2 / 0.7 s | 2 / 0.7 s | 2 / 0.7 s | 36 / 25.0 s |
-  | launcher Overdosed, direct | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 5 / 2.9 s |
-  | LMG (story 028) | 4 / 0.3 s | 3 / 0.2 s | 4 / 0.3 s | 3 / 0.2 s | 65 / 5.8 s |
-
-  One grenade kills every normal enemy within 3 m, and groups die together. Against the boss, 9 direct hits take 5.7 s of firing but span two drums (6 + 3.9 s reload), so the LMG is the faster boss gun. Up close the launcher costs the player up to 30 bpm per blast (18.8 at 3 m, 7.5 at the edge).
-- **Deviations** (advisory):
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 26/26 passing (rules by `probe.txt`, p035 95/95, and the retained screenshots; superseded on purpose: slowing in slow motion by story 037, where grenades step by their zone's scale, and the table push by stories 036 and 039; the weight, boom, shake, blast, thrown bodies, reload motion, model fit and the placeholder sounds by Abdul's sign-off)
+**Deviations** (advisory):
   - Planned `gun_slots.tres` was not changed: the short name lives in the gun data.
   - Also changed, beyond the planned files:
     - `points_earner.gd`, `sfx_player.gd`, `gun_feel.gd` and `overdose_feel.gd` take the blast's hits through the holder's relay;
@@ -216,5 +205,20 @@ Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `productio
   - **A blast bug fixed on the way** (`src/weapons/blast.gd`): one overlap query keeps 128 shapes, and the plaza has 134 level shapes within 5 m of the spawn, so a blast could miss enemies at random (the boss check failed in 2 of 7 runs). The query now repeats past the cap; 5 of 5 runs were clean after the fix.
   - Capture drivers: `slot_capture.gd` gained `want_gun`, `overdose_capture.gd` gained `gun` (both empty by default, so the old scenes are unchanged), and `grenade_capture.gd` is new. Capture scenes: `src/run/game_grenade_*.tscn`, `game_slot_grenade_launcher.tscn`, `game_overdose_launcher.tscn`.
   - The Overdosed slot label "2 LAUNCHER OD ★★" shrinks to the minimum font size (6) to fit, as any long name does.
-- **Test Evidence**: tests waived at qa.level minimal; screenshots and the probe are in `production/qa/evidence/story-035-grenade-launcher/`.
-- **Reviewed by**: self, no independent review.
+  - The reload does not open the drum (the model is one mesh) and its sounds are the shotgun's shell parts; accepted with the sign-off.
+  - `.scratch/probes/p035.gd` is gone (`.scratch` is gitignored); `probe.txt` is the record. It was captured on 2026-12-10, before stories 036-040; stories 037 and 039 re-ran their own regression probes on grenades.
+
+**Shots-to-kill** (one target, damage per blast; story 028's format, from the probe):
+
+  | Gun | melee | ranged_pistol | ranged_shotgun | ranged_smg | boss |
+  |---|---|---|---|---|---|
+  | launcher direct (≤1 m) | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 9 / 5.7 s |
+  | launcher at 3 m | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 15 / 10.0 s |
+  | launcher at the edge (5 m) | 2 / 0.7 s | 2 / 0.7 s | 2 / 0.7 s | 2 / 0.7 s | 36 / 25.0 s |
+  | launcher Overdosed, direct | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 1 / 0.0 s | 5 / 2.9 s |
+  | LMG (story 028) | 4 / 0.3 s | 3 / 0.2 s | 4 / 0.3 s | 3 / 0.2 s | 65 / 5.8 s |
+
+  One grenade kills every normal enemy within 3 m, and groups die together. Against the boss, 9 direct hits take 5.7 s of firing but span two drums (6 + 3.9 s reload), so the LMG is the faster boss gun. Up close the launcher costs the player up to 30 bpm per blast (18.8 at 3 m, 7.5 at the edge).
+
+**Test Evidence**: Integration, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-035-grenade-launcher/`; sign-off in `production/qa/evidence/story-035-grenade-launcher-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)

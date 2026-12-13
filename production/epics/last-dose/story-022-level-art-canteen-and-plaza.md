@@ -1,12 +1,12 @@
 # Story 022: Canteen and plaza art, asset port and materials
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -108,3 +108,19 @@
 
 - Depends on: `production/epics/last-dose/story-009-levels-and-rotation.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 8/8 passing (imports, credits, the two level scenes and materials by review and probe; "looks like Unity" and the look by Abdul's sign-off; 60 fps by the 2026-11-26 probe)
+**Deviations** (advisory):
+- `production/session-logs/build-notes.md`, listed in Files, was never written; the material notes are in Implementation Notes.
+- Known gaps since superseded: doors without collider or animation (story 040), plaza props that could not fall (story 039).
+- Still open: a melee enemy spawned at plaza Spawn1Front can fall through the floor near (-2, -34). It predates this story and is logged as story 043.
+- 60 fps was measured on 2026-11-26, before stories 036-040 added physics bodies; not re-measured.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-022-level-art/`; sign-off in `production/qa/evidence/story-022-level-art-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- Colour saturation 0.85 on both levels (`src/levels/canteen.tscn`, `plaza.tscn`) · kept 2026-12-13
+- 8 extra plaza debris pieces with Unity's rotations (navmesh 733 → 849 polygons) (`plaza.tscn`) · kept 2026-12-13
+- `canteen_dynamic_seats.fbx` stays unplaced, as in Unity (`docs/port/unity-asset-inventory.md`) · kept 2026-12-13

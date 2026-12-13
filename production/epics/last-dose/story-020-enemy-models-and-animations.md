@@ -1,12 +1,12 @@
 # Story 020: Human enemy models and animations
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -76,7 +76,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/`: each enemy type idle, mid-attack and dead + sign-off in `production/qa/evidence/story-020-enemy-models-evidence.md`
 
-**Status**: [x] Created — `production/qa/evidence/story-020-enemy-models-evidence.md` (sign-off pending)
+**Status**: [x] Created — `production/qa/evidence/story-020-enemy-models-evidence.md` (signed off by Abdul 2026-12-13)
 
 ---
 
@@ -84,3 +84,21 @@
 
 - Depends on: `story-008-enemies-and-waves.md`, `story-011-shooting-feel.md` (same folder)
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 9/9 passing (criterion 8 by Abdul's sign-off: death is a code-driven tip-over with a frozen pose, not a ragdoll or death clip; stagger, feet on the ground and the props judged in play)
+**Deviations** (advisory):
+- Death is a stiff tip-over, not a ragdoll or death animation (flagged in the evidence doc, approved by Abdul).
+- The hit stagger and jolt were never captured on screen; the pistol and boss SMG props look small with zero hand offsets; a boss falling close overlaps the camera.
+- The evidence stamp shows 11 of 12 files changed by later stories (doorways 040, blast launch 035/039, armour-break cue, nav links, drops); the corpse rules in the criteria are still in the code.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-020-enemy-models-and-animations/`; sign-off in `production/qa/evidence/story-020-enemy-models-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- Melee and ranged enemies wear a random skin (enemy_a/b/c); the boss uses enemy_base with a darker tint (`enemy_visual.gd`, `visual_*.tres`) · kept 2026-12-13
+- walk_weak between 0.15 and 1.9 m/s, run above (`enemy_visual_data.gd`) · kept 2026-12-13
+- Corpses tip over along the shot (no ragdoll), linger 4 s, fade 1.5 s, at most 6 (`EnemyVisualData`, `enemy_base.gd`) · kept 2026-12-13
+- Props sit at the palm with zero offsets and read small (`enemy_visual.gd`) · kept 2026-12-13
+- The melee hit lands 0.425 s into the swing, Unity's value (`visual_melee.tres`) · kept 2026-12-13
+- The hit reaction (stagger, jolt, knockback) lasts 0.3 s (`enemy_pose_modifier.gd`) · kept 2026-12-13

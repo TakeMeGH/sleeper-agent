@@ -1,12 +1,12 @@
 # Story 012: Audio: guns, impacts, substances, heart rate, footsteps, music
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -80,7 +80,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: sign-off in `production/qa/evidence/story-012-audio-evidence.md` (a checklist of each sound heard) + a screenshot of the audio bus layout
 
-**Status**: [x] Evidence doc created (`production/qa/evidence/story-012-audio-evidence.md`, probe log + bus layout and game screenshots); sign-off pending
+**Status**: [x] Evidence doc created (`production/qa/evidence/story-012-audio-evidence.md`, probe log + bus layout and game screenshots); signed off by Abdul 2026-12-13
 
 ---
 
@@ -88,3 +88,22 @@
 
 - Depends on: `story-001-weapons-pass.md`, `story-002-heart-rate-and-zones.md`, `story-003-substances.md`, `story-008-enemies-and-waves.md` (same folder)
 - Unlocks: `story-013`
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 10/10 passing (probe log plus Abdul's listening checklist, all ticked)
+**Deviations** (advisory):
+- `production/session-logs/build-notes.md`, listed in Files, was never written.
+- The pistol and SMG have one close-shot take each (the tails rotate; Abdul ticked "not obviously repetitive").
+- Known minor quirks left as they are: the cut voice is round-robin, not the oldest; a reload cancelled and restarted within one frame does not replay its sounds.
+- "Full" heart-loop volume is the data maximum, 0.8.
+- The evidence stamp shows 8 files changed by later stories.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-012-audio/`; sign-off in `production/qa/evidence/story-012-audio-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- Heart loops reach 0.8 volume at the limits (`assets/data/audio/audio_config.tres`) · kept 2026-12-13
+- Consume loops fade out over 0.25 s (`audio_config.tres`) · kept 2026-12-13
+- 8 voices in 3D and 12 in 2D, cut round-robin (`audio_config.tres`, `src/audio/sfx_player.gd`) · kept 2026-12-13
+- At most 2 surface sounds per shot (`audio_config.tres`) · kept 2026-12-13
+- A landing sound after a dive or a drop of about 4 m, none for small steps (`src/audio/footsteps.gd`) · kept 2026-12-13

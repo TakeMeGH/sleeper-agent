@@ -26,25 +26,25 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 001 | Weapons pass: first-person view, pistol, SMG, shotgun | Logic | Complete | N/A |
 | 002 | Heart rate, five zones, passing out and heart attack | Logic | Complete | N/A |
 | 003 | Coffee and cigarette, held to consume | Logic | Complete | N/A |
-| 004 | Two-handed viewmodel and consuming in first person | Visual/Feel | Ready | N/A |
+| 004 | Two-handed viewmodel and consuming in first person | Visual/Feel | Complete | N/A |
 | 005 | Status-bar HUD | UI | Complete | N/A |
 | 006 | Shift: slow motion and superspeed | Logic | Complete | N/A |
-| 007 | Dive | Visual/Feel | In Progress | N/A |
+| 007 | Dive | Visual/Feel | Complete | N/A |
 | 008 | Human enemies and the wave mix | Logic | Complete | N/A |
 | 009 | Canteen and plaza levels, waves, exit and rotation | Integration | Complete | N/A |
 | 010 | Run-end screen and restart | UI | Complete | N/A |
-| 011 | Shooting feel: recoil, flash, impacts, blood, hit feedback, arms | Visual/Feel | Ready | N/A |
-| 012 | Audio: guns, impacts, substances, heart rate, footsteps, music | Visual/Feel | Ready | N/A |
-| 013 | Ability screen feel: slow-motion and superspeed look | Visual/Feel | Ready | N/A |
-| 014 | Heart-rate vignette and field of view | Visual/Feel | In Progress | N/A |
+| 011 | Shooting feel: recoil, flash, impacts, blood, hit feedback, arms | Visual/Feel | Complete | N/A |
+| 012 | Audio: guns, impacts, substances, heart rate, footsteps, music | Visual/Feel | Complete | N/A |
+| 013 | Ability screen feel: slow-motion and superspeed look | Visual/Feel | Complete | N/A |
+| 014 | Heart-rate vignette and field of view | Visual/Feel | Complete | N/A |
 | 015 | Hit direction arcs and danger countdown on the crosshair | UI | Complete | N/A |
 | 016 | Slow-motion player edge | Integration | Complete | N/A |
-| 017 | The dive clears obstacles | Visual/Feel | Ready | N/A |
-| 018 | Death and loading flow: collapse, fades, tip | Visual/Feel | In Progress | N/A |
+| 017 | The dive clears obstacles | Visual/Feel | Complete | N/A |
+| 018 | Death and loading flow: collapse, fades, tip | Visual/Feel | Complete | N/A |
 | 019 | Enemy variety: group spawns and ranged gun variants | Logic | Complete | N/A |
-| 020 | Human enemy models and animations | Visual/Feel | Ready | N/A |
+| 020 | Human enemy models and animations | Visual/Feel | Complete | N/A |
 | 021 | Enemies push tables aside | Integration | Complete | N/A |
-| 022 | Canteen and plaza art, asset port and shaders | Visual/Feel | Ready | N/A |
+| 022 | Canteen and plaza art, asset port and shaders | Visual/Feel | Complete | N/A |
 | 023 | Tutorial in the gameplay | Integration | Complete | N/A |
 | 024 | Points: earning, the heart bonus and the points feel | Logic | Complete | N/A |
 | 025 | Three gun slots: the fixed pistol and two free slots | Logic | Complete | N/A |
@@ -57,7 +57,7 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 032 | Overdose: the rare jackpot that upgrades the gun | Integration | Complete | N/A |
 | 033 | Slot machine upgrades: Tier Luck and Line Luck | Integration | Complete | N/A |
 | 034 | Max Ammo: a rare power-up replaces enemy ammo drops | Integration | Complete | N/A |
-| 035 | Grenade launcher: a Legendary gun whose grenades explode on impact | Integration | In Progress | N/A |
+| 035 | Grenade launcher: a Legendary gun whose grenades explode on impact | Integration | Complete | N/A |
 | 036 | Grenade blasts shove canteen tables and plaza railings | Integration | Complete | N/A |
 | 037 | Slow motion as a zone: a bubble of slow time instead of slowing the whole game | Integration | Complete | N/A |
 | 038 | Upgrade cards between waves: pick one of three | Integration | Complete | N/A |

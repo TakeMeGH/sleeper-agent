@@ -1,12 +1,12 @@
 # Story 007: Dive
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -76,7 +76,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/` (launch, airborne, slide) + sign-off in `production/qa/evidence/story-007-dive-evidence.md`
 
-**Status**: [x] Screenshots retained in `production/qa/evidence/story-007-dive/` (01-launch, 02-airborne, 03-slide) + probe.txt; sign-off pending in `production/qa/evidence/story-007-dive-evidence.md`
+**Status**: [x] Screenshots retained in `production/qa/evidence/story-007-dive/` (01-launch, 02-airborne, 03-slide) + probe.txt; signed off by Abdul 2026-12-13 in `production/qa/evidence/story-007-dive-evidence.md`
 
 ---
 
@@ -84,3 +84,20 @@
 
 - Depends on: `production/epics/last-dose/story-001-weapons-pass.md`
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 6/6 passing (dive sequence, ground-only with no restart until up, firing through the dive, film-style camera, no stuck states, data resource; feel by Abdul's sign-off)
+**Deviations** (advisory):
+- `production/session-logs/build-notes.md`, listed in Files, was never written.
+- The stall guard never fired in a probe (untested); off-edge and steep-trench dives end on the 1.5 s airborne timeout while still falling, without sticking.
+- Story 037 changed the slow-motion hang: it now applies while the player is inside their own zone. The sign-off covers the dive as it plays now. The evidence stamp shows files changed by stories 017 and 037.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-007-dive/`; sign-off in `production/qa/evidence/story-007-dive-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- Space with no movement input dives forward (`src/player/dive_state.gd`, `try_start`) · kept 2026-12-13
+- `jump` removed; Space is `dive` (`project.godot`) · kept 2026-12-13
+- A 1.5 s airborne timeout and a stall guard end a dive that went wrong (`assets/data/player/dive.tres`) · kept 2026-12-13
+- A 1.2 s cooldown after getting up (`dive.tres`, `cooldown_seconds`) · kept 2026-12-13
+- The dive camera's pitch is capped so the view never flips (`dive_state.gd`) · kept 2026-12-13

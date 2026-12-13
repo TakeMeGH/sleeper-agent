@@ -1,12 +1,12 @@
 # Story 004: Two-handed viewmodel and consuming in first person
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-25
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -78,3 +78,20 @@
 
 - Depends on: `story-001-weapons-pass.md`, `story-003-substances.md` (same folder)
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 6/6 passing (right-hand gun per gun, left-hand substance with the consume pose, coffee vs cigarette, fire and reload on the gun, no wall clipping, gritty low-poly look; feel by Abdul's sign-off)
+**Deviations** (advisory):
+- The gun is an untextured grey placeholder.
+- Steam and smoke have no retained screenshot (judged in play).
+- The consume pose is polled from the substance inventory each frame rather than wired to `consume_started`/`consume_ended` by name; it follows the hold the same way.
+- The story names `story-004-viewmodel-evidence.md`; the doc in use is `story-004-viewmodel-and-consuming-evidence.md`.
+- Story 011 later replaced the placeholder arms; the screenshots show the earlier arm. The evidence stamp shows files changed by later stories (011, 016, 037).
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-004-viewmodel-and-consuming/`; sign-off in `production/qa/evidence/story-004-viewmodel-and-consuming-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- The substance prop shows only while its stash is not empty (`src/viewmodel/viewmodel.gd`, `substance_shown`) · kept 2026-12-13
+- Steam and smoke puffs are world-space and can be switched off in data (`viewmodel.gd`, `fx_enabled`) · kept 2026-12-13
+- The free hand joins the reload motion (`viewmodel.gd`, `_substance_away`) · kept 2026-12-13
