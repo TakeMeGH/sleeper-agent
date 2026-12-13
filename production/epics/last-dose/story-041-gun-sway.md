@@ -1,7 +1,7 @@
 # Story 041: Gun sway: the gun lags behind a turn, tilts into a strafe and bobs while walking
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -84,11 +84,13 @@
 
 ## Files
 
-- `src/viewmodel/viewmodel.gd` (the sway offset, the spring, the bob)
-- `src/viewmodel/viewmodel_data.gd` (a `sway` field)
+- `src/viewmodel/viewmodel.gd` (`_update_sway`: turn lag from the look (body heading and head pitch) per real second, a damped spring per axis, strafe and turn roll, walk bob, the death fade and pause hold; `_apply_root_transform` composes base pose, death drop and sway; `set_death_drop` stores the drop; exports `body` and `dive_state`; getters `get_sway_degrees`, `get_sway_offset`)
+- `src/viewmodel/viewmodel_data.gd` (`sway` field), `src/viewmodel/viewmodel_gun_data.gd` (`sway_weight`)
 - New: `src/viewmodel/viewmodel_sway_data.gd` (+ `.uid`), `assets/data/viewmodel/viewmodel_sway.tres`
-- `src/viewmodel/viewmodel_gun_data.gd` (`sway_weight`) and the viewmodel gun entries that use it
-- New capture: `src/run/sway_capture.gd` and `src/run/game_sway_*.tscn`
+- `assets/data/viewmodel/viewmodel.tres` (links the sway data; `sway_weight` 1.6 on the LMG, 1.5 on the grenade launcher)
+- `src/player/player.tscn` (the Viewmodel's `body` and `dive_state` wired)
+- New capture: `src/run/sway_capture.gd` (+ `.uid`), `src/run/game_sway_rest.tscn`, `game_sway_turn.tscn`, `game_sway_strafe.tscn`, `game_sway_walk.tscn`, `game_sway_lmg_turn.tscn`
+- `.godot/global_script_class_cache.cfg` (the new class `ViewmodelSwayData`)
 
 ## QA Test Cases
 
@@ -110,7 +112,7 @@ Also needed:
 - a probe log: the offsets per frame for the same turn at 30 and 60 fps, the shot point with sway on and off, and no bob in the air;
 - sign-off in `production/qa/evidence/story-041-gun-sway-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `production/qa/evidence/story-041-gun-sway/` (screenshots 01-08, 5 capture logs, `probe-60.txt`, `probe-30.txt`, `probe-144.txt` at 26/26 each, regression probes 037 and 038, `stamp.txt`) and `production/qa/evidence/story-041-gun-sway-evidence.md` (feel sign-off waiting on Abdul)
 
 ---
 
@@ -127,3 +129,10 @@ For Abdul's review.
 - Turn lag, strafe roll and walk bob, with no bob in the air or during the slide · chosen 2026-12-13 (story creation)
 - Heavier guns sway more and settle slower (a weight per gun) · chosen 2026-12-13 (story creation)
 - The free hand sways with the gun, since the whole arms rig moves together · chosen 2026-12-13 (story creation)
+- Starting values: lag 0.015° per °/s with a 5° cap, spring stiffness 150 (about 1.95 Hz) and damping 0.8 (about 1.5 % overshoot), strafe roll 3° at 5 m/s, turn roll up to 2°, bob 12 mm side and 8 mm up at 0.36 cycles per second per m/s (from 0.3 m/s), eases 0.3 s in and 0.2 s out, death fade 0.25 s (`assets/data/viewmodel/viewmodel_sway.tres`) · chosen 2026-12-13 (build)
+- Weights: LMG 1.6, grenade launcher 1.5, every other gun 1.0. Weight scales the lag and its cap and slows the spring; it does not scale the roll or the bob (`viewmodel.tres`, `ViewmodelGunData.sway_weight`) · chosen 2026-12-13 (build)
+- Sway turns about the eye (`pivot` (0, 0, 0), a field the story did not name) · chosen 2026-12-13 (build)
+- The turn is read from the look (body heading and head pitch) per real second, not from the camera node, so the shot kick, the dive's film tilt and the hitstop never sway the gun · chosen 2026-12-13 (build, after the engine check)
+- A turn faster than 1080°/s is clamped, so a level start or teleport cannot throw the gun; a flick of more than about 18° in one frame at 60 fps lags a little less than the same turn spread over frames · chosen 2026-12-13 (build)
+- No strafe roll during a dive (the dive already rolls the camera) · chosen 2026-12-13 (build)
+- Death is read from `PlayerController.input_locked`, which only the death collapse sets · chosen 2026-12-13 (build)

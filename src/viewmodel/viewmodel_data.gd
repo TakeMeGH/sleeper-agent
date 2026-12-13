@@ -5,6 +5,8 @@ extends Resource
 
 @export var guns: Array[ViewmodelGunData] = []
 @export var substances: Array[ViewmodelSubstanceData] = []
+## Gun sway (story 041): turn lag, strafe roll and walk bob of the whole viewmodel. Null = no sway.
+@export var sway: ViewmodelSwayData
 
 @export_group("Rendering")
 ## 1-based visual layer reserved for viewmodel geometry (hidden from the main camera).
