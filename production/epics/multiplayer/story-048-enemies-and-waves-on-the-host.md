@@ -1,14 +1,12 @@
 # Story 048: Enemies and waves run by the host
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D1, D4 and D9 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -92,6 +90,6 @@ BLOCKED: waiting on decisions D1, D4 and D9 in `production/epics/multiplayer/EPI
 
 - Depends on: `story-047-players-in-the-world.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D1 (the host decides), D4 (downed players are not targets), D9 (wave scaling)

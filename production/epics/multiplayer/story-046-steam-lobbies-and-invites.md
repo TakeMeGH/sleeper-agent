@@ -8,7 +8,7 @@
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
 
-BLOCKED: waiting on story 044's Steam check (`docs/engine-reference/godot/plugins/godotsteam.md`) and on decisions D1 and D2 in `production/epics/multiplayer/EPIC.md`.
+BLOCKED: waiting on story 044's Steam check (`docs/engine-reference/godot/plugins/godotsteam.md`). Decisions D1 and D2 were confirmed by Abdul on 2026-12-13.
 
 ## Context
 
@@ -87,6 +87,6 @@ These need two Steam accounts on two PCs (Abdul's, and a second PC or a friend's
 
 - Depends on: `story-044-steam-on-godot-4-7.md`, `story-045-menu-and-network-session.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D1 (one player hosts), D2 (join only in the lobby)

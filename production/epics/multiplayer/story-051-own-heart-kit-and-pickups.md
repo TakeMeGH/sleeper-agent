@@ -1,14 +1,12 @@
 # Story 051: Each player's own heart, substances, abilities and pickups
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D4 and D5 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -93,6 +91,6 @@ BLOCKED: waiting on decisions D4 and D5 in `production/epics/multiplayer/EPIC.md
 
 - Depends on: `story-047-players-in-the-world.md`, `story-049-shooting-online.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D4 (a failing heart puts a player down), D5 (pickups and Max Ammo)

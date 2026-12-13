@@ -1,14 +1,12 @@
 # Story 045: Main menu and the network session: solo, host and join, over ENet first
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D1, D2 and D3 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -94,6 +92,6 @@ BLOCKED: waiting on decisions D1, D2 and D3 in `production/epics/multiplayer/EPI
 - Depends on: nothing in this epic (ENet needs no Steam).
 - Blocks: stories 046-055.
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D1 (one player hosts), D2 (join only in the lobby), D3 (the host leaving ends the run)

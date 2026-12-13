@@ -1,14 +1,12 @@
 # Story 053: Down, revive, spectate, run end and level travel
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D3 and D4 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -94,6 +92,6 @@ BLOCKED: waiting on decisions D3 and D4 in `production/epics/multiplayer/EPIC.md
 
 - Depends on: `story-051-own-heart-kit-and-pickups.md`, `story-048-enemies-and-waves-on-the-host.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D3 (the host leaving), D4 (down, revive, bleed out)

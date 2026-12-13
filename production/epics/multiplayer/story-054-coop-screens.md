@@ -1,14 +1,12 @@
 # Story 054: Co-op screens: teammate panel, no pause online, messages
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: UI
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decision D11 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -92,6 +90,6 @@ BLOCKED: waiting on decision D11 in `production/epics/multiplayer/EPIC.md`.
 
 - Depends on: `story-051-own-heart-kit-and-pickups.md`, `story-053-down-revive-run-end-and-travel.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D11 (the tutorial off online)

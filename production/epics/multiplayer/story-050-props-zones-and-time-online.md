@@ -1,14 +1,12 @@
 # Story 050: Props, slow-motion zones and time online
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D6 and D7 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -92,6 +90,6 @@ BLOCKED: waiting on decisions D6 and D7 in `production/epics/multiplayer/EPIC.md
 
 - Depends on: `story-048-enemies-and-waves-on-the-host.md`, `story-049-shooting-online.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D6 (zones never slow a player), D7 (local hitstop)

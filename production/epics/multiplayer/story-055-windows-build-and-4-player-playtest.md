@@ -8,7 +8,7 @@
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
 
-BLOCKED: waiting on every decision in `production/epics/multiplayer/EPIC.md` and on stories 044-054.
+BLOCKED: waiting on story 044's Steam check (`docs/engine-reference/godot/plugins/godotsteam.md`); it also needs stories 045-054 built. Every decision was confirmed by Abdul on 2026-12-13.
 
 ## Context
 
@@ -95,6 +95,6 @@ These need Abdul's PC and three more players; the cloud can only build the expor
 
 - Depends on: stories 044-054 (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - All of D1-D13 (it tests them together)

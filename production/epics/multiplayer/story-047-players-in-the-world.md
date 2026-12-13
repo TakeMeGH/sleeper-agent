@@ -1,14 +1,12 @@
 # Story 047: Players in the world: own view per player, teammates as bodies
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D1 and D13 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -90,6 +88,6 @@ BLOCKED: waiting on decisions D1 and D13 in `production/epics/multiplayer/EPIC.m
 
 - Depends on: `story-045-menu-and-network-session.md` (same folder); `../last-dose/story-020-enemy-models-and-animations.md` (the rig)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D1 (each player moves themselves; the host decides the rest), D13 (how players look)

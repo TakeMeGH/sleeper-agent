@@ -1,14 +1,12 @@
 # Story 049: Shooting online: bullets, grenades and hits run by the host
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D7 and D12 in `production/epics/multiplayer/EPIC.md`, and on story 042 (projectile bullets) being built.
 
 ## Context
 
@@ -99,6 +97,6 @@ BLOCKED: waiting on decisions D7 and D12 in `production/epics/multiplayer/EPIC.m
 
 - Depends on: `story-047-players-in-the-world.md`, `story-048-enemies-and-waves-on-the-host.md` (same folder); `../last-dose/story-042-projectile-bullets.md`
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D7 (local hitstop), D12 (no friendly fire)

@@ -1,14 +1,12 @@
 # Story 052: The economy online: points, buy stations, slot machine, doors and cards
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
 > **Last Updated**: 2026-12-13
-
-BLOCKED: waiting on decisions D5, D8 and D10 in `production/epics/multiplayer/EPIC.md`.
 
 ## Context
 
@@ -96,6 +94,6 @@ BLOCKED: waiting on decisions D5, D8 and D10 in `production/epics/multiplayer/EP
 
 - Depends on: `story-049-shooting-online.md`, `story-051-own-heart-kit-and-pickups.md` (same folder)
 
-## Decisions this story needs
+## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")
 
 - D5 (points per player, shared doors), D8 (cards without a pause), D10 (one player at the slot machine)

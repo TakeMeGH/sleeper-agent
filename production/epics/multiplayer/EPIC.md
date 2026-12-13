@@ -98,13 +98,13 @@ What multiplayer needs, grouped. The story that covers each item is in brackets.
 
 The high-level API is in `docs/engine-reference/godot/modules/networking.md`: `ENetMultiplayerPeer`, `@rpc`, `MultiplayerSpawner`, `MultiplayerSynchronizer`, `SceneMultiplayer`. It lists no networking changes in 4.5-4.7.
 
-**NOT SOURCEABLE: GodotSteam for Godot 4.7.2.** Neither GodotSteam nor a Steam multiplayer peer is covered by `docs/engine-reference/godot/`. A web search on 2026-12-13 found GodotSteam GDExtension builds listed for Godot 4.1 and 4.2, and a separate "Steam Multiplayer Peer" extension whose maintainer has paused it. It found no build confirmed for Godot 4.7. Until story 044 has checked this and written `docs/engine-reference/godot/plugins/godotsteam.md`, no story may use a Steam API. Stories 045 and 047-053 are built and tested over ENet, so this gap does not hold them up. Story 046 is blocked on it.
+**NOT SOURCEABLE: GodotSteam for Godot 4.7.2.** Neither GodotSteam nor a Steam multiplayer peer is covered by `docs/engine-reference/godot/`. A web search on 2026-12-13 found GodotSteam GDExtension builds listed for Godot 4.1 and 4.2, and a separate "Steam Multiplayer Peer" extension whose maintainer has paused it. It found no build confirmed for Godot 4.7. Until story 044 has checked this and written `docs/engine-reference/godot/plugins/godotsteam.md`, no story may use a Steam API. Stories 045 and 047-054 are built and tested over ENet, so this gap does not hold them up. Stories 046 and 055 are blocked on it.
 
-## Decisions to make before building
+## Decisions
 
-Proposed with a recommendation each. These are Abdul's to confirm or change. Until they are confirmed, stories 045-055 are **Blocked** on them; story 044 does not need them.
+Proposed with a recommendation each, and confirmed by Abdul on 2026-12-13 ("keep all"). Changing one later is a scope change: update the stories that name it.
 
-| # | Decision | Recommendation |
+| # | Decision | Confirmed |
 |---|---|---|
 | D1 | Who runs the shared game | One player hosts on their PC and the others connect to them through Steam. No dedicated server. |
 | D2 | When friends can join | In the lobby before a run. Joining a run already under way is a later story. |
@@ -125,16 +125,16 @@ Proposed with a recommendation each. These are Abdul's to confirm or change. Unt
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 044 | Steam on Godot 4.7: GodotSteam checked, installed and starting | Integration | Ready | N/A |
-| 045 | Main menu and the network session: solo, host and join, over ENet first | Integration | Blocked | N/A |
+| 045 | Main menu and the network session: solo, host and join, over ENet first | Integration | Ready | N/A |
 | 046 | Steam lobbies and invites | UI | Blocked | N/A |
-| 047 | Players in the world: own view per player, teammates as bodies | Integration | Blocked | N/A |
-| 048 | Enemies and waves run by the host | Integration | Blocked | N/A |
-| 049 | Shooting online: bullets, grenades and hits run by the host | Integration | Blocked | N/A |
-| 050 | Props, slow-motion zones and time online | Integration | Blocked | N/A |
-| 051 | Each player's own heart, substances, abilities and pickups | Integration | Blocked | N/A |
-| 052 | The economy online: points, buy stations, slot machine, doors and cards | Integration | Blocked | N/A |
-| 053 | Down, revive, spectate, run end and level travel | Integration | Blocked | N/A |
-| 054 | Co-op screens: teammate panel, no pause online, messages | UI | Blocked | N/A |
+| 047 | Players in the world: own view per player, teammates as bodies | Integration | Ready | N/A |
+| 048 | Enemies and waves run by the host | Integration | Ready | N/A |
+| 049 | Shooting online: bullets, grenades and hits run by the host | Integration | Ready | N/A |
+| 050 | Props, slow-motion zones and time online | Integration | Ready | N/A |
+| 051 | Each player's own heart, substances, abilities and pickups | Integration | Ready | N/A |
+| 052 | The economy online: points, buy stations, slot machine, doors and cards | Integration | Ready | N/A |
+| 053 | Down, revive, spectate, run end and level travel | Integration | Ready | N/A |
+| 054 | Co-op screens: teammate panel, no pause online, messages | UI | Ready | N/A |
 | 055 | Windows build with Steam and a 4-player playtest | Integration | Blocked | N/A |
 
-Blocked = waiting on the decisions above (all but 044), and 046 also on story 044's Steam check. Each story names the decisions it needs.
+Blocked = waiting on story 044's Steam check (046, 055). Each story names the decisions it uses.
