@@ -1,0 +1,10 @@
+Reviewed-Content-Hash: src/net/steam_service.gd ddb3e15a1f74809c3f11afb3aa884e4a947743f9
+Reviewed-Content-Hash: src/net/steam_data.gd df626ec60f3b31e42b9114ce6d40d91021a0f20a
+Reviewed-Content-Hash: assets/data/net/steam.tres 9823c1fe06859529221093c2bb041f1b868ef81b
+Reviewed-Content-Hash: project.godot 98c4cf5cb11813ee356b2622860666b4d6ee7165
+Reviewed-Content-Hash: addons/godotsteam/godotsteam.gdextension b32ac2722f34af90fb419597ae0d4f446d9dd76e
+Reviewed-Content-Hash: addons/godotsteam/win64/libgodotsteam.windows.template_debug.x86_64.dll edbf293dd233f54dae4cb321d19e3bfcbcfbc6f2
+Reviewed-Content-Hash: addons/godotsteam/linux64/libgodotsteam.linux.template_debug.x86_64.so 576b5c5acfab91a0d5a93f5bb8515425b55367ee
+Reviewed-Content-Hash: production/qa/evidence/story-044-steam-on-godot-4-7/01-cloud-solo-start-no-steam.png f7c2b6f648781c6da67b48c7ee701cf7ff93c196
+Reviewed-Content-Hash: production/qa/evidence/story-044-steam-on-godot-4-7/probe.txt ce83a5b3f2a70224d4addac4aca3ca7b1a1b940d
+Reviewed-Content-Hash: production/qa/evidence/story-044-steam-on-godot-4-7/headless-no-steam.txt 155996c512e08dc1f1c4f29af4e99c42d3678ba5

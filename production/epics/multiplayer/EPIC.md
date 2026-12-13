@@ -124,7 +124,7 @@ Proposed with a recommendation each, and confirmed by Abdul on 2026-12-13 ("keep
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 044 | Steam on Godot 4.7: GodotSteam checked, installed and starting | Integration | Ready | N/A |
+| 044 | Steam on Godot 4.7: GodotSteam checked, installed and starting | Integration | In Progress | N/A |
 | 045 | Main menu and the network session: solo, host and join, over ENet first | Integration | Ready | N/A |
 | 046 | Steam lobbies and invites | UI | Blocked | N/A |
 | 047 | Players in the world: own view per player, teammates as bodies | Integration | Ready | N/A |

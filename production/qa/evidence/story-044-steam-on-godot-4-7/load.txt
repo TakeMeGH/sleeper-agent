@@ -1,0 +1,19 @@
+# Story 044 load probe (.scratch/probes/p044load.gd): GodotSteam 4.24 in Godot 4.7.2, Linux x86_64 headless, no Steam client, 2026-12-13.
+# Calls steamInitEx directly (SteamService does not, when Steam is not running), to record what Steam answers.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PROBE has_singleton Steam = true
+PROBE class SteamMultiplayerPeer exists = true
+PROBE godotsteam version = 4.24
+PROBE isSteamRunning = false
+[S_API] SteamAPI_Init(): SteamAPI_IsSteamRunning() did not locate a running instance of Steam.
+dlopen failed trying to load:
+/root/.steam/sdk64/steamclient.so
+with error:
+/root/.steam/sdk64/steamclient.so: cannot open shared object file: No such file or directory
+[S_API] SteamAPI_Init(): Failed to load module '/root/.steam/sdk64/steamclient.so'
+PROBE steamInitEx = { "status": 1, "verbal": "Failed to load module \'/root/.steam/sdk64/steamclient.so\'" }
+PROBE SteamAppId env = 4948960
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+# exit code 0
