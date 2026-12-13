@@ -35,7 +35,7 @@
   - Enemy bullets still never hurt enemies.
 - **Bullets slow inside a slow-motion zone**, and your own zone slows your own bullets too. An enemy shot entering your zone crawls in as a short streak you can step away from.
 - **Every bullet is a short bright streak.**
-  - Its length is speed × 0.02 s, between 0.15 and 4 m, so a slowed bullet is a short streak.
+  - Its length is speed × 0.005 s, between 0.15 and 1 m (0.6 m at 120 m/s), so a slowed bullet is a short streak. It was 0.02 s (2.4 m) until Abdul's play; see "After Abdul's first play" below.
   - Your bullets are warm white and enemy bullets orange.
   - An Overdosed gun's bullets are its pink.
 - **No stray bullets.** A level change, death or restart removes every bullet in flight. The upgrade cards' pause holds them, and the kill hitstop slows them.
@@ -139,6 +139,38 @@ All on the final code ([folder](story-042-projectile-bullets/)):
 - **Low enemy shots.** Enemy shots leave the gun at about hip height and angle up to the chest, as the old ray did. Canteen tables now visibly stop some of them.
 - **Old Overdose capture.** The story 032 capture `game_overdose_pierce_side.tscn` showed the old tracer, so it no longer shows a line.
 - **Perf limits.** Perf was measured headless (CPU only). The 256-bullet cap was checked for count, not for frame time.
+
+## After Abdul's first play (2026-12-13)
+
+Abdul pulled the build and reported two things: the streak is too long, and a bullet can freeze in the air, maybe after getting a new weapon.
+
+**1. Shorter streak.** Abdul picked option B from a four-way comparison ([09-streak-length-choice.png](story-042-projectile-bullets/09-streak-length-choice.png)). It is set in `bullet_look.tres` and the script defaults:
+- `streak_seconds` 0.02 → 0.005, so 0.6 m at 120 m/s;
+- `max_streak_length` 4 → 1 m;
+- the minimum stays 0.15 m.
+
+| Shot | File | Scene |
+|---|---|---|
+| SMG, 4 shots, seen from 3 m aside: short 0.6 m streaks in flight (frame 42) | [07-shorter-streak.png](story-042-projectile-bullets/07-shorter-streak.png) | `src/run/game_bullets_player.tscn` |
+| The same shots in the player's own zone (scale 0.30): slowed to 36 m/s, so a streak is 0.18 m long while inside it (frame 42) | [08-shorter-streak-in-own-zone.png](story-042-projectile-bullets/08-shorter-streak-in-own-zone.png) | `src/run/game_bullets_zone.tscn` |
+
+**2. A bullet left hanging in the air: fixed.** The weapon box was not the cause; Abdul was most likely shooting into open space while waiting at the box.
+- **The bug:** a bullet that flew its whole range in open space could stop a hair past it and never be ended. Its streak then hung in the air for the rest of the level.
+- **Why:** every gun's range is a whole number of 60 Hz ticks (200 m at 2 m a tick), so the bullet's summed float steps land right on the range. When the sum came out at 200.000002 m on the tick that should have ended it, the "last step" test said no. The next tick then had nothing left to move, so the bullet was never ended.
+- **Fix:** `Bullets._step` now ends a bullet within 1 mm of its range (`RANGE_EPSILON`), before and after the step.
+
+| Probe ([followup-probes.txt](story-042-projectile-bullets/followup-probes.txt)) | Before the fix | After |
+|---|---|---|
+| `p042r`: 203 bullets per gun into open space, every gun and the enemy fallback, in and out of a zone | 13 / 16: pistol, SMG and shotgun each left 1 bullet at "200.000002 of 200" | 16 / 16 |
+| `p042b` in real time: the real weapon box (pay, roll, offer, take, fly, close), a gun firing throughout, canteen | 2 / 4: one bullet stuck at 200 m for 761 ticks, still drawn at the end | 4 / 4 (plaza 4 / 4 too) |
+| `p042b` at `--fixed-fps 60`, 5 setups (aimed at the box, to its side, away; SMG, shotgun, pistol) | 20 / 20 | (not re-run) |
+| `p042w`: a weapon change while bullets fly (new slot, switch, replace in hand, upgrade, replace another), plaza and canteen, with and without the zone, headless and real renderer | 60 / 60 | 10 / 10 (plaza) |
+| `p042` full probe | — | 45 / 45 at 60 fps, 44 / 44 at 30 and 144 fps ([probe-60-after-fix.txt](story-042-projectile-bullets/probe-60-after-fix.txt) and the 30 and 144 files) |
+
+There were 0 SCRIPT ERROR in every run. The stamp is [stamp-followup.txt](story-042-projectile-bullets/stamp-followup.txt).
+
+- **Seen on the way:** the real-time box run had one 312 ms frame right after taking a revolver, under software GL in the container. That frame is the first time the gun is taken, which suggests the gun's model loading. It is not the freeze, and it is not measured on Windows. If it shows in play, preloading the box's guns would remove it.
+- **Not run on the fix:** no separate engine-specialist check. The change is two comparisons against a float tolerance in one function.
 
 ## Sign-off
 

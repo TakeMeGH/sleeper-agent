@@ -1,0 +1,205 @@
+extends SceneTree
+## Story 042 follow-up: bullets in flight while the player takes a gun from the real weapon box. Real game.tscn, the
+## real box (pay, roll, offer, take, the gun flying to the camera, closing) on its own _process, the real holder and
+## gun. The gun in hand fires one bullet every FIRE_EVERY ticks through Gun.try_fire with the holder's camera, aimed
+## AIM (env: box = at the box's cabinet, side = 60 degrees to its side, away = behind the player). Every tick every
+## live bullet must advance, the streaks drawn must match the live bullets, and none may be left drawn after the end.
+##   xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --fixed-fps 60 \
+##     -s res://.scratch/probes/p042b.gd        (LEVEL=canteen|plaza, AIM=box|side|away, GUN=smg|pistol|shotgun)
+
+const GAME: String = "res://src/run/game.tscn"
+const W: String = "res://assets/data/weapons/"
+const FIRE_EVERY: int = 6
+
+var _checks: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _holder: WeaponHolder
+var _bullets: Bullets
+var _box: WeaponBox
+var _stalls: Array[String] = []
+var _draw_bad: Array[String] = []
+var _last: Dictionary = {}
+var _fired: int = 0
+var _tick: int = 0
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _env(key: String, fallback: String) -> String:
+	var v: String = OS.get_environment(key)
+	return v if v != "" else fallback
+
+
+func _main() -> void:
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", StringName(_env("LEVEL", "canteen")))
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.set_frozen(true)
+	var player: PlayerController = g.player as PlayerController
+	player.set_process_unhandled_input(false)
+	_holder = player.weapon_holder
+	_bullets = Bullets.find_for(g)
+	_box = g.get_level().find_children("*", "WeaponBox", true, false)[0] as WeaponBox
+	var gun_name: String = _env("GUN", "smg")
+	if gun_name != "pistol":
+		_holder.give_gun(load(W + gun_name + ".tres") as GunData, false)
+	await _ticks(10)
+	# Stand 2.8 m in front of the box, as story 030's capture does.
+	var head: Node3D = player.get_node("Head")
+	player.global_position = _box.to_global(Vector3(0.0, 0.0, -2.8))
+	var at_box: Vector3 = _box.global_position + Vector3(0.0, 1.2, 0.0)
+	var dir: Vector3 = at_box - (player.global_position + Vector3(0.0, 1.6, 0.0))
+	var yaw: float = atan2(-dir.x, -dir.z)
+	var aim: String = _env("AIM", "side")
+	if aim == "side":
+		yaw += deg_to_rad(60.0)
+	elif aim == "away":
+		yaw += PI
+	player.rotation.y = yaw
+	head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length()) if aim == "box" else deg_to_rad(3.0)
+	await _ticks(5)
+	print("PROBE INFO level %s box at %s, player at %s, aim %s, gun %s (%s in hand)" % [_env("LEVEL", "canteen"),
+		_box.global_position, player.global_position, aim, gun_name, _holder.get_current_gun().data.gun_id])
+	physics_frame.connect(_on_tick)
+	var watcher: Watcher = Watcher.new()
+	watcher.probe = self
+	watcher.process_priority = 1000
+	root.add_child(watcher)
+	var wallet: PointsWallet = g.run_state.get_wallet()
+	wallet.reset(5000)
+	var ctx: BuyContext = BuyContext.new(wallet, _holder, null)
+	await _ticks(20)
+	var paid: bool = _box.buy(ctx)
+	print("PROBE INFO tick %d paid %s, box state %s" % [_tick, paid, WeaponBox.State.keys()[_box.get_state()]])
+	waited = 0
+	while _box.get_state() != WeaponBox.State.OFFERING and waited < 900:
+		waited += 1
+		await physics_frame
+	print("PROBE INFO tick %d box offering %s (landed %s)" % [_tick, _box.get_state() == WeaponBox.State.OFFERING,
+		_box.get_landed().gun.gun_id if _box.get_landed() != null else &"none"])
+	await _ticks(30)
+	var before: StringName = _holder.get_current_gun().data.gun_id
+	var frame_ms: Array[float] = []
+	var t_prev: int = Time.get_ticks_usec()
+	for i: int in 20:
+		await process_frame
+		var t_now: int = Time.get_ticks_usec()
+		frame_ms.append((t_now - t_prev) / 1000.0)
+		t_prev = t_now
+	var t0: int = Time.get_ticks_usec()
+	var took: bool = _box.buy(ctx)
+	var call_ms: float = (Time.get_ticks_usec() - t0) / 1000.0
+	t_prev = Time.get_ticks_usec()
+	var after_ms: Array[float] = []
+	for i: int in 20:
+		await process_frame
+		var t_now: int = Time.get_ticks_usec()
+		after_ms.append((t_now - t_prev) / 1000.0)
+		t_prev = t_now
+	frame_ms.sort()
+	print("PROBE INFO real frame time: median of the 20 frames before the take %.1f ms (max %.1f); the take call itself %.1f ms; the 20 frames after: %s"
+		% [frame_ms[10], frame_ms[19], call_ms, after_ms.map(func(v: float) -> String: return "%.0f" % v)])
+	print("PROBE INFO tick %d took %s: %s -> %s, live bullets %d, box state %s" % [_tick, took, before,
+		_holder.get_current_gun().data.gun_id, _bullets.get_live_count(), WeaponBox.State.keys()[_box.get_state()]])
+	await _ticks(150)
+	physics_frame.disconnect(_on_tick)
+	waited = 0
+	while _bullets.get_live_count() > 0 and waited < 600:
+		waited += 1
+		await physics_frame
+		_watch()
+	await _ticks(5)
+	await process_frame
+	var mm: MultiMesh = _bullets.get(&"_multimesh")
+	_check("fired", "the guns fired through the whole box sequence", _fired >= 20, "%d shots" % _fired)
+	_check("advance", "every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing)",
+		_stalls.is_empty(), "stalls %d: %s" % [_stalls.size(), _stalls.slice(0, 6)])
+	_check("drawn", "the streaks drawn each frame match the live bullets", _draw_bad.is_empty(),
+		"%d bad frames: %s" % [_draw_bad.size(), _draw_bad.slice(0, 6)])
+	_check("cleared", "nothing in flight and no streak drawn at the end", _bullets.get_live_count() == 0
+		and mm.visible_instance_count == 0, "live %d, drawn %d" % [_bullets.get_live_count(), mm.visible_instance_count])
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _checks - _fails, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+## Runs after Bullets._process each frame: the streaks drawn must equal the live bullets with a non-zero span.
+class Watcher:
+	extends Node
+	var probe: Object
+	func _process(_d: float) -> void:
+		probe.call("_check_drawn")
+
+
+func _check_drawn() -> void:
+	var mm: MultiMesh = _bullets.get(&"_multimesh")
+	var live: int = 0
+	for b: Bullets.Bullet in (_bullets.get(&"_live") as Array):
+		if not b.done and b.shot != null and b.travelled > 0.0:
+			live += 1
+	if mm != null and mm.visible_instance_count != live:
+		_draw_bad.append("tick %d drawn %d, live %d (box %s)" % [_tick, mm.visible_instance_count, live,
+			WeaponBox.State.keys()[_box.get_state()]])
+
+
+func _ticks(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if not ok:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _on_tick() -> void:
+	_tick += 1
+	_watch()
+	if _tick % FIRE_EVERY != 0:
+		return
+	var gun: Gun = _holder.get_current_gun()
+	if gun == null:
+		return
+	gun.set(&"_cooldown", 0.0)
+	gun.set(&"_reloading", false)
+	gun.magazine = gun.get_magazine_size()
+	var ex: Array[RID] = []
+	if _holder.exclude_body != null:
+		ex.append(_holder.exclude_body.get_rid())
+	if gun.try_fire(_holder.camera, ex):
+		_fired += 1
+
+
+func _watch() -> void:
+	var live: Array = _bullets.get(&"_live")
+	var seen: Dictionary = {}
+	var not_done: int = 0
+	for b: Bullets.Bullet in live:
+		if b.done or b.shot == null:
+			continue
+		not_done += 1
+		seen[b] = true
+		if _last.has(b) and b.travelled <= float(_last[b]) + 0.0001:
+			_stalls.append("tick %d box %s travelled %.2f at %s" % [_tick, WeaponBox.State.keys()[_box.get_state()],
+				b.travelled, b.position])
+		_last[b] = b.travelled
+	for b: Variant in _last.keys():
+		if not seen.has(b):
+			_last.erase(b)

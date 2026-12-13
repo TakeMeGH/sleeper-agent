@@ -6,10 +6,10 @@ extends Resource
 @export_group("Streak")
 ## Seconds of travel a streak spans: its length is the bullet's speed x its zone scale x streak_seconds, clamped
 ## between min_streak_length and max_streak_length (m), and never longer than the distance it has travelled. A slowed
-## bullet is a short streak.
-@export_range(0.001, 1.0, 0.001, "or_greater") var streak_seconds: float = 0.02
+## bullet is a short streak. 0.005 s is 0.6 m at 120 m/s (chosen by Abdul 2026-12-13; it was 0.02 s, 2.4 m).
+@export_range(0.001, 1.0, 0.001, "or_greater") var streak_seconds: float = 0.005
 @export_range(0.0, 10.0, 0.01, "or_greater") var min_streak_length: float = 0.15
-@export_range(0.01, 50.0, 0.01, "or_greater") var max_streak_length: float = 4.0
+@export_range(0.01, 50.0, 0.01, "or_greater") var max_streak_length: float = 1.0
 ## Metres of travel over which a player bullet's streak blends from the gun's muzzle onto the crosshair line.
 @export_range(0.01, 50.0, 0.01, "or_greater") var muzzle_join_distance: float = 6.0
 

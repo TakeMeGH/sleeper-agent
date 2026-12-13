@@ -20,6 +20,11 @@ extends Node3D
 const GROUP: StringName = &"bullets"
 ## The look used when none is set (a Bullets made by find_or_create).
 const DEFAULT_LOOK_PATH: String = "res://assets/data/weapons/bullet_look.tres"
+## Metres of range left under which a bullet has flown its whole range. Its travelled distance is a sum of float steps,
+## and every gun's range is a whole number of ticks at 60 Hz (200 m at 2 m a tick), so the sum can land a hair past the
+## range on the tick that should end it; without this the bullet stopped there with nothing left to move and was never
+## ended (a streak left hanging in the air). A float tolerance, not a tuning value.
+const RANGE_EPSILON: float = 0.001
 
 ## How a hit resolves. PLAYER: the player's gun rules, reported through Shot.holder. ENEMY: the first thing hit stops
 ## the bullet, and a collider in the "player" group gets take_hit(damage, direction, source_position).
@@ -225,8 +230,12 @@ func _step(bullet: Bullet, engine_delta: float, space: PhysicsDirectSpaceState3D
 	var shot: Shot = bullet.shot
 	bullet.time_scale = _scale_at(bullet.position)
 	var remaining: float = shot.max_range - bullet.travelled
+	if remaining <= RANGE_EPSILON:
+		_end(bullet)
+		return
 	var move: float = minf(shot.speed * engine_delta * bullet.time_scale, remaining)
 	if move <= 0.0:
+		# A zone at time scale 0 holds the bullet where it is.
 		return
 	var from: Vector3 = bullet.position
 	var to: Vector3 = from + bullet.direction * move
@@ -252,7 +261,7 @@ func _step(bullet: Bullet, engine_delta: float, space: PhysicsDirectSpaceState3D
 		from = at
 	bullet.travelled += from.distance_to(to)
 	bullet.position = to
-	if move >= remaining:
+	if move >= remaining or bullet.travelled >= shot.max_range - RANGE_EPSILON:
 		_end(bullet)
 
 

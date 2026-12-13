@@ -1,0 +1,6 @@
+Reviewed-Content-Hash: src/weapons/bullets.gd 93ba3629844949999ae00d493803e868649a9fc5
+Reviewed-Content-Hash: src/weapons/bullet_look_data.gd 6c1878affe22780bbea73a2bf91cdfa31fdf230c
+Reviewed-Content-Hash: assets/data/weapons/bullet_look.tres 7f91fbb5f8396cf96bd299430cd2cf3bd407a3b8
+Reviewed-Content-Hash: production/qa/evidence/story-042-projectile-bullets/07-shorter-streak.png 57887d06a76a9f7ca8061e904cbad20922efd02c
+Reviewed-Content-Hash: production/qa/evidence/story-042-projectile-bullets/08-shorter-streak-in-own-zone.png 0acad6ae58c29d3bdbef595dfba1c7941f919af6
+Reviewed-Content-Hash: production/qa/evidence/story-042-projectile-bullets/followup-probes.txt bf1df697c30ad5f1cf3234e70e9ce1c7e66e3c45
