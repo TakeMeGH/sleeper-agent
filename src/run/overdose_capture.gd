@@ -54,9 +54,6 @@ func _physics_process(_delta: float) -> void:
 		print("CAPTURE give at frame %d" % _frame)
 	if (mode == &"pierce" or mode == &"pierce_side") and age == give_after + 2:
 		_place_enemies()
-	if mode == &"pierce_side" and age == fire_after - 1:
-		# Capture only, in memory: the tracer stays up long enough to be photographed from the side.
-		_holder.slots_data.overdose_feel.tracer_seconds = 5.0
 	if mode == &"pierce_side" and age == fire_after + 3:
 		_side_camera()
 		_side_set = true

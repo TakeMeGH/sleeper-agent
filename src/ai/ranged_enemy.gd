@@ -82,7 +82,7 @@ func get_shot_sound_path() -> String:
 
 ## Pulls the trigger once at the player right now: one bullet (SINGLE, BURST) or a pellet spread (SPREAD).
 ## Uses a magazine round, sets the cooldown for the pattern and plays the shot sound. Returns how many
-## rays reached the player (each one called the player's take_hit). rng overrides the enemy's aim generator.
+## bullets it launched (story 042: they fly, and each hits the player only if the player is still in its path). rng overrides the enemy's aim generator.
 func fire_once(rng: RandomNumberGenerator = null) -> int:
 	if _player == null or not is_instance_valid(_player) or _magazine <= 0:
 		return 0
@@ -94,15 +94,13 @@ func fire_once(rng: RandomNumberGenerator = null) -> int:
 	var dirs: Array[Vector3] = [dir]
 	if gun != null and gun.pattern == RangedGunData.Pattern.SPREAD:
 		dirs = get_pellet_directions(dir, gun.pellets_per_shot, gun.pellet_spread_degrees, generator)
-	var hits: int = 0
 	for d: Vector3 in dirs:
-		if _fire_ray(d, get_damage(), data.shot_range):
-			hits += 1
+		_fire_bullet(d, get_damage(), data.shot_range)
 	_magazine -= 1
 	_pulls += 1
 	_fire_cooldown = _cooldown_after_pull()
 	_play_shot_sound()
-	return hits
+	return dirs.size()
 
 
 ## Pellet directions for one blast: count rays spread evenly over a cone of spread_degrees around base_dir

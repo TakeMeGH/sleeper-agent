@@ -17,6 +17,8 @@ Stories 011–023 cover the port-parity items (brief MVP features 12–24), adde
 
 Stories 024–029 cover the in-run economy (brief MVP features 25–30), added 2026-11-29: points with a heart bonus, three gun slots, buy stations, the weapon box, four new guns and doors to new areas. Each story carries its own feel criteria.
 
+Stories 041–043, added 2026-12-13: gun sway, projectile bullets (brief MVP features 41 and 42), and a bug story for the plaza floor fall. Online co-op (brief MVP feature 43) moved into scope the same day and is its own epic, `production/epics/multiplayer/`.
+
 This is a Godot port of a game already built in Unity. The Unity version is a reference for behaviour, not code to translate.
 
 ## Stories
@@ -63,3 +65,6 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 038 | Upgrade cards between waves: pick one of three | Integration | Complete | N/A |
 | 039 | Blasted props tumble with real physics, and railings can fall off the balcony | Integration | Complete | N/A |
 | 040 | Enemy doors stay open until their enemies are out, and the player never goes through | Integration | Complete | N/A |
+| 041 | Gun sway: the gun lags behind a turn, tilts into a strafe and bobs while walking | Visual/Feel | Complete | N/A |
+| 042 | Projectile bullets: every bullet flies, can be seen, and slows inside a slow-motion zone | Integration | Complete | N/A |
+| 043 | Bug: an enemy spawned at the plaza's north end can fall through the floor | Integration | Complete | N/A |

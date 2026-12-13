@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
 [ext_resource type="PackedScene" path="res://assets/third_party/quaternius_poly_pizza/Grenade_Launcher.glb" id="q_gl"]
+[ext_resource type="Resource" path="res://assets/data/viewmodel/viewmodel_sway.tres" id="30_sway"]
 
 [sub_resource type="Resource" id="Key_1"]
 script = ExtResource("4_key")
@@ -750,6 +751,7 @@ finish_keys = Array[ExtResource("4_key")]([SubResource("Key_27"), SubResource("K
 [sub_resource type="Resource" id="Gun_lmg"]
 script = ExtResource("2_gun")
 gun_id = &"lmg"
+sway_weight = 1.6
 model = ExtResource("q_lmg")
 model_offset = Vector3(0.002, -0.0223, 0.0145)
 model_rotation_degrees = Vector3(0, 0, 0)
@@ -929,6 +931,7 @@ prop = 3
 [sub_resource type="Resource" id="Gun_grenade_launcher"]
 script = ExtResource("2_gun")
 gun_id = &"grenade_launcher"
+sway_weight = 1.5
 model = ExtResource("q_gl")
 model_offset = Vector3(0.047, 0.016, 0.0056)
 model_rotation_degrees = Vector3(0, 12, 0)
@@ -978,6 +981,7 @@ finish_keys = Array[ExtResource("4_key")]([SubResource("Key_gl_f1"), SubResource
 script = ExtResource("1_data")
 guns = Array[ExtResource("2_gun")]([SubResource("Gun_pistol"), SubResource("Gun_smg"), SubResource("Gun_shotgun"), SubResource("Gun_revolver"), SubResource("Gun_assault_rifle"), SubResource("Gun_lmg"), SubResource("Gun_marksman_rifle"), SubResource("Gun_grenade_launcher")])
 substances = Array[ExtResource("3_sub")]([SubResource("Sub_coffee"), SubResource("Sub_cigarette")])
+sway = ExtResource("30_sway")
 render_layer = 20
 view_near = 0.01
 view_far = 5.0

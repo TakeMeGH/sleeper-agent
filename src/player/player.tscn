@@ -84,10 +84,12 @@ slots_data = ExtResource("6_slots")
 camera = NodePath("..")
 exclude_body = NodePath("../../..")
 
-[node name="Viewmodel" parent="Head/Camera3D" node_paths=PackedStringArray("weapon_holder", "substances", "camera") instance=ExtResource("13_vm")]
+[node name="Viewmodel" parent="Head/Camera3D" node_paths=PackedStringArray("weapon_holder", "substances", "camera", "body", "dive_state") instance=ExtResource("13_vm")]
 weapon_holder = NodePath("../WeaponHolder")
 substances = NodePath("../../../SubstanceInventory")
 camera = NodePath("..")
+body = NodePath("../../..")
+dive_state = NodePath("../../../DiveState")
 
 [node name="GunToss" type="Node" parent="Head/Camera3D" node_paths=PackedStringArray("holder", "viewmodel", "camera", "player_body")]
 script = ExtResource("7_toss")

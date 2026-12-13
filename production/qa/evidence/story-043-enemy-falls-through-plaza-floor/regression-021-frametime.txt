@@ -1,0 +1,6 @@
+# Story 021 frame time (.scratch/probes/p021f.gd, canteen test scene, 13 enemies among the tables, 600 frames, --fixed-fps 60), 2026-12-13.
+# Run alone, alternating builds: 'sleeper-agent' = story 043's code, 'base043' = the last commit (2d5bc9a). The difference is noise.
+sleeper-agent run1: PROBE frametime enemies=13 props_not_resting_at_end=0 physics_ms avg=8.942 max=11.518 process_ms avg=2.054 frames=600
+base043 run1: PROBE frametime enemies=13 props_not_resting_at_end=0 physics_ms avg=10.627 max=12.386 process_ms avg=1.718 frames=600
+sleeper-agent run2: PROBE frametime enemies=13 props_not_resting_at_end=0 physics_ms avg=11.636 max=12.953 process_ms avg=2.978 frames=600
+base043 run2: PROBE frametime enemies=13 props_not_resting_at_end=0 physics_ms avg=11.513 max=12.760 process_ms avg=2.172 frames=600

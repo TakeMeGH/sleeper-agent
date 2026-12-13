@@ -1,11 +1,12 @@
 class_name OverdoseFeelData
 extends Resource
 ## Tuning of everything an Overdosed gun looks and sounds like (story 032, in hand): its colour, the glow on the
-## viewmodel and its heartbeat pulse, the tracer and muzzle flash of its shots, the heavy shot layer, the far-side
+## viewmodel and its heartbeat pulse, the muzzle flash of its shots and the tint of its bullets (story 042), the heavy shot layer, the far-side
 ## impact of a pierced enemy, the banner sting and the HUD slot glow. Data file: assets/data/weapons/overdose_feel.tres.
 
 @export_group("Colour")
-## The Overdose colour, apart from the five tier colours of the slot machine.
+## The Overdose colour, apart from the five tier colours of the slot machine. An Overdosed gun's bullet streaks and
+## grenades take it (Gun reads it at the pull, story 042).
 @export var color: Color = Color(1.0, 0.12, 0.38, 1.0)
 
 @export_group("Glow (viewmodel)")
@@ -26,15 +27,7 @@ extends Resource
 ## Rate used when no heart rate source is set.
 @export var fallback_bpm: float = 70.0
 
-@export_group("Tracer and muzzle flash")
-## Tracer colour, width (m), longest length (m), life (real s), and how many tracers the pool holds.
-@export var tracer_color: Color = Color(1.0, 0.25, 0.5, 1.0)
-@export var tracer_width: float = 0.03
-@export var tracer_max_length: float = 60.0
-@export var tracer_seconds: float = 0.09
-@export var tracer_pool_size: int = 24
-## Where a tracer starts, in camera space (the muzzle of the viewmodel gun as the main camera sees it).
-@export var tracer_origin: Vector3 = Vector3(0.16, -0.14, -0.55)
+@export_group("Muzzle flash")
 ## Colour of the muzzle flash of an Overdosed gun (replaces the gun's own flash colour).
 @export var muzzle_flash_color: Color = Color(1.0, 0.2, 0.45, 1.0)
 
@@ -49,7 +42,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var sting_volume: float = 0.9
 
 @export_group("Far-side impact")
-## A second blood impact where the ray leaves each enemy it passes through (not the last one hit).
+## A second blood impact where an Overdosed bullet leaves each enemy it pierces on through (story 042: spawned as it
+## goes on, found by probing back from exit_probe_length past the entry).
 @export var far_impact_enabled: bool = true
 ## How far past the entry point (m) the exit is looked for, and how deep (m) the impact is put when none is found.
 @export var exit_probe_length: float = 1.5

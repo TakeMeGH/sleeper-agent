@@ -20,3 +20,6 @@ max_spare = 48
 infinite_spare = false
 reload_time = 1.8
 shell_load_time = 0.45
+bullet_speed = 120.0
+bullet_color = Color(1, 0.9, 0.6, 1)
+bullet_width = 0.025

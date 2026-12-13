@@ -11,7 +11,7 @@ enum Pattern { SINGLE, SPREAD, BURST }
 @export var pattern: Pattern = Pattern.SINGLE
 
 @export_group("Firing")
-## Rays fired per trigger pull (SPREAD). Every pellet that reaches the player is one take_hit call.
+## Bullets fired per trigger pull (SPREAD). Every pellet that reaches the player is one take_hit call.
 @export var pellets_per_shot: int = 1
 ## Cone half-angle (degrees) the pellets are spread across (SPREAD).
 @export var pellet_spread_degrees: float = 0.0
@@ -24,6 +24,15 @@ enum Pattern { SINGLE, SPREAD, BURST }
 ## Distance from the player (metres) the enemy would like to fire from; spot choice picks the
 ## spot whose distance is closest to this. 0 = no preference (nearest spot to the enemy).
 @export var preferred_distance: float = 0.0
+
+@export_group("Bullet")
+## Speed of this gun's bullets in m/s of their own time (story 042). Inside a slow-motion zone it is scaled by the
+## zone's time scale, so a shot can be seen coming and side-stepped.
+@export_range(0.1, 1000.0, 0.1, "or_greater") var bullet_speed: float = 60.0
+## Colour of the short bright streak each bullet is drawn as.
+@export var bullet_color: Color = Color(1.0, 0.5, 0.3, 1.0)
+## Width of the streak in metres.
+@export_range(0.001, 1.0, 0.001, "or_greater") var bullet_width: float = 0.035
 
 @export_group("Look")
 ## Gun prop (placeholder FBX until story 020). Null = a coloured box is built instead.
@@ -59,6 +68,6 @@ enum Pattern { SINGLE, SPREAD, BURST }
 @export var sound_bus: StringName = &"SFX"
 
 
-## Rays one trigger pull casts. SINGLE and BURST fire one ray per pull.
+## Bullets one trigger pull fires (the name predates story 042). SINGLE and BURST fire one per pull.
 func get_rays_per_pull() -> int:
 	return maxi(pellets_per_shot, 1) if pattern == Pattern.SPREAD else 1

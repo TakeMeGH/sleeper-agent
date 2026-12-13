@@ -1,0 +1,13 @@
+Reviewed-Content-Hash: src/viewmodel/viewmodel.gd 54a9bc0c742c24a142bd0bfc99bc56e5026d52a7
+Reviewed-Content-Hash: src/viewmodel/viewmodel_data.gd 44e7ec9af4c32421588a3db35019b07e48ddbd00
+Reviewed-Content-Hash: src/viewmodel/viewmodel_gun_data.gd 7aa11210f10630a9a80e65e8aa0aa1f1f8d3f2b2
+Reviewed-Content-Hash: src/viewmodel/viewmodel_sway_data.gd 6b47b1e0bd3973ba5816301442847bf637b18e9d
+Reviewed-Content-Hash: assets/data/viewmodel/viewmodel_sway.tres 76cc556e7ad30763543005db2de55143cf96a3e2
+Reviewed-Content-Hash: assets/data/viewmodel/viewmodel.tres 938bc737521ac557123e0bbb96dd5a3157224a4d
+Reviewed-Content-Hash: src/player/player.tscn bd9af79acc85d666606bc60b6ba1ae06bbf8f388
+Reviewed-Content-Hash: src/run/sway_capture.gd d1dbca2beca88467ad65c8886ca3a56e7837ea2b
+Reviewed-Content-Hash: src/run/game_sway_rest.tscn 2904f26e0424fecdad4579c9a183cd0ec88b81bf
+Reviewed-Content-Hash: src/run/game_sway_turn.tscn f681a6429f41d61a533d0e39a26c1cbb281002fa
+Reviewed-Content-Hash: src/run/game_sway_strafe.tscn 7e72d2c77a2a4361f3a0ffb919196710fb8840b2
+Reviewed-Content-Hash: src/run/game_sway_walk.tscn 9b1e60dc3243c5e23aed905613f163f359ce46a0
+Reviewed-Content-Hash: src/run/game_sway_lmg_turn.tscn ba2ff66611b91bbb619a3a572e343e5d42775f2b

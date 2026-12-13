@@ -1,0 +1,26 @@
+CAPTURE mode zone, level ready at physics frame 1, movie frame 0
+CAPTURE waves stopped (spawner.stop) at physics frame 2
+CAPTURE gave smg (PLAIN) in slot 1 at physics frame 5
+CAPTURE zone placed via ShiftAbility at (0.2, 0.001, 9.5) radius 8.0 scale 0.30 for 7.0 s, physics frame 21, movie frame 10
+CAPTURE shot 1/4 of smg at physics frame 71, movie frame 35
+CAPTURE bullets at physics frame 71, movie frame 35: live 1: P (0.2, 1.6, 9.5) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 72, movie frame 36: live 1: P (0.2, 1.6, 8.9) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 73, movie frame 36: live 1: P (0.2, 1.6, 8.3) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 74, movie frame 37: live 1: P (0.2, 1.6, 7.7) 36.0 m/s x0.30
+CAPTURE shot 2/4 of smg at physics frame 75, movie frame 37
+CAPTURE bullets at physics frame 75, movie frame 37: live 2: P (0.2, 1.6, 7.1) 36.0 m/s x0.30; P (0.2, 1.6, 9.5) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 76, movie frame 38: live 2: P (0.2, 1.7, 6.5) 36.0 m/s x0.30; P (0.2, 1.6, 8.9) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 77, movie frame 38: live 2: P (0.2, 1.7, 5.9) 36.0 m/s x0.30; P (0.2, 1.6, 8.3) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 78, movie frame 39: live 2: P (0.2, 1.7, 5.3) 36.0 m/s x0.30; P (0.2, 1.6, 7.7) 36.0 m/s x0.30
+CAPTURE shot 3/4 of smg at physics frame 79, movie frame 39
+CAPTURE bullets at physics frame 79, movie frame 39: live 3: P (0.2, 1.7, 4.7) 36.0 m/s x0.30; P (0.2, 1.5, 7.1) 36.0 m/s x0.30; P (0.2, 1.6, 9.5) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 80, movie frame 40: live 3: P (0.3, 1.7, 4.1) 36.0 m/s x0.30; P (0.2, 1.5, 6.5) 36.0 m/s x0.30; P (0.2, 1.6, 8.9) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 81, movie frame 40: live 3: P (0.3, 1.7, 3.5) 36.0 m/s x0.30; P (0.2, 1.5, 5.9) 36.0 m/s x0.30; P (0.2, 1.6, 8.3) 36.0 m/s x0.30
+CAPTURE bullets at physics frame 82, movie frame 41: live 3: P (0.3, 1.7, 2.9) 36.0 m/s x0.30; P (0.2, 1.5, 5.3) 36.0 m/s x0.30; P (0.2, 1.6, 7.7) 36.0 m/s x0.30
+CAPTURE shot 4/4 of smg at physics frame 83, movie frame 41
+CAPTURE bullets at physics frame 83, movie frame 41: live 4: P (0.3, 1.7, 2.3) 36.0 m/s x0.30; P (0.2, 1.5, 4.7) 36.0 m/s x0.30; P (0.2, 1.6, 7.1) 36.0 m/s x0.30; P (0.2, 1.6, 9.5) 36.0 m/s x0.30
+CAPTURE side-on view from (3.2, 0.267401, 9.5) at the line 8.0 m out (physics frame 84, movie frame 42)
+CAPTURE bullets at physics frame 84, movie frame 42: live 4: P (0.3, 1.7, 1.7) 36.0 m/s x0.30; P (0.2, 1.5, 4.1) 36.0 m/s x0.30; P (0.2, 1.6, 6.5) 36.0 m/s x0.30; P (0.2, 1.6, 8.9) 36.0 m/s x0.30
+CAPTURE pausing at physics frame 85 (movie frame 42), live 4
+CAPTURE bullets at physics frame 85, movie frame 42: live 4: P (0.3, 1.7, 1.1) 36.0 m/s x0.30; P (0.2, 1.4, 3.5) 36.0 m/s x0.30; P (0.1, 1.6, 5.9) 36.0 m/s x0.30; P (0.2, 1.6, 8.3) 36.0 m/s x0.30
+CAPTURE paused after the streaks were drawn, movie frame 42

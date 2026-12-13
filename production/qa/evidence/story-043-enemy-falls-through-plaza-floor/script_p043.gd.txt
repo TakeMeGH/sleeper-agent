@@ -1,0 +1,812 @@
+extends SceneTree
+## Story 043 probe (an enemy spawned at the plaza's north end can fall through the floor). Real game.tscn, real doors.
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p043.gd                    (repro, the default)
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p043.gd -- repro 3 8.0      (rounds, walk seconds)
+## Part "repro":
+##  a) geometry: every spawn point of both levels (the spawn_point group and the DoorArea markers) and the old
+##     Spawn1Front spot in the plaza: gap to the navigation mesh (map_get_closest_point), the collider a ray from 1 m above
+##     finds under it, nav-covered spots within HOLE_RADIUS with no floor under them, the floor under each jitter spot of a
+##     group; the level's lowest floor (navmesh min y) and every navmesh polygon whose centre has no world collider under it.
+##  b) spawns: per level, per enemy type, `rounds` rounds. A round opens every door (SpawnDoor.open()), waits the burst
+##     lead, spawns a group of GROUP_SIZE at every point through WaveSpawner.spawn_enemy (members on the spawner's jitter
+##     ring, group_spawn_interval apart), calls close_when_clear() on each door, lets them walk `walk` seconds with the
+##     player at the level's start (heart frozen), logs each enemy, kills them and waits for every door to close.
+##  c) the old spot (-2.1, 0, -35.9) in the plaza: the same groups, spawned directly (no door).
+##  d) real waves: the canteen visit's waves, then the plaza's; every enemy logged when the probe kills it (KILL_AGE).
+##  Story 043's fall net: every enemy's EnemyBase.get_fall_rescue_count() is logged; at every current point it must be 0
+##  (no false rescue), and at the old spot every enemy that falls must be put back (none ends outside the level).
+## Part "net" (-- net): the plaza's first real wave (started by the WaveSpawner). C: the wave's own first enemy is
+##  teleported below the fall limit from inside its doorway; A: each type is spawned (spawn_enemy, the wave's count) at
+##  the old spot's north group member position NET_FALL_SPOT, with no floor under it, and really falls; B: each type comes
+##  through DoorGroundNorth (open, lead, spawn, close_when_clear) and is teleported below the limit in the doorway; D: each
+##  type's dead body is teleported below the limit; E: every living enemy is killed and the wave must end.
+## An enemy "fell" when it went below its level's lowest floor - FALL_MARGIN, or dropped more than FALL_MARGIN in one
+## stretch off the floor (free fall), or stood more than FALL_MARGIN under the navmesh right above it (flat < 1 m) for
+## UNDER_FRAMES frames in a row outside a navigation link while below its spawn height - FALL_MARGIN. "Outside" = its end is more than OUTSIDE_GAP from the navmesh.
+## while it is not crossing a navigation link (the escalator ramps are links, not navmesh).
+## "Jumps" = moves of more than JUMP_STEP in one frame (a rescue teleport). below_spawn_floor is logged as the brief asks
+## (spawn floor - 1 m) but is not a fall by itself: upper-floor enemies walk down the escalators.
+## Lines: PROBE PASS|FAIL|INFO ..., PROBE TOTAL.
+
+const GAME: String = "res://src/run/game.tscn"
+const TYPES: Array[StringName] = [&"melee", &"ranged_pistol", &"ranged_shotgun", &"ranged_smg", &"boss"]
+const OLD_SPOT: Vector3 = Vector3(-2.1, 0.0, -35.9)
+const OLD_NAME: String = "OldSpawn1Front"
+const GROUP_SIZE: int = 3
+const FALL_MARGIN: float = 1.0
+const OUTSIDE_GAP: float = 1.5
+const UNDER_FRAMES: int = 6
+const JUMP_STEP: float = 3.0
+const KILL_AGE: float = 9.0
+const HOLE_RADIUS: float = 2.0
+const HOLE_STEP: float = 0.25
+## Net mode: where the old spot's north group member stood (no floor under it), the door used, the distance from the
+## put-back point to map_get_closest_point(spawn) that counts as "at its spawn", and frame/second budgets.
+const NET_FALL_SPOT: Vector3 = Vector3(-2.01, 0.0, -36.90)
+const NET_DOOR: String = "DoorGroundNorth"
+const NET_NEAR: float = 0.5
+const NET_TELEPORT_FRAMES: int = 3
+const NET_FALL_FRAMES: int = 150
+const NET_DOOR_SECONDS: float = 15.0
+const NET_AFTER_SECONDS: float = 3.0
+
+var _checks: int = 0
+var _passes: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _frame: int = 0
+var _rounds: int = 3
+var _walk: float = 8.0
+var _tracks: Array[Dictionary] = []
+var _live: Array[Dictionary] = []
+## level id -> lowest floor y (navmesh min y).
+var _lowest: Dictionary = {}
+## The current level's points: {name, pos, door, floor}.
+var _points: Array[Dictionary] = []
+var _points_level: LevelBase
+var _wave_mode: bool = false
+var _picks: int = 0
+var _t0: int = 0
+var _net_wave_enemies: Array[EnemyBase] = []
+var _net_injecting: bool = false
+var _net_started: Array[int] = []
+var _net_cleared: Array[int] = []
+var _net_rescues: int = 0
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	_t0 = Time.get_ticks_msec()
+	root.get_node("TutorialHost").call("skip")
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var mode: String = args[0] if args.size() > 0 else "repro"
+	if args.size() > 1:
+		_rounds = int(args[1])
+	if args.size() > 2:
+		_walk = float(args[2])
+	if mode == "repro":
+		await _repro()
+	elif mode == "net":
+		await _net()
+	else:
+		_info("mode %s is not written yet" % mode)
+	if is_instance_valid(_game):
+		_game.queue_free()
+	await process_frame
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if ok:
+		_passes += 1
+	else:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _clock() -> String:
+	return "game %.1f s, real %.1f s" % [float(_frame) / 60.0, float(Time.get_ticks_msec() - _t0) / 1000.0]
+
+
+# ================================================================================================ repro
+
+func _repro() -> void:
+	_info("repro: %d rounds x %d per group per point per type, walk %.1f s; types %s" % [_rounds, GROUP_SIZE, _walk, str(TYPES)])
+	for level_id: StringName in [&"canteen", &"plaza"]:
+		await _fresh(level_id)
+		_collect_points()
+		_geometry(level_id)
+		for type: StringName in TYPES:
+			for r: int in _rounds:
+				await _round(level_id, type, r, false)
+		if level_id == &"plaza":
+			for type: StringName in TYPES:
+				for r: int in _rounds:
+					await _round(level_id, type, r, true)
+		_summaries(level_id, false)
+		_info("%s spawn part done (%s)" % [level_id, _clock()])
+	await _real_waves()
+	var jumps: int = 0
+	var rescues: int = 0
+	var jumpers: PackedStringArray = PackedStringArray()
+	for t: Dictionary in _tracks:
+		jumps += int(t["jumps"])
+		rescues += int(t["rescues"])
+		if int(t["jumps"]) > int(t["rescues"]):
+			jumpers.append("%s/%s %s #%d" % [t["level"], t["point"], t["type"], int(t["run"])])
+	_check("R.jumps", "no enemy moved more than %.0f m in one frame except when the fall net put it back" % JUMP_STEP,
+		jumpers.is_empty(), "%d enemies logged, %d jumps, %d rescues; jumps without a rescue: %s" % [
+		_tracks.size(), jumps, rescues, str(jumpers)])
+	_info("repro done (%s)" % _clock())
+
+
+## Fresh game at a level, waves stopped, heart frozen.
+func _fresh(level_id: StringName) -> void:
+	if is_instance_valid(_game):
+		_game.queue_free()
+		await _step(3)
+	await _boot(level_id)
+	await _step(10)
+	_game.spawner.stop()
+	await _step(5)
+
+
+func _boot(level_id: StringName) -> void:
+	await process_frame
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", level_id)
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.heart.set_frozen(true)
+
+
+func _map() -> RID:
+	if not is_instance_valid(_game) or _game.get_level() == null:
+		return RID()
+	return _game.get_level().get_world_3d().navigation_map
+
+
+func _space() -> PhysicsDirectSpaceState3D:
+	return _game.get_level().get_world_3d().direct_space_state
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	return _space().intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+
+
+## Height of the world floor under a point (ray from 1 m above to 3 m below), NAN when none.
+func _floor_y(pos: Vector3) -> float:
+	var hit: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 3.0)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else NAN
+
+
+func _collider_name(hit: Dictionary) -> String:
+	if hit.is_empty():
+		return "none"
+	var node: Node = hit["collider"] as Node
+	if node == null:
+		return str(hit["collider"])
+	var parent: Node = node.get_parent()
+	return "%s/%s" % [parent.name if parent != null else "", node.name]
+
+
+func _collect_points() -> void:
+	_points.clear()
+	var level: LevelBase = _game.get_level()
+	_points_level = level
+	for node: Node in get_nodes_in_group(WaveSpawner.GROUP_SPAWN):
+		if not level.is_ancestor_of(node):
+			continue
+		var marker: Node3D = node as Node3D
+		_points.append({"name": String(marker.name), "pos": marker.global_position,
+			"door": SpawnDoor.find_for_point(self, marker)})
+	for buy: BuyDoor in level.get_doors():
+		var area: DoorArea = buy.get_parent() as DoorArea
+		if area == null:
+			continue
+		for marker: Node3D in area.get_spawn_points():
+			_points.append({"name": "%s/%s" % [area.name, marker.name], "pos": marker.global_position, "door": null})
+	_points.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"]))
+	for pt: Dictionary in _points:
+		pt["floor"] = _floor_y(pt["pos"] as Vector3)
+
+
+func _geometry(level_id: StringName) -> void:
+	var level: LevelBase = _game.get_level()
+	var map: RID = _map()
+	var mesh: NavigationMesh = level.nav_region.navigation_mesh
+	var xf: Transform3D = level.nav_region.global_transform
+	var verts: PackedVector3Array = mesh.get_vertices()
+	var low: float = INF
+	var low_at: Vector3 = Vector3.ZERO
+	for v: Vector3 in verts:
+		var w: Vector3 = xf * v
+		if w.y < low:
+			low = w.y
+			low_at = w
+	_lowest[level_id] = low
+	var holes: int = 0
+	var hole_list: PackedStringArray = PackedStringArray()
+	for i: int in mesh.get_polygon_count():
+		var poly: PackedInt32Array = mesh.get_polygon(i)
+		var c: Vector3 = Vector3.ZERO
+		for index: int in poly:
+			c += xf * verts[index]
+		c /= float(poly.size())
+		if _ray(c + Vector3.UP * 0.5, c + Vector3.DOWN * 0.75).is_empty():
+			holes += 1
+			if hole_list.size() < 25:
+				hole_list.append("(%.2f, %.2f, %.2f)" % [c.x, c.y, c.z])
+	_info("level %s: %d spawn points %s; navmesh %d polygons, %d vertices; lowest floor (navmesh min y) %.3f at %s" % [
+		level_id, _points.size(), str(_points.map(func(p: Dictionary) -> String: return String(p["name"]))),
+		mesh.get_polygon_count(), verts.size(), low, low_at])
+	_info("level %s: navmesh polygons with no world collider within 0.75 m under their centre: %d %s" % [
+		level_id, holes, ", ".join(hole_list)])
+	var spots: Array[Dictionary] = _points.duplicate()
+	if level_id == &"plaza":
+		spots.append({"name": OLD_NAME, "pos": OLD_SPOT, "door": null, "floor": _floor_y(OLD_SPOT)})
+	var floor_min: float = INF
+	for pt: Dictionary in spots:
+		var pos: Vector3 = pt["pos"]
+		var near: Vector3 = NavigationServer3D.map_get_closest_point(map, pos)
+		var flat: float = Vector2(near.x - pos.x, near.z - pos.z).length()
+		var hit: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 3.0)
+		var deep: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 60.0)
+		var floor_y: float = (hit["position"] as Vector3).y if not hit.is_empty() else NAN
+		if not is_nan(floor_y):
+			floor_min = minf(floor_min, floor_y)
+		var holes_near: Dictionary = _holes_near(map, pos, pos.y if is_nan(floor_y) else floor_y)
+		var jitter: PackedStringArray = PackedStringArray()
+		for k: int in range(1, GROUP_SIZE):
+			var at: Vector3 = pos + WaveSpawner.jitter_offset(k, _game.spawner.spawn_jitter)
+			var jn: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+			var q: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+			q.position = at + Vector3.UP * 0.9
+			q.collision_mask = 1
+			var in_wall: bool = not _space().intersect_point(q, 1).is_empty()
+			jitter.append("m%d %s floor %.2f nav_gap %.2f in_wall %s" % [k, at, _floor_y(at), jn.distance_to(at), in_wall])
+		_info("geom %s %s at %s: snap_gap=%.2f (flat %.2f, dy %+.2f, nav point %s); floor under: %s at y=%s; deep ray: %s at y=%s; nav-covered spots within %.1f m: %d, of them with no floor within 0.6 m below: %d (first %s); door %s; jitter spots: %s" % [
+			level_id, pt["name"], pos, near.distance_to(pos), flat, near.y - pos.y, near, _collider_name(hit),
+			"%.3f" % floor_y if not is_nan(floor_y) else "none", _collider_name(deep),
+			"%.3f" % (deep["position"] as Vector3).y if not deep.is_empty() else "none", HOLE_RADIUS,
+			int(holes_near["covered"]), int(holes_near["holes"]), holes_near["first"],
+			(pt["door"] as SpawnDoor).name if pt["door"] != null else "none", "; ".join(jitter)])
+	_info("level %s: lowest floor hit under a spawn point %.3f; lowest floor used for the fall check %.3f" % [level_id, floor_min, low])
+
+
+func _holes_near(map: RID, pos: Vector3, floor_y: float) -> Dictionary:
+	var covered: int = 0
+	var holes: int = 0
+	var first: String = "-"
+	var steps: int = int(HOLE_RADIUS / HOLE_STEP)
+	for ix: int in range(-steps, steps + 1):
+		for iz: int in range(-steps, steps + 1):
+			var q: Vector3 = Vector3(pos.x + ix * HOLE_STEP, floor_y + 0.3, pos.z + iz * HOLE_STEP)
+			if Vector2(q.x - pos.x, q.z - pos.z).length() > HOLE_RADIUS:
+				continue
+			var near: Vector3 = NavigationServer3D.map_get_closest_point(map, q)
+			if Vector2(near.x - q.x, near.z - q.z).length() > 0.15 or absf(near.y - floor_y) > 0.6:
+				continue
+			covered += 1
+			if _ray(Vector3(q.x, near.y + 0.5, q.z), Vector3(q.x, near.y - 0.6, q.z)).is_empty():
+				holes += 1
+				if first == "-":
+					first = "(%.2f, %.2f, %.2f)" % [q.x, near.y, q.z]
+	return {"covered": covered, "holes": holes, "first": first}
+
+
+# ------------------------------------------------------------------------------------------------ spawn rounds
+
+## One round: every point (with its door) or the old spot gets a group of GROUP_SIZE of one type.
+func _round(level_id: StringName, type: StringName, round_index: int, old_spot: bool) -> void:
+	_reset_player()
+	var data: EnemyData = _game.spawner.data.get_enemy_data(type)
+	var interval: int = _frames(_game.spawner.data.group_spawn_interval)
+	var points: Array[Dictionary] = []
+	if old_spot:
+		points.append({"name": OLD_NAME, "pos": OLD_SPOT, "door": null, "floor": _floor_y(OLD_SPOT)})
+	else:
+		points = _points
+	var lead: int = 0
+	for pt: Dictionary in points:
+		var door: SpawnDoor = pt["door"]
+		if door != null:
+			door.open()
+			lead = maxi(lead, _frames(door.get_open_lead()))
+	await _step(lead)
+	var batch: Array[Dictionary] = []
+	for k: int in GROUP_SIZE:
+		for pt: Dictionary in points:
+			var at: Vector3 = (pt["pos"] as Vector3) + WaveSpawner.jitter_offset(k, _game.spawner.spawn_jitter)
+			var e: EnemyBase = _game.spawner.spawn_enemy(data, at, 1)
+			batch.append(_track(e, level_id, String(pt["name"]), type, round_index * GROUP_SIZE + k + 1, at, float(pt["floor"])))
+		if k + 1 < GROUP_SIZE:
+			await _step(interval)
+	for pt: Dictionary in points:
+		var door: SpawnDoor = pt["door"]
+		if door != null:
+			door.close_when_clear()
+	await _step(_frames(_walk))
+	for t: Dictionary in batch:
+		_finish(t)
+	await _step(3)
+	for t: Dictionary in batch:
+		if is_instance_valid(t["enemy"]):
+			(t["enemy"] as Node).queue_free()
+	for group: StringName in [DropPickup.GROUP_AMMO, DropPickup.GROUP_DOSE, DropPickup.GROUP_MAX_AMMO]:
+		for n: Node in get_nodes_in_group(group):
+			n.queue_free()
+	var waited: int = 0
+	while waited < 600 and not _all_closed():
+		waited += 1
+		await _step(1)
+	if not _all_closed():
+		_info("round %s %s #%d: doors still not closed after 10 s" % [level_id, type, round_index])
+
+
+func _all_closed() -> bool:
+	for pt: Dictionary in _points:
+		var door: SpawnDoor = pt["door"]
+		if door != null and is_instance_valid(door) and door.get_state() != SpawnDoor.State.CLOSED:
+			return false
+	return true
+
+
+func _reset_player() -> void:
+	var player: CharacterBody3D = _game.player as CharacterBody3D
+	player.global_position = _game.get_level().get_player_start_transform().origin + Vector3.UP * 0.05
+	player.velocity = Vector3.ZERO
+
+
+func _frames(seconds: float) -> int:
+	return int(round(seconds * 60.0))
+
+
+func _step(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+		_tick()
+
+
+# ------------------------------------------------------------------------------------------------ tracking
+
+func _track(e: EnemyBase, level_id: StringName, point: String, type: StringName, run: int, at: Vector3, floor_y: float) -> Dictionary:
+	var spawn_floor: float = at.y if is_nan(floor_y) else floor_y
+	var t: Dictionary = {"enemy": e, "level": level_id, "point": point, "type": type, "run": run, "spawn": at,
+		"floor": spawn_floor, "lowest": at.y, "linked": false, "below_spawn_floor": false, "under_run": 0,
+		"under_max_run": 0, "under_depth": 0.0, "air_top": at.y, "air_max": 0.0, "jumps": 0, "last": at,
+		"born": _frame, "end": at, "end_gap": 0.0, "done": false, "fell": false, "outside": false, "alive_at_end": true,
+		"rescues": 0}
+	_tracks.append(t)
+	_live.append(t)
+	return t
+
+
+func _tick() -> void:
+	if not paused:
+		_frame += 1
+	var map: RID = _map()
+	if not map.is_valid():
+		return
+	for t: Dictionary in _live:
+		if not is_instance_valid(t["enemy"]):
+			continue
+		var e: EnemyBase = t["enemy"] as EnemyBase
+		if e.is_queued_for_deletion() or e.is_dead() or not e.is_inside_tree():
+			continue
+		_observe(t, e, map)
+	if _wave_mode and not paused:
+		for t: Dictionary in _live.duplicate():
+			if float(_frame - int(t["born"])) / 60.0 >= KILL_AGE:
+				_finish(t)
+	# The upgrade offer pauses the tree: pick its first card whether paused or not (physics_frame still fires).
+	if _wave_mode and is_instance_valid(_game):
+		var offer: UpgradeOffer = _game.gate
+		if offer != null and offer.is_open() and offer.is_accepting():
+			if offer.pick_index(0):
+				_picks += 1
+
+
+func _observe(t: Dictionary, e: EnemyBase, map: RID) -> void:
+	var p: Vector3 = e.global_position
+	t["lowest"] = minf(float(t["lowest"]), p.y)
+	var crossing: bool = e.is_crossing_link()
+	if crossing:
+		t["linked"] = true
+	if p.y < float(t["floor"]) - FALL_MARGIN:
+		t["below_spawn_floor"] = true
+	if (p - (t["last"] as Vector3)).length() > JUMP_STEP:
+		t["jumps"] = int(t["jumps"]) + 1
+	t["last"] = p
+	if e.is_on_floor():
+		t["air_top"] = p.y
+	else:
+		t["air_top"] = maxf(float(t["air_top"]), p.y)
+		t["air_max"] = maxf(float(t["air_max"]), float(t["air_top"]) - p.y)
+	var under: bool = false
+	if not crossing:
+		var near: Vector3 = NavigationServer3D.map_get_closest_point(map, p)
+		var flat: float = Vector2(near.x - p.x, near.z - p.z).length()
+		if flat < 1.0 and p.y < near.y - FALL_MARGIN and p.y < (t["spawn"] as Vector3).y - FALL_MARGIN:
+			under = true
+			t["under_depth"] = maxf(float(t["under_depth"]), near.y - p.y)
+	t["under_run"] = int(t["under_run"]) + 1 if under else 0
+	t["under_max_run"] = maxi(int(t["under_max_run"]), int(t["under_run"]))
+	t["end"] = p
+	t["rescues"] = e.get_fall_rescue_count()
+
+
+## Logs one enemy and kills it (if still alive).
+func _finish(t: Dictionary) -> void:
+	if bool(t["done"]):
+		return
+	t["done"] = true
+	_live.erase(t)
+	var e: EnemyBase = (t["enemy"] as EnemyBase) if is_instance_valid(t["enemy"]) else null
+	var alive: bool = e != null and not e.is_dead()
+	t["alive_at_end"] = alive
+	if e != null:
+		t["rescues"] = e.get_fall_rescue_count()
+	var end: Vector3 = t["end"]
+	var map: RID = _map()
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(map, end) if map.is_valid() else end
+	t["end_gap"] = near.distance_to(end)
+	var lowest_floor: float = float(_lowest.get(t["level"], -INF))
+	var reasons: PackedStringArray = PackedStringArray()
+	if float(t["lowest"]) < lowest_floor - FALL_MARGIN:
+		reasons.append("below the level's lowest floor %.2f" % lowest_floor)
+	if float(t["air_max"]) > FALL_MARGIN:
+		reasons.append("free fall %.2f m" % float(t["air_max"]))
+	if int(t["under_max_run"]) >= UNDER_FRAMES:
+		reasons.append("%.2f m under the navmesh for %d frames" % [float(t["under_depth"]), int(t["under_max_run"])])
+	t["fell"] = not reasons.is_empty()
+	var on_link: bool = alive and e.is_crossing_link()
+	t["outside"] = float(t["end_gap"]) > OUTSIDE_GAP and not on_link
+	_info("spawn %s %s %s run=%d at=(%.2f, %.2f, %.2f) floor=%.2f lowest_y=%.3f end=(%.2f, %.2f, %.2f) end_gap=%.2f below_spawn_floor=%s linked=%s air_drop_max=%.2f jumps=%d rescues=%d age=%.1fs alive=%s on_link=%s fell=%s%s" % [
+		t["level"], t["point"], t["type"], int(t["run"]), (t["spawn"] as Vector3).x, (t["spawn"] as Vector3).y,
+		(t["spawn"] as Vector3).z, float(t["floor"]), float(t["lowest"]), end.x, end.y, end.z, float(t["end_gap"]),
+		"yes" if bool(t["below_spawn_floor"]) else "no", "yes" if bool(t["linked"]) else "no", float(t["air_max"]),
+		int(t["jumps"]), int(t["rescues"]), float(_frame - int(t["born"])) / 60.0, alive, on_link, "YES" if bool(t["fell"]) else "no",
+		(" (" + "; ".join(reasons) + ")") if not reasons.is_empty() else ""])
+	if alive:
+		e.take_hit(1000000.0, Vector3.ZERO)
+
+
+## Per-point PASS/FAIL lines for the tracks of one level (wave = the real-wave tracks).
+func _summaries(level_id: StringName, wave: bool) -> void:
+	var by_point: Dictionary = {}
+	for t: Dictionary in _tracks:
+		if t["level"] != level_id or bool(t.get("wave", false)) != wave:
+			continue
+		var key: String = String(t["point"])
+		if not by_point.has(key):
+			by_point[key] = []
+		(by_point[key] as Array).append(t)
+	var keys: Array = by_point.keys()
+	keys.sort()
+	var prefix: String = "W" if wave else "S"
+	for key: String in keys:
+		var list: Array = by_point[key]
+		var fell: PackedStringArray = PackedStringArray()
+		var fell_unrescued: PackedStringArray = PackedStringArray()
+		var outside: PackedStringArray = PackedStringArray()
+		var rescued: PackedStringArray = PackedStringArray()
+		var types: Dictionary = {}
+		var lowest: float = INF
+		var air: float = 0.0
+		var gap: float = 0.0
+		var rescues: int = 0
+		for t: Dictionary in list:
+			types[t["type"]] = int(types.get(t["type"], 0)) + 1
+			lowest = minf(lowest, float(t["lowest"]))
+			air = maxf(air, float(t["air_max"]))
+			gap = maxf(gap, float(t["end_gap"]))
+			rescues += int(t["rescues"])
+			if int(t["rescues"]) > 0:
+				rescued.append("%s #%d x%d" % [t["type"], int(t["run"]), int(t["rescues"])])
+			if bool(t["fell"]):
+				fell.append("%s #%d lowest %.2f end %s" % [t["type"], int(t["run"]), float(t["lowest"]), t["end"]])
+				if int(t["rescues"]) == 0:
+					fell_unrescued.append("%s #%d" % [t["type"], int(t["run"])])
+			if bool(t["outside"]):
+				outside.append("%s #%d end %s gap %.2f" % [t["type"], int(t["run"]), t["end"], float(t["end_gap"])])
+		var what: String = "real waves" if wave else "spawns"
+		if key == OLD_NAME:
+			# Not a spawn point since 34fab0d: the bug, reproduced, and the net catching every fall.
+			_check("%s.old.%s" % [prefix, level_id], "the old Spawn1Front spot still drops the group member jittered north of it (no floor there), and the fall net puts every one that falls back: none ends outside the level",
+				not fell.is_empty() and fell_unrescued.is_empty() and outside.is_empty(),
+				"%d enemies %s; %d fell (lowest y %.3f), rescues %s; fell without a rescue: %s; outside: %s" % [
+				list.size(), str(types), fell.size(), lowest, str(rescued), str(fell_unrescued), str(outside)])
+			continue
+		_check("%s.fall.%s.%s" % [prefix, level_id, key], "no enemy fell below the floor at %s/%s (%s)" % [level_id, key, what],
+			fell.is_empty(), "%d enemies %s; lowest y %.3f; largest free fall %.2f m; fell: %s" % [
+			list.size(), str(types), lowest, air, str(fell)])
+		_check("%s.out.%s.%s" % [prefix, level_id, key], "no enemy ended outside the level at %s/%s (%s)" % [level_id, key, what],
+			outside.is_empty(), "largest end gap to the navmesh %.2f m (limit %.1f); outside: %s" % [gap, OUTSIDE_GAP, str(outside)])
+		_check("%s.rescue.%s.%s" % [prefix, level_id, key], "the fall net put no enemy back at %s/%s (%s): no false rescue" % [level_id, key, what],
+			rescues == 0, "%d rescues over %d enemies %s" % [rescues, list.size(), str(rescued)])
+
+
+# ------------------------------------------------------------------------------------------------ real waves
+
+func _real_waves() -> void:
+	_wave_mode = true
+	if is_instance_valid(_game):
+		_game.queue_free()
+		await _step(3)
+	await _boot(&"canteen")
+	_game.spawner.enemy_spawned.connect(_on_spawned)
+	_collect_points()
+	await _visit(300.0)
+	_game.travel_to_next_level()
+	var waited: int = 0
+	while (_game.is_traveling() or not _game.is_level_ready() or _game.get_current_level_id() != &"plaza") and waited < 3000:
+		waited += 1
+		await _step(1)
+	_collect_points()
+	await _visit(300.0)
+	for t: Dictionary in _live.duplicate():
+		_finish(t)
+	_info("real waves: %d enemies logged, %d cards picked (%s)" % [
+		_tracks.filter(func(t: Dictionary) -> bool: return bool(t.get("wave", false))).size(), _picks, _clock()])
+	for level_id: StringName in [&"canteen", &"plaza"]:
+		_summaries(level_id, true)
+	_wave_mode = false
+
+
+func _on_spawned(e: EnemyBase) -> void:
+	if _points_level != _game.get_level():
+		_collect_points()
+	var at: Vector3 = e.global_position
+	var best: String = "?"
+	var best_d: float = INF
+	for pt: Dictionary in _points:
+		var d: float = (pt["pos"] as Vector3).distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = String(pt["name"])
+	var count: int = _tracks.filter(func(t: Dictionary) -> bool: return bool(t.get("wave", false))).size()
+	var t: Dictionary = _track(e, _game.get_current_level_id(), best, e.data.id, count + 1, at, _floor_y(at))
+	t["wave"] = true
+
+
+func _visit(max_game_seconds: float) -> void:
+	var start: int = _frame
+	var real_start: int = Time.get_ticks_msec()
+	while _game.get_waves_cleared_in_visit() < _game.data.waves_per_visit:
+		await _step(1)
+		if float(_frame - start) / 60.0 > max_game_seconds or Time.get_ticks_msec() - real_start > 150000:
+			_info("visit %s timed out at wave %d" % [_game.get_current_level_id(), _game.spawner.get_wave()])
+			break
+	await _step(120)
+	_info("visit %s: waves cleared %d (%s)" % [_game.get_current_level_id(), _game.get_waves_cleared_in_visit(), _clock()])
+
+
+# ================================================================================================ net
+
+func _net() -> void:
+	await _boot(&"plaza")
+	var spawner: WaveSpawner = _game.spawner
+	spawner.wave_started.connect(func(w: int) -> void: _net_started.append(w))
+	spawner.wave_cleared.connect(func(w: int) -> void: _net_cleared.append(w))
+	spawner.enemy_spawned.connect(_on_net_spawned)
+	var waited: int = 0
+	while _net_wave_enemies.is_empty() and waited < 3600:
+		waited += 1
+		await _step(1)
+	if _net_wave_enemies.is_empty():
+		_check("N.0", "the plaza's first wave spawns an enemy", false, "none after %d frames" % waited)
+		return
+	var wave: int = spawner.get_wave()
+	var first: EnemyBase = _net_wave_enemies[0]
+	await _step(3)
+	var level: LevelBase = _game.get_level()
+	_info("net: wave %d started by the WaveSpawner (started %s); its first enemy %s at %s after %d frames; enemies left %d; level %s lowest floor %.3f, fall limit %.3f (depth %.1f)" % [
+		wave, str(_net_started), first.name, first.get_spawn_position(), waited, spawner.get_enemies_left(),
+		level.level_id, level.get_lowest_floor_y(), first.get_fall_limit_y(), first.data.fall_rescue_depth])
+	_check("N.limit", "the fall limit is the level's lowest floor (navmesh) minus the enemy data's fall_rescue_depth",
+		is_equal_approx(first.get_fall_limit_y(), level.get_lowest_floor_y() - first.data.fall_rescue_depth) and level.get_lowest_floor_y() > -1.0,
+		"limit %.3f, lowest floor %.3f, depth %.2f" % [first.get_fall_limit_y(), level.get_lowest_floor_y(), first.data.fall_rescue_depth])
+	# C: the wave's own first enemy, teleported below the limit from inside its doorway.
+	await _fall_case("C.wave_enemy.%s" % first.data.id, first, _door_holding(first), true)
+	# Let the wave finish its schedule: its queue spawned, every door closed.
+	waited = 0
+	while waited < 2400 and not ((spawner.get("_queue") as Array).is_empty() and _all_doors_closed()):
+		waited += 1
+		await _step(1)
+	_info("net: the wave's schedule is done after %d more frames; enemies left %d (%s)" % [waited, spawner.get_enemies_left(), _clock()])
+	# A: every type at the old spot's north member position: a real fall, nothing under it.
+	for type: StringName in TYPES:
+		await _fall_case("A.fall.%s" % type, _inject(type, NET_FALL_SPOT), null, false)
+	# B: every type through DoorGroundNorth, teleported below the limit while in the doorway.
+	var north: SpawnDoor = _door(NET_DOOR)
+	for type: StringName in TYPES:
+		north.open()
+		await _step(_frames(north.get_open_lead()))
+		var e: EnemyBase = _inject(type, north.spawn_point.global_position)
+		north.close_when_clear()
+		await _step(3)
+		await _fall_case("B.door.%s" % type, e, north, true)
+	# D: dead bodies.
+	for type: StringName in TYPES:
+		await _body_case(type)
+	# E: kill everything; the wave must end.
+	var left_before: int = spawner.get_enemies_left()
+	var killed: int = 0
+	for node: Node in get_nodes_in_group(&"enemies"):
+		var e: EnemyBase = node as EnemyBase
+		if e != null and not e.is_dead():
+			killed += 1
+			e.take_hit(1000000.0, Vector3.ZERO)
+	waited = 0
+	while waited < 300 and not _net_cleared.has(wave):
+		waited += 1
+		await _step(1)
+	_check("N.wave_end", "killing every living enemy ends the wave (wave_cleared) with 0 enemies left: the put-back enemies were counted once, as themselves",
+		_net_cleared.has(wave) and spawner.get_enemies_left() == 0 and killed == left_before,
+		"wave %d: %d living killed (enemies left before %d), wave_cleared %s after %d frames, enemies left now %d; rescues in this run %d" % [
+		wave, killed, left_before, str(_net_cleared), waited, spawner.get_enemies_left(), _net_rescues])
+
+
+func _on_net_spawned(e: EnemyBase) -> void:
+	if not _net_injecting:
+		_net_wave_enemies.append(e)
+
+
+## Spawns one enemy of a type through the spawner, in the current wave (it counts in enemies left).
+func _inject(type: StringName, at: Vector3) -> EnemyBase:
+	_net_injecting = true
+	var e: EnemyBase = _game.spawner.spawn_enemy(_game.spawner.data.get_enemy_data(type), at, _game.spawner.get_wave())
+	_net_injecting = false
+	return e
+
+
+func _door(door_name: String) -> SpawnDoor:
+	for node: Node in get_nodes_in_group(SpawnDoor.GROUP):
+		if node.name == door_name and _game.get_level().is_ancestor_of(node):
+			return node as SpawnDoor
+	return null
+
+
+func _door_holding(e: EnemyBase) -> SpawnDoor:
+	for node: Node in get_nodes_in_group(SpawnDoor.GROUP):
+		var door: SpawnDoor = node as SpawnDoor
+		if door != null and door.doorway != null and door.doorway.has_body(e):
+			return door
+	return null
+
+
+func _all_doors_closed() -> bool:
+	for node: Node in get_nodes_in_group(SpawnDoor.GROUP):
+		var door: SpawnDoor = node as SpawnDoor
+		if door != null and (door.get_state() != SpawnDoor.State.CLOSED or door.is_close_pending()):
+			return false
+	return true
+
+
+func _armour_of(e: EnemyBase) -> float:
+	return (e as BossEnemy).get_armour() if e is BossEnemy else 0.0
+
+
+## One living enemy falls (teleported below the limit, or a real fall): it must be put back nearest its spawn, keep its
+## health, armour and place in the wave, stay up afterwards, and (door) leave the doorway so the door closes.
+func _fall_case(id: String, e: EnemyBase, door: SpawnDoor, teleport: bool) -> void:
+	var spawner: WaveSpawner = _game.spawner
+	if teleport or e.get_fall_limit_y() == INF:
+		await _step(1)
+	var spawn: Vector3 = e.get_spawn_position()
+	var target: Vector3 = NavigationServer3D.map_get_closest_point(_map(), spawn)
+	var hp: float = e.get_health()
+	var armour: float = _armour_of(e)
+	var count0: int = e.get_fall_rescue_count()
+	var left0: int = spawner.get_enemies_left()
+	var zone0: int = door.count_enemies_in_doorway() if door != null else -1
+	var in_zone0: bool = door != null and door.doorway.has_body(e)
+	var limit: float = e.get_fall_limit_y()
+	var before: Vector3 = e.global_position
+	if teleport:
+		e.global_position = Vector3(before.x, limit - 1.0, before.z)
+	var frames: int = 0
+	var left_changes: int = 0
+	var lowest: float = e.global_position.y
+	var budget: int = NET_TELEPORT_FRAMES if teleport else NET_FALL_FRAMES
+	while frames < budget and is_instance_valid(e) and e.get_fall_rescue_count() == count0:
+		lowest = minf(lowest, e.global_position.y)
+		await _step(1)
+		frames += 1
+		if spawner.get_enemies_left() != left0:
+			left_changes += 1
+	var valid: bool = is_instance_valid(e)
+	var rescued: bool = valid and e.get_fall_rescue_count() == count0 + 1
+	if rescued:
+		_net_rescues += 1
+	var at: Vector3 = e.global_position if valid else Vector3(NAN, NAN, NAN)
+	var dist: float = at.distance_to(target)
+	var hp_now: float = e.get_health() if valid else NAN
+	var armour_now: float = _armour_of(e) if valid else NAN
+	var grouped: bool = valid and e.is_in_group(&"enemies") and not e.is_dead()
+	var zone_now: int = door.count_enemies_in_doorway() if door != null else -1
+	_check("%s.rescue" % id, "a %s that %s is put back on the navigation mesh nearest its spawn within %d frames, keeping its health, armour, group and place in the wave" % [
+		e.data.id if valid else "?", "is teleported %.0f m below the fall limit" % 1.0 if teleport else "falls with no floor under it", budget],
+		rescued and dist < NET_NEAR and hp_now == hp and armour_now == armour and grouped and left_changes == 0 and spawner.get_enemies_left() == left0,
+		"spawn %s, nearest navmesh point %s; was at %s, lowest y %.2f (limit %.2f); put back after %d frames at %s (%.3f m from it); rescues %d -> %d; health %.1f -> %.1f, armour %.1f -> %.1f; in enemies %s; enemies left %d -> %d (changes while falling %d); doorway count before %d (in zone %s), now %d" % [
+		spawn, target, before, lowest, limit, frames, at, dist, count0, e.get_fall_rescue_count() if valid else -1, hp, hp_now,
+		armour, armour_now, grouped, left0, spawner.get_enemies_left(), left_changes, zone0, in_zone0, zone_now])
+	if not valid:
+		return
+	# Afterwards: no second rescue, never below the floor it was put on; with a door, it walks out and the door closes.
+	var watch: int = _frames(NET_DOOR_SECONDS if door != null else NET_AFTER_SECONDS)
+	var low_after: float = INF
+	var out_at: int = -1
+	var close_at: int = -1
+	var zone_at_close: int = -1
+	var inside_at_close: bool = false
+	var alive_at_close: bool = false
+	for i: int in watch:
+		await _step(1)
+		if not is_instance_valid(e):
+			break
+		low_after = minf(low_after, e.global_position.y)
+		if door != null:
+			if out_at < 0 and not door.doorway.has_body(e):
+				out_at = i
+			var st: SpawnDoor.State = door.get_state()
+			if close_at < 0 and (st == SpawnDoor.State.CLOSING or st == SpawnDoor.State.CLOSED):
+				close_at = i
+				zone_at_close = door.count_enemies_in_doorway()
+				inside_at_close = door.doorway.has_body(e)
+				alive_at_close = not e.is_dead()
+			if close_at >= 0 and i >= _frames(NET_AFTER_SECONDS):
+				break
+	var still: bool = is_instance_valid(e)
+	_check("%s.after" % id, "after the rescue it stays on the floor it was put on (no second rescue, never 1 m under it)",
+		still and e.get_fall_rescue_count() == count0 + 1 and low_after > target.y - 1.0 and not e.is_dead(),
+		"lowest y after %.3f (put back at y %.3f); rescues %d; now at %s state %s" % [low_after, target.y,
+		e.get_fall_rescue_count() if still else -1, e.global_position if still else Vector3.ZERO, e.get_state() if still else &"freed"])
+	if door != null:
+		_check("%s.door" % id, "%s's doorway stops counting it once it has walked out, and the door waiting on close_when_clear closes with it alive outside" % door.name,
+			close_at >= 0 and out_at >= 0 and out_at <= close_at and zone_at_close == 0 and not inside_at_close and alive_at_close,
+			"out of the zone %.2f s after the rescue; door began closing %.2f s after it (living in the zone then %d, this one inside %s, alive %s); close_delay %.2f" % [
+			float(out_at) / 60.0, float(close_at) / 60.0, zone_at_close, inside_at_close, alive_at_close, door.data.close_delay])
+
+
+## A dead body dropped below the fall limit is removed; the wave counted the death once and the removal changes nothing.
+func _body_case(type: StringName) -> void:
+	var spawner: WaveSpawner = _game.spawner
+	var at: Vector3 = NavigationServer3D.map_get_closest_point(_map(), Vector3(0.0, 0.5, -20.0))
+	var e: EnemyBase = _inject(type, at)
+	await _step(10)
+	var left_alive: int = spawner.get_enemies_left()
+	e.take_hit(1000000.0, Vector3.ZERO)
+	await _step(2)
+	var left_dead: int = spawner.get_enemies_left()
+	var corpse: bool = is_instance_valid(e) and e.is_dead()
+	var limit: float = e.get_fall_limit_y()
+	var p: Vector3 = e.global_position
+	e.global_position = Vector3(p.x, limit - 1.0, p.z)
+	var frames: int = 0
+	while frames < 5 and is_instance_valid(e):
+		await _step(1)
+		frames += 1
+	var freed: bool = not is_instance_valid(e)
+	await _step(2)
+	var corpses: int = EnemyBase.get_live_corpse_count()
+	_check("D.body.%s" % type, "a dead %s body dropped below the fall limit (%.2f) is removed; the wave counted the death once and the removal changes nothing" % [type, limit],
+		corpse and freed and left_dead == left_alive - 1 and spawner.get_enemies_left() == left_dead,
+		"body at %s when dropped; freed after %d frames %s; enemies left %d alive -> %d dead -> %d after the removal; live corpses %d" % [
+		p, frames, freed, left_alive, left_dead, spawner.get_enemies_left(), corpses])

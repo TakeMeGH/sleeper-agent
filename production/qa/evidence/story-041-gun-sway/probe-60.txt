@@ -1,0 +1,43 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE INFO fps 60 (median frame delta 0.01667 s, range 0.01667..0.01667)
+PROBE INFO camera sequence with sway on: largest sway 2.8338 deg, shot lands at (-3.0624, 2.458144, 7.129728)
+PROBE PASS T1 a left turn lags the gun right (negative yaw), grows toward the steady lag and returns to rest | 180 deg/s for 0.30 s: peak -2.6314 deg at 0.300 s (steady lag 2.700), settled (<0.05) by 0.600 s, end -0.00000, overshoot 0.0400
+PROBE PASS T2 the settle is soft: overshoot under 5% of the peak, no endless wobble | overshoot 0.0400 of peak -2.6314, settled at 0.600 s
+PROBE INFO yaw lag per frame (every 4 frames) at 60 fps: 0.017:-0.0488 0.083:-0.8091 0.150:-1.6814 0.217:-2.2766 0.283:-2.5870 0.350:-2.3471 0.417:-1.4718 0.483:-0.7161 0.550:-0.2590 0.617:-0.0440 0.683:0.0298 0.750:0.0392 0.817:0.0280 0.883:0.0151 0.950:0.0063 1.017:0.0017 1.083:-0.0002 1.150:-0.0006 1.217:-0.0005 1.283:-0.0003 1.350:-0.0001 1.417:-0.0000 1.483:-0.0000
+PROBE PASS T3 an up look pitches the gun down (negative pitch) and returns | 90 deg/s up for 0.3 s: peak -1.3156 deg at 0.300 s, settled by 0.583 s, end -0.00028
+PROBE PASS T4 a 6 deg flick in one frame and over 3 frames give the same peak (within 10%) and settle | one frame: peak -0.4661 at 0.100 s, settled 0.333 s; 3 frames: peak -0.4601 at 0.117 s, settled 0.350 s
+PROBE PASS P1 a one-frame view jump (180 yaw, 60 pitch, both) stays under the lag cap | largest |pitch| 1.3982, |yaw| 1.3981, |roll| 0.1726 deg; cap 5.00 deg (rate clamp 1080 deg/s)
+PROBE PASS S1 a right strafe rolls the gun right (negative roll), a left strafe left | after 0.6 s at 5.00 m/s: right roll -3.0161, left roll 3.0161 (expected about -/+3.000)
+PROBE PASS S2 walking forward or back does not roll the gun | largest |roll| over 0.6 s forward and 0.6 s back: 0.00000 deg (ground speed 5.00 m/s, largest sideways 0.0000 m/s)
+PROBE PASS B1 standing still: no bob | largest |offset| 0.0000000 m over 0.5 s
+PROBE PASS B2 walking on the floor bobs (up and side, within the data's size) and eases in | 5.00 m/s on floor=true: up -0.0080..0.0080 m (size 0.008), side up to 0.0120 m (size 0.012), first frame 0.00000 m, largest step 0.00188 m/frame
+PROBE PASS B3 stopping eases the bob out to rest | offset 0.0000000 m 17 frames after the stop (ease-out 0.20 s), largest step 0.00150 m/frame
+PROBE PASS B4 no bob in the air | 44 frames airborne, largest |offset| after the 17-frame ease-out: 0.0000000 m
+PROBE PASS B5 no bob during a dive (leap, fall, slide) | dive started=true, 109 frames, phases ["DIVE_LAUNCH", "AIRBORNE", "SLIDE", "GET_UP", "IDLE"], largest |offset| after the ease-out 0.0000000 m
+PROBE PASS U1 paused: the sway holds still; unpaused: it carries on exactly as if never paused (a view turn made during the pause is not swayed) | lag at pause -2.1569 deg, change while paused 0.000000, largest difference after vs no pause 0.000020 deg, largest step after 0.2072 deg/frame
+PROBE PASS D1 the death drop composes with the sway | sway yaw -2.4615 deg kept with a 0.2 m drop; root origin (0.0, -0.2, 0.0), error 0.0000000
+PROBE PASS D2 the sway fades out on death | 21 frames after death (fade 0.25 s) while turning: sway (0.0, 0.0, 0.0), offset (0.0, 0.0, 0.0), largest step 0.3513 deg/frame
+PROBE PASS W1 the LMG lags more mid-turn and at its peak, and settles later, than the pistol | weights LMG 1.60 / pistol 1.00: at 0.150 s -2.0707 vs -1.6808 deg, at 0.300 s (turn end) -3.8368 vs -2.6311, peak -3.8893 vs -2.6311, settled 0.917 vs 0.600 s
+PROBE PASS C2 the sway never moves the world camera (read just before and after the viewmodel, every frame) | 60 frames strafing, turning, walking and looking up: largest camera change across the viewmodel 0.00000000; sway up to (0.741905, 2.738161, 1.962261) deg, bob up to 0.0125 m
+PROBE PASS K1 pistol shots with no view turn: the camera kicks, the sway does not lag against it (within 0.001 deg) | 4 shots of pistol: largest camera kick rotation 2.5609 deg; largest sway |pitch| 0.000000, |yaw| 0.000000, |roll| 0.000000 deg
+PROBE PASS K2 a dive with no view turn: the camera pitches and rolls (DiveState), no turn lag | dive started=true, 109 frames: largest camera film rotation 12.862 deg; largest sway |pitch| 0.000000, |yaw| 0.000000 deg
+PROBE PASS F-yaw-30 the yaw trace at 60 fps matches 30 fps (within 0.02 deg at the 30 fps frame times; peak, settle) | 45 times compared, largest difference 0.000005 deg; peak at those times 2.6314 vs 2.6314; own-frame peaks -2.6314 (60 fps) vs -2.6314 (30 fps), settled 0.600 vs 0.600 s, end -0.00000 vs -0.00000
+PROBE PASS F-pitch-30 the pitch trace at 60 fps matches 30 fps (within 0.02 deg at the 30 fps frame times; peak, settle) | 36 times compared, largest difference 0.000003 deg; peak at those times 1.3156 vs 1.3156; own-frame peaks -1.3156 (60 fps) vs -1.3156 (30 fps), settled 0.583 vs 0.567 s, end -0.00028 vs -0.00028
+PROBE PASS F-lmg-30 the lmg trace at 60 fps matches 30 fps (within 0.02 deg at the 30 fps frame times; peak, settle) | 45 times compared, largest difference 0.000006 deg; peak at those times 3.8408 vs 3.8408; own-frame peaks -3.8893 (60 fps) vs -3.8408 (30 fps), settled 0.917 vs 0.900 s, end -0.00064 vs -0.00064
+PROBE PASS F-yaw-144 the yaw trace at 60 fps matches 144 fps (within 0.02 deg at the 60 fps frame times; peak, settle) | 90 times compared, largest difference 0.002987 deg; peak at those times 2.6314 vs 2.6297; own-frame peaks -2.6314 (60 fps) vs -2.6364 (144 fps), settled 0.600 vs 0.611 s, end -0.00000 vs -0.00000
+PROBE PASS F-pitch-144 the pitch trace at 60 fps matches 144 fps (within 0.02 deg at the 60 fps frame times; peak, settle) | 72 times compared, largest difference 0.001491 deg; peak at those times 1.3156 vs 1.3147; own-frame peaks -1.3156 (60 fps) vs -1.3181 (144 fps), settled 0.583 vs 0.590 s, end -0.00028 vs -0.00027
+PROBE PASS F-lmg-144 the lmg trace at 60 fps matches 144 fps (within 0.02 deg at the 60 fps frame times; peak, settle) | 90 times compared, largest difference 0.003334 deg; peak at those times 3.8893 vs 3.8860; own-frame peaks -3.8893 (60 fps) vs -3.8864 (144 fps), settled 0.917 vs 0.924 s, end -0.00064 vs -0.00064
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE INFO fps 60 (median frame delta 0.01667 s, range 0.01667..0.01667)
+PROBE INFO camera sequence with sway off: largest sway 0.0000 deg, shot lands at (-3.0624, 2.458144, 7.129728)
+PROBE PASS C1 the world camera and the shot point are the same with sway on and off | 60 frames, largest camera difference 0.00000000; shot point on (-3.0624, 2.458144, 7.129728) off (-3.0624, 2.458144, 7.129728) (distance 0.0000000 m); sway on 2.834 deg, off 0.000 deg
+PROBE TOTAL checks=26 pass=26 fail=0
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

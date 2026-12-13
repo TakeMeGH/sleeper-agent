@@ -37,6 +37,11 @@ extends Resource
 ## Seconds the kick takes to ease back to rest (it snaps to full on the shot).
 @export var settle_seconds: float = 0.15
 
+@export_group("Sway")
+## How heavy the gun feels in the sway (story 041): the turn lag and its cap scale by this, and the sway spring's
+## stiffness is divided by it, so a heavier gun (above 1) lags more and settles slower.
+@export_range(0.1, 5.0, 0.05, "or_greater") var sway_weight: float = 1.0
+
 @export_group("Raise after a switch")
 @export var raise_seconds: float = 0.4
 @export var raise_dip_depth: float = 0.12

@@ -2,6 +2,8 @@ class_name EnemyBase
 extends CharacterBody3D
 ## Shared enemy body: placeholder capsule, navigation, take_hit, knockback, death and drops.
 ## Subclasses (MeleeEnemy, RangedEnemy, BossEnemy) implement _think().
+## Story 043: a fall net. A body more than data.fall_rescue_depth below its level's lowest floor (LevelBase) has fallen
+## out of the level: a living enemy is put back on the navigation mesh nearest its spawn, a dead body is removed.
 ## Story 037: an enemy runs on its zone's time. Once per physics frame it asks TimeZones for the time scale at its
 ## position and scales its own delta by it (movement, turning, aim, fire rate, reload, swings, timers, the dead body
 ## and its fade), and hands it to its EnemyVisual (animations). Its velocity stays in its own time units: move_and_slide
@@ -10,8 +12,8 @@ extends CharacterBody3D
 
 signal damaged(amount: float, health_left: float)
 signal died(enemy: EnemyBase)
-## Emitted for every bullet fired; hit_player is true when the ray reached the player.
-signal shot_fired(hit_player: bool)
+## Emitted for every bullet fired, at the trigger pull (story 042: the bullet lands later, so there is no hit result).
+signal shot_fired()
 
 const LAYER_WORLD: int = 1
 const LAYER_ENEMY: int = 2
@@ -98,6 +100,15 @@ var debug_freeze_ai: bool = false
 var _time_scale: float = 1.0
 var _time_zones: TimeZones
 
+## Story 043: world y below which this body has fallen out of its level (the level's lowest floor minus
+## data.fall_rescue_depth). INF until the first physics frame (which sets the net up), -INF when there is no level.
+var _fall_limit_y: float = INF
+var _fall_ready: bool = false
+## Where the body stood on its first physics frame in the tree: the spawner sets global_position after add_child.
+var _spawn_position: Vector3 = Vector3.ZERO
+var _fall_level: LevelBase
+var _fall_rescues: int = 0
+
 
 func _ready() -> void:
 	collision_layer = LAYER_ENEMY
@@ -126,6 +137,9 @@ func _ready() -> void:
 
 
 func _physics_process(engine_delta: float) -> void:
+	# Story 043: one comparison per frame (also true on the first frame, which sets the fall net up).
+	if global_position.y < _fall_limit_y and _check_fall():
+		return
 	# Story 037: this enemy's own time step (its zone's scale x the engine step).
 	var delta: float = engine_delta * _latch_time_scale()
 	if _dead:
@@ -258,6 +272,98 @@ func _corpse_step(delta: float) -> void:
 
 func _exit_tree() -> void:
 	_corpses.erase(self)
+
+
+## Story 043: where this enemy stood on its first physics frame in the tree (its spawn position).
+func get_spawn_position() -> Vector3:
+	return _spawn_position
+
+
+## Story 043: world y below which this body counts as fallen out of its level (the level's lowest floor minus
+## data.fall_rescue_depth). INF before the first physics frame, -INF when there is no limit (no level was found).
+func get_fall_limit_y() -> float:
+	return _fall_limit_y
+
+
+## Story 043: times this enemy was put back on the navigation mesh after falling out of the level.
+func get_fall_rescue_count() -> int:
+	return _fall_rescues
+
+
+## Story 043: puts this living enemy back on the navigation mesh at the reachable point nearest its spawn
+## (NavigationServer3D.map_get_closest_point), still: velocity, knockback and the AI's wanted velocity zeroed and the
+## stuck, detour, push and navigation-link state reset, so it walks on as from a fresh spawn. Health, armour, groups and
+## signals are untouched (the same node, counted once by its wave). Logs a warning. The physics step calls it when the
+## body is below get_fall_limit_y(); probes may call it directly. Does nothing to a dead body.
+func rescue_from_fall() -> void:
+	if _dead:
+		return
+	var fell_at: Vector3 = global_position
+	var back: Vector3 = _spawn_position
+	var map: RID = _agent.get_navigation_map() if _agent != null else RID()
+	if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0:
+		# The baked mesh rests on the floor's surface (a few cm up to a cell height above it), so its nearest point is
+		# a spot the body settles down onto, never one inside the floor: no lift is needed.
+		back = NavigationServer3D.map_get_closest_point(map, _spawn_position)
+	global_position = back
+	velocity = Vector3.ZERO
+	_knockback = Vector3.ZERO
+	_desired_velocity = Vector3.ZERO
+	_wanted_velocity = Vector3.ZERO
+	_reset_motion_state()
+	_fall_rescues += 1
+	push_warning("EnemyBase %s fell out of the level at %s (below y %.2f); put back on the navigation mesh at %s, nearest its spawn %s" % [
+		name, fell_at, _fall_limit_y, back, _spawn_position])
+
+
+## Runs when the body is below _fall_limit_y. The first call (first physics frame, the limit still INF) records the spawn
+## position and sets the limit from the level. After that a living enemy is put back (rescue_from_fall) and a dead body
+## is removed. Returns true when the physics step should end here.
+func _check_fall() -> bool:
+	if not _fall_ready:
+		_setup_fall_net()
+		return false
+	if not is_instance_valid(_fall_level) or not _fall_level.is_inside_tree() or _fall_level.is_queued_for_deletion():
+		# The level is gone (a level change frees it): nothing to measure against, so no net.
+		_fall_limit_y = -INF
+		return false
+	if _dead:
+		# The wave counted the death on `died`; _exit_tree takes the body off the corpse list.
+		push_warning("EnemyBase %s: dead body fell out of the level at %s (below y %.2f); removed" % [
+			name, global_position, _fall_limit_y])
+		set_physics_process(false)
+		queue_free()
+		return true
+	rescue_from_fall()
+	return true
+
+
+func _setup_fall_net() -> void:
+	_fall_ready = true
+	_spawn_position = global_position
+	var map: RID = _agent.get_navigation_map() if _agent != null else RID()
+	_fall_level = LevelBase.find_current(get_tree(), map)
+	var lowest: float = _fall_level.get_lowest_floor_y() if _fall_level != null else -INF
+	_fall_limit_y = lowest - data.fall_rescue_depth if is_finite(lowest) else -INF
+
+
+## Clears the stuck, detour, push and navigation-link state; the next AI step asks for a new path.
+func _reset_motion_state() -> void:
+	_link_left = 0.0
+	_link_exit = Vector3.ZERO
+	_end_detour(false)
+	_detour_points.clear()
+	_detour_index = 0
+	_detour_attempt = 0
+	_detour_prop = null
+	_window_time = 0.0
+	_window_dist = 0.0
+	_window_blocked = false
+	_wall_normal = Vector3.ZERO
+	_blocking_prop = null
+	_blocking_normal = Vector3.ZERO
+	_push_contacts.clear()
+	_pushing_now = false
 
 
 ## Time scale this enemy runs at (its zone's, latched this physics frame; 1.0 outside every zone). Story 037.
@@ -817,16 +923,16 @@ func _face_walking(point: Vector3, player_distance: float, delta: float) -> void
 		_face(point, delta)
 
 
-## Fires one hitscan bullet at the player with random spread. Returns true if it reached the player.
-func _fire_shot(bullet_damage: float, spread_degrees: float, max_range: float) -> bool:
+## Fires one bullet at where the player is now (never ahead of them), with random spread. Story 042: the bullet flies;
+## it hits the player only if they are still in its path when it arrives.
+func _fire_shot(bullet_damage: float, spread_degrees: float, max_range: float) -> void:
 	if _player == null or not is_instance_valid(_player):
-		return false
+		return
 	var dir: Vector3 = (_player_chest() - _eye_position()).normalized()
 	if spread_degrees > 0.0:
 		dir = spread_direction(dir, spread_degrees, aim_rng.randf() * TAU, sqrt(aim_rng.randf()))
-	var reached: bool = _fire_ray(dir, bullet_damage, max_range)
+	_fire_bullet(dir, bullet_damage, max_range)
 	_play_shot_sound()
-	return reached
 
 
 ## Rotates dir by an angle off-axis: radius_fraction (0-1) of max_degrees, around the axis at angle_radians.
@@ -836,12 +942,16 @@ static func spread_direction(dir: Vector3, max_degrees: float, angle_radians: fl
 	return (basis * Vector3(cos(angle_radians) * sin(radius), sin(angle_radians) * sin(radius), -cos(radius))).normalized()
 
 
-## Casts one bullet ray from the eyes along dir; a player hit calls take_hit(damage, dir, source). True on a hit.
-func _fire_ray(dir: Vector3, bullet_damage: float, max_range: float) -> bool:
+## Fires one bullet (story 042) along dir from the eyes, or from the muzzle when the visual has one, aimed so it crosses
+## the eye ray at the player's distance; the attack clip and the muzzle flash play now. The bullet is Bullets' from
+## here: it flies at data.gun's bullet speed (BulletLookData's enemy fallback without a gun), sweeps LAYER_WORLD only
+## (so it passes through enemies), and calls the player's take_hit(damage, dir, this enemy's position at the pull) only
+## if the player is in its path when it arrives. It keeps flying after this enemy dies.
+func _fire_bullet(dir: Vector3, bullet_damage: float, max_range: float) -> void:
 	var origin: Vector3 = _eye_position()
 	var ray_dir: Vector3 = dir
 	if _visual != null and _visual.has_muzzle():
-		# Shoot from the muzzle, aimed so the ray crosses the eye ray at the player's distance.
+		# Shoot from the muzzle, aimed so the bullet crosses the eye ray at the player's distance.
 		var converge: float = 20.0
 		if _player != null and is_instance_valid(_player):
 			converge = maxf(origin.distance_to(_player_chest()), 1.0)
@@ -849,21 +959,23 @@ func _fire_ray(dir: Vector3, bullet_damage: float, max_range: float) -> bool:
 		ray_dir = (origin + dir * converge - muzzle).normalized()
 		origin = muzzle
 		_visual.play_attack()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin, origin + ray_dir * max_range, LAYER_WORLD)
-	query.exclude = [get_rid()]
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if _visual != null and _visual.has_muzzle():
-		var end: Vector3 = hit["position"] if not hit.is_empty() else origin + ray_dir * max_range
-		_visual.show_shot(origin, end)
-	var hit_player: bool = false
-	if not hit.is_empty():
-		var collider: Object = hit["collider"]
-		if collider is Node and (collider as Node).is_in_group(&"player") and collider.has_method("take_hit"):
-			collider.call("take_hit", bullet_damage, ray_dir, global_position)
-			hit_player = true
-	shot_fired.emit(hit_player)
-	return hit_player
+		_visual.show_muzzle_flash()
+	var bullets: Bullets = Bullets.find_or_create(self)
+	var gun: RangedGunData = data.gun
+	var shot: Bullets.Shot = Bullets.Shot.new()
+	shot.rules = Bullets.Rules.ENEMY
+	shot.damage = bullet_damage
+	shot.collision_mask = LAYER_WORLD
+	var exclude: Array[RID] = [get_rid()]
+	shot.exclude = exclude
+	shot.max_range = max_range
+	shot.source_position = global_position
+	shot.speed = gun.bullet_speed if gun != null else bullets.look.enemy_speed
+	shot.color = gun.bullet_color if gun != null else bullets.look.enemy_color
+	shot.width = gun.bullet_width if gun != null else bullets.look.enemy_width
+	var directions: Array[Vector3] = [ray_dir]
+	bullets.fire(shot, origin, directions, origin)
+	shot_fired.emit()
 
 
 ## Builds the shot-sound player from data.gun (RangedGunData): the clip, level, distance falloff and bus come
