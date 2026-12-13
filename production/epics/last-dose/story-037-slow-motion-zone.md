@@ -59,10 +59,10 @@
 
 **Feel**
 
-- [ ] **The zone can be seen from inside and out**: a clear, glowing edge on the sphere and a tint inside, so the player can see what is slowed and where it stops. From outside, the sphere reads as one bubble wherever it stands. From inside, its edge shows where the player and enemies cross it. (Abdul chose this cue on 2026-12-12; no ring on the floor.)
-- [ ] **Placing it has weight**: a pulse spreads from the player to the edge, with today's slow-motion start sound.
-- [ ] **Story 013's look**: the colour grade and muffled audio show while the player is inside their zone, and ease off as they step out. Sounds from things inside the zone (gunshots, booms, steps) are pitched down and muffled wherever the player stands; the world outside sounds normal.
-- [ ] Slowed enemies, grenades and props read clearly as slowed from outside the zone too: the same motion, only slower, with nothing popping or stuttering.
+- [x] **The zone can be seen from inside and out**: a clear, glowing edge on the sphere and a tint inside, so the player can see what is slowed and where it stops. From outside, the sphere reads as one bubble wherever it stands. From inside, its edge shows where the player and enemies cross it. (Abdul chose this cue on 2026-12-12; no ring on the floor.)
+- [x] **Placing it has weight**: a pulse spreads from the player to the edge, with today's slow-motion start sound.
+- [x] **Story 013's look**: the colour grade and muffled audio show while the player is inside their zone, and ease off as they step out. Sounds from things inside the zone (gunshots, booms, steps) are pitched down and muffled wherever the player stands; the world outside sounds normal.
+- [x] Slowed enemies, grenades and props read clearly as slowed from outside the zone too: the same motion, only slower, with nothing popping or stuttering.
 - [x] Every value is in data: the radius, duration, time scale inside, cooldown, dive hang inside the zone, and the look and sound.
 
 ---
@@ -133,7 +133,7 @@
 
 Plus a probe (`probe.txt`) for the rules (the scale at positions, crossing the edge, caster immune, global timers at normal time, reset on run end), and sign-off on the feel in `production/qa/evidence/story-037-slow-motion-zone-evidence.md`.
 
-**Status**: [x] Created: `production/qa/evidence/story-037-slow-motion-zone/` (6 screenshots, 4 capture logs, `probe.txt` 32/32, `regression-039-probe.txt`, `regression-040-probe.txt`, `stamp.txt`) and `production/qa/evidence/story-037-slow-motion-zone-evidence.md` (feel sign-off open)
+**Status**: [x] Created: `production/qa/evidence/story-037-slow-motion-zone/` (6 screenshots, 4 capture logs, `probe.txt` 32/32, `regression-039-probe.txt`, `regression-040-probe.txt`, `stamp.txt`) and `production/qa/evidence/story-037-slow-motion-zone-evidence.md` (feel signed off by Abdul 2026-12-13)
 
 ---
 
@@ -165,7 +165,7 @@ All for Abdul's review. The zone itself was approved and added to the brief on 2
 
 ## Completion Notes
 **Completed**: 2026-12-12 (dev-story then story-done, one story at a time as Abdul chose on 2026-12-12)
-**Criteria**: 10/14 passing. 4 Feel criteria are deferred to Abdul's sign-off, because stills and a probe cannot judge motion, the pulse or sound:
+**Criteria**: 14/14 passing (the Feel criteria signed off by Abdul on 2026-12-13 after playing; they were deferred at close)
 - the zone seen from inside and out;
 - placing it has weight;
 - story 013's look and the sound inside;
@@ -210,6 +210,7 @@ All for Abdul's review. The zone itself was approved and added to the brief on 2
 - `regression-039-probe.txt` (65 pass, 2 NOTRUN frame-time, 0 fail) and `regression-040-probe.txt` (24 of 24);
 - `stamp.txt`.
 
-The feel sign-off in `production/qa/evidence/story-037-slow-motion-zone-evidence.md` is open.
+The feel sign-off in `production/qa/evidence/story-037-slow-motion-zone-evidence.md` was given by Abdul on 2026-12-13.
 
 **Reviewed by**: self, no independent review (solo mode). Engine check by godot-specialist: 4 bugs and 8 risks found, all fixed and covered by probe lines F1, R1, R2, F4, V1 and V2.
+**Sign-off**: Abdul played the round on Windows on 2026-12-13 and approved the feel ("it looks good"); kept as built: the player's edge of about 3.3× against slowed enemies, the tossed and dropped guns on normal time, and the placeholder place sound.

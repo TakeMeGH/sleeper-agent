@@ -47,7 +47,7 @@
 
 **Feel**
 
-- [ ] The door closes visibly after the last enemy has come out, never on an enemy, and enemies come out of an open door at their usual pace.
+- [x] The door closes visibly after the last enemy has come out, never on an enemy, and enemies come out of an open door at their usual pace.
 
 ---
 
@@ -106,7 +106,7 @@
 
 Plus a probe (`probe.txt`) for the rules: over several waves in both levels, no closed door with a living enemy in its zone; the barrier stops the player's walk, superspeed and dive; an enemy, a shot and a grenade pass it; no stuck door after the cards, a level change and a restart.
 
-**Status**: [x] Created: `production/qa/evidence/story-040-enemy-doors-stay-open/` (5 screenshots, 4 capture logs, `probe.txt`: cause reproduced 4/55 before and 0/56 after, rules 24/24, `stamp.txt`) and `production/qa/evidence/story-040-enemy-doors-stay-open-evidence.md` (feel sign-off open)
+**Status**: [x] Created: `production/qa/evidence/story-040-enemy-doors-stay-open/` (5 screenshots, 4 capture logs, `probe.txt`: cause reproduced 4/55 before and 0/56 after, rules 24/24, `stamp.txt`) and `production/qa/evidence/story-040-enemy-doors-stay-open-evidence.md` (feel signed off by Abdul 2026-12-13)
 
 ---
 
@@ -130,7 +130,7 @@ All for Abdul's review.
 
 ## Completion Notes
 **Completed**: 2026-12-12 (dev-story then story-done, one story at a time as Abdul chose on 2026-12-12)
-**Criteria**: 7/8 passing (1 Feel criterion deferred to Abdul's sign-off: the door closing after the last enemy, and enemies' pace; motion only)
+**Criteria**: 8/8 passing (the Feel criteria signed off by Abdul on 2026-12-13 after playing; they were deferred at close)
 **The bug's cause**: a ranged enemy with no free firing spot (all 6 canteen spots taken) fell back to "advance until in band with a clear line". Its spawn marker behind the door was already in band, and the door leaves have no collider, so it started shooting from the marker on its first frame and never left the shoot state. Before the fix, 4 of 55 closes had one behind the door: 114 shots, 51 hits. After: 0 of 56. Fix: ranged enemies and the boss never shoot or aim from a doorway, and one knocked back into it walks out.
 **Deviations** (advisory):
 - Files outside the planned list: `src/levels/spawn_doorway.gd`, `src/ai/boss_enemy.gd`, `src/levels/level_base.gd`, `project.godot`, `src/player/player.tscn`, `src/weapons/gun.gd`, `grenade.gd`, `blast.gd`, `.godot/global_script_class_cache.cfg`.
@@ -144,5 +144,6 @@ All for Abdul's review.
 - `probe.txt`: the cause reproduced before the fix (4 of 55) and gone after (0 of 56), and the rules, 24 of 24, 0 fail;
 - `stamp.txt`.
 
-The feel sign-off in `production/qa/evidence/story-040-enemy-doors-stay-open-evidence.md` is open.
+The feel sign-off in `production/qa/evidence/story-040-enemy-doors-stay-open-evidence.md` was given by Abdul on 2026-12-13.
 **Reviewed by**: self, no independent review (solo mode); engine check by godot-specialist, no wrong or deprecated API, its three risks fixed
+**Sign-off**: Abdul played the round on Windows on 2026-12-13 and approved the feel ("it looks good"); kept as built: the boss's shorter hitbox in a doorway.

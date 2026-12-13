@@ -4,7 +4,7 @@
 > **Type**: Integration
 > **Captured**: 2026-12-12, Godot 4.7.2 (official Linux build, Jolt), Movie Maker 1280x720 at 30 fps under xvfb with the Compatibility renderer. This is software GL in the cloud container, so lighting and fog are not the Forward+ look of a Windows build. The shots cover the canteen, the plaza's 8.4 m west balcony and the floor below it.
 > **Built by**: dev-story then story-done, run one story at a time as Abdul chose on 2026-12-12 ("write stories, then build").
-> **Status**: waiting for the person's sign-off on the feel.
+> **Status**: signed off by Abdul on 2026-12-13, after playing the round on Windows ("it looks good").
 
 ## Screenshots
 
@@ -120,7 +120,9 @@ This is the build's own review, from the stills, the capture logs and the probe.
 
 ## Sign-off
 
-- [ ] Approved: a blast among the canteen tables looks like it threw them (jump, flip or roll by how close they were, clatter down and settle; no jitter, no endless wobble, no endless slide), by eye in play
-- [ ] Approved: on a balcony the railings topple and skid, and one blasted near the edge goes over and crashes to the floor below, by eye in play
-- [ ] Approved: a landing makes a thud, louder for a harder landing, by ear in play
-- [ ] Approved: the invisible balcony wall feels fair (no surprise stop where there is still a railing, no fall where one is gone)
+- [x] Approved: a blast among the canteen tables looks like it threw them (jump, flip or roll by how close they were, clatter down and settle; no jitter, no endless wobble, no endless slide), by eye in play
+- [x] Approved: on a balcony the railings topple and skid, and one blasted near the edge goes over and crashes to the floor below, by eye in play
+- [x] Approved: a landing makes a thud, louder for a harder landing, by ear in play
+- [x] Approved: the invisible balcony wall feels fair (no surprise stop where there is still a railing, no fall where one is gone)
+
+**Approved by**: Abdul **Date**: 2026-12-13

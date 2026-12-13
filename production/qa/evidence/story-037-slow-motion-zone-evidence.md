@@ -4,7 +4,7 @@
 > **Type**: Integration
 > **Captured**: 2026-12-12 with Godot 4.7.2 (official Linux build), using Movie Maker at 1280x720 and 30 fps under xvfb with the Compatibility renderer. This is software GL in the cloud container, so the light differs from the Forward+ look of a Windows build, and the zone's shader has not been compiled under Forward+ here. All shots are in the canteen, with the zone placed at the player's feet at (0.2, 0, 9.5).
 > **Built by**: dev-story then story-done, one story at a time as Abdul chose on 2026-12-12.
-> **Status**: waiting for the person's sign-off on the feel.
+> **Status**: signed off by Abdul on 2026-12-13, after playing the round on Windows ("it looks good"); kept as built: the player's edge of about 3.3×, the tossed and dropped guns on normal time, and the placeholder whoomp.
 
 ## What changed for the player
 
@@ -108,10 +108,10 @@ This is the build's own review, from the stills, the capture logs and the probe.
 
 The feel is the person's to judge. Stills and a probe cannot show motion, the pulse or the sound.
 
-- [ ] **The zone reads from inside and out.** The edge shows where things are slowed and where that stops (shots 02–04). Check on Windows (Forward+) too.
-- [ ] **Placing it has weight.** The pulse and the placeholder whoomp (shot 01) feel right, or the sound is replaced.
-- [ ] **Story 013's look and the sound inside.** The grade and muffle while you stand in your zone, and sounds from inside pitched down wherever you stand, feel right.
-- [ ] **Slowed things read as slowed from outside**, with the same motion only slower and nothing popping (shots 03 and 05, and in play).
-- [ ] **Decided: the player's edge** of about 3.3× against slowed enemies, and the tossed and dropped guns on normal time.
+- [x] **The zone reads from inside and out.** The edge shows where things are slowed and where that stops (shots 02–04). Check on Windows (Forward+) too.
+- [x] **Placing it has weight.** The pulse and the placeholder whoomp (shot 01) feel right, or the sound is replaced.
+- [x] **Story 013's look and the sound inside.** The grade and muffle while you stand in your zone, and sounds from inside pitched down wherever you stand, feel right.
+- [x] **Slowed things read as slowed from outside**, with the same motion only slower and nothing popping (shots 03 and 05, and in play).
+- [x] **Decided: the player's edge** of about 3.3× against slowed enemies, and the tossed and dropped guns on normal time.
 
-**Approved by**: ______ **Date**: ______
+**Approved by**: Abdul **Date**: 2026-12-13

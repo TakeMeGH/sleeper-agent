@@ -4,7 +4,7 @@
 > **Type**: Integration
 > **Captured**: 2026-12-12, Godot 4.7.2 (official Linux build), Movie Maker 1280x720 at 30 fps under xvfb with the Compatibility renderer. This is software GL in the cloud container, so the light is not the Forward+ look of a Windows build. The scenes are canteen DoorNW and plaza DoorGroundNorth.
 > **Built by**: dev-story then story-done, one story at a time as Abdul chose on 2026-12-12.
-> **Status**: waiting for the person's sign-off on the feel.
+> **Status**: signed off by Abdul on 2026-12-13, after playing the round on Windows ("it looks good"); kept as built: the boss's shorter hitbox in a doorway.
 
 ## The bug's cause
 
@@ -123,7 +123,9 @@ This is the build's own review, from the stills, the capture logs and the probe.
 
 ## Sign-off
 
-- [ ] Approved: an enemy door closes visibly after the last enemy has come out, never on an enemy, by eye in play
-- [ ] Approved: enemies come out of an open door at their usual pace (no one waits inside, no one shoots from a doorway)
-- [ ] Approved: the invisible barrier at an open enemy door feels fair (you can shoot in, you cannot walk, dash or dive in)
-- [ ] Decided: the boss's shorter hitbox while it stands in a doorway is acceptable
+- [x] Approved: an enemy door closes visibly after the last enemy has come out, never on an enemy, by eye in play
+- [x] Approved: enemies come out of an open door at their usual pace (no one waits inside, no one shoots from a doorway)
+- [x] Approved: the invisible barrier at an open enemy door feels fair (you can shoot in, you cannot walk, dash or dive in)
+- [x] Decided: the boss's shorter hitbox while it stands in a doorway is acceptable
+
+**Approved by**: Abdul **Date**: 2026-12-13

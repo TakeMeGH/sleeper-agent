@@ -55,9 +55,9 @@
 
 **Feel**
 
-- [ ] A blast among the tables looks like it threw them: by how close they were, they jump, flip or roll, clatter down and settle, with no jitter, no endless wobbling and no sliding on forever.
-- [ ] On a balcony the railings topple and skid along it, and one blasted near the edge goes over and crashes to the floor below.
-- [ ] A tumbling prop that hits the floor makes a thud, louder for a harder landing (a placeholder sound), so the throw is heard as well as seen.
+- [x] A blast among the tables looks like it threw them: by how close they were, they jump, flip or roll, clatter down and settle, with no jitter, no endless wobbling and no sliding on forever.
+- [x] On a balcony the railings topple and skid along it, and one blasted near the edge goes over and crashes to the floor below.
+- [x] A tumbling prop that hits the floor makes a thud, louder for a harder landing (a placeholder sound), so the throw is heard as well as seen.
 
 ---
 
@@ -130,7 +130,7 @@
 
 Plus a probe (`probe.txt`) for the rules, and sign-off on the feel in `production/qa/evidence/story-039-blasted-props-tumble-evidence.md`.
 
-**Status**: [x] Created: `production/qa/evidence/story-039-blasted-props-tumble/` (8 screenshots, 5 capture logs, `probe.txt` 67/67, `regression-021-push.txt`, `stamp.txt`) and `production/qa/evidence/story-039-blasted-props-tumble-evidence.md` (feel sign-off open)
+**Status**: [x] Created: `production/qa/evidence/story-039-blasted-props-tumble/` (8 screenshots, 5 capture logs, `probe.txt` 67/67, `regression-021-push.txt`, `stamp.txt`) and `production/qa/evidence/story-039-blasted-props-tumble-evidence.md` (feel signed off by Abdul 2026-12-13)
 
 ---
 
@@ -160,7 +160,7 @@ All for Abdul's review.
 
 ## Completion Notes
 **Completed**: 2026-12-12 (dev-story then story-done, one story at a time as Abdul chose on 2026-12-12)
-**Criteria**: 9/12 passing (3 Feel criteria deferred to Abdul's sign-off: the flip and clatter, the railing going over, the thud; motion and sound, which stills and a probe cannot judge)
+**Criteria**: 12/12 passing (the Feel criteria signed off by Abdul on 2026-12-13 after playing; they were deferred at close)
 **Deviations** (advisory):
 - Files outside the planned list: `src/weapons/blast.gd`, `src/weapons/gun.gd`, `src/player/player.tscn`, `project.godot`; a new capture driver `src/run/props_tumble_capture.gd` in place of extending `grenade_capture.gd`.
 - Behaviour change: an enemy no longer knocks a lying or tumbling table off at up to 12 m/s; it pushes it at walking speed. Upright tables are unchanged (story 021 sweep, `regression-021-push.txt`).
@@ -175,5 +175,6 @@ All for Abdul's review.
 - `regression-021-push.txt`: story 021's walk-in sweep, before and after, unchanged;
 - `stamp.txt`.
 
-The feel sign-off in `production/qa/evidence/story-039-blasted-props-tumble-evidence.md` is open.
+The feel sign-off in `production/qa/evidence/story-039-blasted-props-tumble-evidence.md` was given by Abdul on 2026-12-13.
 **Reviewed by**: self, no independent review (solo mode); engine check by godot-specialist, no wrong or deprecated API
+**Sign-off**: Abdul played the round on Windows on 2026-12-13 and approved the feel ("it looks good").
