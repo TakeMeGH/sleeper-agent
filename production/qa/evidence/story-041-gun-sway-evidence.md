@@ -94,10 +94,12 @@ In every shot the crosshair is clear of the gun.
 
 ## Sign-off
 
-- [ ] Approved: the gun feels held, with weight on a turn and life on a walk, never floaty or seasick
-- [ ] Approved: the strafe roll and the walk bob read in play and are not too much
-- [ ] Approved: the LMG and the grenade launcher feel heavier than the pistol
-- [ ] Approved: the gun never hides the crosshair or the muzzle flash, and shooting and diving feel as before
-- [ ] Decided: the starting values above, or new ones
+- [x] Approved: the gun feels held, with weight on a turn and life on a walk, never floaty or seasick
+- [x] Approved: the strafe roll and the walk bob read in play and are not too much
+- [x] Approved: the LMG and the grenade launcher feel heavier than the pistol
+- [x] Approved: the gun never hides the crosshair or the muzzle flash, and shooting and diving feel as before
+- [x] Decided: the starting values above, kept as built
 
-**Approved by**: _______ **Date**: _______
+**Approved by**: Abdul **Date**: 2026-12-13
+
+Abdul pulled and played the build on Windows and asked for no change to the sway. Then, in chat, they wrote "okey mark these as done". These rows were ticked from that message; the rows were not answered one by one.

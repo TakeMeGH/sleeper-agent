@@ -176,11 +176,14 @@ There were 0 SCRIPT ERROR in every run. The stamp is [stamp-followup.txt](story-
 
 The feel criterion: *"Out of a zone, shooting feels as immediate as today. Inside one, bullets crawl visibly, and dodging an enemy shot there feels like a movie moment."*
 
-- [ ] Out of a zone, shooting feels as immediate as before
-- [ ] Inside a zone, bullets crawl visibly
-- [ ] Dodging a slowed enemy shot feels like a movie moment
-- [ ] The streak look (colours, width, length) is right, or changes are listed below
+- [x] Out of a zone, shooting feels as immediate as before
+- [x] Inside a zone, bullets crawl visibly
+- [x] Dodging a slowed enemy shot feels like a movie moment
+- [x] The streak look (colours, width, length) is right, or changes are listed below
 
-**Approved by:** _______ **Date:** _______
+**Approved by:** Abdul **Date:** 2026-12-13
 
 Changes wanted:
+- A shorter streak: option B, 0.6 m at 120 m/s, at most 1 m. Done; see "After Abdul's first play" above.
+
+Abdul pulled and played the build on Windows and asked for the shorter streak and reported the freeze. After both were fixed and reported, they wrote "okey mark these as done" in chat. These rows were ticked from that message; the rows were not answered one by one, and no replay of the fixed build is recorded.

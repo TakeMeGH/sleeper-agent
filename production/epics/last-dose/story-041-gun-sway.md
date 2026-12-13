@@ -1,7 +1,7 @@
 # Story 041: Gun sway: the gun lags behind a turn, tilts into a strafe and bobs while walking
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -32,24 +32,24 @@
 
 **Rules**
 
-- [ ] **Turn lag.** When the view turns, the gun and both hands trail the turn, then catch up.
+- [x] **Turn lag.** When the view turns, the gun and both hands trail the turn, then catch up.
   - They rotate against the turn: yaw against a left or right turn, pitch against an up or down look.
   - The lag grows with turn speed, up to a cap, and settles back with a soft spring, with no snap and no endless wobble.
   - A flick of the mouse gives a short lag that settles. A slow pan gives a small, steady lag.
-- [ ] **Strafe tilt.** Moving sideways rolls the gun a few degrees into the strafe, and turning adds a little roll. Moving forward or back does not roll it.
-- [ ] **Walk bob.** Walking on the ground moves the gun in a small looping bob.
+- [x] **Strafe tilt.** Moving sideways rolls the gun a few degrees into the strafe, and turning adds a little roll. Moving forward or back does not roll it.
+- [x] **Walk bob.** Walking on the ground moves the gun in a small looping bob.
   - Its rate follows the player's ground speed, so superspeed bobs faster.
   - It eases in when the player starts moving and eases out to rest when they stop.
   - It stops in the air (the dive's leap and fall, a drop). The landing keeps its own dip, and the dive's slide does not bob.
-- [ ] **The view and the aim stay steady.** Sway moves only the viewmodel (gun and hands).
+- [x] **The view and the aim stay steady.** Sway moves only the viewmodel (gun and hands).
   - The world camera, the crosshair, where shots go and the aim tremor at a high heart rate (story 002's zones) are unchanged by sway.
   - With sway on and off, a shot at a still target lands on the same point.
-- [ ] **It layers with the gun's other motion.** Sway adds to the shot kick, raise, swap, reload lean, consume pose, dip and death drop, and fights none of them.
+- [x] **It layers with the gun's other motion.** Sway adds to the shot kick, raise, swap, reload lean, consume pose, dip and death drop, and fights none of them.
   - The free hand holding a coffee or a cigarette sways with the gun.
   - It fades out when the player dies (story 018) and is still while the game is paused (the upgrade cards, story 038).
-- [ ] **The same at any frame rate.** At 30, 60 and 144 fps, the same turn, strafe or walk gives the same motion (within a small tolerance). A turn of the same angle in one frame or over several gives the same peak lag, within the cap.
-- [ ] **Heavier guns sway more and settle slower.** Each gun has a sway weight in data.
-- [ ] **Every value is in data.** That covers:
+- [x] **The same at any frame rate.** At 30, 60 and 144 fps, the same turn, strafe or walk gives the same motion (within a small tolerance). A turn of the same angle in one frame or over several gives the same peak lag, within the cap.
+- [x] **Heavier guns sway more and settle slower.** Each gun has a sway weight in data.
+- [x] **Every value is in data.** That covers:
   - turn lag per degree per second, the lag cap, and the spring's stiffness and damping;
   - strafe roll and turn roll in degrees;
   - bob size (side and up), bob rate per m/s, and the ease in and out times;
@@ -58,7 +58,7 @@
 
 **Feel**
 
-- [ ] The gun feels held: it has weight on a turn and life on a walk, never floaty or seasick, and it never hides the crosshair or the muzzle flash.
+- [x] The gun feels held: it has weight on a turn and life on a walk, never floaty or seasick, and it never hides the crosshair or the muzzle flash.
 
 ---
 
@@ -112,7 +112,7 @@ Also needed:
 - a probe log: the offsets per frame for the same turn at 30 and 60 fps, the shot point with sway on and off, and no bob in the air;
 - sign-off in `production/qa/evidence/story-041-gun-sway-evidence.md`.
 
-**Status**: [x] Created: `production/qa/evidence/story-041-gun-sway/` (screenshots 01-08, 5 capture logs, `probe-60.txt`, `probe-30.txt`, `probe-144.txt` at 26/26 each, regression probes 037 and 038, `stamp.txt`) and `production/qa/evidence/story-041-gun-sway-evidence.md` (feel sign-off waiting on Abdul)
+**Status**: [x] Created: `production/qa/evidence/story-041-gun-sway/` (screenshots 01-08, 5 capture logs, `probe-60.txt`, `probe-30.txt`, `probe-144.txt` at 26/26 each, regression probes 037 and 038, `stamp.txt`) and `production/qa/evidence/story-041-gun-sway-evidence.md` (feel signed off by Abdul on 2026-12-13)
 
 ---
 
@@ -123,7 +123,7 @@ Also needed:
 
 ## Calls beyond the design
 
-For Abdul's review.
+Kept as built: Abdul closed the story on 2026-12-13 ("okey mark these as done") with this list in the story; they were not asked one by one.
 
 - "Sway" means the gun sways as the player moves, and the view stays steady · chosen by Abdul 2026-12-13
 - Turn lag, strafe roll and walk bob, with no bob in the air or during the slide · chosen 2026-12-13 (story creation)
@@ -136,3 +136,18 @@ For Abdul's review.
 - A turn faster than 1080°/s is clamped, so a level start or teleport cannot throw the gun; a flick of more than about 18° in one frame at 60 fps lags a little less than the same turn spread over frames · chosen 2026-12-13 (build)
 - No strafe roll during a dive (the dive already rolls the camera) · chosen 2026-12-13 (build)
 - Death is read from `PlayerController.input_locked`, which only the death collapse sets · chosen 2026-12-13 (build)
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed on Abdul's "okey mark these as done")
+**Criteria**: 9/9 passing
+- The rules: the probe, 26 of 26 at 30, 60 and 144 fps, and screenshots 01-08.
+- The feel: signed off by Abdul on 2026-12-13, after pulling and playing the build on Windows.
+**Deviations**: None
+**Test Evidence**: Visual/Feel; tests waived at qa.level minimal. Run: OBSERVED, `production/qa/evidence/story-041-gun-sway/`:
+- 8 screenshots and 5 capture logs;
+- `probe-60.txt`, `probe-30.txt` and `probe-144.txt`, 26 of 26 each;
+- regression probes 037 and 038, and `stamp.txt`.
+
+The sign-off is in `production/qa/evidence/story-041-gun-sway-evidence.md`. At close the stamp shows `src/viewmodel/viewmodel.gd` changed after the evidence: story 042 added `get_view_camera` to it. The sway code is unchanged, and story 042's regression run of this probe passed 26 of 26.
+**Reviewed by**: self, no independent review (solo mode); engine check by godot-gdscript-specialist, no 4.5-4.7 API change applies, its three findings fixed
+**Sign-off**: Abdul pulled and played the build on Windows, then wrote "okey mark these as done" on 2026-12-13. The starting values are kept as built.
