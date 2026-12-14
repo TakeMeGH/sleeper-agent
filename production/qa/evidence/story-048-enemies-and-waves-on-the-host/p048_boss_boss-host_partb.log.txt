@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+PROBE PASS boss-host: host opens a session | port 24565
+SESSION player joined: Player 2 (slot 2, id 641931001)
+PROBE PASS boss-host: a client joins | 
+SESSION run started with 2 player(s)
+PROBE PASS boss-host: the host starts the run | 
+ENEMYSYNC host: states at 20 Hz, drawn 150 ms behind
+PLAYERS teammate added: Player 2 (slot 2, id 641931001)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+ENEMYSYNC client 641931001 has loaded visit 0
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+PROBE PASS boss-host: host: the game and its level are ready | 
+PROBE PASS boss-host: host: the spawner made an EnemySync that sends | 
+WaveSpawner: wave 1 sized for 2 players: 9 enemies (solo 6)
+WAVE started 1
+PROBE PASS boss-host: host: a boss spawned on the host | boss at (-8.71, 0.0, -9.07)
+PROBE PASS boss-host: host: the client shows the boss with its plates | 
+PROBE PASS boss-host: host: the boss's armour broke (alive) | 22 hits, health 1060
+PROBE PASS boss-host: host: no plates left on the host's boss | 
+PROBE PASS boss-host: host: a 2-player boss has 2x health (D9) | max 1200.0, want 1200.0 (sized for 2 players)
+PROBE PASS boss-host: host: the client finished its checks | 
+PROBE DONE boss-host checks=11 fails=0

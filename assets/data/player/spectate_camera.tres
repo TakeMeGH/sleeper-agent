@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpectateCameraData" format=3]
+
+[ext_resource type="Script" path="res://src/player/spectate_camera_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+switch_action = &"fire"
+pivot_height = 1.6
+distance = 2.2
+height_offset = 0.25
+shoulder_offset = 0.45
+follow_pitch_share = 0.5
+pitch_max_degrees = 40.0
+smoothing_seconds = 0.1
+camera_radius = 0.2
+collision_mask = 1

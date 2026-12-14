@@ -1,0 +1,11 @@
+PROBE DONE solo checks=10 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game is ready | 
+PROBE PASS solo: solo: no EconomySync, SlotSync or CardSync | econ <null> slot <null> cards <null>
+PROBE PASS solo: solo: a crate buy works as today (500 taken here, spare filled) | target true asked false bought true refused '' cancelled false events ["spent 500", "bought AmmoCrate"] wallet 4500
+PROBE PASS solo: solo: a pull works as today (950 taken, rolling) | target true asked false bought true refused '' cancelled false events ["spent 950", "bought WeaponBox"] wallet 3550
+PROBE PASS solo: solo: the take gives the pulled gun as today | target true asked false bought true refused '' cancelled false events ["bought WeaponBox"] gun smg carried [&"pistol", &"smg"]
+PROBE PASS solo: solo: a door works as today (750, opening, RunState) | target true asked false bought true refused '' cancelled false events ["spent 750", "bought Gate"] wallet 3550 -> 2800 state OPENING
+PROBE PASS solo: solo: wave cleared | 
+PROBE PASS solo: solo: the card offer pauses the tree as today | open true paused true
+PROBE PASS solo: solo: a pick unpauses the tree | paused false

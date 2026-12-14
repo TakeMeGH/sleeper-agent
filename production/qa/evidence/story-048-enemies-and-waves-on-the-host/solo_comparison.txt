@@ -1,0 +1,22 @@
+### p008_waves: PROBE lines vs baseline
+IDENTICAL
+### p008_melee: PROBE lines vs baseline
+IDENTICAL
+### p008_script: first 25 PROBE lines vs baseline
+23c23
+< PROBE boss death drops spawned=[&"smg", &"shotgun", &"coffee", &"coffee", &"cigarette", &"cigarette"]
+---
+> PROBE boss death drops spawned=[&"smg", &"shotgun", &"coffee", &"coffee", &"coffee", &"cigarette", &"cigarette"]
+### p021 sweep melee 1-5 vs baseline
+IDENTICAL
+### p040 PASS=24 FAIL=0 script-errors=0
+### p042 PASS=34 FAIL=0 script-errors=2
+### p043 PASS=68 FAIL=0 script-errors=0
+### p042 after its line 224 follows the rename (_player -> _target): PASS=45 FAIL=0 script-errors=0
+
+## Round 2 (visit tags, LEVEL_READY hold): reruns against the baseline
+### p008_waves: PROBE lines vs baseline
+IDENTICAL
+### p008_melee: PROBE lines vs baseline
+IDENTICAL
+### p040 PASS=24 FAIL=0 script-errors=0

@@ -1,0 +1,31 @@
+== scenario tutorial: PASS 18 FAIL 0
+PROBE DONE tutorial-client checks=8 fails=0
+PROBE INFO tutorial-client: display headless
+PROBE INFO tutorial-client: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS tutorial-client: client: the host is up | 
+PROBE PASS tutorial-client: client: joins | 
+PROBE PASS tutorial-client: client: accepted | slot 2
+PROBE PASS tutorial-client: client: the game is ready | scene Game:<Node3D#157974267743>
+PROBE PASS tutorial-client: client: the tutorial is off online (in the game) | active false wave held false/false limits (-inf, inf)/(-inf, inf) hint ''
+PROBE PASS tutorial-client: client: the tutorial is off online (2 s later) | active false wave held false/false limits (-inf, inf)/(-inf, inf) hint ''
+PROBE PASS tutorial-client: client: wave 1 started (no hold) | wave 1
+PROBE PASS tutorial-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO tutorial-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 0 }
+PROBE DONE tutorial-host checks=7 fails=0
+PROBE INFO tutorial-host: display headless
+PROBE INFO tutorial-host: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS tutorial-host: host opens a session | 
+PROBE PASS tutorial-host: 2 players join | 
+PROBE PASS tutorial-host: the host starts the run | 
+PROBE PASS tutorial-host: host: the game is ready | scene Game:<Node3D#157873604444>
+PROBE PASS tutorial-host: host: the tutorial is off online (in the game) | active false wave held false/false limits (-inf, inf)/(-inf, inf) hint ''
+PROBE PASS tutorial-host: host: the tutorial is off online (2 s later) | active false wave held false/false limits (-inf, inf)/(-inf, inf) hint ''
+PROBE PASS tutorial-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO tutorial-host: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 1, "stats_received": 0, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 0 }
+PROBE DONE tutorial-solo checks=3 fails=0
+PROBE INFO tutorial-solo: display headless
+PROBE INFO tutorial-solo: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS tutorial-solo: solo: start_run | 
+PROBE PASS tutorial-solo: solo: the game is ready | scene Game:<Node3D#157621946183>
+PROBE PASS tutorial-solo: solo: the tutorial is active | active true wave held true limits (40.0, 160.0) hint ''
+== errors.txt:

@@ -1,0 +1,918 @@
+extends SceneTree
+## Story 047 part A probe: players in the world over real ENet on localhost (the real Session autoload, the real game
+## scene), one headless Godot per role, driven by .scratch/probes/p047_run.sh. Roles meet through flag files and the
+## network. Every wait is for a state; the time limits only fail a check that never got its state.
+##   godot --headless --path . -s res://.scratch/probes/p047.gd -- <role> dir=<folder>
+## Roles: solo | t-host t-client (2 players: starts, pass-through, smoothing at 100 ms added lag, travel, a leave)
+##        | r-host r-c1 r-c2 (3 players: starts, a drop)
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+##
+## PASS thresholds, fixed before the first run (a body is a 0.35 m radius capsule, a walk is about 5 m/s):
+##   smoothing mean position error <= 0.10 m: a seventh of a body width, 20 ms of clock error at walking speed.
+##   smoothing max position error <= 0.35 m: half a body width; the dive's sharp turns are cut by the straight line
+##     between two snapshots 50 ms apart, and the max catches a clock jump.
+##   jitter (frame-to-frame change of the drawn horizontal speed while the true speed is constant): p95 <= 0.25 m/s
+##     (5 % of a walk) and max <= 0.75 m/s (15 %), over at least 30 frame pairs.
+##   starts: own marker, floor within 0.35 m below, a standing capsule there touches nothing the player collides
+##     with, and every pair >= 1.0 m apart (two radii + 0.3 m).
+##   a teammate drawn at its start: within 0.15 m horizontally.
+##   a dropped player gone within SessionData.drop_timeout_seconds + 3 s; one who left within leave_flush + 3 s.
+##   starvation (fix round 2): over every drawn frame of each teammate from its first snapshot plus a 0.5 s warm-up,
+##     frames drawn with no snapshot newer than the drawn time <= 2 % of the drawn frames, and no unbroken run of them
+##     longer than 0.1 s (a frozen teammate). A run lasts from its first starved frame to the next good frame.
+## Measurement (fix round 1, limits unchanged): the smoothing error is taken on the client's physics clock, the clock
+## the snapshots are stamped with. The client logs one true sample per physics tick, stamped exactly as PlayerRoster
+## stamps a snapshot; the host takes each drawn frame's time on that clock from the RemotePlayer (its drawn time:
+## the sender's estimated "now" minus the interpolation delay) and compares with the truth interpolated there. A
+## self-check matches every received snapshot to the true sample with the same stamp. Whether the drawn time is the
+## right one (LAG + delay behind) is reported separately, through the wall clock, as INFO.
+
+const LOCAL: String = "127.0.0.1"
+const LOAD_WAIT: float = 120.0
+const LAG: float = 0.1
+const MAX_MEAN_ERROR: float = 0.10
+const MAX_ERROR: float = 0.35
+const MAX_JITTER_P95: float = 0.25
+const MAX_JITTER: float = 0.75
+const MIN_JITTER_PAIRS: int = 30
+const MIN_START_GAP: float = 1.0
+const FLOOR_REACH: float = 0.35
+const BODY_RADIUS: float = 0.35
+const BODY_HEIGHT: float = 1.8
+const START_TOLERANCE: float = 0.15
+## The scripted path, on the client's physics clock: a straight walk, a turn while walking, a walk, then the dive.
+const WALK_SECONDS: float = 2.0
+const TURN_SECONDS: float = 0.6
+const WALK_AFTER_TURN_SECONDS: float = 1.0
+## The client's heart rate is pinned here each tick of the path, so its walking speed is constant.
+const HEART_PIN: float = 80.0
+const STARVE_WARMUP: float = 0.5
+const MAX_STARVED_SHARE: float = 0.02
+const MAX_STARVED_RUN: float = 0.1
+
+var _role: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _ended: Array[String] = []
+var _s: SessionService
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	_s.session_ended.connect(func(reason: String) -> void: _ended.append(reason))
+	match _role:
+		"solo": await _solo()
+		"t-host": await _t_host()
+		"t-client": await _t_client()
+		"r-host": await _r_host()
+		"r-c1", "r-c2": await _r_client()
+		_: _ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers -------------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _frames(n: int) -> void:
+	var target: int = Engine.get_process_frames() + n
+	await _wait(func() -> bool: return Engine.get_process_frames() >= target, 30.0)
+
+
+func _flag(name: String) -> void:
+	_write(name, "1")
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return FileAccess.file_exists("%s/%s" % [_dir, name]), seconds)
+
+
+func _v(v: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [v.x, v.y, v.z]
+
+
+func _hdist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Enters the game scene; waves are stopped and enemies removed as they come (each machine still runs its own waves
+## in story 047), and the heart rate is kept up, so nothing but the script moves the players.
+func _enter_game() -> LevelRotation:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, LOAD_WAIT):
+		return null
+	var game: LevelRotation = current_scene as LevelRotation
+	game.debug_keep_heart_rate = 80.0
+	game.spawner.wave_started.connect(func(_n: int) -> void: _quiet.call_deferred(game))
+	await _wait(func() -> bool: return game.is_level_ready(), 60.0)
+	return game
+
+
+func _quiet(game: LevelRotation) -> void:
+	if is_instance_valid(game):
+		game.spawner.stop()
+		game.debug_kill_enemies()
+
+
+func _roster(game: LevelRotation) -> PlayerRoster:
+	return game.get_node_or_null("Players") as PlayerRoster
+
+
+func _start(game: LevelRotation, slot: int) -> Vector3:
+	return game.get_level().get_player_start_transform(slot).origin
+
+
+func _wait_remotes(roster: PlayerRoster, count: int) -> Array[RemotePlayer]:
+	await _wait(func() -> bool:
+		var list: Array[RemotePlayer] = roster.get_remote_players()
+		return list.size() == count and list.all(func(r: RemotePlayer) -> bool: return r.has_state()), 30.0)
+	return roster.get_remote_players()
+
+
+func _wait_still(node: Node3D, seconds: float = 10.0) -> bool:
+	var last: Vector3 = node.global_position
+	var still: int = 0
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if not is_instance_valid(node):
+			return false
+		still = still + 1 if node.global_position.distance_to(last) < 0.001 else 0
+		last = node.global_position
+		if still >= 20:
+			return true
+	return false
+
+
+## A teammate body: named by peer id, outside the "player" group, no collider, nothing local, Session's name/colour.
+func _check_teammate(game: LevelRotation, roster: PlayerRoster, remote: RemotePlayer, expect: int, who: String) -> void:
+	var id: int = remote.get_peer_id()
+	_ok(roster.get_remote_players().size() == expect and remote.name == str(id) and roster.get_remote_player(id) == remote,
+			"%s: teammate %d is Players/%d" % [who, id, id], "children %s" % [roster.get_children().map(func(n: Node) -> String: return String(n.name))])
+	_ok(not remote.is_in_group(&"player") and get_first_node_in_group(&"player") == game.player,
+			"%s: 'the player' group still finds only this machine's Player" % who, "")
+	var colliders: Array[Node] = remote.find_children("*", "CollisionObject3D", true, false)
+	_ok(colliders.is_empty() and not ((remote as Node) is CollisionObject3D), "%s: teammate %d has no collider (players pass through)" % [who, id], "")
+	var local_bits: int = 0
+	for kind: String in ["Camera3D", "CanvasLayer", "Control", "AudioStreamPlayer", "AudioListener3D"]:
+		local_bits += remote.find_children("*", kind, true, false).size()
+	# Part B (D13): the teammate's own footsteps and landing are positional sound on its body (PlayerBody); any other
+	# 3D sound on it would be a local one leaking in.
+	# Story 049: the roster also holds ShotSync, and PlayerBody has Shot3D voices for teammates' shots.
+	var shot_voices: Dictionary = {}
+	for node: Node in remote.find_children("*", "AudioStreamPlayer3D", true, false):
+		var body: PlayerBody = node.get_parent() as PlayerBody
+		if body != null and String(node.name) in ["Footsteps3D", "Landing3D"]:
+			continue
+		if body != null and body.data != null and String(node.name).begins_with("Shot3D"):
+			var voices: int = int(shot_voices.get(body, 0)) + 1
+			shot_voices[body] = voices
+			if voices <= body.data.shot_voices:
+				continue
+		local_bits += 1
+	_ok(local_bits == 0, "%s: teammate %d has no camera, HUD, screen look or sound" % [who, id], "")
+	var sp: SessionPlayer = _s.get_player(id)
+	_ok(sp != null and remote.get_slot() == sp.slot and remote.get_slot_color() == _s.get_slot_color(sp.slot)
+			and remote.get_display_name() == sp.display_name and remote.name_label.text == sp.display_name,
+			"%s: teammate %d shows the Session's name and slot colour" % [who, id],
+			"\"%s\" slot %d colour %s" % [remote.get_display_name(), remote.get_slot(), remote.get_slot_color().to_html(false)])
+
+
+## Story 049: the roster's ShotSync children (the shot stream): exactly one online, none in solo.
+func _check_shot_sync(roster: PlayerRoster, expect: int, who: String) -> void:
+	var names: Array = roster.get_children().filter(func(n: Node) -> bool: return n is ShotSync).map(func(n: Node) -> String: return String(n.name))
+	_ok(names.size() == expect, "%s: the roster holds %s ShotSync" % [who, "exactly one" if expect == 1 else "no"], "ShotSync children %s" % [names])
+
+
+## Story 049 drop timing (INFO only): this machine's ENet statistics for [param peer_id] just before the driver kills
+## r-c2, and the detection time a resend model predicts from them: the earliest unacknowledged reliable command waits
+## RTO, then 2 RTO, 4 RTO, ... (ENet doubles it each resend; RTO = rtt + 4 x variance), so the checks fall at 1, 3, 7,
+## 15, ... RTO after it was sent; the drop is the first check at or past the drop timeout.
+func _enet_info(peer_id: int) -> void:
+	var enet: ENetMultiplayerPeer = _s.multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var peer: ENetPacketPeer = enet.get_peer(peer_id) if enet != null else null
+	if peer == null:
+		_info("enet peer %d: no ENetPacketPeer" % peer_id)
+		return
+	var rtt: float = peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	var rtt_var: float = peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE)
+	var last_rtt: float = peer.get_statistic(ENetPacketPeer.PEER_LAST_ROUND_TRIP_TIME)
+	var last_var: float = peer.get_statistic(ENetPacketPeer.PEER_LAST_ROUND_TRIP_TIME_VARIANCE)
+	_info("enet peer %d: round trip %.0f ms, variance %.0f ms; last round trip %.0f ms, last variance %.0f ms"
+			% [peer_id, rtt, rtt_var, last_rtt, last_var])
+	var rto: float = rtt + 4.0 * rtt_var
+	var timeout_ms: float = _s.data.drop_timeout_seconds * 1000.0
+	var checks: PackedFloat64Array = []
+	var elapsed: float = 0.0
+	var wait: float = rto
+	while rto > 0.0 and elapsed < timeout_ms:
+		elapsed += wait
+		wait *= 2.0
+		checks.append(elapsed)
+	_info("enet peer %d drop detection, model, not measured: RTO %.0f ms; checks at %s ms; predicted %.0f ms after the command was sent (timeout %.0f ms)"
+			% [peer_id, rto, ", ".join(Array(checks).map(func(t: float) -> String: return "%.0f" % t)), elapsed, timeout_ms])
+
+
+## This machine's player and every teammate are at their own slot's start, all apart.
+func _check_spawns(game: LevelRotation, remotes: Array[RemotePlayer], label: String) -> void:
+	var me: SessionPlayer = _s.get_local_player()
+	var mine: Vector3 = _start(game, me.slot)
+	_ok(_hdist(game.player.global_position, mine) < START_TOLERANCE, "%s: this machine's player is at slot %d's start" % [label, me.slot],
+			"at %s, start %s" % [_v(game.player.global_position), _v(mine)])
+	var points: Array[Vector3] = [game.player.global_position]
+	var slots: Array[int] = [me.slot]
+	for remote: RemotePlayer in remotes:
+		var at: Vector3 = _start(game, remote.get_slot())
+		var off: float = _hdist(remote.global_position, at)
+		_ok(off < START_TOLERANCE, "%s: teammate %d (slot %d) is drawn at slot %d's start" % [label, remote.get_peer_id(), remote.get_slot(), remote.get_slot()],
+				"drawn %s, start %s, off by %.3f m" % [_v(remote.global_position), _v(at), off])
+		points.append(remote.global_position)
+		slots.append(remote.get_slot())
+	var closest: float = INF
+	var pair: String = ""
+	for i: int in points.size():
+		for j: int in range(i + 1, points.size()):
+			var gap: float = _hdist(points[i], points[j])
+			if gap < closest:
+				closest = gap
+				pair = "slots %d-%d" % [slots[i], slots[j]]
+	var distinct: bool = true
+	for i: int in slots.size():
+		distinct = distinct and slots.count(slots[i]) == 1
+	_ok(distinct and closest >= MIN_START_GAP, "%s: %d players at distinct starts, nobody overlaps" % [label, points.size()],
+			"slots %s; closest pair %s %.2f m apart (bodies touch below %.2f m)" % [slots, pair, closest, BODY_RADIUS * 2.0])
+
+
+## The level's 4 starts: own marker, on the floor, clear of walls, apart.
+func _check_level_starts(game: LevelRotation, label: String) -> void:
+	await physics_frame
+	var level: LevelBase = game.get_level()
+	var space: PhysicsDirectSpaceState3D = game.player.get_world_3d().direct_space_state
+	var points: Array[Vector3] = []
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = BODY_RADIUS
+	shape.height = BODY_HEIGHT
+	for slot: int in range(1, 5):
+		var named: bool = slot == 1 or level.get_node_or_null(LevelBase.START_NAME_FORMAT % slot) != null
+		var p: Vector3 = level.get_player_start_transform(slot).origin
+		points.append(p)
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.DOWN * 2.0, 1)
+		ray.exclude = [game.player.get_rid()]
+		var hit: Dictionary = space.intersect_ray(ray)
+		var floor_gap: float = p.y - (hit.position as Vector3).y if not hit.is_empty() else INF
+		var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		q.shape = shape
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0.0, BODY_HEIGHT * 0.5 + 0.1, 0.0))
+		q.collision_mask = game.player.collision_mask
+		q.exclude = [game.player.get_rid()]
+		var touching: Array[Dictionary] = space.intersect_shape(q, 8)
+		var names: Array = touching.map(func(d: Dictionary) -> String: return String((d.collider as Node).name) if d.collider is Node else "?")
+		_ok(named and absf(floor_gap) <= FLOOR_REACH and touching.is_empty(), "%s start %d: its own marker, on the floor, clear of walls and props" % [label, slot],
+				"at %s, floor %.3f m below, touching %s" % [_v(p), floor_gap, names])
+	var closest: float = INF
+	for i: int in points.size():
+		for j: int in range(i + 1, points.size()):
+			closest = minf(closest, _hdist(points[i], points[j]))
+	_ok(closest >= MIN_START_GAP, "%s: the 4 starts are at least %.1f m apart" % [label, MIN_START_GAP], "closest pair %.2f m" % closest)
+
+
+## Records every drawn frame of [param remote] from now on: [local clock s, drawn time, newest snapshot time, clock
+## offset, starved this frame (0/1)]. Started as soon as the game scene exists, before any snapshot can have arrived.
+func _record_life(remote: RemotePlayer) -> Array[PackedFloat64Array]:
+	var life: Array[PackedFloat64Array] = []
+	var last: Array[int] = [remote.get_starved_frame_count()]
+	remote.pose_updated.connect(func() -> void:
+		var n: int = remote.get_starved_frame_count()
+		var buffered: Array = remote.get(&"_buffer")
+		var offset: float = float(remote.call(&"get_clock_offset")) if remote.has_method(&"get_clock_offset") else float(remote.call(&"_min_offset"))
+		life.append(PackedFloat64Array([Time.get_ticks_usec() / 1000000.0, float(remote.get(&"_render_time")),
+				(buffered[buffered.size() - 1] as PlayerSnapshot).time_sec, offset, float(n - last[0])]))
+		last[0] = n)
+	return life
+
+
+func _record_lives(roster: PlayerRoster) -> Dictionary:
+	var lives: Dictionary = {}
+	for r: RemotePlayer in roster.get_remote_players():
+		_ok(not r.has_state() and r.get_starved_frame_count() == 0, "%s: teammate %d recorded from before its first snapshot" % [_role, r.get_peer_id()], "")
+		lives[r.get_peer_id()] = _record_life(r)
+	return lives
+
+
+## Starved frames over the whole time from the first snapshot (after the warm-up), and the longest frozen run.
+func _check_starvation(lives: Dictionary, label: String) -> void:
+	for id: int in lives:
+		var life: Array[PackedFloat64Array] = lives[id]
+		if not _ok(life.size() > 30, "%s: teammate %d drawn frames recorded" % [label, id], "%d frames" % life.size()):
+			continue
+		var t_first: float = life[0][0]
+		var drawn: int = 0
+		var starved: int = 0
+		var all_starved: int = 0
+		var runs: Array[PackedFloat64Array] = []
+		var start: int = -1
+		for i: int in life.size() + 1:
+			var bad: bool = i < life.size() and life[i][4] > 0.0
+			if i < life.size():
+				var since: float = life[i][0] - t_first
+				all_starved += 1 if bad else 0
+				if since >= STARVE_WARMUP:
+					drawn += 1
+					starved += 1 if bad else 0
+			if bad and start < 0:
+				start = i
+			elif not bad and start >= 0:
+				var end_i: int = mini(i, life.size() - 1)
+				var before: float = life[start - 1][3] if start > 0 else life[start][3]
+				runs.append(PackedFloat64Array([life[start][0] - t_first, i - start, life[end_i][0] - life[start][0], before, life[end_i][3]]))
+				start = -1
+		var longest: float = 0.0
+		var longest_at: float = 0.0
+		var listed: PackedStringArray = PackedStringArray()
+		for r: PackedFloat64Array in runs:
+			if r[0] + r[2] >= STARVE_WARMUP and r[2] > longest:
+				longest = r[2]
+				longest_at = r[0]
+			if listed.size() < 8:
+				listed.append("at %.3f s: %d frame(s), %.3f s, offset %.4f -> %.4f s" % [r[0], int(r[1]), r[2], r[3], r[4]])
+		var span: float = life[life.size() - 1][0] - t_first
+		_info("%s: teammate %d over %.1f s from its first snapshot: %d drawn frames, %d starved (%d in the warm-up), %d run(s)%s"
+				% [label, id, span, life.size(), all_starved, all_starved - starved, runs.size(), (": " + "; ".join(listed)) if not listed.is_empty() else ""])
+		_ok(drawn > 0 and float(starved) <= MAX_STARVED_SHARE * float(drawn), "%s: teammate %d starved frames <= %.0f %% of drawn frames after a %.1f s warm-up" % [label, id, MAX_STARVED_SHARE * 100.0, STARVE_WARMUP],
+				"%d of %d (%.2f %%)" % [starved, drawn, 100.0 * starved / maxf(drawn, 1.0)])
+		_ok(longest <= MAX_STARVED_RUN, "%s: teammate %d never frozen longer than %.2f s (longest starved run)" % [label, id, MAX_STARVED_RUN],
+				"longest %.3f s at %.3f s after the first snapshot" % [longest, longest_at])
+
+
+# ---- solo ----------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	var game: LevelRotation = await _enter_game()
+	if not _ok(game != null and game.is_level_ready(), "solo: the game scene and its level are ready", ""):
+		return
+	var roster: PlayerRoster = _roster(game)
+	if not _ok(roster != null, "the game scene has Players (PlayerRoster)", ""):
+		return
+	await _frames(90)
+	_ok(roster.get_child_count() == 0, "solo: no Players children", "children %d" % roster.get_child_count())
+	_check_shot_sync(roster, 0, "solo")
+	_ok(roster.get_sent_packet_count() == 0 and roster.get_received_packet_count() == 0 and not roster.is_physics_processing(),
+			"solo: nothing sent or received, the stream is off", "sent %d received %d" % [roster.get_sent_packet_count(), roster.get_received_packet_count()])
+	_ok(get_first_node_in_group(&"player") == game.player and game.player == game.get_node("Player"), "solo: the local player is the scene's Player, wired as today", "")
+	_ok(_hdist(game.player.global_position, _start(game, 1)) < 0.05 and _start(game, 1).is_equal_approx(game.get_level().player_start.global_position),
+			"solo: the player is at slot 1's start = player_start (canteen)", "at %s" % _v(game.player.global_position))
+	await _check_level_starts(game, "canteen")
+	game.travel_to_next_level()
+	var there: bool = await _wait(func() -> bool: return not game.is_traveling() and game.is_level_ready() and game.get_current_level_id() == &"plaza", 60.0)
+	_ok(there, "solo: travel to the plaza", "level %s" % game.get_current_level_id())
+	_ok(_hdist(game.player.global_position, _start(game, 1)) < 0.05, "solo: after travel the player is at the plaza's slot 1 start", "at %s" % _v(game.player.global_position))
+	await _check_level_starts(game, "plaza")
+	_ok(roster.get_child_count() == 0 and roster.get_sent_packet_count() == 0, "solo after travel: still no teammates, nothing sent", "")
+
+
+# ---- two players ---------------------------------------------------------------------------------------------
+
+func _t_host() -> void:
+	_ok(_s.host() == OK, "host opens a session", "port %d" % _s.data.port)
+	_flag("t_host_up")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins", ""):
+		return
+	var client: SessionPlayer = _s.get_players()[1]
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	var game: LevelRotation = await _enter_game()
+	if not _ok(game != null, "the host is in the game", ""):
+		return
+	var roster: PlayerRoster = _roster(game)
+	var lives: Dictionary = _record_lives(roster)
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "both machines loaded", "")
+	roster.data.debug_incoming_delay_seconds = LAG
+	_info("added lag on the host: every incoming snapshot is held %.0f ms; interpolation delay %.0f ms; send rate %.0f Hz"
+			% [LAG * 1000.0, roster.data.interpolation_delay_seconds * 1000.0, roster.data.send_rate_hz])
+	var remotes: Array[RemotePlayer] = await _wait_remotes(roster, 1)
+	if not _ok(remotes.size() == 1 and remotes[0].get_peer_id() == client.peer_id, "the client's body appears on the host", ""):
+		return
+	var remote: RemotePlayer = remotes[0]
+	_check_teammate(game, roster, remote, 1, "host")
+	_check_shot_sync(roster, 1, "host")
+	_ok(await _wait_flag("t_client_at_start"), "the client stands at its start", "")
+	await _wait(func() -> bool: return game.player.is_on_floor(), 5.0)
+	await _wait_still(remote)
+	_check_spawns(game, [remote], "2 players, host's view")
+	await _pass_through(game, remote)
+	# Smoothing: the client walks a scripted path; every drawn frame of its body here is compared with its true
+	# position at the drawn time on the client's physics clock (see the header).
+	var samples: Array[PackedFloat64Array] = []
+	var snaps: Dictionary = {}
+	var seen: Dictionary = {"walking": false, "phases": [], "yaw0": NAN, "turn": 0.0, "pitch": 0.0}
+	var on_pose: Callable = func() -> void:
+		var p: Vector3 = remote.global_position
+		var buffered: Array = remote.get(&"_buffer")
+		var newest_t: float = NAN
+		if not buffered.is_empty():
+			var newest: PlayerSnapshot = buffered[buffered.size() - 1]
+			snaps[newest.time_stamp] = newest.position
+			newest_t = newest.time_sec
+		samples.append(PackedFloat64Array([Time.get_unix_time_from_system(), p.x, p.y, p.z, float(remote.get(&"_render_time")),
+				newest_t, float(remote.call(&"_min_offset")), float(remote.get_starved_frame_count()), Time.get_ticks_usec() / 1000000.0]))
+		seen.walking = seen.walking or remote.is_walking()
+		if remote.is_diving() and not (seen.phases as Array).has(remote.get_dive_phase()):
+			(seen.phases as Array).append(remote.get_dive_phase())
+		if is_nan(seen.yaw0):
+			seen.yaw0 = remote.get_yaw()
+		seen.turn = maxf(seen.turn, absf(angle_difference(seen.yaw0, remote.get_yaw())))
+		seen.pitch = minf(seen.pitch, remote.get_pitch())
+	remote.pose_updated.connect(on_pose)
+	_flag("t_host_ready_for_path")
+	_ok(await _wait_flag("t_path_done", 60.0), "the client walked its path", "")
+	await _frames(40)
+	remote.pose_updated.disconnect(on_pose)
+	_analyse(roster, remote, samples, snaps)
+	_info("frames the client's body was drawn with no newer snapshot (stream starved): %d of %d" % [remote.get_starved_frame_count(), samples.size()])
+	_ok(seen.walking and (seen.phases as Array).size() >= 2 and absf(rad_to_deg(seen.turn) - 90.0) < 3.0 and absf(rad_to_deg(seen.pitch) + 20.0) < 1.0,
+			"the host sees the client's state: walking, the dive with its phases, the turn, the look pitch",
+			"walking %s, dive phases %s, turned %.1f deg (true 90), pitch down to %.1f deg (true -20), gun %s"
+			% [seen.walking, (seen.phases as Array).map(func(p: int) -> String: return DiveState.Phase.keys()[p]), rad_to_deg(seen.turn), rad_to_deg(seen.pitch), remote.get_gun_id()])
+	_ok(remote.get_gun_id() == &"pistol" and not remote.is_consuming() and not remote.is_reloading(), "the gun in hand arrives (the pistol), not consuming, not reloading", "")
+	# Level travel: both machines travel; the body must follow and jump, not glide.
+	var before: Vector3 = remote.global_position
+	var drawn: Array[Vector3] = []
+	var on_travel: Callable = func() -> void: drawn.append(remote.global_position)
+	remote.pose_updated.connect(on_travel)
+	var placements: int = remote.get_placement_count()
+	_flag("t_travel")
+	game.travel_to_next_level()
+	_ok(await _wait(func() -> bool: return game.get_current_level_id() == &"plaza" and not game.is_traveling() and game.is_level_ready(), 60.0), "the host travels to the plaza", "")
+	_ok(await _wait_flag("t_client_traveled", 60.0), "the client travels to the plaza", "")
+	var target: Vector3 = _start(game, 2)
+	var arrived: bool = await _wait(func() -> bool: return is_instance_valid(remote) and _hdist(remote.global_position, target) < START_TOLERANCE, 10.0)
+	await _frames(10)
+	if is_instance_valid(remote):
+		remote.pose_updated.disconnect(on_travel)
+	var glide: int = 0
+	for p: Vector3 in drawn:
+		if _hdist(p, before) > 1.0 and _hdist(p, target) > 1.0:
+			glide += 1
+	_ok(arrived and roster.get_remote_player(client.peer_id) == remote, "travel: the same teammate node follows into the plaza, at slot 2's start",
+			"drawn %s, start %s" % [_v(remote.global_position) if is_instance_valid(remote) else "<freed>", _v(target)])
+	_ok(glide == 0 and remote.get_placement_count() > placements, "travel: the body jumps to the new level, no frame drawn in between",
+			"%d frames, %d in between, jump of %.1f m, placements %d -> %d" % [drawn.size(), glide, _hdist(before, target), placements, remote.get_placement_count()])
+	_check_starvation(lives, "host, whole run")
+	# Bandwidth, then the leave.
+	_info("stream on the host: sent %d snapshots, %d payload bytes; received %d, rejected %d"
+			% [roster.get_sent_packet_count(), roster.get_sent_bytes(), roster.get_received_packet_count(), roster.get_rejected_packet_count()])
+	_flag("t_client_may_leave")
+	var t0: int = Time.get_ticks_msec()
+	var limit: float = _s.data.leave_flush_seconds + 3.0
+	var gone: bool = await _wait(func() -> bool: return roster.get_remote_players().is_empty() and roster.get_node_or_null(NodePath(str(client.peer_id))) == null, limit)
+	var took: float = (Time.get_ticks_msec() - t0) / 1000.0
+	await _frames(3)
+	_ok(gone and not is_instance_valid(remote) and _s.get_player_count() == 1, "a leave: the client's body and name are gone within %.1f s" % limit,
+			"gone after %.2f s, node freed %s" % [took, not is_instance_valid(remote)])
+	await _frames(30)
+	_ok(game.is_inside_tree() and roster.get_remote_players().is_empty(), "the run goes on after the leave", "")
+	_s.leave()
+	await _wait(func() -> bool: return not _ended.is_empty(), 10.0)
+
+
+func _pass_through(game: LevelRotation, remote: RemotePlayer) -> void:
+	var p: PlayerController = game.player
+	var target: Vector3 = remote.global_position
+	var from: Vector3 = p.global_position
+	var dir: Vector3 = Vector3(target.x - from.x, 0.0, target.z - from.z).normalized()
+	p.rotation.y = atan2(-dir.x, -dir.z)
+	var total: float = _hdist(from, target)
+	var closest: float = INF
+	var passed: bool = false
+	Input.action_press(&"move_forward")
+	var deadline: int = Time.get_ticks_msec() + 4000
+	while Time.get_ticks_msec() < deadline:
+		await physics_frame
+		closest = minf(closest, _hdist(p.global_position, target))
+		if (p.global_position - from).dot(dir) >= total + 0.6:
+			passed = true
+			break
+	Input.action_release(&"move_forward")
+	_ok(passed and closest < 0.2, "pass-through: the host's player walks through the teammate's body",
+			"closest %.2f m between centres (two bodies would stop at %.2f m), walked %.2f m past it" % [closest, BODY_RADIUS * 2.0, (p.global_position - from).dot(dir) - total])
+
+
+func _analyse(roster: PlayerRoster, remote: RemotePlayer, samples: Array[PackedFloat64Array], snaps: Dictionary) -> void:
+	var first: int = int(remote.get(&"_first_stamp"))
+	var units: float = float(PlayerSnapshot.TIME_UNITS_PER_SECOND)
+	var rate: float = float(Engine.physics_ticks_per_second)
+	# Truth rows: [time on the client's physics clock (s since its first snapshot), x, y, z, horizontal speed,
+	# wall time at the start of the next tick, stamp].
+	var truth: Array[PackedFloat64Array] = []
+	for line: String in _read("t_truth.txt").split("\n", false):
+		var c: PackedStringArray = line.split(" ")
+		var stamp: int = c[0].to_int()
+		truth.append(PackedFloat64Array([_wrapped(stamp, first) / units, c[2].to_float(), c[3].to_float(), c[4].to_float(),
+				c[5].to_float(), c[1].to_float(), float(stamp)]))
+	if not _ok(truth.size() > 60 and samples.size() > 60, "smoothing: both logs are there", "%d true samples (one per tick), %d drawn frames" % [truth.size(), samples.size()]):
+		return
+	var marks: PackedStringArray = _read("t_path_marks.txt").split(" ")
+	var dive_from: float = _wrapped(marks[0].to_int(), first) / units
+	var dive_to: float = _wrapped(marks[1].to_int(), first) / units
+	var t0: float = truth[0][0]
+	var t1: float = truth[truth.size() - 1][0]
+	# Self-check: the clocks line up when each received snapshot equals the true sample with the same stamp.
+	var by_stamp: Dictionary = {}
+	for row: PackedFloat64Array in truth:
+		by_stamp[int(row[6])] = Vector3(row[1], row[2], row[3])
+	var matched: int = 0
+	var align: float = 0.0
+	for stamp: int in snaps:
+		if by_stamp.has(stamp):
+			matched += 1
+			align = maxf(align, (snaps[stamp] as Vector3).distance_to(by_stamp[stamp]))
+	_ok(matched >= 30 and align < 0.001, "measurement: each received snapshot equals the true sample with the same physics-clock stamp",
+			"%d of %d snapshots matched, largest difference %.6f m" % [matched, snaps.size(), align])
+	var errors: PackedFloat64Array = PackedFloat64Array()
+	var worst: float = 0.0
+	var worst_at: float = 0.0
+	var over: PackedStringArray = PackedStringArray()
+	var jitters: PackedFloat64Array = PackedFloat64Array()
+	var speeds: PackedFloat64Array = PackedFloat64Array()
+	var timing: PackedFloat64Array = PackedFloat64Array()
+	var offsets: PackedFloat64Array = PackedFloat64Array()
+	for row: PackedFloat64Array in truth:
+		offsets.append(row[0] + 1.0 / rate - row[5])
+	var clock_minus_wall: float = _pct(offsets, 0.5)
+	var prev: PackedFloat64Array = PackedFloat64Array()
+	var prev_speed: float = -1.0
+	for s: PackedFloat64Array in samples:
+		var t: float = s[4]
+		if t < t0 + 0.05 or t > t1 - 0.05:
+			prev = PackedFloat64Array()
+			prev_speed = -1.0
+			continue
+		var e: float = Vector3(s[1], s[2], s[3]).distance_to(_truth_at(truth, t))
+		errors.append(e)
+		timing.append((t - (s[0] + clock_minus_wall - LAG - roster.data.interpolation_delay_seconds)) * 1000.0)
+		if e > MAX_ERROR:
+			over.append("%.3f s (%s) %.3f m" % [t - t0, _segment(t - t0, dive_from - t0, dive_to - t0), e])
+		if e > worst:
+			worst = e
+			worst_at = t - t0
+		if not prev.is_empty() and s[0] - prev[0] > 0.004:
+			var speed: float = Vector2(s[1] - prev[1], s[3] - prev[3]).length() / (s[0] - prev[0])
+			var steady: bool = _steady(truth, t) and _steady(truth, prev[4])
+			if steady and prev_speed >= 0.0:
+				jitters.append(absf(speed - prev_speed))
+				speeds.append(speed)
+			prev_speed = speed if steady else -1.0
+		prev = s
+	var dump: PackedStringArray = PackedStringArray(["# path_s err_m timing_ms render_s newest_s min_offset_s starved host_ticks_s"])
+	var starved_at: PackedStringArray = PackedStringArray()
+	var last_starved: float = -1.0
+	for s: PackedFloat64Array in samples:
+		var t: float = s[4]
+		if t < t0 + 0.05 or t > t1 - 0.05:
+			continue
+		var e: float = Vector3(s[1], s[2], s[3]).distance_to(_truth_at(truth, t))
+		var tm: float = (t - (s[0] + clock_minus_wall - LAG - roster.data.interpolation_delay_seconds)) * 1000.0
+		dump.append("%.4f %.4f %.1f %.4f %.4f %.4f %d %.4f" % [t - t0, e, tm, t, s[5], s[6], int(s[7]), s[8]])
+		if last_starved >= 0.0 and s[7] > last_starved:
+			starved_at.append("%.3f s" % (t - t0))
+		last_starved = s[7]
+	_write("host_frames.txt", "\n".join(dump))
+	_info("starved frames inside the path window at path times: %s" % [starved_at])
+	var mean: float = _mean(errors)
+	var p95: float = _pct(errors, 0.95)
+	var j95: float = _pct(jitters, 0.95)
+	var jmax: float = _pct(jitters, 1.0)
+	var where: String = _segment(worst_at, dive_from - t0, dive_to - t0)
+	_info("smoothing at %.0f ms added lag + %.0f ms interpolation delay, physics-clock measurement: %d drawn frames over %.2f s of path; error mean %.4f m, p95 %.4f m, max %.4f m at %.3f s (%s; dive %.3f-%.3f s); %d frame(s) over %.2f m%s; jitter over %d steady frame pairs: mean %.4f, p95 %.4f, max %.4f m/s at a drawn speed of %.3f m/s"
+			% [LAG * 1000.0, roster.data.interpolation_delay_seconds * 1000.0, errors.size(), t1 - t0, mean, p95, worst, worst_at, where,
+			dive_from - t0, dive_to - t0, over.size(), MAX_ERROR, (": " + ", ".join(over)) if not over.is_empty() else "", jitters.size(), _mean(jitters), j95, jmax, _mean(speeds)])
+	_info("timing (wall clock, INFO only): drawn time minus (client's physics clock now - %.0f ms lag - %.0f ms delay): mean %.1f ms, p5 %.1f, p95 %.1f, min %.1f, max %.1f (negative = drawn older than due)"
+			% [LAG * 1000.0, roster.data.interpolation_delay_seconds * 1000.0, _mean(timing), _pct(timing, 0.05), _pct(timing, 0.95), _pct(timing, 0.0), _pct(timing, 1.0)])
+	_ok(errors.size() > 60 and mean <= MAX_MEAN_ERROR, "smoothing: mean position error <= %.2f m" % MAX_MEAN_ERROR, "mean %.4f m, p95 %.4f m over %d frames" % [mean, p95, errors.size()])
+	_ok(worst <= MAX_ERROR, "smoothing: max position error <= %.2f m" % MAX_ERROR, "max %.4f m at %.3f s into the path (%s)" % [worst, worst_at, where])
+	_ok(jitters.size() >= MIN_JITTER_PAIRS and j95 <= MAX_JITTER_P95 and jmax <= MAX_JITTER, "smoothing: no jitter (drawn speed steady while the true speed is)",
+			"p95 %.4f m/s (<= %.2f), max %.4f m/s (<= %.2f), %d pairs (>= %d)" % [j95, MAX_JITTER_P95, jmax, MAX_JITTER, jitters.size(), MIN_JITTER_PAIRS])
+
+
+## Which part of the scripted path a path time falls in.
+func _segment(t: float, dive_from: float, dive_to: float) -> String:
+	if t < WALK_SECONDS:
+		return "straight walk"
+	if t < WALK_SECONDS + TURN_SECONDS:
+		return "turn"
+	if t < dive_from:
+		return "walk after the turn"
+	if t <= dive_to:
+		return "dive, %.3f s after its start" % (t - dive_from)
+	return "standing after the dive"
+
+
+func _wrapped(a: int, b: int) -> int:
+	var d: int = (a - b) & 0xFFFFFFFF
+	return d - 0x100000000 if d >= 0x80000000 else d
+
+
+func _truth_at(truth: Array[PackedFloat64Array], t: float) -> Vector3:
+	var lo: int = 0
+	var hi: int = truth.size() - 1
+	while hi - lo > 1:
+		var mid: int = (lo + hi) / 2
+		if truth[mid][0] <= t:
+			lo = mid
+		else:
+			hi = mid
+	var a: PackedFloat64Array = truth[lo]
+	var b: PackedFloat64Array = truth[hi]
+	var f: float = clampf((t - a[0]) / maxf(b[0] - a[0], 0.000001), 0.0, 1.0)
+	return Vector3(a[1], a[2], a[3]).lerp(Vector3(b[1], b[2], b[3]), f)
+
+
+## True when the client's own horizontal velocity (logged each tick) is the same within 0.01 m/s at t - 0.1, t and
+## t + 0.1 s, and moving: positions are tick-stepped in wall time, so speeds from them are too noisy for this test.
+func _steady(truth: Array[PackedFloat64Array], t: float) -> bool:
+	var b: float = _truth_v(truth, t)
+	return b > 1.0 and absf(_truth_v(truth, t - 0.1) - b) < 0.01 and absf(_truth_v(truth, t + 0.1) - b) < 0.01
+
+
+func _truth_v(truth: Array[PackedFloat64Array], t: float) -> float:
+	var lo: int = 0
+	var hi: int = truth.size() - 1
+	while hi - lo > 1:
+		var mid: int = (lo + hi) / 2
+		if truth[mid][0] <= t:
+			lo = mid
+		else:
+			hi = mid
+	return truth[lo][4]
+
+
+func _mean(values: PackedFloat64Array) -> float:
+	if values.is_empty():
+		return NAN
+	var sum: float = 0.0
+	for v: float in values:
+		sum += v
+	return sum / values.size()
+
+
+func _pct(values: PackedFloat64Array, q: float) -> float:
+	if values.is_empty():
+		return NAN
+	var sorted: PackedFloat64Array = values.duplicate()
+	sorted.sort()
+	return sorted[clampi(int(ceil(q * sorted.size())) - 1, 0, sorted.size() - 1)]
+
+
+func _t_client() -> void:
+	await _wait_flag("t_host_up")
+	_ok(_s.join(LOCAL) == OK, "the client joins", "")
+	var game: LevelRotation = await _enter_game()
+	if not _ok(game != null, "the client is in the game", ""):
+		return
+	var roster: PlayerRoster = _roster(game)
+	var lives: Dictionary = _record_lives(roster)
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "both machines loaded", "")
+	var remotes: Array[RemotePlayer] = await _wait_remotes(roster, 1)
+	if not _ok(remotes.size() == 1 and remotes[0].get_peer_id() == 1, "the host's body appears on the client as Players/1", ""):
+		return
+	_check_teammate(game, roster, remotes[0], 1, "client")
+	_check_shot_sync(roster, 1, "client")
+	await _wait(func() -> bool: return game.player.is_on_floor(), 5.0)
+	await _face_clear_heading(game)
+	# The heading search stalls this machine for a moment; give the host's clock window (40 snapshots, 1.3 s) time to
+	# forget it, so the path measures the steady state. The stall's own effect is reported by the host (starved frames).
+	await _frames(120)
+	await _wait_still(remotes[0])
+	_check_spawns(game, remotes, "2 players, client's view")
+	_flag("t_client_at_start")
+	await _wait_flag("t_host_ready_for_path")
+	await _walk_path(game)
+	_flag("t_path_done")
+	await _wait_flag("t_travel")
+	game.travel_to_next_level()
+	_ok(await _wait(func() -> bool: return game.get_current_level_id() == &"plaza" and not game.is_traveling() and game.is_level_ready(), 60.0), "the client travels to the plaza", "")
+	_ok(_hdist(game.player.global_position, _start(game, 2)) < START_TOLERANCE, "after travel the client's player is at the plaza's slot 2 start", "at %s" % _v(game.player.global_position))
+	_ok(roster.get_remote_player(1) == remotes[0], "the host's body is still the same node after the level change", "")
+	await _frames(30)
+	_check_starvation(lives, "client, whole run")
+	_flag("t_client_traveled")
+	await _wait_flag("t_client_may_leave")
+	_s.leave()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 10.0), "the client leaves", "")
+
+
+## The path on the client's physics clock: walk WALK_SECONDS; walk while turning 90 deg left and looking 20 deg down
+## over TURN_SECONDS; walk WALK_AFTER_TURN_SECONDS; dive forward; stand 0.6 s after the dive. One true sample per
+## physics tick, taken when the next tick starts (physics_frame comes before any node's step, so the position is the
+## result of the tick before, the tick PlayerRoster stamped), stamped as PlayerRoster stamps a snapshot. The heart rate
+## is pinned each tick so the walking speed is constant. Wall time is kept only for the INFO timing line.
+func _walk_path(game: LevelRotation) -> void:
+	var p: PlayerController = game.player
+	var heart: HeartRate = game.heart
+	var rate: int = Engine.physics_ticks_per_second
+	var rows: PackedStringArray = PackedStringArray()
+	var yaw0: float = p.rotation.y
+	var begin: int = Engine.get_physics_frames()
+	var dive_tick: int = -1
+	var dive_end: int = -1
+	Input.action_press(&"move_forward")
+	while true:
+		await physics_frame
+		var f: int = Engine.get_physics_frames()
+		var stamp: int = ((f - 1) * PlayerSnapshot.TIME_UNITS_PER_SECOND / rate) & 0xFFFFFFFF
+		var at: Vector3 = p.global_position
+		rows.append("%d %.6f %.5f %.5f %.5f %.4f" % [stamp, Time.get_unix_time_from_system(), at.x, at.y, at.z, Vector2(p.velocity.x, p.velocity.z).length()])
+		heart.change_rate(HEART_PIN - heart.get_rate())
+		var el: float = float(f - begin) / rate
+		var k: float = clampf((el - WALK_SECONDS) / TURN_SECONDS, 0.0, 1.0)
+		p.rotation.y = yaw0 + deg_to_rad(90.0) * k
+		p.head.rotation.x = deg_to_rad(-20.0) * k
+		if dive_tick < 0 and el >= WALK_SECONDS + TURN_SECONDS + WALK_AFTER_TURN_SECONDS:
+			if p.dive_state.try_start(Vector2.ZERO, 1.0):
+				dive_tick = f
+		if dive_tick >= 0 and dive_end < 0 and not p.dive_state.is_diving():
+			dive_end = f
+			Input.action_release(&"move_forward")
+		if (dive_end >= 0 and f - dive_end > roundi(0.6 * rate)) or el > 12.0:
+			break
+	Input.action_release(&"move_forward")
+	_write("t_truth.txt", "\n".join(rows))
+	_write("t_path_marks.txt", "%d %d" % [(dive_tick * PlayerSnapshot.TIME_UNITS_PER_SECOND / rate) & 0xFFFFFFFF,
+			(dive_end * PlayerSnapshot.TIME_UNITS_PER_SECOND / rate) & 0xFFFFFFFF])
+	_ok(dive_tick >= 0 and dive_end >= 0, "the client's scripted path ran (walk, turn, walk, dive)",
+			"%d true samples over %d ticks" % [rows.size(), Engine.get_physics_frames() - begin])
+
+
+## Turns the client (in place) to the heading with the longest clear walk: a standing capsule is cast 14 m ahead, and
+## 12 m to the left from the point where the turn starts; the best of 36 headings by min(ahead / 12, left / 11).
+## Measurement setup only: the first path ran into furniture within a second, so few frames had a constant speed.
+func _face_clear_heading(game: LevelRotation) -> void:
+	await physics_frame
+	var p: PlayerController = game.player
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = BODY_RADIUS
+	shape.height = BODY_HEIGHT
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = p.collision_mask
+	q.exclude = [p.get_rid()]
+	var base: Vector3 = p.global_position + Vector3(0.0, BODY_HEIGHT * 0.5 + 0.15, 0.0)
+	var best_yaw: float = p.rotation.y
+	var best: float = -1.0
+	var best_a: float = 0.0
+	var best_b: float = 0.0
+	var began: int = Time.get_ticks_usec()
+	var ticks_before: int = Engine.get_physics_frames()
+	for i: int in 36:
+		var yaw: float = TAU * float(i) / 36.0
+		var fwd: Vector3 = Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var left: Vector3 = Vector3(-cos(yaw), 0.0, sin(yaw))
+		var a: float = _clear_run(space, q, base, fwd, 14.0)
+		var b: float = _clear_run(space, q, base + fwd * minf(a, 10.0), left, 12.0)
+		var score: float = minf(a / 12.0, b / 11.0)
+		if score > best:
+			best = score
+			best_yaw = yaw
+			best_a = a
+			best_b = b
+	var search_ms: float = (Time.get_ticks_usec() - began) / 1000.0
+	p.rotation.y = best_yaw
+	var wall_before: int = Time.get_ticks_usec()
+	await physics_frame
+	await physics_frame
+	_info("path heading %.0f deg: %.1f m clear ahead, %.1f m clear to the left from 10 m ahead; the 72 casts took %.1f ms, the next 2 ticks came %.1f ms later (%d tick(s) during the search)"
+			% [rad_to_deg(best_yaw), best_a, best_b, search_ms, (Time.get_ticks_usec() - wall_before) / 1000.0, Engine.get_physics_frames() - ticks_before])
+
+
+func _clear_run(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, from: Vector3, dir: Vector3, length: float) -> float:
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = dir * length
+	var r: PackedFloat32Array = space.cast_motion(q)
+	return length if r.is_empty() else r[0] * length
+
+
+# ---- three players -------------------------------------------------------------------------------------------
+
+func _r_host() -> void:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_flag("r_host_up")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 3), "two clients join", ""):
+		return
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	var game: LevelRotation = await _enter_game()
+	if not _ok(game != null, "the host is in the game", ""):
+		return
+	var roster: PlayerRoster = _roster(game)
+	var lives: Dictionary = _record_lives(roster)
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "all three loaded", "")
+	var remotes: Array[RemotePlayer] = await _wait_remotes(roster, 2)
+	if not _ok(remotes.size() == 2, "the host shows both clients' bodies", ""):
+		return
+	for r: RemotePlayer in remotes:
+		_check_teammate(game, roster, r, 2, "host")
+	_check_shot_sync(roster, 1, "host")
+	await _wait(func() -> bool: return game.player.is_on_floor(), 5.0)
+	for r: RemotePlayer in remotes:
+		await _wait_still(r)
+	_check_spawns(game, remotes, "3 players, host's view")
+	await _frames(120)
+	_check_starvation(lives, "host, 3 players")
+	for id: int in _s.multiplayer.get_peers():
+		_enet_info(id)
+	_flag("r_host_checked")
+	_ok(await _wait_flag("r_kill_time", 120.0), "the driver killed the third player's game", "")
+	var victim: int = _read("r_c2_id").to_int()
+	var t0: int = Time.get_ticks_msec()
+	var limit: float = _s.data.drop_timeout_seconds + 3.0
+	var gone: bool = await _wait(func() -> bool: return roster.get_remote_player(victim) == null, limit)
+	var took: float = (Time.get_ticks_msec() - t0) / 1000.0
+	await _frames(3)
+	_ok(gone and roster.get_remote_players().size() == 1 and roster.get_node_or_null(NodePath(str(victim))) == null,
+			"a drop: the dropped player's body and name are gone on the host within %.1f s" % limit, "gone after %.2f s; left %s" % [took, roster.get_children().map(func(n: Node) -> String: return String(n.name))])
+	_info("forwarded %d snapshots between the clients" % roster.get_forwarded_packet_count())
+	_flag("r_host_saw_drop")
+	await _wait_flag("r_c1_saw_drop", 30.0)
+	_s.leave()
+	await _wait(func() -> bool: return not _ended.is_empty(), 10.0)
+
+
+func _r_client() -> void:
+	await _wait_flag("r_host_up")
+	_ok(_s.join(LOCAL) == OK, "joins", "")
+	var game: LevelRotation = await _enter_game()
+	if not _ok(game != null, "in the game", ""):
+		return
+	var roster: PlayerRoster = _roster(game)
+	var lives: Dictionary = _record_lives(roster)
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "all three loaded", "")
+	var remotes: Array[RemotePlayer] = await _wait_remotes(roster, 2)
+	if not _ok(remotes.size() == 2, "both other players' bodies are shown (one through the host's forward)", ""):
+		return
+	for r: RemotePlayer in remotes:
+		_check_teammate(game, roster, r, 2, _role)
+	_check_shot_sync(roster, 1, _role)
+	await _wait(func() -> bool: return game.player.is_on_floor(), 5.0)
+	for r: RemotePlayer in remotes:
+		await _wait_still(r)
+	_check_spawns(game, remotes, "3 players, %s's view" % _role)
+	await _frames(120)
+	_check_starvation(lives, "%s, 3 players" % _role)
+	if _role == "r-c2":
+		_write("r_c2_id", str(_s.get_local_peer_id()))
+		_flag("r_c2_checked")
+		await _wait(func() -> bool: return false, 120.0)
+		return
+	_enet_info(1)
+	_flag("r_c1_checked")
+	_ok(await _wait_flag("r_kill_time", 120.0), "the driver killed the third player's game", "")
+	var victim: int = _read("r_c2_id").to_int()
+	var t0: int = Time.get_ticks_msec()
+	var limit: float = _s.data.drop_timeout_seconds + 3.0
+	var gone: bool = await _wait(func() -> bool: return roster.get_remote_player(victim) == null, limit)
+	_ok(gone and roster.get_remote_players().size() == 1, "a drop: the dropped player's body is gone on the other client within %.1f s" % limit,
+			"gone after %.2f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	_flag("r_c1_saw_drop")
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 30.0), "the host closes the session; this client ends cleanly", "")

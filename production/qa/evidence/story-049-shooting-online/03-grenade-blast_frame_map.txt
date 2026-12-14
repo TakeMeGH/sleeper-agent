@@ -1,0 +1,9 @@
+# Frame map for 03-grenade-blast.png (story 049 part B2), taken 2026-12-13 (take 5, scratchpad p049_shot-5).
+# Client view over ENet on localhost: host headless, client in xvfb, gl_compatibility, 1280x720, --write-movie, --fixed-fps 30.
+# Probe: .scratch/probes/p049_shot.gd / p049_shot.sh. PNG index = process frame (shot00000101.png = process frame 101);
+# 147 PNGs, the SHOT lines run from process 40 to 146. Logs beside this file: _client.log.txt, _host.log.txt.
+# Chosen: shot00000101.png = process frame 101, one frame after the host's BLAST reached the client. Its SHOT line:
+SHOT frame process=101 drawn=101 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=1
+# What it shows: the host's grenade blast. The host aimed at the enemy's feet, but the grenade struck the pillar beside the
+# host's body and went off there. The fireball and flying debris are beside "Player 1", and the blast's light turns the
+# floor, ceiling and walls orange. The two enemies stand at the back, left of the crosshair.

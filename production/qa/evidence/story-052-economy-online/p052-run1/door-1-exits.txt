@@ -1,0 +1,2 @@
+exit door-host 1
+exit door-client 1

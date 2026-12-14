@@ -1,0 +1,66 @@
+6a7
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+8a10
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+9a12
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+26a30
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+28a33
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=0.10
+29a35
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=0.10
+46a53
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+48a56
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+49a58
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+66a76
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+68a79
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+69a81
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+86a99
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+88a102
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+89a104
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+106a122
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+108a125
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+109a127
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+122a141
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+124a144
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+125a146
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+138a160
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+140a163
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+141a165
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+165a190
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+167a193
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+168a195
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+186a214
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+188a217
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+189a219
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00
+207a238
+> PROBE event phase_buckle at N ms (frame N) alpha=0.000 ts=1.00
+209a241
+> PROBE event gun_released at N ms (frame N) alpha=0.000 ts=1.00
+210a243
+> PROBE event phase_settle at N ms (frame N) alpha=0.000 ts=1.00

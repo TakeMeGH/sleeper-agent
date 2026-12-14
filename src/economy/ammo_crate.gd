@@ -1,7 +1,8 @@
 class_name AmmoCrate
 extends BuyStation
 ## Ammo crate: fills the spare ammo of the gun in hand to its max. Refuses with the pistol in hand (its spare is
-## endless) and with a full gun. The lid opens and closes on a buy (real time).
+## endless) and with a full gun. The lid opens and closes on a buy (real time). Online (story 052) a teammate's buy
+## opens the lid and plays the sounds here too (_on_bought with no context, from show_teammate_buy).
 
 @export var crate_data: AmmoCrateData
 @export var lid: Node3D
@@ -56,6 +57,11 @@ func _check_goods(context: BuyContext) -> Refusal:
 
 func _deliver(context: BuyContext) -> void:
 	context.holder.fill_spare_in_hand()
+
+
+## Story 052: online, the host checks every buy (the ammo goes to the buyer's own gun on the buyer's machine).
+func is_host_checked() -> bool:
+	return true
 
 
 func _on_bought(context: BuyContext) -> void:

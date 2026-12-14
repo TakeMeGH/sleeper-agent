@@ -1,0 +1,15 @@
+PROBE PASS solo: solo start_run() loads the game | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS solo: solo: the game scene and its level are ready | 
+PROBE PASS solo: solo: no peer, this machine decides | 
+PROBE INFO solo: solo: the tutorial holds the first wave (today's solo behaviour); the probe releases it
+PROBE PASS solo: solo: no enemy stream exists (nothing can be sent) | 
+WAVE started 1
+PROBE PASS solo: solo: wave 1 spawns enemies | 
+PROBE PASS solo: solo: enemies think, navigate and target the player as today | think 181
+PROBE PASS solo: solo: the spawner runs wave 1 | 
+PROBE PASS solo: solo: no stream id was given (no EnemySync) | 
+PROBE DONE solo checks=8 fails=0
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 3 resources still in use at exit (run with --verbose for details).

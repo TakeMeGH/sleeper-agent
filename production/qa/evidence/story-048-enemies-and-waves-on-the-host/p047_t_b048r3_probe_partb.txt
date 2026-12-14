@@ -1,0 +1,66 @@
+PROBE DONE t-client checks=21 fails=0
+PROBE PASS t-client: the client joins | 
+PROBE PASS t-client: the client is in the game | 
+PROBE PASS t-client: t-client: teammate 1 recorded from before its first snapshot | 
+PROBE PASS t-client: both machines loaded | 
+PROBE PASS t-client: the host's body appears on the client as Players/1 | 
+PROBE PASS t-client: client: teammate 1 is Players/1 | children ["1"]
+PROBE PASS t-client: client: 'the player' group still finds only this machine's Player | 
+PROBE PASS t-client: client: teammate 1 has no collider (players pass through) | 
+PROBE PASS t-client: client: teammate 1 has no camera, HUD, screen look or sound | 
+PROBE PASS t-client: client: teammate 1 shows the Session's name and slot colour | "Player 1" slot 1 colour e69e00
+PROBE INFO t-client: path heading 280 deg: 9.2 m clear ahead, 8.8 m clear to the left from 10 m ahead; the 72 casts took 3.4 ms, the next 2 ticks came 29.9 ms later (2 tick(s) during the search)
+PROBE PASS t-client: 2 players, client's view: this machine's player is at slot 2's start | at (-1.50, 0.00, -8.16), start (-1.50, 0.00, -8.16)
+PROBE PASS t-client: 2 players, client's view: teammate 1 (slot 1) is drawn at slot 1's start | drawn (0.00, 0.00, -8.16), start (0.00, 0.00, -8.16), off by 0.000 m
+PROBE PASS t-client: 2 players, client's view: 2 players at distinct starts, nobody overlaps | slots [2, 1]; closest pair slots 2-1 1.50 m apart (bodies touch below 0.70 m)
+PROBE PASS t-client: the client's scripted path ran (walk, turn, walk, dive) | 359 true samples over 359 ticks
+PROBE PASS t-client: the client travels to the plaza | 
+PROBE PASS t-client: after travel the client's player is at the plaza's slot 2 start | at (1.54, 0.00, 14.42)
+PROBE PASS t-client: the host's body is still the same node after the level change | 
+PROBE PASS t-client: client, whole run: teammate 1 drawn frames recorded | 687 frames
+PROBE INFO t-client: client, whole run: teammate 1 over 11.5 s from its first snapshot: 687 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS t-client: client, whole run: teammate 1 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 656 (0.00 %)
+PROBE PASS t-client: client, whole run: teammate 1 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE PASS t-client: the client leaves | 
+PROBE DONE t-host checks=34 fails=0
+PROBE PASS t-host: host opens a session | port 24565
+PROBE PASS t-host: a client joins | 
+PROBE PASS t-host: the host starts the run | 
+PROBE PASS t-host: the host is in the game | 
+PROBE PASS t-host: t-host: teammate 356568139 recorded from before its first snapshot | 
+PROBE PASS t-host: both machines loaded | 
+PROBE INFO t-host: added lag on the host: every incoming snapshot is held 100 ms; interpolation delay 100 ms; send rate 30 Hz
+PROBE PASS t-host: the client's body appears on the host | 
+PROBE PASS t-host: host: teammate 356568139 is Players/356568139 | children ["356568139"]
+PROBE PASS t-host: host: 'the player' group still finds only this machine's Player | 
+PROBE PASS t-host: host: teammate 356568139 has no collider (players pass through) | 
+PROBE PASS t-host: host: teammate 356568139 has no camera, HUD, screen look or sound | 
+PROBE PASS t-host: host: teammate 356568139 shows the Session's name and slot colour | "Player 2" slot 2 colour 57b5e8
+PROBE PASS t-host: the client stands at its start | 
+PROBE PASS t-host: 2 players, host's view: this machine's player is at slot 1's start | at (0.00, 0.00, -8.16), start (0.00, 0.00, -8.16)
+PROBE PASS t-host: 2 players, host's view: teammate 356568139 (slot 2) is drawn at slot 2's start | drawn (-1.50, 0.00, -8.16), start (-1.50, 0.00, -8.16), off by 0.000 m
+PROBE PASS t-host: 2 players, host's view: 2 players at distinct starts, nobody overlaps | slots [1, 2]; closest pair slots 1-2 1.50 m apart (bodies touch below 0.70 m)
+PROBE PASS t-host: pass-through: the host's player walks through the teammate's body | closest 0.00 m between centres (two bodies would stop at 0.70 m), walked 0.67 m past it
+PROBE PASS t-host: the client walked its path | 
+PROBE PASS t-host: smoothing: both logs are there | 359 true samples (one per tick), 400 drawn frames
+PROBE PASS t-host: measurement: each received snapshot equals the true sample with the same physics-clock stamp | 179 of 200 snapshots matched, largest difference 0.000008 m
+PROBE INFO t-host: starved frames inside the path window at path times: []
+PROBE INFO t-host: smoothing at 100 ms added lag + 100 ms interpolation delay, physics-clock measurement: 352 drawn frames over 5.97 s of path; error mean 0.0006 m, p95 0.0014 m, max 0.0556 m at 3.833 s (dive, 0.233 s after its start; dive 3.600-5.367 s); 0 frame(s) over 0.35 m; jitter over 159 steady frame pairs: mean 0.0104, p95 0.0295, max 0.0988 m/s at a drawn speed of 4.830 m/s
+PROBE INFO t-host: timing (wall clock, INFO only): drawn time minus (client's physics clock now - 100 ms lag - 100 ms delay): mean -9.5 ms, p5 -9.6, p95 -9.2, min -9.6, max -8.9 (negative = drawn older than due)
+PROBE PASS t-host: smoothing: mean position error <= 0.10 m | mean 0.0006 m, p95 0.0014 m over 352 frames
+PROBE PASS t-host: smoothing: max position error <= 0.35 m | max 0.0556 m at 3.833 s into the path (dive, 0.233 s after its start)
+PROBE PASS t-host: smoothing: no jitter (drawn speed steady while the true speed is) | p95 0.0295 m/s (<= 0.25), max 0.0988 m/s (<= 0.75), 159 pairs (>= 30)
+PROBE INFO t-host: frames the client's body was drawn with no newer snapshot (stream starved): 1 of 400
+PROBE PASS t-host: the host sees the client's state: walking, the dive with its phases, the turn, the look pitch | walking true, dive phases ["DIVE_LAUNCH", "AIRBORNE", "SLIDE", "GET_UP"], turned 90.0 deg (true 90), pitch down to -20.0 deg (true -20), gun pistol
+PROBE PASS t-host: the gun in hand arrives (the pistol), not consuming, not reloading | 
+PROBE PASS t-host: the host travels to the plaza | 
+PROBE PASS t-host: the client travels to the plaza | 
+PROBE PASS t-host: travel: the same teammate node follows into the plaza, at slot 2's start | drawn (1.54, 0.00, 14.42), start (1.54, 0.00, 14.42)
+PROBE PASS t-host: travel: the body jumps to the new level, no frame drawn in between | 106 frames, 0 in between, jump of 33.6 m, placements 0 -> 1
+PROBE PASS t-host: host, whole run: teammate 356568139 drawn frames recorded | 699 frames
+PROBE INFO t-host: host, whole run: teammate 356568139 over 11.7 s from its first snapshot: 699 drawn frames, 2 starved (1 in the warm-up), 2 run(s): at 0.114 s: 1 frame(s), 0.016 s, offset 1.3245 -> 1.3734 s; at 10.663 s: 1 frame(s), 0.017 s, offset 1.4209 -> 1.4047 s
+PROBE PASS t-host: host, whole run: teammate 356568139 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 1 of 667 (0.15 %)
+PROBE PASS t-host: host, whole run: teammate 356568139 never frozen longer than 0.10 s (longest starved run) | longest 0.017 s at 10.663 s after the first snapshot
+PROBE INFO t-host: stream on the host: sent 355 snapshots, 11360 payload bytes; received 352, rejected 0
+PROBE PASS t-host: a leave: the client's body and name are gone within 4.0 s | gone after 0.02 s, node freed true
+PROBE PASS t-host: the run goes on after the leave | 

@@ -1,0 +1,6 @@
+== p047 t b048
+== scenario t run b048: PASS=54 FAIL=1 script-errors=0
+== p047 solo b048
+== scenario solo run b048: PASS=20 FAIL=0 script-errors=0
+== scenario t run b048r2: PASS=55 FAIL=0 script-errors=0
+== scenario t run b048r3: PASS=55 FAIL=0 script-errors=0

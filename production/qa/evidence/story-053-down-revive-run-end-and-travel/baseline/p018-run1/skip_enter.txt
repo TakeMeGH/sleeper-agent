@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PROBE layers fade=20 tip=25 results=30 hud=3
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+LEVEL canteen nav polygons=220
+PROBE frame1 alpha=1.000 ready=true
+PROBE level clear frame=19 ready_frame=1 violations=0
+PROBE run_end_requested passed_out frame=95
+PROBE event stage_collapse at 0 ms (frame 95) alpha=0.000 ts=1.00
+PROBE event phase_buckle at 0 ms (frame 95) alpha=0.000 ts=1.00
+PROBE crosshair_visible_after_end=false
+PROBE fall_side=1 cam_start=(0.0, 1.601, -8.16)
+PROBE event gun_released at 67 ms (frame 100) alpha=0.000 ts=1.00
+PROBE event phase_fall at 250 ms (frame 111) alpha=0.000 ts=1.00
+PROBE event phase_settle at 901 ms (frame 150) alpha=0.000 ts=1.00
+PROBE event phase_rest at 1100 ms (frame 162) alpha=0.000 ts=1.00
+PROBE event stage_hold at 1100 ms (frame 162) alpha=0.000 ts=1.00
+PROBE event stage_fade at 2317 ms (frame 235) alpha=0.000 ts=1.00
+PROBE event stage_tip at 2833 ms (frame 266) alpha=1.000 ts=1.00
+PROBE skip input sent at 3550 ms, tip showing=true
+PROBE event stage_results at 3566 ms (frame 309) alpha=1.000 ts=1.00
+PROBE 2 s after skip: results_shown=true restarting=false same_scene=true stages=stage_collapse,phase_buckle,gun_released,phase_fall,phase_settle,phase_rest,stage_hold,stage_fade,stage_tip,stage_results
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+--- p018_run.sh checks
+CHECK PASS skip_enter X1 probe ran to its end (exit 0, PROBE output, no TIMEOUT) | exit=0 lines=18
+CHECK PASS skip_enter L1 layers fade 20, tip 25, results 30, HUD 3 | layers fade=20 tip=25 results=30 hud=3
+CHECK PASS skip_enter S1 level starts black and clears only once ready | frame1 alpha=1.000 ready=true; level clear frame=19 ready_frame=1 violations=0
+CHECK PASS skip_enter R1 run ends (passed_out) | run_end_requested passed_out
+CHECK PASS skip_enter R2 crosshair hidden after run end | crosshair_visible_after_end=false
+CHECK PASS skip_enter R3 fall side 1 | fall_side=1
+CHECK PASS skip_enter R4 stage order collapse, buckle, gun, fall, settle, rest, hold, fade, tip, results | stage_collapse,phase_buckle,gun_released,phase_fall,phase_settle,phase_rest,stage_hold,stage_fade,stage_tip,stage_results
+CHECK PASS skip_enter R5 times within 50 ms of story 018's (unscaled; results = tip with no tip) | stage_collapse=0 phase_buckle=0 gun_released=67 phase_fall=250 phase_settle=901 phase_rest=1100 stage_hold=1100 stage_fade=2317 stage_tip=2833 stage_results=3566
+CHECK PASS skip_enter K1 skip sent while the tip shows | skip input sent at 3550 ms, tip showing=true
+CHECK PASS skip_enter K2 results within 50 ms of the skip | results-skip=16 ms
+CHECK PASS skip_enter K3 2 s later: results shown, not restarting, same scene | 2 s after skip: results_shown=true restarting=false same_scene=true
+CHECKS mode=skip_enter exit=0 PASS=11 FAIL=0 script-errors=0 other-errors=0

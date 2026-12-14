@@ -2,6 +2,8 @@ class_name LevelExit
 extends Area3D
 ## Level exit trigger. Hidden and not triggerable until open() is called; open it shows a green
 ## light and walking in asks the game to travel to the next level.
+## Story 053: the walk-in asks LevelRotation.travel_from_exit, which online travels only when every living player is
+## inside (the host counts them with contains_point). Solo travels at once, as before.
 
 signal opened
 signal player_entered
@@ -13,6 +15,11 @@ signal player_entered
 ## Alpha of the glowing box once open.
 @export var open_alpha: float = 0.22
 @export var light_range: float = 8.0
+## Story 053 (online exit count): metres below the box's bottom at which a player's feet still count as inside
+## (contains_point). The box's origin sits a few centimetres above the floor (canteen: 0.069 m), so a standing
+## player's feet are just under it, where solo's Area3D overlap still counts their 1.8 m capsule. 0.5 m covers that
+## and a step, and stays far below the box's 3 m height.
+@export var feet_below_meters: float = 0.5
 
 var _open: bool = false
 var _material: StandardMaterial3D
@@ -74,6 +81,15 @@ func is_exit_open() -> bool:
 	return _open
 
 
+## Story 053: true when the world point [param p] (a player's feet) is inside the trigger box, open or not. Feet up
+## to feet_below_meters under the box's bottom count, as a standing player's capsule overlaps the box there.
+func contains_point(p: Vector3) -> bool:
+	var local: Vector3 = global_transform.affine_inverse() * p
+	var half: Vector3 = trigger_size * 0.5
+	return absf(local.x) <= half.x and absf(local.z) <= half.z and local.y >= -feet_below_meters \
+			and local.y <= trigger_size.y
+
+
 func _apply_look() -> void:
 	if _material == null:
 		return
@@ -92,5 +108,9 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	player_entered.emit()
 	var game: Node = get_tree().get_first_node_in_group(&"game")
-	if game != null and game.has_method(&"travel_to_next_level"):
+	if game == null:
+		return
+	if game.has_method(&"travel_from_exit"):
+		game.call_deferred(&"travel_from_exit")
+	elif game.has_method(&"travel_to_next_level"):
 		game.call_deferred(&"travel_to_next_level")

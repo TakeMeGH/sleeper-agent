@@ -1,0 +1,153 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+Movie Maker mode enabled, recording movie in 1280×720 @ 30 FPS...
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION joining 127.0.0.1:24565
+SHOT client joins: OK
+SESSION accepted: 2 player(s), this machine is id 567232733
+SESSION run started by the host
+ENEMYSYNC client: states at 20 Hz, drawn 150 ms behind
+PLAYERS teammate added: Player 1 (slot 1, id 1)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+ENEMYSYNC level ready: visit 0; 0 stale packet(s) dropped so far {  }
+SHOT frame process=4 drawn=4 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=5 drawn=5 shown=0 in_view=0 nearest=inf wave=1
+PLAYERS anomaly: teammate 1 starved: drawn 150.9 ms past the newest snapshot; clock offset 1.7214 -> 1.9073 s
+SHOT frame process=6 drawn=6 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=7 drawn=7 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=8 drawn=8 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=9 drawn=9 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=10 drawn=10 shown=0 in_view=0 nearest=inf wave=1
+PLAYERS anomaly: teammate 1 starved: drawn 117.3 ms past the newest snapshot; clock offset 1.7166 -> 1.8688 s (+1 more since the last line)
+SHOT frame process=11 drawn=11 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=12 drawn=12 shown=0 in_view=0 nearest=inf wave=1
+WAVE started 1
+SHOT frame process=13 drawn=13 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=14 drawn=14 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=15 drawn=15 shown=0 in_view=0 nearest=inf wave=1
+PLAYERS anomaly: teammate 1 starved: drawn 110.2 ms past the newest snapshot; clock offset 1.7069 -> 1.8521 s (+3 more since the last line)
+SHOT frame process=16 drawn=16 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=17 drawn=17 shown=0 in_view=0 nearest=inf wave=1
+SHOT frame process=18 drawn=18 shown=1 in_view=1 nearest=20.37 wave=1
+SHOT frame process=19 drawn=19 shown=1 in_view=1 nearest=20.37 wave=1
+SHOT frame process=20 drawn=20 shown=2 in_view=2 nearest=19.45 wave=1
+PLAYERS anomaly: teammate 1 starved: drawn 196.4 ms past the newest snapshot; clock offset 2.7118 -> 2.9433 s (+4 more since the last line)
+SHOT frame process=21 drawn=21 shown=2 in_view=2 nearest=19.45 wave=1
+SHOT frame process=22 drawn=22 shown=3 in_view=3 nearest=19.45 wave=1
+SHOT frame process=23 drawn=23 shown=3 in_view=3 nearest=19.45 wave=1
+SHOT frame process=24 drawn=24 shown=3 in_view=3 nearest=19.45 wave=1
+SHOT frame process=25 drawn=25 shown=4 in_view=3 nearest=7.44 wave=1
+SHOT frame process=26 drawn=26 shown=4 in_view=3 nearest=6.62 wave=1
+SHOT frame process=27 drawn=27 shown=5 in_view=3 nearest=5.69 wave=1
+SHOT frame process=28 drawn=28 shown=5 in_view=3 nearest=4.85 wave=1
+SHOT frame process=29 drawn=29 shown=6 in_view=3 nearest=4.12 wave=1
+SHOT frame process=30 drawn=30 shown=6 in_view=3 nearest=3.36 wave=1
+SHOT frame process=31 drawn=31 shown=6 in_view=3 nearest=2.68 wave=1
+SHOT frame process=32 drawn=32 shown=7 in_view=3 nearest=2.23 wave=1
+SHOT frame process=33 drawn=33 shown=7 in_view=3 nearest=2.23 wave=1
+SHOT frame process=34 drawn=34 shown=8 in_view=4 nearest=2.23 wave=1
+SHOT frame process=35 drawn=35 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=36 drawn=36 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=37 drawn=37 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=38 drawn=38 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=39 drawn=39 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=40 drawn=40 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=41 drawn=41 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=42 drawn=42 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=43 drawn=43 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=44 drawn=44 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=45 drawn=45 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=46 drawn=46 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=47 drawn=47 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=48 drawn=48 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=49 drawn=49 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=50 drawn=50 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=51 drawn=51 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=52 drawn=52 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=53 drawn=53 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=54 drawn=54 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=55 drawn=55 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=56 drawn=56 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=57 drawn=57 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=58 drawn=58 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=59 drawn=59 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=60 drawn=60 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=61 drawn=61 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=62 drawn=62 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=63 drawn=63 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=64 drawn=64 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=65 drawn=65 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=66 drawn=66 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=67 drawn=67 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=68 drawn=68 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=69 drawn=69 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=70 drawn=70 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=71 drawn=71 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=72 drawn=72 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=73 drawn=73 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=74 drawn=74 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=75 drawn=75 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=76 drawn=76 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=77 drawn=77 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=78 drawn=78 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=79 drawn=79 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=80 drawn=80 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=81 drawn=81 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=82 drawn=82 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=83 drawn=83 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=84 drawn=84 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=85 drawn=85 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=86 drawn=86 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=87 drawn=87 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=88 drawn=88 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=89 drawn=89 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=90 drawn=90 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=91 drawn=91 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=92 drawn=92 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=93 drawn=93 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=94 drawn=94 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=95 drawn=95 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=96 drawn=96 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=97 drawn=97 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=98 drawn=98 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=99 drawn=99 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=100 drawn=100 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=101 drawn=101 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=102 drawn=102 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=103 drawn=103 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=104 drawn=104 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=105 drawn=105 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=106 drawn=106 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=107 drawn=107 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=108 drawn=108 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=109 drawn=109 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=110 drawn=110 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=111 drawn=111 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=112 drawn=112 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=113 drawn=113 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=114 drawn=114 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=115 drawn=115 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=116 drawn=116 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=117 drawn=117 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=118 drawn=118 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=119 drawn=119 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=120 drawn=120 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=121 drawn=121 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=122 drawn=122 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT frame process=123 drawn=123 shown=9 in_view=6 nearest=2.23 wave=1
+SHOT client done after 120 frames (held 90)
+SESSION session ended: "The connection to the host was lost."
+PLAYERS teammate removed: id 1
+--------------------------------------------------------------------------------
+Done recording movie at path: /tmp/claude-0/s/030045536102/scratchpad/p048_shot/frames/shot.png
+144 frames at 30 FPS (movie length: 00:00:04:24), recorded in 00:00:28 (14% of real-time speed).
+CPU render time: 1.37 seconds (average: 9.53 ms/frame)
+GPU render time: 1.74 seconds (average: 12.05 ms/frame)
+Encoding time: 14.18 seconds (average: 98.46 ms/frame)
+--------------------------------------------------------------------------------

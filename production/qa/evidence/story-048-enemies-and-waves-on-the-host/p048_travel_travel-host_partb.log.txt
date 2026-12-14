@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+PROBE PASS travel-host: host opens a session | port 24565
+SESSION player joined: Player 2 (slot 2, id 1230525946)
+PROBE PASS travel-host: a client joins | 
+SESSION run started with 2 player(s)
+PROBE PASS travel-host: the host starts the run | 
+ENEMYSYNC host: states at 20 Hz, drawn 150 ms behind
+PLAYERS teammate added: Player 2 (slot 2, id 1230525946)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+PROBE PASS travel-host: host: the game and its level are ready | 
+PROBE PASS travel-host: host: the spawner made an EnemySync that sends | 
+ENEMYSYNC client 1230525946 has loaded visit 0
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+WaveSpawner: wave 1 sized for 2 players: 9 enemies (solo 6)
+WAVE started 1
+EXIT open level=canteen
+ENEMYSYNC travel sent: level 1 visit 1
+WAVE hold: visit 1 waits for every client to load plaza
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=4
+PROBE PASS travel-host: host: travelled to the plaza (visit 1) | level plaza
+PROBE PASS travel-host: host: the plaza's first wave is held while the client is still loading | client loaded visit 0
+PLAYERS anomaly: teammate 1230525946 starved: drawn 3.4 ms past the newest snapshot; clock offset 1.5019 -> 1.5403 s
+ENEMYSYNC client 1230525946 has loaded visit 1
+WAVE hold released: every client loaded visit 1 after 2111 ms
+PROBE PASS travel-host: host: the hold is released once the client has loaded the plaza | released true after 2039 ms; client loaded visit 1
+WaveSpawner: wave 4 sized for 2 players: 11 enemies (solo 7)
+WAVE started 4
+PROBE PASS travel-host: host: the plaza's first wave (wave 4) spawned in full | 7 of 7, mix { &"boss": 1, &"melee": 4, &"ranged_pistol": 1, &"ranged_shotgun": 1 }
+PROBE PASS travel-host: host: its first plaza enemy spawned only after the client had loaded the plaza | client's loaded visit at the first spawn: 1; first spawn 4592 ms after the plaza loaded here
+PROBE PASS travel-host: host: the client finished its checks | 
+PROBE DONE travel-host checks=11 fails=0
+WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

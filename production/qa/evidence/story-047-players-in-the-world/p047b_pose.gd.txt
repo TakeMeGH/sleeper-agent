@@ -1,0 +1,106 @@
+extends SceneTree
+## Story 047 part B: one-process look test of the teammate body with a fake snapshot stream (no network).
+## Poses: walk, dive airborne, slide, coffee, wall. Saves one PNG per pose to dir=.
+var _dir: String = "."
+var _remote: RemotePlayer
+var _t0: float = 0.0
+var _mode: String = "walk"
+var _stamp: float = 0.0
+var _wall: StaticBody3D
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_run.call_deferred()
+
+func _snap(pos: Vector3, yaw: float, pitch: float, walking: bool, phase: int, consume: int, shots: int) -> void:
+	var s: PlayerSnapshot = PlayerSnapshot.new()
+	s.origin_peer = 2
+	s.time_stamp = int(_stamp * PlayerSnapshot.TIME_UNITS_PER_SECOND) & 0xFFFFFFFF
+	s.position = pos
+	s.yaw = yaw
+	s.pitch = pitch
+	s.walking = walking
+	s.diving = phase != 0
+	s.dive_phase = phase
+	s.on_floor = phase != 2 and phase != 1
+	s.gun_index = 1
+	s.consume_index = consume
+	s.shot_counter = shots & 0xFF
+	_remote.push_snapshot(s, Time.get_ticks_usec() / 1000000.0)
+
+func _run() -> void:
+	var world: Node3D = Node3D.new()
+	root.add_child(world)
+	var env: WorldEnvironment = WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.35, 0.4, 0.45)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.6, 0.6)
+	world.add_child(env)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	world.add_child(sun)
+	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(40, 40)
+	floor_mesh.mesh = plane
+	world.add_child(floor_mesh)
+	var cam: Camera3D = Camera3D.new()
+	world.add_child(cam)
+	cam.global_position = Vector3(0, 1.6, 6)
+	cam.look_at(Vector3(0, 1.0, 0))
+	_remote = (load("res://src/player/remote_player.tscn") as PackedScene).instantiate() as RemotePlayer
+	_remote.setup(2, "Player 2", 2, Color(0.34, 0.71, 0.91))
+	world.add_child(_remote)
+	var shots: int = 0
+	var shots_list: Array = [["walk", 1.4], ["air", 1.0], ["slide", 1.0], ["coffee", 1.5], ["pitchdown", 1.2], ["shoot", 0.5], ["wall", 1.2]]
+	for item: Array in shots_list:
+		_mode = item[0]
+		var until: float = Time.get_ticks_msec() / 1000.0 + float(item[1])
+		var x: float = -2.0
+		while Time.get_ticks_msec() / 1000.0 < until:
+			await process_frame
+			_stamp += 1.0 / 30.0
+			var yaw_side: float = -PI / 2.0
+			match _mode:
+				"walk":
+					x = -2.0 + fmod(_stamp, 1.0) * 4.0
+					_snap(Vector3(x, 0, 0), yaw_side, 0.0, true, 0, 0, shots)
+				"air":
+					_snap(Vector3(-1.0 + fmod(_stamp, 0.5) * 2.0, 0.6, 0), yaw_side, 0.0, false, 2, 0, shots)
+				"slide":
+					_snap(Vector3(-1.0 + fmod(_stamp, 0.5) * 1.0, 0.0, 0), yaw_side, 0.0, false, 3, 0, shots)
+				"coffee":
+					_snap(Vector3(0, 0, 0), PI * 0.85, -0.1, false, 0, 1, shots)
+				"pitchdown":
+					_snap(Vector3(0, 0, 0), yaw_side, -0.6, false, 0, 0, shots)
+				"shoot":
+					shots += 1
+					_snap(Vector3(0, 0, 0), yaw_side, 0.0, false, 0, 0, shots)
+				"wall":
+					if _wall == null:
+						_wall = StaticBody3D.new()
+						var shape: CollisionShape3D = CollisionShape3D.new()
+						var box: BoxShape3D = BoxShape3D.new()
+						box.size = Vector3(4, 3, 0.3)
+						shape.shape = box
+						_wall.add_child(shape)
+						var mesh: MeshInstance3D = MeshInstance3D.new()
+						var bm: BoxMesh = BoxMesh.new()
+						bm.size = box.size
+						mesh.mesh = bm
+						_wall.add_child(mesh)
+						world.add_child(_wall)
+						_wall.global_position = Vector3(0, 1.5, 3)
+					_snap(Vector3(0, 0, 0), PI, 0.0, false, 0, 0, shots)
+		await RenderingServer.frame_post_draw
+		var img: Image = root.get_viewport().get_texture().get_image()
+		img.save_png("%s/pose_%s.png" % [_dir, _mode])
+		var body: PlayerBody = _remote.body
+		var tag: PlayerNameTag = _remote.name_label as PlayerNameTag
+		print("POSE %s state=%s tag alpha=%.2f occluded=%s scale=%.2f head=%s gunprop=%d" % [_mode, body.get_pose_state(),
+				tag.get_alpha(), tag.is_occluded(), tag.get_size_scale(), body.get_head_local_position(), body.get_gun_prop_index()])
+	quit()

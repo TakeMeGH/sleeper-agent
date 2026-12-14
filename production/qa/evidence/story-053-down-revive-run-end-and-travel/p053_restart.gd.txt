@@ -1,0 +1,68 @@
+extends "res://.scratch/probes/p053.gd"
+## Story 053 repro (from p053_shot run 3: the client started a restarted run DOWN). Headless, real ENet, two players.
+##   godot --headless --path . -s res://.scratch/probes/p053_restart.gd -- restart-host|restart-client dir=<folder> fps=<n>
+## The client passes out (DOWN); the host has a heart attack (everyone down: the results). Once the results are up the
+## client drops to fps=<n> (Engine.max_fps; a slow machine: its old scene keeps sending STATEs that carry its failure
+## for longer), then the host presses Restart (pressed.emit after the input guard). In the restarted run, 3 s after both
+## are bound: the host logs the client's life, LifeSync downs and PlayerStateSync failures_recorded /
+## failures_from_state; the client logs its own life.
+## Pass: the client is PLAYING in the restarted run on both machines and no failure was recorded there.
+
+var _fps: int = 5
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "restart-host"
+	_scn = "restart"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("fps="):
+			_fps = int(arg.substr(4))
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _new_scene(old_id: int) -> bool:
+	var other: bool = await _wait(func() -> bool: return current_scene != null and current_scene.get_instance_id() != old_id, LOAD_WAIT)
+	return other and await _enter_game(2)
+
+
+func _restart_host() -> void:
+	var c: int = await _peer_of("client")
+	await _wait_row(c, RunState.Life.DOWN, 0.0, 40.0)
+	var f: Array = await _fail_heart(RATE_HIGH_FAIL)
+	_ok(not f.is_empty(), "host: the heart attack", "")
+	_ok(await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 2.0), "host: the results show", "")
+	await _wait_flag("c_slow", 30.0)
+	await _sleep(_rse().data.restart_input_guard + 0.3)
+	var old_id: int = current_scene.get_instance_id()
+	(_rse().get(&"_team_panel").get(&"_restart_button") as Button).pressed.emit()
+	if not _ok(await _new_scene(old_id), "host: the restarted run is up", ""):
+		return
+	await _sleep(3.0)
+	var pss: PlayerStateSync = PlayerStateSync.find_for(_game)
+	var st: Dictionary = pss.get_stats()
+	_ok(_life_of(c) == RunState.Life.PLAYING and int(st.get("failures_recorded", 0)) == 0,
+			"host: the client starts the restarted run PLAYING (client fps %d during the restart)" % _fps,
+			"client life %s bleed %.2f; LifeSync downs %d; PlayerStateSync failures_recorded %s failures_from_state %s failures %s" % [
+			RunState.Life.find_key(_life_of(c)), _life.get_bleed_left(c), int(_life.get_stats()["downs"]),
+			st.get("failures_recorded", "-"), st.get("failures_from_state", "-"), pss.get_failures()])
+
+
+func _restart_client() -> void:
+	var f: Array = await _fail_heart(RATE_LOW)
+	_ok(not f.is_empty(), "client: the heart passes out", "")
+	_ok(await _wait(func() -> bool: return _rse().is_shown(), 60.0), "client: the results show", "")
+	var old_id: int = current_scene.get_instance_id()
+	Engine.max_fps = _fps
+	_write("c_slow", "1")
+	var up: bool = await _new_scene(old_id)
+	Engine.max_fps = 60
+	if not _ok(up, "client: the restarted run is up", ""):
+		return
+	await _sleep(3.0)
+	_ok(_life_of(_me) == RunState.Life.PLAYING, "client: starts the restarted run PLAYING (fps %d during the restart)" % _fps,
+			"own life %s; heart %.1f bpm ended %s; lines %s" % [RunState.Life.find_key(_life_of(_me)), _game.heart.get_rate(),
+			_game.heart.has_ended(), _lines()])

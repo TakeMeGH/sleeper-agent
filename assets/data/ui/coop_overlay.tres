@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CoopOverlayData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/coop/coop_overlay_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+down_title = "DOWN"
+reviver_text = "{name} is reviving you"
+out_text = "OUT — watching {name}"
+out_alone_text = "OUT"
+out_hint_text = "Click: next player"
+out_return_text = "Back at the next wave"
+revive_action = &"interact"
+revive_prompt_text = "Hold {key} to revive {name}"
+revive_waiting_text = "Reviving {name}..."
+exit_count_text = "{at}/{needed} at the exit"

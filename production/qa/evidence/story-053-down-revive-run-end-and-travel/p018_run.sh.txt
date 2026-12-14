@@ -1,0 +1,241 @@
+#!/bin/bash
+# Story 018 probe driver (restored for story 053).
+#   usage: p018_run.sh <project-path> <out-dir> [mode ...]     runs the modes (default: all 15) on <project-path>
+#          p018_run.sh --norm <probe-file>                     prints a probe log with the run-varying values masked
+# Runs <project-path>/.scratch/probes/p018.gd (override: P018_SCRIPT=<res:// or absolute path>) once per mode, one
+# mode at a time, headless at --max-fps 60. That is the probe's own usage line and the way story 018 ran it: the probe
+# times the death flow in wall-clock ms and acts on frame numbers, and the game counts the flow in real time
+# (RealClock), so --fixed-fps 60 would run the frames faster than real time and the run-end modes would reach the
+# probe's 1500-frame TIMEOUT. Never run two at once (real-time timings).
+# The probe prints observations only (PROBE lines, no verdicts). This driver turns them into PASS/FAIL checks against
+# story 018's evidence (production/qa/evidence/story-018-death-and-loading-flow-evidence.md, its probe.txt) and
+# plan053 section 4; each check line says what it compared.
+# Writes into <out-dir>:
+#   <mode>.txt     the mode's full output, then its "CHECK PASS|FAIL <mode> <id> <what> | <measured>" lines
+#   summary.txt    one line per mode: exit code, PASS/FAIL counts, SCRIPT ERROR count, other ERROR lines; and a total
+#   probe.txt      every mode's PROBE lines under "=== <mode>" (the layout of story 018's probe.txt)
+#   probe-norm.txt probe.txt through --norm, for diffing runs
+G=${G:-/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64}
+ALL_MODES="flow slowmo comfort0 notip tip0 skip_enter skip_click restart restart_mid wall_side wall_face hit_left fallside loadfail travel"
+
+# Masks what differs between two runs of the same code: wall-clock ms, frame numbers (frame pacing), the camera-rise
+# count and clip-check frame count (frames per collapse), the restart fade alphas sampled on a frame, and the gun
+# samples (a physics body dropped at a wall-clock moment; its path follows frame alignment). The checks cover those.
+norm() {
+	grep -E '^(PROBE|===)' "$1" | sed -E \
+		-e '/^PROBE gun /d' \
+		-e 's/[0-9]+ ms/N ms/g' \
+		-e 's/frame([ =])[0-9]+/frame\1N/g' \
+		-e 's/(clear_frame|cam_y_rises)=[0-9]+/\1=N/g' \
+		-e 's#clip_frames=([0-9]+)/[0-9]+#clip_frames=\1/N#' \
+		-e 's/alpha just before reload=-?[0-9.]+/alpha just before reload=N/' \
+		-e 's/new scene frame1 alpha=[0-9.]+/new scene frame1 alpha=N/' \
+		-e '/times_ms/ s/=[0-9-]+/=N/g'
+}
+
+if [ "$1" = "--norm" ]; then norm "$2"; exit 0; fi
+P=$1; D=$2; shift 2
+[ -n "$P" ] && [ -n "$D" ] || { echo "usage: p018_run.sh <project-path> <out-dir> [mode ...] | --norm <file>"; exit 2; }
+S=${P018_SCRIPT:-res://.scratch/probes/p018.gd}
+case $S in res://*) [ -f "$P/${S#res://}" ] || { echo "missing $P/${S#res://}"; exit 2; } ;; esac
+MODES=${*:-$ALL_MODES}
+CEIL=${CEIL:-120}
+mkdir -p "$D"
+: > "$D/summary.txt"
+echo "# p018 on $P ($S), $(date -u +%FT%TZ), $($G --version 2>/dev/null | head -1), --headless --max-fps 60" >> "$D/summary.txt"
+echo "# Story 018 probe (p018_run.sh on $P, $(date -u +%F), godot --headless --max-fps 60 -- <mode>)" > "$D/probe.txt"
+TP=0; TF=0; TS=0; TE=0
+for m in $MODES; do
+	timeout "$CEIL" "$G" --headless --max-fps 60 --path "$P" -s "$S" -- "$m" > "$D/$m.txt" 2>&1
+	rc=$?
+	{ echo "=== $m"; grep '^PROBE' "$D/$m.txt"; } >> "$D/probe.txt"
+	python3 -I - "$m" "$D/$m.txt" "$rc" >> "$D/$m.txt" <<'PY'
+import re, sys
+mode, path, rc = sys.argv[1], sys.argv[2], int(sys.argv[3])
+raw = open(path, encoding="utf-8", errors="replace").read().splitlines()
+lines = [l[6:] for l in raw if l.startswith("PROBE ")]
+out = []
+def check(cid, what, ok, info=""):
+    out.append("CHECK %s %s %s %s | %s" % ("PASS" if ok else "FAIL", mode, cid, what, info))
+def find(pat):
+    for l in lines:
+        m = re.search(pat, l)
+        if m:
+            return m
+    return None
+def has(s):
+    return any(l == s for l in lines)
+
+RUN_END = ["flow", "slowmo", "comfort0", "notip", "tip0", "skip_enter", "skip_click", "restart",
+           "wall_side", "wall_face", "hit_left"]
+SUMMARY = ["flow", "slowmo", "comfort0", "notip", "tip0", "wall_side", "wall_face", "hit_left"]
+STAGES = ["stage_collapse", "phase_buckle", "gun_released", "phase_fall", "phase_settle", "phase_rest",
+          "stage_hold", "stage_fade", "stage_tip", "stage_results"]
+# Story 018's logged times (ms after run end) and data: buckle 0.25 s, gun 0.08 s, collapse 0.9 s, bounce 0.2 s,
+# hold 1.2 s, fade 0.5 s, tip 0.6 + 4.0 + 0.5 s.
+T018 = {"phase_buckle": 0, "gun_released": 80, "phase_fall": 251, "phase_settle": 901, "phase_rest": 1101,
+        "stage_hold": 1101, "stage_fade": 2317, "stage_tip": 2834, "stage_results": 7983}
+TOL = 50
+REST_STD = "[X: (-0.422618, -0.906308, 0.0), Y: (-0.784886, 0.365998, 0.5), Z: (-0.453154, 0.211309, -0.866025), O: (-0.5, 0.300004, -8.16)]"
+REST = {"flow": REST_STD, "slowmo": REST_STD, "notip": REST_STD, "tip0": REST_STD, "hit_left": REST_STD,
+        "comfort0": "[X: (-1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (-0.0, 0.0, -1.0), O: (0.0, 0.300004, -8.16)]",
+        "wall_side": "[X: (-0.422618, 0.906308, 0.0), Y: (0.784886, 0.365998, 0.5), Z: (0.453154, 0.211309, -0.866025), O: (-6.6, 0.300004, -0.0)]",
+        "wall_face": "[X: (-0.0, -0.906308, -0.422618), Y: (-0.5, 0.365998, -0.784886), Z: (0.866025, 0.211309, -0.453154), O: (-7.1, 0.300004, -0.5)]"}
+
+check("X1", "probe ran to its end (exit 0, PROBE output, no TIMEOUT)",
+      rc == 0 and len(lines) > 0 and not any("TIMEOUT" in l for l in lines), "exit=%d lines=%d" % (rc, len(lines)))
+check("L1", "layers fade 20, tip 25, results 30, HUD 3", has("layers fade=20 tip=25 results=30 hud=3"),
+      (find(r"^layers .*") or [""])[0])
+m1 = find(r"^frame1 alpha=([0-9.]+) ready=(\w+)")
+mc = find(r"^level clear frame=(\d+) ready_frame=(-?\d+) violations=(\d+)")
+if mode == "loadfail":
+    check("S1", "level starts black (frame 1 alpha 1, not ready)", m1 is not None and m1.group(0) == "frame1 alpha=1.000 ready=false",
+          m1.group(0) if m1 else "no frame1 line")
+    check("F1", "load failure logged", any("LEVEL scene 0 is not a LevelBase" in l for l in raw)
+          and any("LEVEL not ready (level scene failed to load); fading in anyway." in l for l in raw), "")
+    mf = find(r"^loadfail at frame 120: alpha=([0-9.]+) ready=(\w+) clear_frame=(-?\d+)")
+    check("F2", "fades in anyway (alpha 0 by frame 120, still not ready)",
+          mf is not None and mf.group(1) == "0.000" and mf.group(2) == "false" and int(mf.group(3)) > 0,
+          mf.group(0) if mf else "no loadfail line")
+else:
+    check("S1", "level starts black and clears only once ready",
+          m1 is not None and m1.group(0) == "frame1 alpha=1.000 ready=true" and mc is not None
+          and mc.group(2) == "1" and mc.group(3) == "0",
+          "%s; %s" % (m1.group(0) if m1 else "no frame1 line", mc.group(0) if mc else "no clear line"))
+
+if mode in RUN_END:
+    reason = "heart_attack" if mode == "hit_left" else "passed_out"
+    mr = find(r"^run_end_requested (\w+)")
+    check("R1", "run ends (%s)" % reason, mr is not None and mr.group(1) == reason, mr.group(0) if mr else "no run end")
+    check("R2", "crosshair hidden after run end", has("crosshair_visible_after_end=false"),
+          (find(r"^crosshair_visible.*") or ["none"])[0])
+    side = "-1" if mode == "wall_side" else "1"
+    ms = find(r"^fall_side=(-?\d+)")
+    check("R3", "fall side %s" % side, ms is not None and ms.group(1) == side, ms.group(0) if ms else "none")
+    # The probe's own lists (summary stages= / times_ms) when it printed them, else its "event" lines (restart).
+    ev = [(m.group(1), int(m.group(2))) for m in (re.match(r"^event (\w+) at (-?\d+) ms", l) for l in lines) if m]
+    mst = find(r"^(?:summary mode=\w+|2 s after skip:.*) stages=([\w,]*)$")
+    names = mst.group(1).split(",") if mst else [e[0] for e in ev]
+    check("R4", "stage order collapse, buckle, gun, fall, settle, rest, hold, fade, tip, results", names == STAGES,
+          ",".join(names))
+    mtm = find(r"^times_ms (.*)$")
+    t = {k: int(v) for k, v in (kv.split("=") for kv in mtm.group(1).split())} if mtm else dict(ev)
+    exp = dict(T018)
+    if mode in ("notip", "tip0"):
+        exp["stage_results"] = t.get("stage_tip", 0)
+    skip = find(r"^skip input sent at (\d+) ms, tip showing=(\w+)")
+    if mode in ("skip_enter", "skip_click"):
+        exp.pop("stage_results")
+    # A stage that never came is R4's failure; R5 compares the times of those that did.
+    bad = ["%s=%d(want %d)" % (k, t[k], v) for k, v in exp.items() if k in t and abs(t[k] - v) > TOL]
+    check("R5", "times within %d ms of story 018's (unscaled; results = tip with no tip)" % TOL, not bad and len(t) > 0,
+          " ".join("%s=%d" % (k, t[k]) for k in STAGES if k in t) + ("; off: " + " ".join(bad) if bad else ""))
+    if mode in ("skip_enter", "skip_click"):
+        check("K1", "skip sent while the tip shows", skip is not None and skip.group(2) == "true",
+              skip.group(0) if skip else "no skip line")
+        dt = t.get("stage_results", 10**9) - int(skip.group(1)) if skip else 10**9
+        check("K2", "results within 50 ms of the skip", 0 <= dt <= 50, "results-skip=%d ms" % dt)
+        ma = find(r"^2 s after skip: results_shown=(\w+) restarting=(\w+) same_scene=(\w+)")
+        check("K3", "2 s later: results shown, not restarting, same scene",
+              ma is not None and ma.groups() == ("true", "false", "true"), ma.group(0)[:80] if ma else "none")
+
+if mode in SUMMARY:
+    mcol = find(r"^collapse max_roll=([0-9.]+) max_pitch=([0-9.]+) cam_y_rises=(\d+) max_horiz=([0-9.]+) clip_frames=(\d+)/(\d+) arms_drop=([0-9.]+) fall_side=(-?\d+)")
+    if mode == "comfort0":
+        ok = mcol is not None and mcol.group(1) == "0.0" and mcol.group(2) == "0.0" and mcol.group(3) == "0" \
+             and mcol.group(4) == "0.000" and mcol.group(7) == "0.80"
+        what = "comfort 0: no roll, no pitch, no rise (bounce), no sideways move; arms drop 0.80"
+    else:
+        ok = mcol is not None and mcol.group(1) == "65.0" and mcol.group(2) == "30.0" and mcol.group(4) == "0.500" \
+             and mcol.group(7) == "0.80"
+        what = "collapse roll 65, pitch 30, sideways 0.5 m, arms drop 0.80"
+    check("C1", what, ok, mcol.group(0) if mcol else "no collapse line")
+    check("C2", "camera never clips (0 of the collapse frames)", mcol is not None and mcol.group(5) == "0"
+          and int(mcol.group(6)) > 0, ("clip_frames=%s/%s" % (mcol.group(5), mcol.group(6))) if mcol else "none")
+    mrest = find(r"^rest camera=(.*)$")
+    check("C3", "rest camera identical to story 018's", mrest is not None and mrest.group(1) == REST[mode],
+          mrest.group(1) if mrest else "none")
+    ts = "0.10" if mode == "slowmo" else "1.00"
+    want = "tip_seen=true results_shown=true paused=true ts=%s" % ts
+    check("C4", "results shown, tree paused, time scale %s" % ts, has(want), (find(r"^tip_seen.*") or ["none"])[0])
+    guns = [re.search(r"v=([0-9.]+) sleep=(\w+) dist_to_player=([0-9.]+)", l) for l in lines if l.startswith("gun ")]
+    guns = [g for g in guns if g]
+    if mode == "slowmo":
+        check("G1", "gun dropped as a physics body (samples taken; at time scale 0.1 it is still falling at results)",
+              len(guns) > 0, "samples=%d last v=%s sleep=%s dist=%s" % ((len(guns),) + guns[-1].groups() if guns else (0, "-", "-", "-")))
+    else:
+        g = guns[-1] if guns else None
+        check("G1", "gun lands near the player and stays (last sample asleep, v 0, within 1.5 m)",
+              g is not None and g.group(2) == "true" and float(g.group(1)) == 0.0 and float(g.group(3)) <= 1.5,
+              "samples=%d last v=%s sleep=%s dist=%s" % ((len(guns),) + g.groups() if g else (0, "-", "-", "-")))
+
+if mode == "wall_side":
+    check("W1", "wall 1.14 m on the right", has("wall rays right=1.14 left=-1.00 fwd=-1.00"), (find(r"^wall rays.*") or ["none"])[0])
+if mode == "wall_face":
+    check("W1", "wall 1.14 m ahead", has("wall rays right=-1.00 left=-1.00 fwd=1.14"), (find(r"^wall rays.*") or ["none"])[0])
+if mode == "hit_left":
+    check("H1", "hit recorded from the left at frame 60", has("recorded hit from the left at frame 60"), "")
+
+if mode == "restart":
+    check("P1", "restart_run called on the results (alpha 1)", has("restart_run called alpha=1.000"), "")
+if mode == "restart_mid":
+    check("P1", "restart_run called mid-run (alpha 0)", has("restart_run (mid-run) called alpha=0.000"), "")
+if mode in ("restart", "restart_mid"):
+    mre = find(r"^scene reloaded at (\d+) ms after restart call; alpha just before reload=(-?[0-9.]+)")
+    if mode == "restart":
+        ok = mre is not None and int(mre.group(1)) < 200
+        what = "reload without a second fade (already black): under 200 ms"
+    else:
+        ok = mre is not None and 200 <= int(mre.group(1)) <= 400 and float(mre.group(2)) >= 0.9
+        what = "fade 0.2 s to black, then reload (200-400 ms, alpha >= 0.9 before it)"
+    check("P2", what, ok, mre.group(0) if mre else "no reload line")
+    mn = find(r"^new scene frame1 alpha=([0-9.]+) ready=(\w+) paused=(\w+) ts=([0-9.]+)")
+    check("P3", "new scene starts covered, ready, unpaused, time scale 1",
+          mn is not None and float(mn.group(1)) >= 0.5 and mn.groups()[1:] == ("true", "false", "1.00"),
+          mn.group(0) if mn else "none")
+    mnc = find(r"^new scene clear at frame (\d+), ready at (\d+), clear-before-ready violations=(\d+)")
+    check("P4", "new scene clears only once ready", mnc is not None and mnc.group(2) == "1" and mnc.group(3) == "0",
+          mnc.group(0) if mnc else "no clear line")
+
+if mode == "fallside":
+    check("D1", "origin and side rays as story 018's",
+          has("fallside origin=(0.0, 1.601, -8.16) right=(-1.0, 0.0, 0.0) rays right=-1.00 left=-1.00"),
+          (find(r"^fallside origin.*") or ["none"])[0])
+    runs = [l for l in lines if l.startswith("fallside run")]
+    want = ["fallside run%d no_hit=1 hit_right_recent=-1 hit_left_recent=1 hit_right_old=1 hit_ahead=1" % i for i in range(3)]
+    check("D2", "fall side: data side, away from a recent hit, data side for an old or ahead hit; 3 runs the same",
+          runs == want, " / ".join(r[len("fallside "):] for r in runs))
+    check("D3", "a wall on the right makes it fall left",
+          has("fallside wall origin=(-7.2, 1.601, 0.0) ray -x=1.04 +x=-1.00 -> side(right=-x)=-1 side(right=+x)=1"),
+          (find(r"^fallside wall.*") or ["none"])[0])
+
+if mode == "travel":
+    check("V1", "canteen loaded at full black", has("level_loaded canteen visit=0 frame=0 alpha=1.000"), "")
+    check("V2", "travel starts from a clear screen", has("travel start alpha=0.000"), "")
+    mv = find(r"^level_loaded plaza visit=1 frame=(\d+) alpha=([0-9.]+)")
+    check("V3", "plaza loads at full black", mv is not None and mv.group(2) == "1.000", mv.group(0) if mv else "none")
+    md = find(r"^travel done frame=(\d+) max_alpha=([0-9.]+) clear-before-ready violations=(\d+) level=(\w+)")
+    check("V4", "travel clears only once ready, in the plaza", md is not None and md.group(2) == "1.000"
+          and md.group(3) == "0" and md.group(4) == "plaza", md.group(0) if md else "none")
+
+script_err = [l for l in raw if "SCRIPT ERROR" in l or "Parse Error" in l]
+expected = ["LEVEL scene 0 is not a LevelBase", "LEVEL not ready (level scene failed to load)"] if mode == "loadfail" else []
+other_err = [l for l in raw if l.startswith("ERROR") and "resources still in use" not in l
+             and not any(e in l for e in expected)]
+p = sum(1 for o in out if o.startswith("CHECK PASS"))
+f = len(out) - p
+print("--- p018_run.sh checks")
+for o in out:
+    print(o)
+print("CHECKS mode=%s exit=%d PASS=%d FAIL=%d script-errors=%d other-errors=%d" % (mode, rc, p, f, len(script_err), len(other_err)))
+PY
+	line=$(grep '^CHECKS ' "$D/$m.txt" | tail -1)
+	echo "$line" | tee -a "$D/summary.txt"
+	TP=$((TP + $(echo "$line" | sed -E 's/.* PASS=([0-9]+).*/\1/')))
+	TF=$((TF + $(echo "$line" | sed -E 's/.* FAIL=([0-9]+).*/\1/')))
+	TS=$((TS + $(echo "$line" | sed -E 's/.* script-errors=([0-9]+).*/\1/')))
+	TE=$((TE + $(echo "$line" | sed -E 's/.* other-errors=([0-9]+).*/\1/')))
+done
+norm "$D/probe.txt" > "$D/probe-norm.txt"
+echo "TOTAL modes=$(echo $MODES | wc -w) PASS=$TP FAIL=$TF script-errors=$TS other-errors=$TE" | tee -a "$D/summary.txt"
+[ "$TF" -eq 0 ] && [ "$TS" -eq 0 ]

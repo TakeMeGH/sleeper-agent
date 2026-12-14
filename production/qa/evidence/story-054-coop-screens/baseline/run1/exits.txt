@@ -1,0 +1,5 @@
+05-01-calm exit 0
+05-01-calm-1920x1080 exit 0
+05-01-calm-1280x1024 exit 0
+24-01-hud-balance exit 0
+game-solo exit 0

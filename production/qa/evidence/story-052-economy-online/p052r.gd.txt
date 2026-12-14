@@ -1,0 +1,1015 @@
+extends SceneTree
+## Story 052 solo stand-in probe (p052r). Stands in for the lost solo probes p024 (points: start balance, hit and kill
+## payouts, heart bonus bands, one payout per shot, rounding, wallet spend rules, the HUD roll), p025 (three gun slots),
+## p026 (the ammo crate and the vending machine: hold F, price taken, goods given, refusals and their wording), p027 and
+## p030 (the slot machine: price, one pull at a time, the result decided at the buy, the landing, the take, a carried
+## gun upgraded, an untaken offer expiring), p031 (the cue timing limit), p032 (the jackpot: Overdosed gun),
+## p033 (Tier Luck / Line Luck: RunState levels, prices, MAXED, the next pull reads them), p029 (a buy door: refusal,
+## the buy, RunState, the gate, its area spawn points) and p038's ground (a cleared wave deals the cards, pauses the
+## tree; a pick resumes it and the next wave waits for it). p034 (Max Ammo) is in p051r. Real game.tscn, canteen,
+## solo (no Session peer), waves held except in the card section.
+##   godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p052r.gd
+## Deterministic: --fixed-fps 60, a fixed global seed, fixed slot machine and card seeds (found the same way each run),
+## the interactor driven by hand at 1/60 s per physics frame (plus one real-input pass), the HUD counter stepped by
+## hand. Nothing printed depends on load time or instance ids.
+## Lines: PROBE PASS|FAIL <id> <check> | <measured values>; PROBE INFO <values>; PROBE TOTAL. Exit code 1 on any FAIL.
+
+const GAME: String = "res://src/run/game.tscn"
+const MELEE: String = "res://assets/data/enemies/melee.tres"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const SHOTGUN: String = "res://assets/data/weapons/shotgun.tres"
+const RIFLE: String = "res://assets/data/weapons/assault_rifle.tres"
+const MARKSMAN: String = "res://assets/data/weapons/marksman_rifle.tres"
+const DT: float = 1.0 / 60.0
+const COFFEE: StringName = &"coffee"
+const CIG: StringName = &"cigarette"
+const GLOBAL_SEED: int = 52052
+const CARD_SEED: int = 7
+const SHOT_BASE: int = 1000000
+## Story 024's logged band table: bpm -> multiplier.
+const BAND_RATES: Array[float] = [0.0, 5.0, 29.99, 30.0, 45.0, 59.99, 60.0, 80.0, 100.0, 100.01, 140.0, 170.0, 170.01,
+	190.0, 250.0]
+const BAND_MULTS_024: Array[float] = [2.0, 2.0, 2.0, 1.5, 1.5, 1.5, 1.0, 1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0]
+## Story 030/032's logged grade boosts: [damage, spare] for PAIR and LINE; JACKPOT damage, magazine, spare.
+const PAIR_030: Array[float] = [1.25, 1.5]
+const LINE_030: Array[float] = [1.5, 2.0]
+const JACKPOT_032: Array[float] = [2.0, 1.5, 2.5]
+
+var _checks: int = 0
+var _passes: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _heart: HeartRate
+var _player: PlayerController
+var _head: Node3D
+var _camera: Camera3D
+var _eye: float = 1.6
+var _inv: SubstanceInventory
+var _holder: WeaponHolder
+var _interactor: Interactor
+var _earner: PointsEarner
+var _wallet: PointsWallet
+var _rs: RunState
+var _offer: UpgradeOffer
+var _ru: RunUpgrades
+var _level: LevelBase
+var _crate: AmmoCrate
+var _vm: VendingMachine
+var _box: WeaponBox
+var _start: Transform3D
+var _spot: Vector3 = Vector3.INF
+var _snap: Dictionary = {}
+var _events: Array[String] = []
+var _box_events: Array[String] = []
+var _payouts: Array[Dictionary] = []
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	seed(GLOBAL_SEED)
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	await _boot()
+	_data_lines()
+	_start_checks()
+	_points_rules()
+	_wallet_rules()
+	await _shot_rules()
+	await _counter_rules()
+	await _slot_rules()
+	await _crate_rules()
+	await _vending_rules()
+	await _box_rules()
+	await _luck_rules()
+	await _door_rules()
+	await _card_rules()
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if ok:
+		_passes += 1
+	else:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _log(text: String) -> void:
+	_events.append(text)
+
+
+func _frames(count: int) -> void:
+	for i: int in count:
+		await physics_frame
+
+
+func _first(type_name: String) -> Node:
+	var found: Array[Node] = _level.find_children("*", type_name, true, false)
+	return found[0] if found.size() > 0 else null
+
+
+func _count(type_name: String) -> int:
+	return _level.find_children("*", type_name, true, false).size()
+
+
+# ------------------------------------------------------------------------------------------------ boot
+
+func _boot() -> void:
+	await process_frame
+	paused = false
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", &"canteen")
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	_heart = g.heart
+	_player = g.player as PlayerController
+	_head = _player.get_node("Head") as Node3D
+	_camera = _player.get_node("Head/Camera3D") as Camera3D
+	_interactor = _player.get_node("Head/Camera3D/Interactor") as Interactor
+	_inv = _player.get_node("SubstanceInventory") as SubstanceInventory
+	_holder = _player.weapon_holder
+	_earner = g.get_node("PointsEarner") as PointsEarner
+	_rs = g.run_state
+	_offer = g.gate
+	_ru = g.get_node("RunUpgrades") as RunUpgrades
+	_wallet = _rs.get_wallet()
+	# The run's first state, read before any physics frame.
+	_snap = {"balance": _wallet.get_balance(), "earned": _wallet.get_earned(), "run_earned": _rs.get_points_earned(),
+		"carried": _holder.get_carried_ids(), "slots": _holder.get_slot_count(), "doors": _rs.get_open_door_count(),
+		"tier": _rs.get_slot_upgrade_level(&"tier_luck"), "line": _rs.get_slot_upgrade_level(&"line_luck")}
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	_heart.set_frozen(true)
+	_level = g.get_level()
+	_crate = _first("AmmoCrate") as AmmoCrate
+	_vm = _first("VendingMachine") as VendingMachine
+	_box = _first("WeaponBox") as WeaponBox
+	_interactor.set_process(false)
+	_interactor.set_physics_process(false)
+	_interactor.bought.connect(func(s: BuyStation) -> void: _log("bought %s" % s.name))
+	_interactor.refused.connect(func(s: BuyStation, r: BuyStation.Refusal) -> void:
+		_log("refused %s %s" % [s.name, BuyStation.Refusal.keys()[r]]))
+	_interactor.hold_cancelled.connect(func(s: BuyStation) -> void: _log("cancelled %s" % s.name))
+	_wallet.points_spent.connect(func(a: int) -> void: _log("spent %d" % a))
+	_wallet.spend_refused.connect(func(a: int) -> void: _log("spend_refused %d" % a))
+	_earner.payout_made.connect(func(amount: int, killed: bool, band: PointsData.Band, mult: float) -> void:
+		_payouts.append({"amount": amount, "killed": killed, "band": int(band), "mult": mult}))
+	await _frames(2)
+	_start = _player.global_transform
+	_eye = _camera.global_position.y - _player.global_position.y
+
+
+func _data_lines() -> void:
+	var pd: PointsData = _rs.points_data
+	_info("data points start %d hit %d kill melee/ranged/boss %d/%d/%d calm %.0f-%.0f edge %.0f-%.0f x%s/x%s/x%s" % [
+		pd.start_points, pd.hit_points, pd.kill_melee_points, pd.kill_ranged_points, pd.kill_boss_points, pd.calm_min_rate,
+		pd.calm_max_rate, pd.edge_min_rate, pd.edge_max_rate, PointsData.format_multiplier(pd.calm_multiplier),
+		PointsData.format_multiplier(pd.edge_multiplier), PointsData.format_multiplier(pd.danger_multiplier)])
+	_info("data interact hold %.2f s reach %.1f m (action '%s')" % [_interactor.data.hold_seconds,
+		_interactor.data.reach_meters, _interactor.action])
+	if _crate != null and _vm != null and _box != null:
+		_info("data prices crate %d coffee %d cigarette %d slot machine %d tier luck %s line luck %s" % [_crate.get_price(),
+			_vm.coffee_button.get_price(), _vm.cigarette_button.get_price(), _box.box_data.price,
+			_box.box_data.tier_upgrade.prices, _box.box_data.line_upgrade.prices])
+		_info("data slot machine roll %.1f s offer %.1f s close %.1f s" % [_box.box_data.roll_seconds,
+			_box.box_data.offer_seconds, _box.box_data.close_seconds])
+
+
+func _start_checks() -> void:
+	var pd: PointsData = _rs.points_data
+	_check("B1", "a run starts with the data's start points, nothing earned, valid points data",
+		int(_snap["balance"]) == pd.start_points and int(_snap["earned"]) == 0 and int(_snap["run_earned"]) == 0
+		and pd.validate().is_empty(), "balance %d earned %d run earned %d (data start %d) problems %s" % [_snap["balance"],
+			_snap["earned"], _snap["run_earned"], pd.start_points, pd.validate()])
+	_check("B2", "a run starts with the pistol only in three slots, no door open, slot machine levels 0",
+		_snap["carried"] == [&"pistol"] and int(_snap["slots"]) == 3 and int(_snap["doors"]) == 0 and int(_snap["tier"]) == 0
+		and int(_snap["line"]) == 0, "carried %s slots %d doors %d tier/line luck %d/%d" % [_snap["carried"], _snap["slots"],
+			_snap["doors"], _snap["tier"], _snap["line"]])
+	var doors: int = _level.get_doors().size()
+	var ok: bool = _count("AmmoCrate") == 1 and _count("VendingMachine") == 1 and _count("WeaponBox") == 1 and doors == 1 \
+		and _box != null and _box.tier_button != null and _box.line_button != null
+	_check("B3", "the canteen has one ammo crate, one vending machine, one slot machine with two luck buttons, one door", ok,
+		"crates %d machines %d slot machines %d doors %d luck buttons %s/%s" % [_count("AmmoCrate"), _count("VendingMachine"),
+			_count("WeaponBox"), doors, _box != null and _box.tier_button != null, _box != null and _box.line_button != null])
+
+
+# ------------------------------------------------------------------------------------------------ points (p024)
+
+func _payout_text(sig: Dictionary) -> String:
+	if sig.is_empty():
+		return "none"
+	return "%d killed %s band %s x%s" % [sig["amount"], sig["killed"], PointsData.Band.keys()[int(sig["band"])],
+		PointsData.format_multiplier(float(sig["mult"]))]
+
+
+func _points_rules() -> void:
+	var pd: PointsData = _rs.points_data
+	var ok: bool = true
+	var got: Array[String] = []
+	for i: int in BAND_RATES.size():
+		var m: float = pd.multiplier_for(BAND_RATES[i])
+		ok = ok and is_equal_approx(m, BAND_MULTS_024[i])
+		got.append("%.2f:x%s" % [BAND_RATES[i], PointsData.format_multiplier(m)])
+	_check("A1", "heart bonus bands as story 024 logged (60-100 x1, 30-170 x1.5, else x2)", ok, " ".join(got))
+	# The game's PointsEarner, one closed shot per case: [kind, killed, bpm, story 024's amount, label].
+	var cases: Array = [
+		[EnemyData.Kind.MELEE, false, 80.0, 10, "a hit at 80 bpm"],
+		[EnemyData.Kind.MELEE, true, 80.0, 60, "a melee kill at 80 bpm"],
+		[EnemyData.Kind.RANGED, true, 80.0, 80, "a ranged kill at 80 bpm"],
+		[EnemyData.Kind.BOSS, true, 80.0, 400, "a boss kill at 80 bpm"],
+		[EnemyData.Kind.MELEE, true, 45.0, 90, "a melee kill at 45 bpm (x1.5)"],
+		[EnemyData.Kind.RANGED, true, 120.0, 120, "a ranged kill at 120 bpm (x1.5)"],
+		[EnemyData.Kind.BOSS, true, 175.0, 800, "a boss kill at 175 bpm (x2)"],
+		[EnemyData.Kind.MELEE, false, 20.0, 20, "a hit at 20 bpm (x2)"],
+		[EnemyData.Kind.MELEE, false, 100.0, 10, "a hit at 100 bpm (x1)"],
+		[EnemyData.Kind.MELEE, false, 100.5, 15, "a hit at 100.5 bpm (x1.5)"],
+		[EnemyData.Kind.MELEE, false, 30.0, 15, "a hit at 30 bpm (x1.5)"],
+		[EnemyData.Kind.MELEE, false, 170.0, 15, "a hit at 170 bpm (x1.5)"],
+		[EnemyData.Kind.MELEE, false, 60.0, 10, "a hit at 60 bpm (x1)"],
+	]
+	for i: int in cases.size():
+		var c: Array = cases[i]
+		var sid: int = SHOT_BASE + i
+		_payouts.clear()
+		var b0: int = _wallet.get_balance()
+		var e0: int = _rs.get_points_earned()
+		_earner.record_hit(7000 + i, c[0] as EnemyData.Kind, bool(c[1]), sid)
+		var paid: int = _earner.close_shot(float(c[2]), sid)
+		var sig: Dictionary = _payouts[0] if _payouts.size() == 1 else {}
+		var good: bool = paid == int(c[3]) and _wallet.get_balance() - b0 == paid and _rs.get_points_earned() - e0 == paid \
+			and not sig.is_empty() and int(sig["amount"]) == paid and bool(sig["killed"]) == bool(c[1]) \
+			and is_equal_approx(float(sig["mult"]), pd.multiplier_for(float(c[2])))
+		_check("A2-%d" % i, "%s pays %d (story 024)" % [c[4], c[3]], good, "paid %d wallet +%d earned +%d signal %s" % [paid,
+			_wallet.get_balance() - b0, _rs.get_points_earned() - e0, _payout_text(sig)])
+	# One shot, several targets: paid once.
+	var sid2: int = SHOT_BASE + 100
+	_earner.record_hit(1, EnemyData.Kind.MELEE, false, sid2)
+	_earner.record_hit(2, EnemyData.Kind.MELEE, false, sid2)
+	var two_wounded: int = _earner.close_shot(80.0, sid2)
+	sid2 += 1
+	for k: int in 3:
+		_earner.record_hit(3, EnemyData.Kind.MELEE, false, sid2)
+	_earner.record_hit(3, EnemyData.Kind.MELEE, true, sid2)
+	var wounded_killed: int = _earner.close_shot(80.0, sid2)
+	sid2 += 1
+	_earner.record_hit(4, EnemyData.Kind.MELEE, true, sid2)
+	_earner.record_hit(5, EnemyData.Kind.MELEE, false, sid2)
+	var kill_wound: int = _earner.close_shot(80.0, sid2)
+	_payouts.clear()
+	var nothing: int = _earner.close_shot(80.0, SHOT_BASE + 999)
+	_check("A3", "a shot pays once: two wounded = 10, three hits then the kill = 60, a kill + a wound = 70, no hit = 0",
+		two_wounded == 10 and wounded_killed == 60 and kill_wound == 70 and nothing == 0 and _payouts.is_empty(),
+		"%d / %d / %d / %d (signals for no hit %d)" % [two_wounded, wounded_killed, kill_wound, nothing, _payouts.size()])
+	var r1: int = pd.payout_for(5, 45.0)
+	var r2: int = pd.payout_for(7, 45.0)
+	var r3: int = pd.payout_for(3, 45.0)
+	var r4: int = pd.payout_for(3, 20.0)
+	_check("A4", "payouts round to whole points: 5 x1.5 -> 8, 7 x1.5 -> 11, 3 x1.5 -> 5, 3 x2 -> 6",
+		r1 == 8 and r2 == 11 and r3 == 5 and r4 == 6, "%d %d %d %d" % [r1, r2, r3, r4])
+
+
+func _wallet_rules() -> void:
+	_wallet.reset(500)
+	var reset_ok: bool = _wallet.get_balance() == 500 and _wallet.get_earned() == 0
+	_events.clear()
+	var s1: bool = _wallet.try_spend(600)
+	var b1: int = _wallet.get_balance()
+	var s2: bool = _wallet.try_spend(150)
+	var b2: int = _wallet.get_balance()
+	var earned2: int = _wallet.get_earned()
+	var s3: bool = _wallet.try_spend(-5)
+	_wallet.earn(0)
+	_wallet.earn(-5)
+	var b3: int = _wallet.get_balance()
+	var s4: bool = _wallet.try_spend(350)
+	var s5: bool = _wallet.try_spend(1)
+	var b5: int = _wallet.get_balance()
+	_wallet.earn(25)
+	var ev: Array[String] = _events.duplicate()
+	_check("W1", "spend is all or nothing: 600 of 500 refused, 150 taken, -5 refused, 0/-5 earn ignored, exact to 0, 1 at 0 refused",
+		reset_ok and not s1 and b1 == 500 and s2 and b2 == 350 and earned2 == 0 and not s3 and b3 == 350 and s4 and not s5
+		and b5 == 0, "reset %s; 600 %s -> %d; 150 %s -> %d earned %d; -5 %s; after 0/-5 earn %d; 350 %s; 1 %s -> %d" % [
+			reset_ok, s1, b1, s2, b2, earned2, s3, b3, s4, s5, b5])
+	_check("W2", "the wallet signals: refused spends report, spends report, earning counts gains only",
+		ev == ["spend_refused 600", "spent 150", "spend_refused -5", "spent 350", "spend_refused 1"]
+		and _wallet.get_balance() == 25 and _wallet.get_earned() == 25, "%s balance %d earned %d" % [ev,
+			_wallet.get_balance(), _wallet.get_earned()])
+
+
+func _nav_point(near: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(_level.get_world_3d().navigation_map, near)
+
+
+func _find_spot() -> Vector3:
+	var c: Vector3 = _start.origin
+	for i: int in 16:
+		var dir: Vector3 = Vector3(cos(TAU * i / 16.0), 0.0, sin(TAU * i / 16.0))
+		var p: Vector3 = _nav_point(c + dir * 7.0)
+		var flat: float = Vector2(p.x - c.x, p.z - c.z).length()
+		if flat >= 5.0 and flat <= 9.0 and absf(p.y - c.y) < 0.5:
+			return p
+	return Vector3.INF
+
+
+## Puts the player at from looking at target (call after the physics frame, before a look ray or a shot).
+func _face(from: Vector3, target: Vector3) -> void:
+	_player.global_position = from
+	_player.velocity = Vector3.ZERO
+	var dir: Vector3 = target - (from + Vector3(0.0, _eye, 0.0))
+	_player.rotation.y = atan2(-dir.x, -dir.z)
+	_head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+
+
+func _clear_pickups() -> void:
+	for g: StringName in [DropPickup.GROUP_AMMO, DropPickup.GROUP_DOSE, DropPickup.GROUP_MAX_AMMO]:
+		for n: Node in get_nodes_in_group(g):
+			n.queue_free()
+
+
+func _shot_rules() -> void:
+	_wallet.reset(1000)
+	_holder.switch_to(0)
+	await _frames(30)
+	_spot = _find_spot()
+	if _spot == Vector3.INF:
+		_spot = _start.origin + Vector3(0.0, 0.0, -6.0)
+	var md: EnemyData = load(MELEE) as EnemyData
+	var e: EnemyBase = _game.spawner.spawn_enemy(md, _spot, 1)
+	await _frames(2)
+	e.drop_rng.seed = 1
+	_payouts.clear()
+	var b0: int = _wallet.get_balance()
+	var e0: int = _rs.get_points_earned()
+	var landed: Array[int] = []
+	var on_landed: Callable = func(_d: GunData, id: int) -> void: landed.append(id)
+	_holder.shot_landed.connect(on_landed)
+	var shots: int = 0
+	var tries: int = 0
+	while shots < 10 and tries < 120 and is_instance_valid(e) and not e.is_dead():
+		tries += 1
+		await physics_frame
+		_face(_start.origin, e.global_position + Vector3(0.0, 1.0, 0.0))
+		var gun: Gun = _holder.get_current_gun()
+		var n0: int = landed.size()
+		if gun != null and gun.try_fire(_camera, [_player.get_rid()]):
+			shots += 1
+			for i: int in 90:
+				if landed.size() > n0:
+					break
+				await physics_frame
+			await _frames(20)
+	_holder.shot_landed.disconnect(on_landed)
+	var dead: bool = not is_instance_valid(e) or e.is_dead()
+	var amounts: Array[String] = []
+	var sum: int = 0
+	var ok: bool = dead and shots >= 1 and _payouts.size() == shots
+	for i: int in _payouts.size():
+		var p: Dictionary = _payouts[i]
+		amounts.append("%d%s" % [p["amount"], "K" if bool(p["killed"]) else ""])
+		sum += int(p["amount"])
+		var last: bool = i == _payouts.size() - 1
+		ok = ok and int(p["amount"]) == (60 if last else 10) and bool(p["killed"]) == last and int(p["band"]) == PointsData.Band.CALM
+	ok = ok and _wallet.get_balance() - b0 == sum and _rs.get_points_earned() - e0 == sum
+	_check("A5", "real pistol shots at a melee enemy (calm heart): each wounding shot pays 10, the killing shot 60",
+		ok, "shots %d dead %s payouts %s wallet +%d earned +%d" % [shots, dead, amounts, _wallet.get_balance() - b0,
+			_rs.get_points_earned() - e0])
+	await _frames(10)
+	_clear_pickups()
+	_game.debug_kill_enemies()
+	await _frames(5)
+
+
+func _counter_rules() -> void:
+	var list: Array[Node] = _game.find_children("*", "PointsCounter", true, false)
+	if list.is_empty():
+		_check("A6", "the HUD points counter exists", false, "no PointsCounter")
+		return
+	var pc: PointsCounter = list[0] as PointsCounter
+	var guard: int = 0
+	while (pc.is_rolling() or pc.get_displayed_value() != _wallet.get_balance()) and guard < 900:
+		guard += 1
+		await physics_frame
+	# From here on the counter is stepped by hand inside one frame (its own clock is wall time).
+	var rest0: bool = pc.get_displayed_value() == _wallet.get_balance() and not pc.is_rolling()
+	var old: int = _wallet.get_balance()
+	_wallet.earn(100)
+	var right_after: int = pc.get_displayed_value()
+	pc.step(0.1)
+	var mid: int = pc.get_displayed_value()
+	var rolling: bool = pc.is_rolling()
+	for i: int in 100:
+		pc.step(0.05)
+	var end: int = pc.get_displayed_value()
+	var rest1: bool = not pc.is_rolling()
+	_check("A6", "a gain rolls the HUD counter up (no snap) and it settles on the balance",
+		rest0 and right_after == old and rolling and mid > old and mid < old + 100 and end == old + 100 and rest1,
+		"at rest %s %d; +100: right after %d, 0.1 s %d rolling %s, 5 s %d at rest %s" % [rest0, old, right_after, mid,
+			rolling, end, rest1])
+	var old2: int = _wallet.get_balance()
+	_wallet.try_spend(150)
+	pc.step(0.1)
+	var mid2: int = pc.get_displayed_value()
+	var delta_text: String = pc.get_delta_text()
+	for i: int in 100:
+		pc.step(0.05)
+	var end2: int = pc.get_displayed_value()
+	_check("A7", "a spend rolls the counter down with the -150 delta and settles",
+		mid2 < old2 and mid2 > old2 - 150 and delta_text.contains("150") and end2 == old2 - 150 and not pc.is_rolling(),
+		"%d -> 0.1 s %d delta '%s' -> 5 s %d (balance %d)" % [old2, mid2, delta_text, end2, _wallet.get_balance()])
+
+
+# ------------------------------------------------------------------------------------------------ gun slots (p025)
+
+func _slot_rules() -> void:
+	var start_ok: bool = _holder.get_carried_ids() == [&"pistol"] and _holder.get_slot_count() == 3 \
+		and _holder.get_slot_data(1) == null and _holder.get_slot_data(2) == null and _holder.is_pistol_in_hand() \
+		and _holder.get_current_gun().data.infinite_spare and not _holder.has_non_pistol()
+	_check("G1", "pistol only: slots 1 and 2 empty, the pistol in hand with endless spare", start_ok,
+		"carried %s slots %d in hand %d" % [_holder.get_carried_ids(), _holder.get_slot_count(), _holder.current_index])
+	var tossed: Array[String] = []
+	var acquired: Array[String] = []
+	var on_toss: Callable = func(d: GunData, slot: int) -> void: tossed.append("%s:%d" % [d.gun_id, slot])
+	var on_acq: Callable = func(d: GunData, slot: int) -> void: acquired.append("%s:%d" % [d.gun_id, slot])
+	_holder.gun_tossed.connect(on_toss)
+	_holder.gun_acquired.connect(on_acq)
+	var a1: int = _holder.give_gun(load(SMG) as GunData)
+	var hand1: int = _holder.current_index
+	var a2: int = _holder.give_gun(load(SHOTGUN) as GunData)
+	var hand2: int = _holder.current_index
+	_check("G2", "a new gun goes into the first empty slot and into the hand: smg -> 1, shotgun -> 2, gun_acquired each",
+		a1 == 1 and a2 == 2 and hand1 == 1 and hand2 == 2 and _holder.has_non_pistol() and acquired == ["smg:1", "shotgun:2"],
+		"smg slot %d (hand %d) shotgun slot %d (hand %d) acquired %s carried %s" % [a1, hand1, a2, hand2, acquired, _holder.get_carried_ids()])
+	_holder.switch_to(0)
+	await _frames(20)
+	var a3: int = _holder.give_gun(load(RIFLE) as GunData)
+	_holder.switch_to(2)
+	await _frames(20)
+	var a4: int = _holder.give_gun(load(MARKSMAN) as GunData)
+	await _frames(5)
+	_holder.gun_tossed.disconnect(on_toss)
+	_holder.gun_acquired.disconnect(on_acq)
+	var ids: Array[StringName] = _holder.get_carried_ids()
+	_check("G3", "slots full: with the pistol in hand slot 1 is replaced, else the slot in hand; the old gun is tossed",
+		a3 == 1 and a4 == 2 and tossed == ["smg:1", "shotgun:2"] and ids == [&"pistol", &"assault_rifle", &"marksman_rifle"]
+		and _holder.get_slot_data(0).gun_id == &"pistol", "rifle slot %d marksman slot %d tossed %s acquired %s carried %s"
+			% [a3, a4, tossed, acquired, ids])
+
+
+# ------------------------------------------------------------------------------------------------ stations (p026)
+
+## Holds interact on station for up to frames physics frames (by hand, 1/60 s each), the player standing at from and
+## looking at at; stops at the buy. One unheld frame before and after. fallback: when the look ray never found the
+## station and nothing was bought, buys it directly so the later checks still run (the target check fails).
+func _hold(station: BuyStation, from: Vector3, at: Vector3, frames: int, peek: int = -1, fallback: bool = false) -> Dictionary:
+	_events.clear()
+	var out: Dictionary = {"target": false, "bought_at": -1, "peek": -1.0, "direct": false}
+	await physics_frame
+	_face(from, at)
+	_interactor.update(DT, false, true)
+	out["target"] = _interactor.get_target() == station
+	var tag: String = "bought %s" % station.name
+	for f: int in frames:
+		await physics_frame
+		_face(from, at)
+		_interactor.update(DT, true, true)
+		if f + 1 == peek:
+			out["peek"] = _interactor.get_hold_progress()
+		if _events.has(tag):
+			out["bought_at"] = f + 1
+			break
+	await physics_frame
+	_face(from, at)
+	_interactor.update(DT, false, true)
+	if fallback and int(out["bought_at"]) < 0 and not bool(out["target"]):
+		out["direct"] = station.buy(_interactor.make_context())
+	out["events"] = _events.duplicate()
+	return out
+
+
+func _hold_text(h: Dictionary) -> String:
+	return "target %s bought at frame %d%s events %s" % [h["target"], h["bought_at"], " (direct buy)" if bool(h["direct"])
+		else "", h["events"]]
+
+
+func _crate_rules() -> void:
+	if _crate == null:
+		_check("C0", "the ammo crate exists", false, "none")
+		return
+	var from: Vector3 = _crate.to_global(Vector3(0.0, 0.0, -1.2))
+	from.y = _crate.global_position.y
+	var at: Vector3 = _crate.global_position + Vector3(0.0, 0.3, 0.0)
+	_holder.switch_to(0)
+	await _frames(30)
+	_wallet.reset(2000)
+	var h1: Dictionary = await _hold(_crate, from, at, 3)
+	_check("C1", "the crate in reach: AMMO CRATE, 500; pistol in hand -> refused PISTOL_IN_HAND, nothing charged",
+		bool(h1["target"]) and _crate.get_prompt_text() == "AMMO CRATE" and _crate.get_price() == 500
+		and h1["events"] == ["refused AmmoCrate PISTOL_IN_HAND"] and _wallet.get_balance() == 2000,
+		"'%s' %d; %s balance %d text '%s'" % [_crate.get_prompt_text(), _crate.get_price(), _hold_text(h1),
+			_wallet.get_balance(), _crate.get_refusal_text(BuyStation.Refusal.PISTOL_IN_HAND)])
+	_holder.switch_to(1)
+	await _frames(30)
+	var gun: Gun = _holder.get_current_gun()
+	gun.spare = gun.get_max_spare()
+	var h2: Dictionary = await _hold(_crate, from, at, 3)
+	_check("C2", "a full gun in hand -> refused AMMO_FULL, nothing charged", h2["events"] == ["refused AmmoCrate AMMO_FULL"]
+		and _wallet.get_balance() == 2000, "%s gun %s spare %d/%d text '%s'" % [_hold_text(h2), gun.data.gun_id, gun.spare,
+			gun.get_max_spare(), _crate.get_refusal_text(BuyStation.Refusal.AMMO_FULL)])
+	gun.spare = 0
+	_wallet.reset(499)
+	var h3: Dictionary = await _hold(_crate, from, at, 3)
+	_check("C3", "499 points -> refused CANNOT_AFFORD at the press, nothing charged",
+		h3["events"] == ["refused AmmoCrate CANNOT_AFFORD"] and _wallet.get_balance() == 499 and gun.spare == 0,
+		"%s balance %d text '%s'" % [_hold_text(h3), _wallet.get_balance(),
+			_crate.get_refusal_text(BuyStation.Refusal.CANNOT_AFFORD)])
+	_wallet.reset(1200)
+	var h4: Dictionary = await _hold(_crate, from, at, 12, 12)
+	_check("C4", "half the hold fills 50 %, letting go cancels, nothing charged",
+		absf(float(h4["peek"]) - 0.5) < 0.01 and h4["events"] == ["cancelled AmmoCrate"] and _wallet.get_balance() == 1200
+		and gun.spare == 0, "progress at 12 frames %.3f %s balance %d" % [h4["peek"], _hold_text(h4), _wallet.get_balance()])
+	var h5: Dictionary = await _hold(_crate, from, at, 40, -1, true)
+	await _frames(3)
+	var lid: float = _crate.get_lid_degrees()
+	_check("C5", "a full hold buys: 500 taken, the gun's spare filled, the lid opens, then AMMO_FULL",
+		bool(h5["target"]) and int(h5["bought_at"]) >= 24 and int(h5["bought_at"]) <= 25 and _wallet.get_balance() == 700
+		and gun.spare == gun.get_max_spare() and h5["events"] == ["spent 500", "bought AmmoCrate"] and lid > 0.0
+		and _crate.can_buy(_interactor.make_context()) == BuyStation.Refusal.AMMO_FULL,
+		"%s balance %d spare %d/%d lid open %s" % [_hold_text(h5), _wallet.get_balance(), gun.spare, gun.get_max_spare(),
+			lid > 0.0])
+	# The real input path: the interact action held through the interactor's own process.
+	gun.spare = 0
+	_wallet.reset(500)
+	_events.clear()
+	_interactor.set_physics_process(true)
+	_interactor.set_process(true)
+	Input.action_press(_interactor.action)
+	var at12: bool = true
+	var bought_frame: int = -1
+	for f: int in 40:
+		await physics_frame
+		_face(from, at)
+		if f + 1 == 12:
+			at12 = _events.has("bought AmmoCrate")
+		if bought_frame < 0 and _events.has("bought AmmoCrate"):
+			bought_frame = f + 1
+	Input.action_release(_interactor.action)
+	await _frames(2)
+	_interactor.set_process(false)
+	_interactor.set_physics_process(false)
+	_check("C6", "the real loop: holding the interact action buys after the hold time, not at 0.2 s",
+		not at12 and bought_frame > 12 and bought_frame <= 33 and _wallet.get_balance() == 0 and gun.spare == gun.get_max_spare(),
+		"bought at 0.2 s %s, bought by frame 33 %s, balance %d spare %d/%d" % [at12, bought_frame > 12 and bought_frame <= 33,
+			_wallet.get_balance(), gun.spare, gun.get_max_spare()])
+
+
+func _lower_one(kind: StringName) -> void:
+	var n0: int = _inv.get_count(kind)
+	for i: int in 900:
+		_inv.tick(DT, kind == COFFEE, kind == CIG)
+		if _inv.get_count(kind) < n0:
+			break
+	_inv.tick(DT, false, false)
+	var was: bool = _heart.is_frozen()
+	_heart.set_frozen(false)
+	_heart.change_rate(_heart.data.resting_rate - _heart.get_rate())
+	_heart.set_frozen(was)
+
+
+func _vending_rules() -> void:
+	if _vm == null:
+		_check("V0", "the vending machine exists", false, "none")
+		return
+	var rows: Array = [[_vm.coffee_button, COFFEE, "V1"], [_vm.cigarette_button, CIG, "V2"]]
+	for row: Array in rows:
+		var button: VendingButton = row[0] as VendingButton
+		var kind: StringName = row[1]
+		var tag: String = row[2]
+		var local: Vector3 = _vm.to_local(button.global_position)
+		var from: Vector3 = _vm.to_global(Vector3(local.x, 0.0, -1.3))
+		from.y = _vm.global_position.y
+		var at: Vector3 = button.global_position
+		if _inv.get_count(kind) >= _inv.get_max_count(kind):
+			_lower_one(kind)
+		_wallet.reset(button.get_price() - 1)
+		var h1: Dictionary = await _hold(button, from, at, 3)
+		var c0: int = _inv.get_count(kind)
+		_check(tag + "a", "%s: %s %d in reach; one point short -> refused CANNOT_AFFORD, nothing charged" % [kind,
+			button.get_prompt_text(), button.get_price()], bool(h1["target"]) and button.get_price() == 300
+			and h1["events"] == ["refused %s CANNOT_AFFORD" % button.name] and _wallet.get_balance() == button.get_price() - 1,
+			"%s count %d/%d text '%s'" % [_hold_text(h1), c0, _inv.get_max_count(kind),
+				button.get_refusal_text(BuyStation.Refusal.CANNOT_AFFORD)])
+		_wallet.reset(1000)
+		var h2: Dictionary = await _hold(button, from, at, 40, -1, true)
+		var showing: bool = _vm.is_item_showing()
+		_check(tag + "b", "%s: a full hold buys one, 300 taken, the item drops in the tray" % kind,
+			int(h2["bought_at"]) >= 24 and int(h2["bought_at"]) <= 25 and _inv.get_count(kind) == c0 + button.item_data.units
+			and _wallet.get_balance() == 1000 - button.get_price() and showing,
+			"%s count %d -> %d balance %d tray %s" % [_hold_text(h2), c0, _inv.get_count(kind), _wallet.get_balance(), showing])
+		_inv.add_substance(kind, 99)
+		var b0: int = _wallet.get_balance()
+		var h3: Dictionary = await _hold(button, from, at, 3)
+		_check(tag + "c", "%s: at the cap -> refused ITEM_FULL, nothing charged" % kind,
+			h3["events"] == ["refused %s ITEM_FULL" % button.name] and _wallet.get_balance() == b0
+			and _inv.get_count(kind) == _inv.get_max_count(kind), "%s count %d/%d text '%s'" % [_hold_text(h3),
+				_inv.get_count(kind), _inv.get_max_count(kind), button.get_refusal_text(BuyStation.Refusal.ITEM_FULL)])
+
+
+# ------------------------------------------------------------------------------------------------ slot machine (p027 p030-p032)
+
+func _res(r: SlotResult) -> String:
+	if r == null:
+		return "null"
+	var g: Array[String] = []
+	for id: StringName in r.grid:
+		g.append(String(id))
+	return "%s|tier %d|%s|count %d|%s" % [r.entry.gun.gun_id, r.tier, Gun.Grade.keys()[int(r.grade)], r.winner_count,
+		",".join(g)]
+
+
+func _plain_pull(s: int, tier_level: int, line_level: int) -> SlotResult:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = s
+	return SlotPull.new(_box.box_data, rng).pull(tier_level, line_level)
+
+
+## First seed in 1..29999 whose pull at the levels has the grade; carried: -1 any, 0 not carried, 1 carried.
+func _find_seed(grade: int, carried: int, gun_id: StringName, tier_level: int, line_level: int) -> int:
+	for s: int in range(1, 30000):
+		var r: SlotResult = _plain_pull(s, tier_level, line_level)
+		if r == null or int(r.grade) != grade:
+			continue
+		var id: StringName = r.entry.gun.gun_id
+		if gun_id != &"" and id != gun_id:
+			continue
+		if carried == 0 and _holder.carries(id):
+			continue
+		if carried == 1 and not _holder.carries(id):
+			continue
+		return s
+	return 0
+
+
+func _seed_box(s: int) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = s
+	_box.set_rng(rng)
+
+
+func _slot_of(id: StringName) -> int:
+	for i: int in _holder.get_slot_count():
+		var d: GunData = _holder.get_slot_data(i)
+		if d != null and d.gun_id == id:
+			return i
+	return -1
+
+
+## Waits for the box to reach state (cap frames); returns the frames waited.
+func _wait_box(state: WeaponBox.State, cap: int) -> int:
+	var n: int = 0
+	while _box.get_state() != state and n < cap:
+		n += 1
+		await physics_frame
+	return n
+
+
+func _box_rules() -> void:
+	if _box == null:
+		_check("K0", "the slot machine exists", false, "none")
+		return
+	var bd: WeaponBoxData = _box.box_data
+	var from: Vector3 = _box.to_global(Vector3(0.0, 0.0, -1.5))
+	from.y = _box.global_position.y
+	var at: Vector3 = _box.global_position + Vector3(0.0, 0.9, 0.0)
+	_box.landed.connect(func(e: WeaponBoxEntry) -> void: _box_events.append("landed %s" % e.gun.gun_id))
+	_box.gun_taken.connect(func(e: WeaponBoxEntry) -> void: _box_events.append("taken %s" % e.gun.gun_id))
+	_box.offer_expired.connect(func(e: WeaponBoxEntry) -> void: _box_events.append("expired %s" % e.gun.gun_id))
+	_holder.switch_to(0)
+	await _frames(30)
+	var s_pair: int = _find_seed(Gun.Grade.PAIR, 0, &"", 0, 0)
+	var want_pair: SlotResult = _plain_pull(s_pair, 0, 0)
+	_info("slot seeds: PAIR on a gun not carried %d (%s)" % [s_pair, _res(want_pair)])
+	_wallet.reset(bd.price - 1)
+	var h0: Dictionary = await _hold(_box, from, at, 3)
+	_check("K1", "SLOT MACHINE 950 in reach; 949 points -> refused CANNOT_AFFORD, nothing charged",
+		bool(h0["target"]) and _box.get_price() == 950 and _box.get_prompt_text() == "SLOT MACHINE"
+		and h0["events"] == ["refused WeaponBox CANNOT_AFFORD"] and _wallet.get_balance() == 949 and _box.get_result() == null,
+		"'%s' %d; %s balance %d" % [_box.get_prompt_text(), _box.get_price(), _hold_text(h0), _wallet.get_balance()])
+	# A pull: the price, the result decided at the buy.
+	_seed_box(s_pair)
+	_wallet.reset(3000)
+	_box_events.clear()
+	var h1: Dictionary = await _hold(_box, from, at, 40, -1, true)
+	var got: String = _res(_box.get_result())
+	_check("K2", "a full hold pulls: 950 taken, rolling, the result decided at the buy equals a plain SlotPull (same seed)",
+		int(h1["bought_at"]) >= 24 and int(h1["bought_at"]) <= 25 and _wallet.get_balance() == 2050
+		and _box.get_state() == WeaponBox.State.ROLLING and got == _res(want_pair),
+		"%s balance %d state %s result %s" % [_hold_text(h1), _wallet.get_balance(), WeaponBox.State.keys()[_box.get_state()],
+			got])
+	var h2: Dictionary = await _hold(_box, from, at, 3)
+	_check("K3", "one pull at a time: a press while rolling is refused UNAVAILABLE, nothing charged",
+		h2["events"] == ["refused WeaponBox UNAVAILABLE"] and _wallet.get_balance() == 2050 and _res(_box.get_result()) == got,
+		"%s balance %d" % [_hold_text(h2), _wallet.get_balance()])
+	var roll_end: float = _box.get_roll_end()
+	var waited: int = await _wait_box(WeaponBox.State.OFFERING, 900)
+	var since_buy: int = waited + 5
+	var landed: WeaponBoxEntry = _box.get_landed()
+	_check("K4", "the reels land when the cues end (within roll + 2 s), on the decided gun",
+		_box.get_state() == WeaponBox.State.OFFERING and landed == want_pair.entry and _box_events == ["landed %s" %
+			want_pair.entry.gun.gun_id] and roll_end <= bd.roll_seconds + 2.0 + 0.001 and absi(since_buy - roundi(roll_end * 60.0)) <= 3,
+		"roll end %.2f s (roll %.1f), landed about frame %d after the buy, %s" % [roll_end, bd.roll_seconds, since_buy,
+			_box_events])
+	var gun_name: String = want_pair.entry.gun.display_name.to_upper()
+	_check("K5", "the offer prompt reads TAKE <GUN>, free, no price line",
+		_box.get_prompt_text() == "TAKE %s" % gun_name and _box.get_price() == 0 and not _box.shows_price()
+		and not _box.is_landed_upgrade(), "'%s' price %d shows price %s" % [_box.get_prompt_text(), _box.get_price(),
+			_box.shows_price()])
+	var pair_id: StringName = want_pair.entry.gun.gun_id
+	var h3: Dictionary = await _hold(_box, from, at, 40, -1, true)
+	var slot: int = _slot_of(pair_id)
+	var g: Gun = _holder.guns[slot] if slot >= 0 else null
+	var g_ok: bool = g != null and _holder.get_slot_grade(slot) == Gun.Grade.PAIR \
+		and is_equal_approx(g.damage_multiplier, PAIR_030[0]) and is_equal_approx(g.spare_multiplier, PAIR_030[1])
+	_check("K6", "the take gives the gun with the pulled grade PAIR (damage x1.25, spare x1.5), no charge",
+		int(h3["bought_at"]) >= 1 and g_ok and _wallet.get_balance() == 2050 and _box_events.has("taken %s" % pair_id),
+		"%s slot %d grade %s x%.2f/x%.2f carried %s balance %d" % [_hold_text(h3), slot, Gun.Grade.keys()[
+			_holder.get_slot_grade(slot)] if slot >= 0 else "-", g.damage_multiplier if g != null else 0.0,
+			g.spare_multiplier if g != null else 0.0, _holder.get_carried_ids(), _wallet.get_balance()])
+	var idle_wait: int = await _wait_box(WeaponBox.State.IDLE, 300)
+	_check("K7", "the machine closes and is idle again, the result cleared", _box.get_state() == WeaponBox.State.IDLE
+		and _box.get_result() == null, "idle after %s frames, result %s" % ["<=300" if idle_wait < 300 else ">300",
+			_res(_box.get_result())])
+	# A carried gun landing as LINE upgrades it in place.
+	_holder.switch_to(0)
+	await _frames(20)
+	var s_line: int = _find_seed(Gun.Grade.LINE, 1, pair_id, 0, 0)
+	_info("slot seeds: LINE on the carried %s %d (%s)" % [pair_id, s_line, _res(_plain_pull(s_line, 0, 0))])
+	_seed_box(s_line)
+	_box_events.clear()
+	await _hold(_box, from, at, 40, -1, true)
+	await _wait_box(WeaponBox.State.OFFERING, 900)
+	var prompt_up: String = _box.get_prompt_text()
+	var is_up: bool = _box.is_landed_upgrade()
+	var slots_before: Array[StringName] = _holder.get_carried_ids()
+	await _hold(_box, from, at, 40, -1, true)
+	var g2: Gun = _holder.guns[slot] if slot >= 0 else null
+	var up_ok: bool = g2 != null and _holder.get_slot_data(slot).gun_id == pair_id and g2.grade == Gun.Grade.LINE \
+		and is_equal_approx(g2.damage_multiplier, LINE_030[0]) and is_equal_approx(g2.spare_multiplier, LINE_030[1]) \
+		and g2.spare == g2.get_max_spare()
+	_check("K8", "a carried gun landing as LINE: UPGRADE <GUN>, upgraded in its slot (x1.5, spare x2), refilled",
+		prompt_up == "UPGRADE %s" % gun_name and is_up and up_ok and _holder.get_carried_ids() == slots_before,
+		"'%s' upgrade %s; slot %d grade %s x%.2f/x%.2f spare %d/%d carried %s" % [prompt_up, is_up, slot,
+			Gun.Grade.keys()[g2.grade] if g2 != null else "-", g2.damage_multiplier if g2 != null else 0.0,
+			g2.spare_multiplier if g2 != null else 0.0, g2.spare if g2 != null else -1, g2.get_max_spare() if g2 != null else -1,
+			_holder.get_carried_ids()])
+	await _wait_box(WeaponBox.State.IDLE, 300)
+	# The jackpot: an Overdosed gun.
+	_holder.switch_to(0)
+	await _frames(20)
+	var s_jack: int = _find_seed(Gun.Grade.JACKPOT, 0, &"", 0, 0)
+	var want_jack: SlotResult = _plain_pull(s_jack, 0, 0)
+	_info("slot seeds: JACKPOT on a gun not carried %d (%s)" % [s_jack, _res(want_jack)])
+	_seed_box(s_jack)
+	_box_events.clear()
+	await _hold(_box, from, at, 40, -1, true)
+	var lines: int = _box.get_result().evaluation.full_lines.size() if _box.get_result() != null else -1
+	var jack_end: float = _box.get_roll_end()
+	await _wait_box(WeaponBox.State.OFFERING, 900)
+	var jack_prompt: String = _box.get_prompt_text()
+	var jack_id: StringName = want_jack.entry.gun.gun_id
+	await _hold(_box, from, at, 40, -1, true)
+	var js: int = _slot_of(jack_id)
+	var jg: Gun = _holder.guns[js] if js >= 0 else null
+	var jg_ok: bool = jg != null and jg.is_overdosed() and is_equal_approx(jg.damage_multiplier, JACKPOT_032[0]) \
+		and is_equal_approx(jg.magazine_multiplier, JACKPOT_032[1]) and is_equal_approx(jg.spare_multiplier, JACKPOT_032[2]) \
+		and jg.magazine == jg.get_magazine_size() and jg.spare == jg.get_max_spare()
+	_check("K9", "a jackpot (2+ lines) offers TAKE OVERDOSED <GUN> and gives it Overdosed (x2, mag x1.5, spare x2.5), full",
+		lines >= 2 and jack_prompt == "TAKE OVERDOSED %s" % want_jack.entry.gun.display_name.to_upper() and jg_ok
+		and jack_end <= bd.roll_seconds + 2.0 + 0.001, "lines %d roll end %.2f s '%s'; slot %d overdosed %s x%.2f mag x%.2f spare x%.2f mag %d/%d spare %d/%d" % [
+			lines, jack_end, jack_prompt, js, jg.is_overdosed() if jg != null else false, jg.damage_multiplier if jg != null else 0.0,
+			jg.magazine_multiplier if jg != null else 0.0, jg.spare_multiplier if jg != null else 0.0,
+			jg.magazine if jg != null else -1, jg.get_magazine_size() if jg != null else -1, jg.spare if jg != null else -1,
+			jg.get_max_spare() if jg != null else -1])
+	await _wait_box(WeaponBox.State.IDLE, 300)
+	# An offer left alone expires: the gun is not given, no refund.
+	var s_any: int = 1
+	_seed_box(s_any)
+	_box_events.clear()
+	_wallet.reset(3000)
+	var hx: Dictionary = await _hold(_box, from, at, 40, -1, true)
+	var after_buy: int = _wallet.get_balance()
+	var carried0: Array[StringName] = _holder.get_carried_ids()
+	await _wait_box(WeaponBox.State.OFFERING, 900)
+	var offered: bool = _box.get_state() == WeaponBox.State.OFFERING
+	var left: int = 0
+	while _box.get_state() == WeaponBox.State.OFFERING and left < 900:
+		left += 1
+		await physics_frame
+	_check("K10", "an untaken offer expires after offer_seconds: closing, the gun not given, no refund",
+		int(hx["bought_at"]) >= 1 and _wallet.get_balance() == 2050 and offered and _box_events.size() == 2 and _box_events[1].begins_with("expired") and _box.get_state() != WeaponBox.State.OFFERING
+		and _holder.get_carried_ids() == carried0 and _wallet.get_balance() == after_buy and absi(left - roundi(bd.offer_seconds * 60.0)) <= 3,
+		"offered %s, left on offer %d frames (data %.1f s) events %s carried %s balance %d" % [offered, left, bd.offer_seconds,
+			_box_events, _holder.get_carried_ids(), _wallet.get_balance()])
+	await _wait_box(WeaponBox.State.IDLE, 300)
+
+
+# ------------------------------------------------------------------------------------------------ luck buttons (p033)
+
+func _luck_rules() -> void:
+	if _box == null or _box.tier_button == null or _box.line_button == null:
+		_check("L0", "the luck buttons exist", false, "none")
+		return
+	var tb: SlotUpgradeButton = _box.tier_button
+	var lb: SlotUpgradeButton = _box.line_button
+	var raised: Array[String] = []
+	_rs.slot_upgrade_raised.connect(func(id: StringName, lv: int) -> void: raised.append("%s:%d" % [id, lv]))
+	var front: Vector3 = -_box.global_basis.z
+	var t_from: Vector3 = tb.global_position + front * 1.2
+	t_from.y = _box.global_position.y
+	var l_from: Vector3 = lb.global_position + front * 1.2
+	l_from.y = _box.global_position.y
+	_check("L1", "both buttons at level 0: TIER LUCK I 1500 and LINE LUCK I 1500",
+		tb.get_level() == 0 and lb.get_level() == 0 and tb.get_prompt_text() == "TIER LUCK I" and tb.get_price() == 1500
+		and lb.get_prompt_text() == "LINE LUCK I" and lb.get_price() == 1500,
+		"'%s' %d '%s' / '%s' %d '%s'" % [tb.get_prompt_text(), tb.get_price(), tb.get_description(), lb.get_prompt_text(),
+			lb.get_price(), lb.get_description()])
+	_wallet.reset(1499)
+	var h0: Dictionary = await _hold(tb, t_from, tb.global_position, 3)
+	_check("L2", "1499 points: Tier Luck refused CANNOT_AFFORD, no level, nothing charged",
+		h0["events"] == ["refused %s CANNOT_AFFORD" % tb.name] and _rs.get_slot_upgrade_level(&"tier_luck") == 0
+		and _wallet.get_balance() == 1499, "%s level %d balance %d" % [_hold_text(h0), _rs.get_slot_upgrade_level(&"tier_luck"),
+			_wallet.get_balance()])
+	_wallet.reset(20000)
+	var h1: Dictionary = await _hold(tb, t_from, tb.global_position, 40, -1, true)
+	_check("L3", "a Tier Luck buy raises the RunState level to 1; the price goes to 2500, the name to II",
+		int(h1["bought_at"]) >= 1 and _rs.get_slot_upgrade_level(&"tier_luck") == 1 and tb.get_price() == 2500
+		and tb.get_prompt_text() == "TIER LUCK II" and _wallet.get_balance() == 18500 and raised == ["tier_luck:1"],
+		"%s level %d price %d '%s' '%s' balance %d raised %s" % [_hold_text(h1), _rs.get_slot_upgrade_level(&"tier_luck"),
+			tb.get_price(), tb.get_prompt_text(), tb.get_description(), _wallet.get_balance(), raised])
+	var h2: Dictionary = await _hold(lb, l_from, lb.global_position, 40, -1, true)
+	_check("L4", "a Line Luck buy raises line_luck to 1; price 2500, LINE LUCK II",
+		int(h2["bought_at"]) >= 1 and _rs.get_slot_upgrade_level(&"line_luck") == 1 and lb.get_price() == 2500
+		and lb.get_prompt_text() == "LINE LUCK II" and _wallet.get_balance() == 17000,
+		"%s level %d price %d '%s' '%s' balance %d" % [_hold_text(h2), _rs.get_slot_upgrade_level(&"line_luck"), lb.get_price(),
+			lb.get_prompt_text(), lb.get_description(), _wallet.get_balance()])
+	var ctx: BuyContext = _interactor.make_context()
+	var buys: Array[String] = []
+	for i: int in 3:
+		var price: int = tb.get_price()
+		buys.append("%d:%s" % [price, tb.buy(ctx)])
+	var h3: Dictionary = await _hold(tb, t_from, tb.global_position, 3)
+	_check("L5", "Tier Luck to level 4 (2500 + 4000 + 6000), then MAXED: no price, refused UNAVAILABLE 'MAXED', no charge",
+		buys == ["2500:true", "4000:true", "6000:true"] and _rs.get_slot_upgrade_level(&"tier_luck") == 4 and tb.is_maxed()
+		and tb.get_prompt_text() == "TIER LUCK" and tb.get_description() == "MAXED" and not tb.shows_price()
+		and tb.get_refusal_text(BuyStation.Refusal.UNAVAILABLE) == "MAXED"
+		and h3["events"] == ["refused %s UNAVAILABLE" % tb.name] and _wallet.get_balance() == 4500,
+		"buys %s level %d '%s' '%s' %s balance %d raised %s" % [buys, _rs.get_slot_upgrade_level(&"tier_luck"),
+			tb.get_prompt_text(), tb.get_description(), _hold_text(h3), _wallet.get_balance(), raised])
+	# The next pull reads the run's levels.
+	var t1_seen: int = 0
+	for s: int in range(1, 41):
+		var r: SlotResult = _plain_pull(s, 4, 1)
+		if r != null and r.tier == 0:
+			t1_seen += 1
+	var want: SlotResult = _plain_pull(11, 4, 1)
+	_seed_box(11)
+	var bought: bool = _box.buy(ctx)
+	var got: String = _res(_box.get_result())
+	_check("L6", "the next pull reads the run's levels (tier 4, line 1): equals SlotPull at those levels; 40 pulls never tier 1",
+		bought and got == _res(want) and want.tier != 0 and t1_seen == 0, "pull %s (expect %s) tier-1 results in 40: %d" % [got,
+			_res(want), t1_seen])
+	await _wait_box(WeaponBox.State.OFFERING, 900)
+	_box.buy(ctx)
+	await _wait_box(WeaponBox.State.IDLE, 300)
+
+
+# ------------------------------------------------------------------------------------------------ door (p029)
+
+func _door_rules() -> void:
+	var doors: Array[BuyDoor] = _level.get_doors()
+	if doors.is_empty():
+		_check("D0", "the door exists", false, "none")
+		return
+	var door: BuyDoor = doors[0]
+	var area: DoorArea = door.get_parent() as DoorArea
+	var pts: Array[Node3D] = area.get_spawn_points() if area != null else []
+	var n0: int = _game.spawner.get_spawn_point_count()
+	var opened: Array[String] = []
+	_rs.door_opened.connect(func(l: StringName, d: StringName) -> void: opened.append("%s/%s" % [l, d]))
+	var passable: Array[int] = []
+	door.passable.connect(func(_d: BuyDoor) -> void: passable.append(_game.spawner.get_spawn_point_count()))
+	var from: Vector3 = door.global_position + door.global_basis.z * 1.6
+	from.y = door.global_position.y
+	var at: Vector3 = door.global_position + Vector3(0.0, 1.3, 0.0)
+	var lit0: bool = area.is_lit() if area != null else false
+	_check("D1", "a closed door, 750 from its data, with area spawn points outside the rotation",
+		door.is_closed() and door.get_price() == 750 and door.door_data.price == 750 and pts.size() > 0
+		and not _rs.is_door_open(_level.level_id, door.door_id), "closed %s price %d points %d rotation %d lit %s key %s" % [
+			door.is_closed(), door.get_price(), pts.size(), n0, lit0, door.get_key()])
+	_wallet.reset(749)
+	var h0: Dictionary = await _hold(door, from, at, 3)
+	_check("D2", "749 points: refused CANNOT_AFFORD, nothing charged, still closed",
+		bool(h0["target"]) and h0["events"] == ["refused %s CANNOT_AFFORD" % door.name] and _wallet.get_balance() == 749
+		and door.is_closed(), "%s balance %d closed %s" % [_hold_text(h0), _wallet.get_balance(), door.is_closed()])
+	_wallet.reset(1000)
+	var h1: Dictionary = await _hold(door, from, at, 40, -1, true)
+	var refused_again: BuyStation.Refusal = door.can_buy(_interactor.make_context())
+	_check("D3", "a full hold buys: 750 taken, opening, marked in RunState with door_opened, a second buy refused",
+		int(h1["bought_at"]) >= 24 and int(h1["bought_at"]) <= 25 and _wallet.get_balance() == 250 and door.is_open()
+		and _rs.is_door_open(_level.level_id, door.door_id) and _rs.get_open_door_count() == 1
+		and opened == ["%s/%s" % [_level.level_id, door.door_id]] and refused_again == BuyStation.Refusal.UNAVAILABLE,
+		"%s balance %d state %s run open %s count %d signal %s again %s" % [_hold_text(h1), _wallet.get_balance(),
+			BuyDoor.State.keys()[door.get_state()], _rs.is_door_open(_level.level_id, door.door_id),
+			_rs.get_open_door_count(), opened, BuyStation.Refusal.keys()[refused_again]])
+	var w: int = 0
+	while passable.is_empty() and w < 900:
+		w += 1
+		await physics_frame
+	var w2: int = 0
+	while door.get_state() != BuyDoor.State.OPEN and w2 < 900:
+		w2 += 1
+		await physics_frame
+	var n1: int = _game.spawner.get_spawn_point_count()
+	_check("D4", "once passable the area's spawn points join the rotation; the area is lit; the door ends OPEN",
+		passable.size() == 1 and n1 == n0 + pts.size() and int(passable[0]) == n1 and area.is_lit()
+		and door.get_state() == BuyDoor.State.OPEN, "passable signals %d rotation %d -> %d (area %d) lit %s state %s" % [
+			passable.size(), n0, n1, pts.size(), area.is_lit(), BuyDoor.State.keys()[door.get_state()]])
+
+
+# ------------------------------------------------------------------------------------------------ upgrade cards (p038)
+
+func _card_rules() -> void:
+	var sp: WaveSpawner = _game.spawner
+	var cleared: Array[String] = []
+	var started: Array[String] = []
+	var picked: Array[String] = []
+	var released: Array[int] = []
+	sp.wave_cleared.connect(func(w: int) -> void: cleared.append("%d holding %s" % [w, _offer.is_holding()]))
+	sp.wave_started.connect(func(w: int) -> void: started.append("%d released %d" % [w, released.size()]))
+	_offer.card_picked.connect(func(c: UpgradeCardData, lv: int) -> void: picked.append("%s:%d" % [c.id, lv]))
+	_offer.released.connect(func() -> void: released.append(1))
+	_ru.set_draw_seed(CARD_SEED)
+	_player.global_transform = _start
+	_player.velocity = Vector3.ZERO
+	sp.start_delay = 0.0
+	sp.start(1, 2)
+	var f: int = 0
+	while cleared.is_empty() and f < 6000:
+		f += 1
+		await physics_frame
+		if f % 15 == 0:
+			_game.debug_kill_enemies()
+	var w: int = 0
+	while not _offer.is_open() and w < 900:
+		w += 1
+		await physics_frame
+	var opened: bool = _offer.is_open()
+	var paused_open: bool = paused
+	var w2: int = 0
+	while not _offer.is_accepting() and w2 < 900:
+		w2 += 1
+		await physics_frame
+	var cards: Array[UpgradeCardData] = _offer.get_cards()
+	var ids: Array[String] = []
+	for c: UpgradeCardData in cards:
+		ids.append(String(c.id))
+	var distinct: bool = ids.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2]
+	_check("U1", "a cleared wave holds the next wave, deals three different cards and pauses the tree",
+		cleared == ["1 holding true"] and opened and paused_open and distinct and started == ["1 released 0"],
+		"cleared %s open %s paused %s cards %s (seed %d) accepting %s started %s" % [cleared, opened, paused_open, ids,
+			CARD_SEED, _offer.is_accepting(), started])
+	var level0: int = _ru.get_level(cards[0].id) if cards.size() > 0 else -1
+	var ok_pick: bool = _offer.pick_index(0)
+	var w3: int = 0
+	while released.is_empty() and w3 < 900:
+		w3 += 1
+		await physics_frame
+	var paused_after: bool = paused
+	var w4: int = 0
+	while started.size() < 2 and w4 < 1800:
+		w4 += 1
+		await physics_frame
+	_check("U2", "a pick raises the card's level, releases the hold, unpauses the tree; the next wave starts after it",
+		ok_pick and picked.size() == 1 and level0 == 0 and cards.size() > 0 and _ru.get_level(cards[0].id) == 1
+		and released.size() == 1 and not paused_after and not _offer.is_holding() and not _offer.is_open()
+		and started == ["1 released 0", "2 released 1"], "pick %s picked %s released %d paused %s holding %s started %s" % [
+			ok_pick, picked, released.size(), paused_after, _offer.is_holding(), started])
+	sp.stop()
+	_game.debug_kill_enemies()
+	await _frames(5)

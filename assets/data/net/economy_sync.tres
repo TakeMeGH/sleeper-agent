@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EconomySyncData" format=3]
+
+[ext_resource type="Script" path="res://src/net/economy_sync_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+request_timeout_seconds = 2.0
+min_request_interval_seconds = 0.2
+earn_report_interval_seconds = 0.25
+max_price = 1000000
+returnable_grants_kept = 16
+history_size = 64
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

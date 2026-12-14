@@ -64,6 +64,14 @@ func get_plate_count() -> int:
 		return _visual.get_plate_count()
 	return _plates.size()
 
+## Story 048: a client's puppet: the host's boss lost its armour; the plates burst off here too (no damage involved).
+func puppet_break_armour() -> void:
+	if not is_puppet() or _armour <= 0.0:
+		return
+	_armour = 0.0
+	_break_plates()
+	armour_broken.emit()
+
 
 func _mitigate_damage(damage: float) -> float:
 	if _armour <= 0.0:
@@ -100,9 +108,9 @@ func _break_plates() -> void:
 
 
 func _think(delta: float) -> void:
-	if _player == null:
+	if _target == null:
 		return
-	var dist: float = _flat_distance_to(_player.global_position)
+	var dist: float = _flat_distance_to(_target_position())
 	match _state:
 		STATE_ORBIT:
 			_orbit_timer += delta
@@ -111,7 +119,7 @@ func _think(delta: float) -> void:
 				_orbit_sign = -_orbit_sign
 			_pause_timer -= delta
 			_desired_velocity = _nav_velocity(_orbit_target(), get_move_speed(), delta)
-			_face_walking(_player.global_position, 0.0, delta)
+			_face_walking(_target_position(), 0.0, delta)
 			# Story 040: never stops to aim from an enemy door's doorway; the orbit walks it out first.
 			if _pause_timer <= 0.0 and dist <= data.shot_range and has_line_of_fire() and not is_in_doorway():
 				_aim_timer = 0.0
@@ -128,7 +136,7 @@ func _think(delta: float) -> void:
 				# Knocked back into a doorway while aiming: orbit (walk) out before aiming again (story 040).
 				_set_state(STATE_ORBIT)
 				return
-			_face(_player.global_position, delta)
+			_face(_target_position(), delta)
 			_aim_timer += delta
 			if _aim_timer >= data.aim_seconds:
 				if has_line_of_fire():
@@ -144,7 +152,7 @@ func _think(delta: float) -> void:
 				_pause_timer = data.burst_pause_seconds
 				_set_state(STATE_ORBIT)
 				return
-			_face(_player.global_position, delta)
+			_face(_target_position(), delta)
 			_shot_timer -= delta
 			if _shot_timer <= 0.0:
 				_fire_shot(get_damage(), data.spread_degrees, data.shot_range)
@@ -157,10 +165,10 @@ func _think(delta: float) -> void:
 
 ## Point on the circle (mid band radius) one orbit step further around the player.
 func _orbit_target() -> Vector3:
-	var radial: Vector3 = global_position - _player.global_position
+	var radial: Vector3 = global_position - _target_position()
 	radial.y = 0.0
 	if radial.length() < 0.01:
 		radial = Vector3.FORWARD
 	var radius: float = (data.band_min + data.band_max) * 0.5
 	var rotated: Vector3 = radial.normalized().rotated(Vector3.UP, deg_to_rad(data.orbit_step_degrees) * _orbit_sign)
-	return _player.global_position + rotated * radius
+	return _target_position() + rotated * radius

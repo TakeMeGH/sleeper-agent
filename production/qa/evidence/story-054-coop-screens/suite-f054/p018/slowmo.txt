@@ -1,0 +1,58 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PROBE layers fade=20 tip=25 results=30 hud=3
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+LEVEL canteen nav polygons=220
+PROBE frame1 alpha=1.000 ready=true
+PROBE level clear frame=20 ready_frame=1 violations=0
+PROBE run_end_requested passed_out frame=96
+PROBE event stage_collapse at 0 ms (frame 96) alpha=0.000 ts=1.00
+PROBE event phase_buckle at 0 ms (frame 96) alpha=0.000 ts=1.00
+PROBE crosshair_visible_after_end=false
+PROBE fall_side=1 cam_start=(0.0, 1.601, -8.16)
+PROBE event gun_released at 67 ms (frame 101) alpha=0.000 ts=0.10
+PROBE event phase_fall at 250 ms (frame 112) alpha=0.000 ts=0.10
+PROBE event phase_settle at 902 ms (frame 151) alpha=0.000 ts=0.10
+PROBE event phase_rest at 1100 ms (frame 163) alpha=0.000 ts=0.10
+PROBE event stage_hold at 1100 ms (frame 163) alpha=0.000 ts=0.10
+PROBE event stage_fade at 2317 ms (frame 236) alpha=0.000 ts=0.10
+PROBE event stage_tip at 2833 ms (frame 267) alpha=1.000 ts=0.10
+PROBE event stage_results at 8000 ms (frame 577) alpha=1.000 ts=0.10
+PROBE summary mode=slowmo stages=stage_collapse,phase_buckle,gun_released,phase_fall,phase_settle,phase_rest,stage_hold,stage_fade,stage_tip,stage_results
+PROBE times_ms stage_collapse=0 phase_buckle=0 gun_released=67 phase_fall=250 phase_settle=902 phase_rest=1100 stage_hold=1100 stage_fade=2317 stage_tip=2833 stage_results=8000
+PROBE collapse max_roll=65.0 max_pitch=30.0 cam_y_rises=5 max_horiz=0.500 clip_frames=0/67 arms_drop=0.80 fall_side=1
+PROBE rest camera=[X: (-0.422618, -0.906308, 0.0), Y: (-0.784886, 0.365998, 0.5), Z: (-0.453154, 0.211309, -0.866025), O: (-0.5, 0.300004, -8.16)]
+PROBE level start: frame1 alpha=1.000 ready_frame=1 clear_frame=20 clear-before-ready violations=0
+PROBE tip_seen=true results_shown=true paused=true ts=0.10
+PROBE gun ms=383 gun=(-0.174659, 1.096526, -7.805188) v=1.501 sleep=false dist_to_player=0.40
+PROBE gun ms=883 gun=(-0.180114, 1.022447, -7.766289) v=1.893 sleep=false dist_to_player=0.43
+PROBE gun ms=1383 gun=(-0.184772, 0.926586, -7.72835) v=2.297 sleep=false dist_to_player=0.47
+PROBE gun ms=1883 gun=(-0.188683, 0.80927, -7.691349) v=2.702 sleep=false dist_to_player=0.51
+PROBE gun ms=2384 gun=(-0.19192, 0.670869, -7.655262) v=3.104 sleep=false dist_to_player=0.54
+PROBE gun ms=2883 gun=(-0.19457, 0.511788, -7.620065) v=3.501 sleep=false dist_to_player=0.57
+PROBE gun ms=3383 gun=(-0.196717, 0.332454, -7.585733) v=3.890 sleep=false dist_to_player=0.61
+PROBE gun ms=3883 gun=(-0.198441, 0.13331, -7.552254) v=4.271 sleep=false dist_to_player=0.64
+PROBE gun ms=4384 gun=(-0.15225, 0.154544, -7.478834) v=1.804 sleep=false dist_to_player=0.70
+PROBE gun ms=4883 gun=(-0.098118, 0.145348, -7.393334) v=1.565 sleep=false dist_to_player=0.77
+PROBE gun ms=5383 gun=(-0.045856, 0.174838, -7.379347) v=0.796 sleep=false dist_to_player=0.78
+PROBE gun ms=5883 gun=(0.002643, 0.180015, -7.36823) v=0.660 sleep=false dist_to_player=0.79
+PROBE gun ms=6383 gun=(0.047175, 0.172445, -7.368762) v=0.663 sleep=false dist_to_player=0.79
+PROBE gun ms=6883 gun=(0.090158, 0.14718, -7.375791) v=0.798 sleep=false dist_to_player=0.79
+PROBE gun ms=7383 gun=(0.108041, 0.134103, -7.376825) v=0.087 sleep=false dist_to_player=0.79
+PROBE gun ms=7883 gun=(0.1091, 0.13239, -7.377634) v=0.049 sleep=false dist_to_player=0.79
+--- p018_run.sh checks
+CHECK PASS slowmo X1 probe ran to its end (exit 0, PROBE output, no TIMEOUT) | exit=0 lines=38
+CHECK PASS slowmo L1 layers fade 20, tip 25, results 30, HUD 3 | layers fade=20 tip=25 results=30 hud=3
+CHECK PASS slowmo S1 level starts black and clears only once ready | frame1 alpha=1.000 ready=true; level clear frame=20 ready_frame=1 violations=0
+CHECK PASS slowmo R1 run ends (passed_out) | run_end_requested passed_out
+CHECK PASS slowmo R2 crosshair hidden after run end | crosshair_visible_after_end=false
+CHECK PASS slowmo R3 fall side 1 | fall_side=1
+CHECK PASS slowmo R4 stage order collapse, buckle, gun, fall, settle, rest, hold, fade, tip, results | stage_collapse,phase_buckle,gun_released,phase_fall,phase_settle,phase_rest,stage_hold,stage_fade,stage_tip,stage_results
+CHECK PASS slowmo R5 times within 50 ms of story 018's (unscaled; results = tip with no tip) | stage_collapse=0 phase_buckle=0 gun_released=67 phase_fall=250 phase_settle=902 phase_rest=1100 stage_hold=1100 stage_fade=2317 stage_tip=2833 stage_results=8000
+CHECK PASS slowmo C1 collapse roll 65, pitch 30, sideways 0.5 m, arms drop 0.80 | collapse max_roll=65.0 max_pitch=30.0 cam_y_rises=5 max_horiz=0.500 clip_frames=0/67 arms_drop=0.80 fall_side=1
+CHECK PASS slowmo C2 camera never clips (0 of the collapse frames) | clip_frames=0/67
+CHECK PASS slowmo C3 rest camera identical to story 018's | [X: (-0.422618, -0.906308, 0.0), Y: (-0.784886, 0.365998, 0.5), Z: (-0.453154, 0.211309, -0.866025), O: (-0.5, 0.300004, -8.16)]
+CHECK PASS slowmo C4 results shown, tree paused, time scale 0.10 | tip_seen=true results_shown=true paused=true ts=0.10
+CHECK PASS slowmo G1 gun dropped as a physics body (samples taken; at time scale 0.1 it is still falling at results) | samples=16 last v=0.049 sleep=false dist=0.79
+CHECKS mode=slowmo exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0

@@ -1,0 +1,15 @@
+PROBE PASS target-client: client: the host is up | 
+PROBE PASS target-client: client: joins | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS target-client: client: the game and its level are ready | 
+PROBE PASS target-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+PROBE PASS target-client: client: told where to stand (at1) | 
+PROBE PASS target-client: client: told where to stand (at2) | 
+PROBE PASS target-client: client: the host's swing phase starts | 
+PROBE INFO target-client: client: 4 hits from wave 1 before the swing phase (not compared)
+PROBE PASS target-client: client: the host's swings are done | 
+PROBE PASS target-client: client: each swing the host landed on the client hit this machine's player by its damage, as in solo | 2 sent, 2 taken: 15.00 dmg -> -15.00 bpm (want -15.00); 15.00 dmg -> -15.00 bpm (want -15.00); HIT { &"sent": 0, &"received": 6, &"applied": 6 }
+PROBE PASS target-client: client: told to leave | 
+PROBE DONE target-client checks=10 fails=0

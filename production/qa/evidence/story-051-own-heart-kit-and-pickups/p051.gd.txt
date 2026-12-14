@@ -1,0 +1,1619 @@
+extends SceneTree
+## Story 051 probe: each player's own heart, kit and pickups over real ENet on localhost (the real Session autoload, the
+## real game scene), one headless Godot per role, driven by .scratch/probes/p051_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p051.gd -- <role> dir=<folder>
+## Roles: <state|hits|fail|pickups|maxammo|upgrade|late>-host / -client, and solo.
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+## Self-contained: p050.gd's helpers (helpers .. _median, and the open functions) were copied in once by hand;
+## _host_open skips _quiet_level in the fail scenario (the waves must run).
+##
+## PASS thresholds, fixed before the first run.
+##   start: at the HeartRate's ready the rate is HeartRateData.resting_rate within 0.011 bpm, zone NORMAL, no countdown;
+##     at the SubstanceInventory's ready the counts and caps are the data's start_count / max_count.
+##   state lag: wall clock (Time.get_unix_time_from_system, one machine) from the sender setting the value to the
+##     receiver's PlayerStateSync.get_state(peer) showing it <= 1 / send_rate_hz + 0.05 s (one send interval plus 3
+##     frames for the sender's physics tick, localhost delivery and the receiver's poll). Rate within 0.15 bpm (0.1 bpm
+##     units plus one frame of drift); a zone change also raises the sender's states_sent_reliable.
+##   bandwidth: PlayerStateSync sent_bytes (client) and sent / received bytes (host) over 5 s <= the data's figure
+##     (HEADER_SIZE + STATE_FIXED_SIZE + substance count) x send_rate_hz (29 B x 10 Hz = 290 B/s) x 1.05.
+##   hits: each hit_taken on the hit machine lowers its heart by damage x bpm_per_damage within 0.01 bpm, one per
+##     bullet that struck its body on the host (3) plus the melee swing (1); the other machine has no hit_taken and no
+##     single heart step down larger than 0.2 bpm (drift is drop_per_second / 60 per frame).
+##   fail: the host records (peer, passed_out) once and player_heart_failed fires; the client's input_locked is true,
+##     its heart rate does not change over 1 s, RunState not ended on either machine, the tree is not paused,
+##     Engine.time_scale is 1.0 on every physics frame, and the host's spawner adds enemies after the failure. A heart
+##     attack on the host is recorded for the host's peer (heart_attack) and shows on the client as failed.
+##   pickups: a copy's rest point within 0.01 m of the host's; a take raises only the taker's count by dose_amount, the
+##     pickup is gone on both, the host's takes list has exactly one entry for it (taker's peer); a full player is
+##     refused (declines_full > 0, pickup stays 2.5 s); a failed player standing inside the radius gets no offer (offers
+##     unchanged) and the pickup stays; the expiry removes it on both (REMOVE EXPIRED on the client).
+##   maxammo: each machine's non-pistol spares end at their max, the pistol's unchanged, get_max_ammo_fills has one
+##     entry with the client's peer as taker and filled == max - before per slot; one MaxAmmoBanner added per machine.
+##   upgrade: Deep Pockets picked on the client raises the client's caps to the card's value; the host's caps and card
+##     level do not change; the host's teammate state shows the client's count at the new cap.
+##   late: copies of pickups dropped while the client loaded late are there at the host's rest point (0.01 m) after the
+##     catch-up; the host's teammate state rate within 0.15 bpm of the host's pinned rate.
+##   solo: no PlayerStateSync, no PickupSync, ends_run_on_failure true; a dose walked over is collected (+dose_amount);
+##     passing out ends the run (RunState reason passed_out).
+##   packets: every rejected / unknown counter of PlayerRoster, EnemySync, ShotSync, ZoneSync, PropSync,
+##     PlayerStateSync (rejected, unknown_origin) and PickupSync (rejected, removes_unknown) is 0 at the end.
+## Fix round 1 (after run 1; no threshold changed):
+##   state: every _lag pair has a handshake: the watcher writes watching_<flag> once its per-frame watch runs, and the
+##     sender waits for it (_await_watcher) before it changes the value and marks. Run 1 measured the host's own late
+##     start (1.368 s, 0.467 s). The gun and coffee marks are written the frame the change shows (run 1: 0.3 / 0.2 s after).
+##   every scenario: _setup holds each heart at the resting rate unless the scenario sets another (run 1 let them drift;
+##     the hits host passed out before phase B and ignored its hits, D4).
+##   hits: both hearts stay held at resting through both phases. The drop is read from the hit's own heart_rate_changed,
+##     whose previous value is the held rate, so the hold does not touch it (it restores the rate next frame, a rise).
+##     Each hit records whether the heart had ended; an alive check runs before and after each phase on both machines.
+##   fail (3a): the client's PlayerStateSync failed handler is disconnected until the host has recorded the failure from
+##     STATE (failures_from_state == 1, player_heart_failed once); then the handler runs (FAILED sent, input locked):
+##     still one record and one signal.
+##   pickups (3b): 2b the host's PickupSync holds incoming packets offer_timeout + decline_retry + 0.5 s (3.0 s) and the
+##     client steps off at once: the late TAKEN is accepted as the take (late_answers_accepted +1, one take). 2c the same
+##     hold with the client staying 5 s: the host re-offers, the client counts gives_repeated and adds the dose once.
+##   maxammo: both hearts beat at the take (a failed heart now skips the fill); asserted as a precondition.
+
+const LOCAL: String = "127.0.0.1"
+const GL_PATH: String = "res://assets/data/weapons/grenade_launcher.tres"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const SHOTGUN: String = "res://assets/data/weapons/shotgun.tres"
+const MELEE: String = "res://assets/data/enemies/melee.tres"
+const CARD_POCKETS: String = "res://assets/data/upgrades/deep_pockets.tres"
+const COFFEE: StringName = &"coffee"
+const CIG: StringName = &"cigarette"
+const LOAD_WAIT: float = 120.0
+const CHEST: float = 1.2
+const RANGE: float = 10.0
+const BEHIND: float = 2.5
+const ENEMY_MUZZLE: float = 0.9
+const RATE_NORMAL: float = 80.0
+const PATH_MASK: int = 0xFFFFF & ~(2 | 1024)
+const LAG_SLACK: float = 0.05
+const RATE_TOL: float = 0.15
+const START_TOL: float = 0.011
+const BW_MARGIN: float = 1.05
+const BW_SECONDS: float = 5.0
+const HIT_TOL: float = 0.01
+const STEP_MAX: float = 0.2
+const POS_SAME: float = 0.01
+const ENEMY_SHOTS: int = 3
+const LATE_LOAD: float = 8.0
+const LATE_RATE: float = 95.0
+
+var _role: String = ""
+var _scn: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _s: SessionService
+var _game: LevelRotation
+var _tick: Node
+var _bullets: Bullets
+var _holder: WeaponHolder
+var _remote: RemotePlayer
+var _ps: PropSync
+var _zs: ZoneSync
+var _tz: TimeZones
+var _es: EnemySync
+var _shift: ShiftAbility
+var _pt: PlayerTime
+var _pin_rate: float = RATE_NORMAL
+var _pss: PlayerStateSync
+var _pks: PickupSync
+var _inv: SubstanceInventory
+var _pin_on: bool = false
+var _rates: Array[float] = [0.0, 0.0]
+var _hits: Array[Array] = []
+var _max_drop: float = 0.0
+var _banner_count: int = 0
+var _enemies_added: int = 0
+var _start_snap: Dictionary = {}
+var _ts_min: float = 1.0
+var _ts_max: float = 1.0
+var _failed_seen: Array[Array] = []
+var _local_failed_seen: Array[StringName] = []
+var _me: int = 0
+var _mate: int = 0
+var _hooked_heart: bool = false
+var _hooked_inv: bool = false
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	_scn = _role.split("-")[0]
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	node_added.connect(_on_node_added)
+	if _role == "solo":
+		await _solo()
+	elif _role.ends_with("-host"):
+		if await _host_open():
+			await _setup(true)
+			await call("_%s_host" % _scn)
+			await _finish()
+	elif _role.ends_with("-client"):
+		if await _client_open():
+			await _setup(false)
+			await call("_%s_client" % _scn)
+			await _finish()
+	else:
+		_ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers -------------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _sleep(seconds: float) -> void:
+	await _wait(func() -> bool: return false, seconds)
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return FileAccess.file_exists("%s/%s" % [_dir, name]), seconds)
+
+
+func _vec_text(v: Vector3) -> String:
+	return "%.6f %.6f %.6f" % [v.x, v.y, v.z]
+
+
+func _text_vec(s: String) -> Vector3:
+	var f: PackedStringArray = s.split(" ", false)
+	return Vector3(float(f[0]), float(f[1]), float(f[2]))
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _pin_heart() -> void:
+	if is_instance_valid(_game) and _game.heart != null and not _game.heart.has_ended():
+		_game.heart.change_rate(_pin_rate - _game.heart.get_rate())
+
+
+func _player() -> CharacterBody3D:
+	return _game.player as CharacterBody3D
+
+
+func _enter_game() -> bool:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, LOAD_WAIT):
+		return false
+	_game = current_scene as LevelRotation
+	await _wait(func() -> bool: return _game.is_level_ready(), 60.0)
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _physics_row
+	_tick.on_frame = _frame_row
+	_bullets = Bullets.find_for(_game)
+	_holder = (_game.player as PlayerController).weapon_holder
+	_pt = _game.player.get_node("PlayerTime") as PlayerTime
+	_shift = _game.player.get_node("ShiftAbility") as ShiftAbility
+	_find_syncs()
+	return true
+
+
+func _find_syncs() -> void:
+	_ps = get_first_node_in_group(PropSync.GROUP) as PropSync
+	_zs = get_first_node_in_group(ZoneSync.GROUP) as ZoneSync
+	_tz = TimeZones.find_for(_game)
+	_es = _game.spawner.get_net_sync() if _game.spawner != null else null
+
+
+func _place_local(p: Vector3) -> void:
+	_player().global_position = p + Vector3.UP * 0.05
+	_player().velocity = Vector3.ZERO
+
+
+func _face(dir: Vector3) -> void:
+	_player().global_rotation = Vector3(0.0, atan2(-dir.x, -dir.z), 0.0)
+
+
+## Walks this machine's player along [param dir] for [param seconds] (move_forward held). Returns [start, end].
+func _walk(dir: Vector3, seconds: float) -> Array:
+	_face(dir)
+	var pc: PlayerController = _game.player as PlayerController
+	var locked: bool = bool(pc.get(&"input_locked"))
+	if locked:
+		pc.set(&"input_locked", false)
+	var a: Vector3 = _player().global_position
+	Input.action_press(&"move_forward")
+	await _sleep(seconds)
+	Input.action_release(&"move_forward")
+	await _sleep(0.3)
+	_info("walk: %.3f m in %.1f s along %s (input_locked was %s)" % [a.distance_to(_player().global_position), seconds, dir, locked])
+	return [a, _player().global_position]
+
+
+func _nav_map() -> RID:
+	return _player().get_world_3d().navigation_map
+
+
+func _on_nav(p: Vector3) -> bool:
+	return _flat(NavigationServer3D.map_get_closest_point(_nav_map(), p) - p).length() < 0.4
+
+
+## Fix round 2: tries centres in rings around [param center] (props now block a line, and the canteen is full of them).
+func _find_line(center: Vector3) -> Array:
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var line: Array = _find_line_at(NavigationServer3D.map_get_closest_point(_nav_map(), center + Vector3(cos(ang), 0.0, sin(ang)) * r))
+			if not line.is_empty():
+				return line
+	return []
+
+
+func _find_line_at(center: Vector3) -> Array:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	for k: int in 32:
+		var a: float = float(k) * TAU / 32.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var shooter: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center - d * RANGE)
+		var behind: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center + d * (BEHIND + 1.0))
+		if shooter.distance_to(center - d * RANGE) > 0.4 or behind.distance_to(center + d * (BEHIND + 1.0)) > 0.4:
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(shooter + Vector3.UP * 1.5,
+				center + d * (BEHIND + 1.0) + Vector3.UP * CHEST, PATH_MASK)
+		q.exclude = [_player().get_rid()]
+		var low: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(center + Vector3.UP * ENEMY_MUZZLE,
+				shooter + Vector3.UP * ENEMY_MUZZLE, PATH_MASK)
+		low.exclude = q.exclude
+		if space.intersect_ray(q).is_empty() and space.intersect_ray(low).is_empty():
+			return [shooter, center, d]
+	return []
+
+
+## Fix round 2: true when a player-sized body can walk straight from [param from] along [param dir] for [param length] m:
+## the navmesh under every metre (same floor height) and rays at 0.3, 1.0 and 1.6 m, at the centre and 0.45 m to each
+## side, clear of PATH_MASK (world and props).
+func _clear_path(from: Vector3, dir: Vector3, length: float) -> bool:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	var side: Vector3 = dir.cross(Vector3.UP).normalized()
+	for k: int in int(ceil(length)) + 1:
+		var p: Vector3 = from + dir * minf(float(k), length)
+		var n: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), p)
+		if _flat(n - p).length() > 0.3 or absf(n.y - from.y) > 0.3:
+			return false
+	for h: float in [0.3, 1.0, 1.6]:
+		for o: float in [-0.45, 0.0, 0.45]:
+			var a: Vector3 = from + Vector3.UP * h + side * o
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a, a + dir * length, PATH_MASK, [_player().get_rid()])
+			if not space.intersect_ray(q).is_empty():
+				return false
+	return true
+
+
+## Fix round 2: a zone centre with a clear 7 m walk from 6.5 m before it to 0.5 m past it (the host's walks, baseline
+## and inside the client's zone), 7 m to one side (the client's walks) and 4.5 m to the other (the enemies).
+## Returns [start, centre, dir] or []. Zones run 3 asked for 13 m and 8 m and found no such spot in the canteen.
+## The host walks the same path before any zone (baseline) and inside the zone, so it need not start outside it.
+func _find_open_zone() -> Array:
+	var me: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position)
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var c: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), me + Vector3(cos(ang), 0.0, sin(ang)) * r)
+			for k: int in 16:
+				var a: float = float(k) * TAU / 16.0
+				var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+				var side: Vector3 = d.cross(Vector3.UP).normalized()
+				if _clear_path(c - d * 6.5, d, 7.0) and _clear_path(c, side, 7.0) and _clear_path(c, -side, 4.5):
+					return [c - d * 6.5, c, d]
+	return []
+
+
+## Fix round 2: a start and a direction near this player with a clear straight run of [param length] m (else 3/4 of it,
+## else 6 m). Returns [start, dir, length] or [].
+func _find_run(length: float) -> Array:
+	var me: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position)
+	for want: float in [length, length * 0.75, 6.0]:
+		for r: float in [0.0, 4.0, 8.0, 12.0]:
+			for b: int in (1 if r == 0.0 else 12):
+				var ang: float = float(b) * TAU / 12.0
+				var st: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), me + Vector3(cos(ang), 0.0, sin(ang)) * r)
+				for k: int in 16:
+					var a: float = float(k) * TAU / 16.0
+					var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+					if _clear_path(st, d, want):
+						return [st, d, want]
+	return []
+
+
+func _spawn_still(kind: EnemyData.Kind, at: Vector3, d: Vector3) -> EnemyBase:
+	for entry: WaveEnemyEntry in _game.spawner.data.entries:
+		if entry.enemy != null and entry.enemy.kind == kind:
+			var e: EnemyBase = _game.spawner.spawn_enemy(entry.enemy, at, 1)
+			e.debug_freeze_ai = true
+			e.global_rotation = Vector3(0.0, atan2(d.x, d.z), 0.0)
+			return e
+	return null
+
+
+func _net_id(e: EnemyBase) -> int:
+	return int(e.get_meta(EnemySync.META_NET_ID, 0))
+
+
+func _launcher() -> GunData:
+	return load(GL_PATH) as GunData
+
+
+func _fire_at(target: Vector3) -> int:
+	var gun: Gun = _holder.get_current_gun()
+	var cam: Camera3D = _holder.camera
+	cam.look_at(target, Vector3.UP)
+	gun.spread_multiplier = 0.0
+	gun.tremor_degrees = Vector2.ZERO
+	var exclude: Array[RID] = [_player().get_rid()]
+	if not gun.try_fire(cam, exclude):
+		return 0
+	return maxi(int(_holder.get(&"_next_shot_id")), 1)
+
+
+func _fire_when_ready(target: Vector3) -> int:
+	var box: Array[int] = [0]
+	await _wait(func() -> bool:
+		box[0] = _fire_at(target)
+		return box[0] != 0, 10.0)
+	return box[0]
+
+
+func _median(values: Array[float]) -> float:
+	if values.is_empty():
+		return NAN
+	var v: Array[float] = values.duplicate()
+	v.sort()
+	return v[v.size() / 2]
+
+
+
+# ---- open ------------------------------------------------------------------------------------------------------
+
+func _host_open() -> bool:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_write("host_up", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins", ""):
+		return false
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	if not _ok(await _enter_game(), "host: the game is ready", ""):
+		return false
+	if _scn != "fail":
+		await _quiet_level()
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0]
+	await _sleep(1.0)
+	return true
+
+
+func _quiet_level() -> void:
+	var sp: WaveSpawner = _game.spawner
+	await _wait(func() -> bool: return sp.get_wave() >= 1, 60.0)
+	sp.stop()
+	_game.debug_kill_enemies()
+
+
+func _client_open() -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "client: the host is up", ""):
+		return false
+	_ok(_s.join(LOCAL) == OK, "client: joins", "")
+	if not _ok(await _enter_game(), "client: the game is ready", ""):
+		return false
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0] if not roster.get_remote_players().is_empty() else null
+	return true
+
+
+
+# ---- story 051 helpers -------------------------------------------------------------------------------------------
+
+func _on_node_added(n: Node) -> void:
+	if n is CanvasLayer and String(n.name).begins_with("MaxAmmoBanner"):
+		_banner_count += 1
+	elif n is EnemyBase:
+		_enemies_added += 1
+	elif n is HeartRate and not _hooked_heart:
+		_hooked_heart = true
+		n.ready.connect(_snap_heart.bind(n), CONNECT_ONE_SHOT)
+	elif n is SubstanceInventory and not _hooked_inv:
+		_hooked_inv = true
+		n.ready.connect(_snap_inv.bind(n), CONNECT_ONE_SHOT)
+
+
+func _snap_heart(h: HeartRate) -> void:
+	_start_snap["rate"] = h.get_rate()
+	_start_snap["zone"] = h.get_zone()
+	_start_snap["countdown"] = h.get_countdown_left()
+
+
+func _snap_inv(inv: SubstanceInventory) -> void:
+	_start_snap["coffee"] = inv.get_count(COFFEE)
+	_start_snap["cig"] = inv.get_count(CIG)
+	_start_snap["coffee_max"] = inv.get_max_count(COFFEE)
+	_start_snap["cig_max"] = inv.get_max_count(CIG)
+
+
+func _physics_row() -> void:
+	if _pin_on:
+		_pin_heart()
+	_ts_min = minf(_ts_min, Engine.time_scale)
+	_ts_max = maxf(_ts_max, Engine.time_scale)
+
+
+func _frame_row() -> void:
+	pass
+
+
+func _on_rate(r: float) -> void:
+	_rates[0] = _rates[1]
+	_rates[1] = r
+	_max_drop = maxf(_max_drop, _rates[0] - _rates[1])
+
+
+func _on_hit(d: float, _src: Variant) -> void:
+	_hits.append([d, _rates[0] - _rates[1], _game.heart.has_ended()])
+
+
+func _on_failed(peer: int, reason: StringName) -> void:
+	_failed_seen.append([peer, reason])
+
+
+func _on_local_failed(reason: StringName) -> void:
+	_local_failed_seen.append(reason)
+
+
+func _setup(host: bool) -> void:
+	_pss = PlayerStateSync.find_for(_game)
+	_pks = get_first_node_in_group(PickupSync.GROUP) as PickupSync
+	_inv = _game.player.get_node("SubstanceInventory") as SubstanceInventory
+	_me = _s.get_local_peer_id()
+	_mate = _remote.get_peer_id() if is_instance_valid(_remote) else 0
+	var heart: HeartRate = _game.heart
+	_rates[0] = heart.get_rate()
+	_rates[1] = heart.get_rate()
+	heart.heart_rate_changed.connect(_on_rate)
+	(_game.player as PlayerController).hit_taken.connect(_on_hit)
+	if _pss != null:
+		_pss.player_heart_failed.connect(_on_failed)
+		_pss.local_heart_failed.connect(_on_local_failed)
+	# Fix round 1: every heart held at the resting rate unless a scenario sets another.
+	_pin_rate = heart.data.resting_rate
+	_pin_on = true
+	_ok(_pss != null and _pss.is_active() and _pss.is_host_side() == host and _pks != null and _pks.is_active()
+			and _pks.is_host_side() == host and not heart.ends_run_on_failure,
+			"%s: a PlayerStateSync and a PickupSync run, the heart does not end the run online" % _side(),
+			"pss %s pks %s ends_run_on_failure %s; me %d mate %d" % [_pss != null, _pks != null, heart.ends_run_on_failure, _me, _mate])
+
+
+func _side() -> String:
+	return "solo" if _role == "solo" else _role.split("-")[1]
+
+
+func _check_start() -> void:
+	var hd: HeartRateData = _game.heart.data
+	var cd: SubstanceData = _inv.get_substance_data(COFFEE)
+	var gd: SubstanceData = _inv.get_substance_data(CIG)
+	_ok(_start_snap.has("rate") and absf(float(_start_snap["rate"]) - hd.resting_rate) < START_TOL
+			and int(_start_snap["zone"]) == HeartRate.Zone.NORMAL and float(_start_snap["countdown"]) == 0.0,
+			"%s: the heart starts at the resting rate in NORMAL with no countdown (at its ready)" % _side(),
+			"%s (data resting %.1f)" % [_start_snap, hd.resting_rate])
+	_ok(_start_snap.has("coffee") and int(_start_snap["coffee"]) == cd.start_count and int(_start_snap["cig"]) == gd.start_count
+			and int(_start_snap["coffee_max"]) == cd.max_count and int(_start_snap["cig_max"]) == gd.max_count,
+			"%s: substance counts and caps start as the data's" % _side(),
+			"data coffee %d/%d cigarette %d/%d" % [cd.start_count, cd.max_count, gd.start_count, gd.max_count])
+
+
+func _finish() -> void:
+	_check_counters()
+	_info("pss stats %s" % (_pss.get_stats() if _pss != null else {}))
+	_info("pks stats %s" % (_pks.get_stats() if _pks != null else {}))
+	var side: String = _side()
+	_write("%s_end" % side, "1")
+	await _wait_flag(("client" if side == "host" else "host") + "_end", 90.0)
+	await _sleep(0.5)
+
+
+func _counters() -> Dictionary:
+	var out: Dictionary = {}
+	_find_syncs()
+	var roster: PlayerRoster = _game.get_node_or_null("Players") as PlayerRoster
+	out["roster_rejected"] = roster.get_rejected_packet_count() if roster != null else -1
+	if _es != null:
+		out["enemy_rejected"] = int(_es.get(&"_rejected_packets"))
+		out["enemy_unknown"] = int(_es.get(&"_unknown_records"))
+	var shots: ShotSync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	if shots != null:
+		out["shot_rejected"] = int(shots.get_stats().get("rejected", 0))
+	if _zs != null:
+		out["zone_rejected"] = int(_zs.get_stats().get("rejected", 0))
+	if _ps != null:
+		out["prop_rejected"] = int(_ps.get(&"_rejected_packets"))
+		out["prop_unknown"] = int(_ps.get(&"_unknown_records"))
+	if _pss != null:
+		var st: Dictionary = _pss.get_stats()
+		out["pss_rejected"] = int(st.get("rejected", 0))
+		out["pss_unknown_origin"] = int(st.get("unknown_origin", 0))
+	if _pks != null:
+		var pt: Dictionary = _pks.get_stats()
+		out["pks_rejected"] = int(pt.get("rejected", 0))
+		out["pks_removes_unknown"] = int(pt.get("removes_unknown", 0))
+	return out
+
+
+func _check_counters() -> void:
+	var c: Dictionary = _counters()
+	var bad: bool = c.values().any(func(v: Variant) -> bool: return int(v) != 0)
+	_ok(c.size() >= 11 and not bad, "%s: no stream rejected or failed to read a packet (7 streams)" % _side(), "%s" % c)
+
+
+func _ms() -> PlayerStateSync.TeammateState:
+	return _pss.get_state(_mate) if _pss != null else null
+
+
+func _mark(flag: String, extra: String) -> void:
+	_write(flag, "%.6f\n%s" % [Time.get_unix_time_from_system(), extra])
+
+
+func _extra(flag: String) -> String:
+	var rows: PackedStringArray = _read(flag).split("\n")
+	return rows[1] if rows.size() > 1 else ""
+
+
+## Writes watching_<flag> (the sender waits for it before it changes anything: _await_watcher), then waits for
+## [param flag] (written by _mark) and [param cond], polled every frame; returns seconds from the mark to cond, INF if never.
+func _lag(flag: String, cond: Callable, seconds: float = 5.0) -> float:
+	_write("watching_%s" % flag, "1")
+	if not await _wait_flag(flag, 90.0):
+		return INF
+	var t0: float = float(_read(flag).split("\n")[0])
+	if not await _wait(cond, seconds):
+		return INF
+	return Time.get_unix_time_from_system() - t0
+
+
+func _lag_max() -> float:
+	return 1.0 / _pss.data.send_rate_hz + LAG_SLACK
+
+
+## Sender side of a _lag pair: waits until the watcher's per-frame watch on [param flag] runs.
+func _await_watcher(flag: String) -> bool:
+	return await _wait_flag("watching_%s" % flag, 90.0)
+
+
+func _rate_shown(flag: String) -> bool:
+	var s: PlayerStateSync.TeammateState = _ms()
+	return s != null and absf(s.heart_rate - float(_extra(flag))) <= RATE_TOL
+
+
+func _gun_shown() -> bool:
+	var s: PlayerStateSync.TeammateState = _ms()
+	var g: PackedStringArray = _extra("c_gun").split(" ")
+	return s != null and g.size() == 3 and String(s.gun_id) == g[0] and s.magazine == int(g[1]) and s.spare == int(g[2])
+
+
+func _coffee_shown() -> bool:
+	var s: PlayerStateSync.TeammateState = _ms()
+	var c: PackedStringArray = _extra("c_coffee").split(" ")
+	return s != null and c.size() == 2 and s.get_count(COFFEE) == int(c[0]) and s.get_count(CIG) == int(c[1])
+
+
+## Fix round 1: neither this machine's heart nor the teammate's has failed (a failed heart ignores hits, D4).
+func _alive_check(tag: String) -> void:
+	var mate_failed: bool = _ms() != null and _ms().is_failed()
+	var recorded: Array[Dictionary] = []
+	if _pss.is_host_side():
+		recorded = _pss.get_failures()
+	_ok(not _game.heart.has_ended() and not mate_failed and recorded.is_empty(), "%s: no heart has failed (%s)" % [_side(), tag],
+			"own ended %s rate %.1f; teammate failed %s; host failures %s" % [_game.heart.has_ended(), _game.heart.get_rate(),
+			mate_failed, recorded])
+
+
+func _stat_delta(s0: Dictionary, s1: Dictionary, key: String) -> int:
+	return int(s1.get(key, 0)) - int(s0.get(key, 0))
+
+
+func _stat_deltas(s0: Dictionary, s1: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for k: Variant in s1:
+		var d: int = (int(s1[k]) - int(s0.get(k, 0))) if s1[k] is int else 0
+		if d != 0:
+			parts.append("%s %+d" % [k, d])
+	return ", ".join(parts)
+
+
+func _set_own_rate(v: float) -> void:
+	_game.heart.change_rate(v - _game.heart.get_rate())
+
+
+func _dget(d: Dictionary, k: String) -> Variant:
+	return d.get(k, d.get(StringName(k), null))
+
+
+func _action_for(kind: StringName) -> StringName:
+	for a: StringName in InputMap.get_actions():
+		if String(a).to_lower().contains(String(kind)) and not String(a).begins_with("ui_"):
+			return a
+	return &""
+
+
+## Holds the substance's input action until one is consumed (count falls). False when no action or nothing consumed.
+func _consume(kind: StringName, mark_flag: String = "") -> bool:
+	var action: StringName = _action_for(kind)
+	if action == &"":
+		_info("no input action names %s (actions %s)" % [kind, InputMap.get_actions()])
+		return false
+	var c0: int = _inv.get_count(kind)
+	Input.action_press(action)
+	var ok: bool = await _wait(func() -> bool: return _inv.get_count(kind) < c0, 12.0)
+	if ok and mark_flag != "":
+		_mark(mark_flag, "%d %d" % [_inv.get_count(COFFEE), _inv.get_count(CIG)])
+	Input.action_release(action)
+	await _sleep(0.2)
+	_info("consumed %s with action %s: %d -> %d" % [kind, action, c0, _inv.get_count(kind)])
+	return ok
+
+
+func _spot_near(c: Vector3, dist: float = 6.0) -> Vector3:
+	for i: int in 16:
+		var dir: Vector3 = Vector3(cos(TAU * i / 16.0), 0.0, sin(TAU * i / 16.0))
+		var p: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), c + dir * dist)
+		var flat: float = _flat(p - c).length()
+		if flat >= dist - 2.0 and flat <= dist + 2.0 and absf(p.y - c.y) < 0.5:
+			return p
+	return NavigationServer3D.map_get_closest_point(_nav_map(), c + Vector3(3.0, 0.0, 0.0))
+
+
+func _pickup_ids() -> Array[int]:
+	var ids: Array[int] = []
+	if _pks != null:
+		for e: Dictionary in _pks.get_pickup_list():
+			ids.append(int(_dget(e, "id")))
+	return ids
+
+
+func _pickup_by_id(id: int) -> DropPickup:
+	if _pks == null:
+		return null
+	var table: Variant = _pks.get(&"_tracks") if _pks.is_host_side() else _pks.get(&"_copies")
+	if not table is Dictionary:
+		return null
+	var v: Variant = (table as Dictionary).get(id, null)
+	if v == null or not is_instance_valid(v):
+		return null
+	var node: Variant = v if v is DropPickup else (v as Object).get(&"pickup")
+	if node == null or not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
+		return null
+	return node as DropPickup
+
+
+func _gone_id(id: int) -> bool:
+	return _pickup_by_id(id) == null and not _pickup_ids().has(id)
+
+
+func _drop_text(p: DropPickup) -> String:
+	return "%d\n%s\n%s" % [p.net_id, _vec_text(p.get_rest_position()), _vec_text(p.global_position)]
+
+
+## Host: an enemy killed at [param spot] with its drop rng seeded to drop exactly [kind] (DropRoller with the stream's
+## ammo rule and the wave's Max Ammo slot); when no seed is found or nothing dropped, the pickup is spawned and tracked
+## as EnemyBase._spawn_drops does online. Returns the host's pickup.
+func _force_drop(kind: StringName, spot: Vector3) -> DropPickup:
+	var md: EnemyData = load(MELEE) as EnemyData
+	var allowed: bool = _pks.is_ammo_allowed()
+	var free: bool = _game.spawner.can_drop_max_ammo()
+	var found: int = 0
+	for s: int in range(1, 100000):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = s
+		var k: Array[StringName] = DropRoller.roll_drops_rng(md, rng, allowed, free)
+		if k.size() == 1 and k[0] == kind:
+			found = s
+			break
+	var before: Array[int] = _pickup_ids()
+	var how: String = "no seed"
+	var made: Array[int] = []
+	if found != 0:
+		var e: EnemyBase = _game.spawner.spawn_enemy(md, spot, 1)
+		await physics_frame
+		await physics_frame
+		e.drop_rng.seed = found
+		for i: int in 3:
+			if is_instance_valid(e) and not e.is_dead():
+				e.take_hit(1000000.0, Vector3.ZERO)
+		await _wait(func() -> bool: return _pickup_ids().size() > before.size(), 3.0)
+		how = "killed a melee enemy, drop seed %d" % found
+	for id: int in _pickup_ids():
+		if not before.has(id):
+			made.append(id)
+	if made.is_empty():
+		var p: DropPickup = DropPickup.spawn(_game.get_level(), kind, spot, _game.spawner.drop_data)
+		_pks.track_host_pickup(p)
+		how += "; nothing dropped, spawned and tracked"
+		for id: int in _pickup_ids():
+			if not before.has(id):
+				made.append(id)
+	var got: DropPickup = _pickup_by_id(made[0]) if not made.is_empty() else null
+	_info("drop %s at %s: %s (ammo allowed %s, wave slot free %s); new ids %s kind %s" % [kind, spot, how, allowed, free,
+			made, got.kind if got != null else &"none"])
+	return got
+
+
+func _wait_copy(id: int, seconds: float = 10.0) -> DropPickup:
+	await _wait(func() -> bool: return _pickup_by_id(id) != null, seconds)
+	return _pickup_by_id(id)
+
+
+## Holds this machine's player on [param p] (p051r's approach, 0.3 m off) for up to [param seconds], or until it is gone.
+func _stand_on(p: DropPickup, seconds: float, until_gone: bool) -> float:
+	if p == null or not is_instance_valid(p):
+		return INF
+	var dd: DropData = p.get_drop_data()
+	var at: Vector3 = p.global_position
+	var target: Vector3 = Vector3(at.x + 0.3, at.y - (dd.hover_height if dd != null else 0.0), at.z)
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		_player().global_position = target
+		_player().velocity = Vector3.ZERO
+		if until_gone and (not is_instance_valid(p) or p.is_queued_for_deletion()):
+			break
+		await physics_frame
+	return _flat(target - at).length()
+
+
+func _copy_matches(rows: PackedStringArray, copy: DropPickup, what: String) -> void:
+	var hr: Vector3 = _text_vec(rows[1])
+	var hg: Vector3 = _text_vec(rows[2])
+	var cr: Vector3 = copy.get_rest_position() if copy != null else Vector3.INF
+	var cg: Vector3 = copy.global_position if copy != null else Vector3.INF
+	_ok(copy != null and cr.distance_to(hr) <= POS_SAME, "client: %s appears here at the host's spot" % what,
+			"id %s kind %s: rest %.5f m off (host %s, here %s); drawn position %.4f m off" % [rows[0],
+			copy.kind if copy != null else &"none", cr.distance_to(hr), hr, cr, cg.distance_to(hg)])
+
+
+# ---- state -----------------------------------------------------------------------------------------------------
+
+func _state_host() -> void:
+	_check_start()
+	var hd: HeartRateData = _game.heart.data
+	var normal: float = (hd.normal_from + hd.fast_from) * 0.5
+	var slow: float = (hd.slow_from + hd.normal_from) * 0.5
+	var coffee0: int = _inv.get_count(COFFEE)
+	_pin_rate = normal
+	_pin_on = true
+	var lag_a: float = await _lag("c_fast", func() -> bool: return _ms() != null and _ms().zone == HeartRate.Zone.FAST)
+	var want_a: float = float(_extra("c_fast"))
+	_ok(lag_a <= _lag_max() and _ms() != null and absf(_ms().heart_rate - want_a) <= RATE_TOL and _game.heart.get_zone() == HeartRate.Zone.NORMAL,
+			"host: the client's FAST zone and rate show here within the send interval; the host's heart stays NORMAL",
+			"lag %.3f s (max %.3f) rate %.1f (client %.1f) own %.1f %s" % [lag_a, _lag_max(), _ms().heart_rate if _ms() else -1.0,
+			want_a, _game.heart.get_rate(), HeartRate.Zone.find_key(_game.heart.get_zone())])
+	await _await_watcher("h_slow")
+	var rel0: int = int(_pss.get_stats().get("states_sent_reliable", 0))
+	_pin_rate = slow
+	_mark("h_slow", "%f" % slow)
+	await _sleep(0.5)
+	var rel1: int = int(_pss.get_stats().get("states_sent_reliable", 0))
+	_ok(rel1 > rel0 and _game.heart.get_zone() == HeartRate.Zone.SLOW, "host: its zone change to SLOW went reliable",
+			"reliable states %d -> %d zone %s" % [rel0, rel1, HeartRate.Zone.find_key(_game.heart.get_zone())])
+	var lag_c: float = await _lag("c_rate", _rate_shown.bind("c_rate"))
+	var want_c: float = float(_extra("c_rate"))
+	_ok(lag_c <= _lag_max(), "host: the client's rate change inside FAST shows here within the send interval",
+			"lag %.3f s rate %.1f (client %.1f)" % [lag_c, _ms().heart_rate if _ms() else -1.0, want_c])
+	await _await_watcher("h_rate")
+	_pin_rate = slow - 3.0
+	_mark("h_rate", "%f" % (slow - 3.0))
+	var lag_e: float = await _lag("c_gun", _gun_shown)
+	var g: PackedStringArray = _extra("c_gun").split(" ")
+	_ok(lag_e <= _lag_max(), "host: the client's gun in hand and its ammo show here within the send interval",
+			"lag %.3f s; client %s; here %s %d %d" % [lag_e, g, _ms().gun_id if _ms() else &"", _ms().magazine if _ms() else -1,
+			_ms().spare if _ms() else -1])
+	var lag_f: float = await _lag("c_coffee", _coffee_shown)
+	var cc: PackedStringArray = _extra("c_coffee").split(" ")
+	_ok(lag_f <= _lag_max() and _inv.get_count(COFFEE) == coffee0,
+			"host: the client's coffee consumed shows here within the send interval; the host's count did not move",
+			"lag %.3f s; client %s; here %s; host coffee %d -> %d" % [lag_f, cc, _ms().substances if _ms() else {}, coffee0, _inv.get_count(COFFEE)])
+	var own: PlayerStateSync.TeammateState = _pss.get_local_state()
+	_write("h_counts", "%d %d %s %d %d %.2f" % [_inv.get_count(COFFEE), _inv.get_count(CIG), own.gun_id, own.magazine, own.spare, _game.heart.get_rate()])
+	_write("bw_go", "1")
+	var st0: Dictionary = _pss.get_stats()
+	await _sleep(BW_SECONDS)
+	var st1: Dictionary = _pss.get_stats()
+	var figure: float = float(PlayerStateSync.HEADER_SIZE + PlayerStateSync.STATE_FIXED_SIZE + _pss.data.substance_kinds.size()) * _pss.data.send_rate_hz
+	var sent: float = float(int(st1["sent_bytes"]) - int(st0["sent_bytes"])) / BW_SECONDS
+	var got: float = float(int(st1["received_bytes"]) - int(st0["received_bytes"])) / BW_SECONDS
+	_info("bandwidth host: sent %.1f B/s received %.1f B/s (figure %.0f B/s per player)" % [sent, got, figure])
+	_ok(sent <= figure * BW_MARGIN and got <= figure * BW_MARGIN and sent > 0.0 and got > 0.0,
+			"host: teammate state bandwidth within the data's figure", "sent %.1f received %.1f B/s, figure %.0f" % [sent, got, figure])
+	_ok(_game.heart.get_zone() == HeartRate.Zone.SLOW and _ms() != null and _ms().zone == HeartRate.Zone.FAST,
+			"host: the two hearts moved independently (own SLOW, teammate FAST)", "%s" % (_ms().to_dictionary() if _ms() else {}))
+	_info("host's view of the client %s" % (_ms().to_dictionary() if _ms() else {}))
+
+
+func _state_client() -> void:
+	_check_start()
+	var hd: HeartRateData = _game.heart.data
+	var normal: float = (hd.normal_from + hd.fast_from) * 0.5
+	var fast: float = (hd.fast_from + hd.heart_attack_above) * 0.5
+	_pin_rate = normal
+	_pin_on = true
+	await _sleep(1.0)
+	await _await_watcher("c_fast")
+	var rel0: int = int(_pss.get_stats().get("states_sent_reliable", 0))
+	_pin_rate = fast
+	_mark("c_fast", "%f" % fast)
+	await _sleep(0.5)
+	var rel1: int = int(_pss.get_stats().get("states_sent_reliable", 0))
+	_ok(rel1 > rel0 and _game.heart.get_zone() == HeartRate.Zone.FAST, "client: its zone change to FAST went reliable",
+			"reliable states %d -> %d zone %s" % [rel0, rel1, HeartRate.Zone.find_key(_game.heart.get_zone())])
+	var lag_b: float = await _lag("h_slow", func() -> bool: return _ms() != null and _ms().zone == HeartRate.Zone.SLOW)
+	var want_b: float = float(_extra("h_slow"))
+	_ok(lag_b <= _lag_max() and _ms() != null and absf(_ms().heart_rate - want_b) <= RATE_TOL and _game.heart.get_zone() == HeartRate.Zone.FAST,
+			"client: the host's SLOW zone and rate show here within the send interval; the client's heart stays FAST",
+			"lag %.3f s rate %.1f (host %.1f) own %.1f" % [lag_b, _ms().heart_rate if _ms() else -1.0, want_b, _game.heart.get_rate()])
+	await _await_watcher("c_rate")
+	_pin_rate = fast + 6.0
+	_mark("c_rate", "%f" % (fast + 6.0))
+	var lag_d: float = await _lag("h_rate", _rate_shown.bind("h_rate"))
+	var want_d: float = float(_extra("h_rate"))
+	_ok(lag_d <= _lag_max(), "client: the host's rate change inside SLOW shows here within the send interval",
+			"lag %.3f s rate %.1f (host %.1f)" % [lag_d, _ms().heart_rate if _ms() else -1.0, want_d])
+	await _await_watcher("c_gun")
+	var slot: int = _holder.give_gun(load(SMG) as GunData, false)
+	_holder.switch_to(slot)
+	var switched: bool = await _wait(func() -> bool: return not _holder.is_pistol_in_hand(), 3.0)
+	var gun: Gun = _holder.get_current_gun()
+	_mark("c_gun", "%s %d %d" % [_holder.get_slot_data(slot).gun_id, gun.magazine, gun.spare])
+	_info("client: the smg is in hand %s (marked the frame it showed)" % switched)
+	await _await_watcher("c_coffee")
+	var c0: int = _inv.get_count(COFFEE)
+	var consumed: bool = await _consume(COFFEE, "c_coffee")
+	if not consumed:
+		_mark("c_coffee", "%d %d" % [_inv.get_count(COFFEE), _inv.get_count(CIG)])
+	_ok(consumed and _inv.get_count(COFFEE) == c0 - 1, "client: a coffee consumed here", "coffee %d -> %d" % [c0, _inv.get_count(COFFEE)])
+	await _wait_flag("bw_go", 90.0)
+	var st0: Dictionary = _pss.get_stats()
+	await _sleep(BW_SECONDS)
+	var st1: Dictionary = _pss.get_stats()
+	var figure: float = float(PlayerStateSync.HEADER_SIZE + PlayerStateSync.STATE_FIXED_SIZE + _pss.data.substance_kinds.size()) * _pss.data.send_rate_hz
+	var sent: float = float(int(st1["sent_bytes"]) - int(st0["sent_bytes"])) / BW_SECONDS
+	_info("bandwidth client: sent %.1f B/s received %.1f B/s (figure %.0f)" % [sent, float(int(st1["received_bytes"]) - int(st0["received_bytes"])) / BW_SECONDS, figure])
+	_ok(sent <= figure * BW_MARGIN and sent > 0.0, "client: teammate state bandwidth within the data's figure", "sent %.1f B/s figure %.0f" % [sent, figure])
+	var h: PackedStringArray = _read("h_counts").split(" ")
+	var m: PlayerStateSync.TeammateState = _ms()
+	_ok(m != null and m.get_count(COFFEE) == int(h[0]) and m.get_count(CIG) == int(h[1]) and String(m.gun_id) == h[2]
+			and m.magazine == int(h[3]) and m.spare == int(h[4]) and absf(m.heart_rate - float(h[5])) <= RATE_TOL
+			and m.zone == HeartRate.Zone.SLOW and _game.heart.get_zone() == HeartRate.Zone.FAST,
+			"client: the host's counts, gun in hand, ammo, rate and zone show here; own heart FAST", "host %s; here %s" % [h,
+			m.to_dictionary() if m else {}])
+
+
+# ---- hits ------------------------------------------------------------------------------------------------------
+# Fix round 1: both hearts stay held at the resting rate (the _setup hold) through the whole scenario. The measured drop
+# is the hit's own heart_rate_changed, whose previous value is the held rate, so the hold does not touch it.
+
+func _hit_round(target: Node3D, shooter_at: Vector3, center: Vector3, d: Vector3) -> Array:
+	var struck: Array[float] = []
+	var cb: Callable = func(shot: Bullets.Shot, mate: Node3D, _p: Vector3, _dd: Vector3) -> void:
+		if mate == target:
+			struck.append(shot.damage)
+	_bullets.teammate_hit.connect(cb)
+	var shooter: RangedEnemy = _spawn_still(EnemyData.Kind.RANGED, shooter_at, d) as RangedEnemy
+	await _sleep(0.3)
+	if shooter != null:
+		shooter.data = shooter.data.duplicate() as EnemyData
+		shooter.data.spread_degrees = 0.0
+		for k: int in ENEMY_SHOTS:
+			shooter.set(&"_target", target)
+			shooter.set(&"_magazine", 99)
+			shooter.fire_once()
+			await _sleep(0.6)
+	await _sleep(0.5)
+	_bullets.teammate_hit.disconnect(cb)
+	var m: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, NavigationServer3D.map_get_closest_point(_nav_map(), center - d * 1.0), d)
+	await _sleep(0.3)
+	var swung: Array[float] = []
+	if m != null:
+		m.connect(&"hit_teammate", func(_t: Node3D, dmg: float, _dir: Vector3, _o: Vector3) -> void: swung.append(dmg))
+		m.set(&"_target", target)
+		m.set(&"_swing_target_id", target.get_instance_id())
+		m.call(&"_try_hit", _flat(target.global_position - m.global_position).length())
+	await _sleep(1.0)
+	var melee_damage: float = m.get_damage() if m != null else 0.0
+	_game.debug_kill_enemies()
+	await _sleep(0.3)
+	return [struck, swung, melee_damage, shooter != null and m != null]
+
+
+func _check_hits(want: Array[float], who: String) -> void:
+	var per: float = _game.heart.data.bpm_per_damage
+	var good: bool = _hits.size() == want.size() and not want.is_empty()
+	var ended_at_hit: bool = false
+	for i: int in mini(_hits.size(), want.size()):
+		good = good and absf(float(_hits[i][0]) - want[i]) < 0.001 and absf(float(_hits[i][1]) - want[i] * per) <= HIT_TOL
+		ended_at_hit = ended_at_hit or bool(_hits[i][2])
+	_ok(good and not ended_at_hit, "%s: each hit (3 enemy bullets, 1 melee swing) lowered this heart by damage x bpm_per_damage, the heart beating at each" % who,
+			"want damages %s x %.2f; taken [damage, drop, heart ended] %s" % [want, per, _hits])
+
+
+func _hits_host() -> void:
+	_pin_rate = _game.heart.data.resting_rate
+	_pin_on = true
+	var line: Array = _find_line(_player().global_position)
+	if not _ok(not line.is_empty(), "host: a clear 10 m line for the enemy shots", ""):
+		return
+	var shooter_at: Vector3 = line[0]
+	var center: Vector3 = line[1]
+	var d: Vector3 = line[2]
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	var aside: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center + side * 4.0)
+	# A: the client at the line's end, the host aside.
+	_place_local(aside)
+	_write("phaseA", "%s\n%s" % [_vec_text(center), _vec_text(aside)])
+	await _wait_flag("client_at_center", 30.0)
+	var placed: bool = await _wait(func() -> bool: return _flat(_remote.global_position - center).length() < 0.3, 10.0)
+	await _sleep(0.5)
+	_alive_check("before phase A")
+	_hits.clear()
+	_max_drop = 0.0
+	var a: Array = await _hit_round(_remote, shooter_at, center, d)
+	_alive_check("after phase A")
+	var struck: Array[float] = a[0]
+	var swung: Array[float] = a[1]
+	_write("a_done", "%s\n%s" % [" ".join(struck.map(func(x: float) -> String: return "%f" % x)),
+			" ".join(swung.map(func(x: float) -> String: return "%f" % x))])
+	_ok(placed and struck.size() == ENEMY_SHOTS and swung.size() == 1, "host: 3 enemy bullets struck the client's body here and a melee swing landed on it (HIT)",
+			"placed %s struck %s swung %s melee damage %.2f" % [placed, struck, swung, a[2]])
+	_ok(_hits.is_empty() and _max_drop <= STEP_MAX, "host: the host's heart did not move for the client's hits",
+			"hit_taken %s largest step down %.3f bpm" % [_hits, _max_drop])
+	# B: the host at the line's end, the client aside.
+	await _wait_flag("client_aside", 60.0)
+	await _wait(func() -> bool: return _flat(_remote.global_position - aside).length() < 0.5, 10.0)
+	_place_local(center)
+	await _sleep(0.5)
+	_alive_check("before phase B")
+	_hits.clear()
+	_max_drop = 0.0
+	_write("b_go", "1")
+	var b: Array = await _hit_round(_player(), shooter_at, center, d)
+	_alive_check("after phase B")
+	var own_hits: int = _hits.size()
+	var bullet_damage: float = float((_hits[0] as Array)[0]) if own_hits > 0 else -1.0
+	_info("host phase B: hit_taken %s (melee damage %.2f)" % [_hits, b[2]])
+	var w: Array[float] = []
+	for i: int in ENEMY_SHOTS:
+		w.append(bullet_damage)
+	w.append(float(b[2]))
+	_check_hits(w, "host")
+	_write("b_done", "1")
+	await _wait_flag("client_b_checked", 30.0)
+
+
+func _hits_client() -> void:
+	_pin_rate = _game.heart.data.resting_rate
+	_pin_on = true
+	await _wait_flag("phaseA", 60.0)
+	var rows: PackedStringArray = _read("phaseA").split("\n")
+	_place_local(_text_vec(rows[0]))
+	await _sleep(0.5)
+	_alive_check("before phase A")
+	_hits.clear()
+	_max_drop = 0.0
+	_write("client_at_center", "1")
+	await _wait_flag("a_done", 90.0)
+	await _sleep(1.0)
+	_alive_check("after phase A")
+	var lines: PackedStringArray = _read("a_done").split("\n")
+	var want: Array[float] = []
+	for s: String in lines[0].split(" ", false):
+		want.append(float(s))
+	if lines.size() > 1:
+		for s: String in lines[1].split(" ", false):
+			want.append(float(s))
+	_check_hits(want, "client")
+	_place_local(_text_vec(rows[1]))
+	await _sleep(0.5)
+	_write("client_aside", "1")
+	await _wait_flag("b_go", 60.0)
+	_hits.clear()
+	_max_drop = 0.0
+	_alive_check("before phase B")
+	await _wait_flag("b_done", 90.0)
+	await _sleep(1.0)
+	_alive_check("after phase B")
+	_ok(_hits.is_empty() and _max_drop <= STEP_MAX, "client: the client's heart did not move for the host's hits",
+			"hit_taken %s largest step down %.3f bpm" % [_hits, _max_drop])
+	_write("client_b_checked", "1")
+
+
+# ---- fail ------------------------------------------------------------------------------------------------------
+
+func _fail_host() -> void:
+	var hd: HeartRateData = _game.heart.data
+	_pin_rate = (hd.normal_from + hd.fast_from) * 0.5
+	_pin_on = true
+	await _wait_flag("c_low", 90.0)
+	# 3a: the client's FAILED is held back until the host has seen the failure in STATE.
+	await _wait_flag("c_ended", hd.pass_out_seconds + 30.0)
+	var from_state: bool = await _wait(func() -> bool: return _pss.get_failure(_mate) != &"", 3.0)
+	var st: Dictionary = _pss.get_stats()
+	_ok(from_state and _pss.get_failure(_mate) == HeartRate.REASON_PASSED_OUT and int(st.get("failures_from_state", 0)) == 1
+			and _failed_seen.size() == 1,
+			"host: a client failure reaching the host only in STATE is recorded (player_heart_failed once)",
+			"failure %s signals %s; stats from_state %d recorded %d" % [_pss.get_failure(_mate), _failed_seen,
+			int(st.get("failures_from_state", 0)), int(st.get("failures_recorded", 0))])
+	_write("h_from_state", "1")
+	await _wait_flag("c_failed_sent", 30.0)
+	var got: bool = await _wait(func() -> bool: return _pss.get_failure(_mate) != &"", 5.0)
+	await _sleep(1.0)
+	var fl: Array[Dictionary] = _pss.get_failures()
+	st = _pss.get_stats()
+	_info("host after the client's late FAILED: recorded %d duplicate %d from_state %d" % [int(st.get("failures_recorded", 0)),
+			int(st.get("failures_duplicate", 0)), int(st.get("failures_from_state", 0))])
+	_ok(got and _pss.get_failure(_mate) == HeartRate.REASON_PASSED_OUT and fl.size() == 1 and int(_dget(fl[0], "peer")) == _mate
+			and _failed_seen.size() == 1 and int(_failed_seen[0][0]) == _mate and _failed_seen[0][1] == HeartRate.REASON_PASSED_OUT,
+			"host: the client's passing out is recorded once for its peer (player_heart_failed once, the later FAILED included)",
+			"failures %s signals %s" % [fl, _failed_seen])
+	var m: PlayerStateSync.TeammateState = _ms()
+	_ok(m != null and m.is_failed() and m.failure == HeartRate.REASON_PASSED_OUT, "host: the host's teammate state shows the client failed",
+			"%s" % (m.to_dictionary() if m else {}))
+	var en0: int = _enemies_added
+	_ts_min = Engine.time_scale
+	_ts_max = Engine.time_scale
+	await _sleep(10.0)
+	_ok(not _game.heart.has_ended() and not _game.run_state.has_ended() and not paused and current_scene == _game
+			and _ts_min == 1.0 and _ts_max == 1.0 and _enemies_added > en0,
+			"host: the host's run goes on (own heart, waves, time scale 1.0, no run end)",
+			"heart %.1f ended %s run ended %s paused %s time scale [%.3f, %.3f] enemies spawned since %d wave %d" % [
+			_game.heart.get_rate(), _game.heart.has_ended(), _game.run_state.has_ended(), paused, _ts_min, _ts_max,
+			_enemies_added - en0, _game.spawner.get_wave()])
+	await _wait_flag("c_checked", 30.0)
+	# A heart attack on the host's own player.
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _sleep(0.5)
+	_pin_rate = hd.heart_attack_above + 15.0
+	var t0: int = Time.get_ticks_msec()
+	var ended: bool = await _wait(func() -> bool: return _game.heart.has_ended(), hd.heart_attack_seconds + 10.0)
+	var took: float = (Time.get_ticks_msec() - t0) / 1000.0
+	await _sleep(0.5)
+	fl = _pss.get_failures()
+	_ok(ended and _pss.get_failure(_me) == HeartRate.REASON_HEART_ATTACK and fl.size() == 2 and int(_dget(fl[1], "peer")) == _me
+			and _failed_seen.size() == 2 and int(_failed_seen[1][0]) == _me and _local_failed_seen == [HeartRate.REASON_HEART_ATTACK],
+			"host: a heart attack on the host's own player is recorded directly",
+			"after %.2f s (data %.1f s); failures %s signals %s local %s" % [took, hd.heart_attack_seconds, fl, _failed_seen, _local_failed_seen])
+	_ok((_game.player as PlayerController).input_locked and not _game.run_state.has_ended() and not paused and Engine.time_scale == 1.0,
+			"host: the host's input is locked, no run end, time scale 1.0",
+			"locked %s run ended %s paused %s" % [(_game.player as PlayerController).input_locked, _game.run_state.has_ended(), paused])
+	_write("h_failed", "1")
+	await _wait_flag("c_saw_host", 30.0)
+
+
+func _fail_client() -> void:
+	var hd: HeartRateData = _game.heart.data
+	# 3a: this machine's PlayerStateSync does not hear the failure until the host has recorded it from STATE.
+	var handler: Callable = Callable(_pss, &"_on_local_heart_failed")
+	var held: bool = _game.heart.failed.is_connected(handler)
+	if held:
+		_game.heart.failed.disconnect(handler)
+	_pin_rate = 5.0
+	_pin_on = true
+	var t0: int = Time.get_ticks_msec()
+	_write("c_low", "1")
+	var ended: bool = await _wait(func() -> bool: return _game.heart.has_ended(), hd.pass_out_seconds + 10.0)
+	var took: float = (Time.get_ticks_msec() - t0) / 1000.0
+	_pin_on = false
+	_write("c_ended", "1")
+	await _wait_flag("h_from_state", 30.0)
+	var sent0: int = int(_pss.get_stats().get("failures_sent", 0))
+	if held:
+		_game.heart.failed.connect(handler)
+		_pss.call(&"_on_local_heart_failed", _game.heart.get_failure_reason())
+	await _sleep(0.3)
+	var sent1: int = int(_pss.get_stats().get("failures_sent", 0))
+	_write("c_failed_sent", "1")
+	_ok(held and sent1 == sent0 + 1, "client: (setup) the failed handler was held back; FAILED went after the host saw STATE",
+			"held %s failures_sent %d -> %d" % [held, sent0, sent1])
+	_ok(ended and _game.heart.get_failure_reason() == HeartRate.REASON_PASSED_OUT and _local_failed_seen == [HeartRate.REASON_PASSED_OUT],
+			"client: held in LOW the client passes out", "after %.2f s (data %.1f s) reason %s local signals %s" % [took,
+			hd.pass_out_seconds, _game.heart.get_failure_reason(), _local_failed_seen])
+	var r0: float = _game.heart.get_rate()
+	_ts_min = Engine.time_scale
+	_ts_max = Engine.time_scale
+	_game.heart.change_rate(30.0)
+	await _sleep(1.0)
+	var r1: float = _game.heart.get_rate()
+	_ok((_game.player as PlayerController).input_locked and is_equal_approx(r0, r1) and not _game.run_state.has_ended()
+			and not paused and current_scene == _game and _ts_min == 1.0 and _ts_max == 1.0,
+			"client: input locked, heart stopped, no run end, time scale 1.0",
+			"locked %s rate %.2f -> %.2f run ended %s paused %s time scale [%.3f, %.3f]" % [(_game.player as PlayerController).input_locked,
+			r0, r1, _game.run_state.has_ended(), paused, _ts_min, _ts_max])
+	_write("c_checked", "1")
+	await _wait_flag("h_failed", 90.0)
+	var saw: bool = await _wait(func() -> bool: return _ms() != null and _ms().failure == HeartRate.REASON_HEART_ATTACK, 3.0)
+	_ok(saw and not _game.run_state.has_ended(), "client: the host's heart attack shows in its teammate state; no run end here",
+			"%s" % (_ms().to_dictionary() if _ms() else {}))
+	_write("c_saw_host", "1")
+
+
+# ---- pickups ---------------------------------------------------------------------------------------------------
+
+func _takes_for(id: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t: Dictionary in _pks.get_takes():
+		if int(_dget(t, "id")) == id:
+			out.append(t)
+	return out
+
+
+func _removal_for(id: int) -> Dictionary:
+	for r: Dictionary in _pks.get_removals():
+		if int(_dget(r, "id")) == id:
+			return r
+	return {}
+
+
+func _pickups_host() -> void:
+	var dd: DropData = _game.spawner.drop_data
+	var spot: Vector3 = _spot_near(_player().global_position)
+	if _inv.get_count(COFFEE) >= _inv.get_max_count(COFFEE):
+		await _consume(COFFEE)
+	# 1: the client takes a dose.
+	var c0: int = _inv.get_count(COFFEE)
+	var p1: DropPickup = await _force_drop(COFFEE, spot)
+	if not _ok(p1 != null and p1.kind == COFFEE, "host: a coffee dropped from a killed enemy", ""):
+		return
+	var id1: int = p1.net_id
+	_write("drop1", _drop_text(p1))
+	await _wait_flag("took1", 60.0)
+	await _sleep(0.5)
+	var tk: Array[Dictionary] = _takes_for(id1)
+	_ok(_gone_id(id1) and tk.size() == 1 and int(_dget(tk[0], "peer")) == _mate and _inv.get_count(COFFEE) == c0,
+			"host: the client took the coffee once; gone here; the host's count did not move",
+			"takes %s removal %s host coffee %d -> %d" % [tk, _removal_for(id1), c0, _inv.get_count(COFFEE)])
+	# 2: the host takes one.
+	var p2: DropPickup = await _force_drop(COFFEE, spot)
+	if not _ok(p2 != null, "host: a second coffee dropped", ""):
+		return
+	var id2: int = p2.net_id
+	_write("drop2", _drop_text(p2))
+	await _wait_flag("seen2", 30.0)
+	var h0: int = _inv.get_count(COFFEE)
+	var at: float = await _stand_on(p2, 4.0, true)
+	await _sleep(0.5)
+	tk = _takes_for(id2)
+	_ok(_gone_id(id2) and tk.size() == 1 and int(_dget(tk[0], "peer")) == _me and _inv.get_count(COFFEE) == h0 + dd.dose_amount,
+			"host: the host's player took the second coffee (own count up by dose_amount)", "at %.2f m; takes %s coffee %d -> %d" % [at,
+			tk, h0, _inv.get_count(COFFEE)])
+	_place_local(_spot_near(spot, 5.0))
+	_write("took2", "1")
+	# 2b (fix round 1, 3b): this machine's PickupSync holds incoming packets past the offer timeout, so the client's
+	# TAKEN arrives late; the client steps off at once (no re-offer): the late TAKEN is accepted as the take.
+	var delay: float = _pks.data.offer_timeout_seconds + _pks.data.decline_retry_seconds + 0.5
+	await _wait_flag("ready2b", 60.0)
+	var s0: Dictionary = _pks.get_stats()
+	var p4: DropPickup = await _force_drop(COFFEE, spot)
+	if not _ok(p4 != null, "host: a fourth coffee dropped", ""):
+		return
+	var id4: int = p4.net_id
+	_pks.data.debug_incoming_delay_seconds = delay
+	_write("drop2b", _drop_text(p4))
+	await _wait_flag("took2b", 60.0)
+	var gone4: bool = await _wait(func() -> bool: return _gone_id(id4), delay + 3.0)
+	await _sleep(delay + 1.0)
+	_pks.data.debug_incoming_delay_seconds = 0.0
+	var s1: Dictionary = _pks.get_stats()
+	tk = _takes_for(id4)
+	_info("2b: incoming held %.1f s: %s" % [delay, _stat_deltas(s0, s1)])
+	_ok(_stat_delta(s0, s1, "offer_timeouts") >= 1 and _stat_delta(s0, s1, "offers") == 1,
+			"host: (setup) the client's TAKEN came after the offer timeout, with no re-offer", _stat_deltas(s0, s1))
+	_ok(gone4 and _stat_delta(s0, s1, "late_answers_accepted") == 1 and tk.size() == 1 and int(_dget(tk[0], "peer")) == _mate,
+			"host: a late TAKEN answer after the offer timeout is accepted as the take (one take, gone here)",
+			"gone %s takes %s removal %s" % [gone4, tk, _removal_for(id4)])
+	_write("h2b", "1")
+	# 2c (3b): the same hold while the client stays on the spot: the host re-offers (a repeated GIVE of an id the client
+	# already took); still one take, and the second answer grants nothing.
+	await _wait_flag("ready2c", 60.0)
+	var left: DropPickup = _pickup_by_id(id4)
+	if left != null:
+		left.remove_from_ground(false)
+		await _sleep(0.5)
+	s0 = _pks.get_stats()
+	var p5: DropPickup = await _force_drop(COFFEE, spot)
+	if not _ok(p5 != null, "host: a fifth coffee dropped", ""):
+		return
+	var id5: int = p5.net_id
+	_pks.data.debug_incoming_delay_seconds = delay
+	_write("drop2c", _drop_text(p5))
+	await _wait_flag("took2c", 60.0)
+	var gone5: bool = await _wait(func() -> bool: return _gone_id(id5), delay + 3.0)
+	await _sleep(delay + 1.0)
+	_pks.data.debug_incoming_delay_seconds = 0.0
+	s1 = _pks.get_stats()
+	tk = _takes_for(id5)
+	_info("2c: incoming held %.1f s: %s" % [delay, _stat_deltas(s0, s1)])
+	_ok(_stat_delta(s0, s1, "offers") >= 2, "host: (setup) the host re-offered the coffee while the answer was held", _stat_deltas(s0, s1))
+	_ok(gone5 and tk.size() == 1 and int(_dget(tk[0], "peer")) == _mate, "host: re-offered and answered twice, the coffee is still taken once",
+			"gone %s takes %s removal %s" % [gone5, tk, _removal_for(id5)])
+	_write("h2c", "1")
+	# 3: a full client is refused.
+	await _wait_flag("full3", 60.0)
+	var p3: DropPickup = await _force_drop(COFFEE, spot)
+	if not _ok(p3 != null, "host: a third coffee dropped", ""):
+		return
+	var id3: int = p3.net_id
+	var full0: int = int(_pks.get_stats().get("declines_full", 0))
+	_write("drop3", _drop_text(p3))
+	await _wait_flag("refused3", 60.0)
+	var full1: int = int(_pks.get_stats().get("declines_full", 0))
+	_ok(full1 > full0 and _pickup_by_id(id3) != null and _takes_for(id3).is_empty(), "host: the full client was refused and the coffee stays",
+			"declines_full %d -> %d tracked %s" % [full0, full1, _pickup_by_id(id3) != null])
+	# 4: a failed client gets no offer.
+	await _wait_flag("on4_start", 90.0)
+	var offers0: int = int(_pks.get_stats().get("offers", 0))
+	var nearest: Array[float] = [INF]
+	var p3now: DropPickup = _pickup_by_id(id3)
+	await _wait(func() -> bool:
+		if p3now != null and is_instance_valid(p3now):
+			nearest[0] = minf(nearest[0], _flat(_remote.global_position - p3now.global_position).length())
+		return FileAccess.file_exists("%s/failed4" % _dir), 30.0)
+	var offers1: int = int(_pks.get_stats().get("offers", 0))
+	_ok(offers1 == offers0 and _pickup_by_id(id3) != null and nearest[0] <= dd.pickup_radius and _pss.get_failure(_mate) != &"",
+			"host: the failed client standing on the coffee got no offer; it stays",
+			"offers %d -> %d; client's body %.2f m from it (radius %.2f); failure %s" % [offers0, offers1, nearest[0], dd.pickup_radius,
+			_pss.get_failure(_mate)])
+	# 5: expiry.
+	var expired: bool = await _wait(func() -> bool: return _gone_id(id3), dd.pickup_lifetime + 15.0)
+	var rem: Dictionary = _removal_for(id3)
+	_ok(expired and rem.size() > 0 and int(_dget(rem, "reason")) == PickupSync.Reason.EXPIRED and int(_pks.get_stats().get("expiries", 0)) >= 1,
+			"host: the coffee expired and was removed (REMOVE EXPIRED)", "removal %s lifetime %.0f s" % [rem, dd.pickup_lifetime])
+	_write("expired5", "%d" % id3)
+	await _wait_flag("c5_checked", 30.0)
+
+
+func _pickups_client() -> void:
+	var dd: DropData = _game.spawner.drop_data if _game.spawner != null else null
+	var home: Vector3 = _player().global_position
+	if _inv.get_count(COFFEE) >= _inv.get_max_count(COFFEE):
+		await _consume(COFFEE)
+	# 1
+	await _wait_flag("drop1", 90.0)
+	var rows: PackedStringArray = _read("drop1").split("\n")
+	var id1: int = int(rows[0])
+	var copy1: DropPickup = await _wait_copy(id1)
+	_copy_matches(rows, copy1, "the first coffee")
+	var c0: int = _inv.get_count(COFFEE)
+	var g0: int = _inv.get_count(CIG)
+	var at: float = await _stand_on(copy1, 5.0, true)
+	await _sleep(0.5)
+	var tk: Array[Dictionary] = _takes_for(id1)
+	_ok(_gone_id(id1) and tk.size() == 1 and int(_dget(tk[0], "peer")) == _me and _inv.get_count(COFFEE) == c0 + dd.dose_amount
+			and _inv.get_count(CIG) == g0, "client: walking onto the coffee takes it once (own count up by dose_amount); gone here",
+			"at %.2f m; takes %s coffee %d -> %d" % [at, tk, c0, _inv.get_count(COFFEE)])
+	_place_local(home)
+	_write("took1", "1")
+	# 2
+	await _wait_flag("drop2", 90.0)
+	rows = _read("drop2").split("\n")
+	var id2: int = int(rows[0])
+	var copy2: DropPickup = await _wait_copy(id2)
+	_copy_matches(rows, copy2, "the second coffee")
+	var c1: int = _inv.get_count(COFFEE)
+	_write("seen2", "1")
+	await _wait_flag("took2", 60.0)
+	await _wait(func() -> bool: return _gone_id(id2), 3.0)
+	var rem: Dictionary = _removal_for(id2)
+	_ok(_gone_id(id2) and _inv.get_count(COFFEE) == c1 and int(_dget(rem, "reason") if rem.size() > 0 else -1) == PickupSync.Reason.TAKEN
+			and int(_dget(rem, "taker") if rem.size() > 0 else -1) == _mate, "client: the host's take removed the coffee here; the client's count did not move",
+			"removal %s coffee %d -> %d" % [rem, c1, _inv.get_count(COFFEE)])
+	# 2b (fix round 1, 3b): the host holds this machine's TAKEN past its offer timeout; step off at once (no re-offer).
+	if _inv.get_count(COFFEE) >= _inv.get_max_count(COFFEE):
+		await _consume(COFFEE)
+	_write("ready2b", "1")
+	await _wait_flag("drop2b", 90.0)
+	rows = _read("drop2b").split("\n")
+	var id4: int = int(rows[0])
+	var copy4: DropPickup = await _wait_copy(id4)
+	_copy_matches(rows, copy4, "the fourth coffee")
+	var c4: int = _inv.get_count(COFFEE)
+	var s0: Dictionary = _pks.get_stats()
+	await _stand_on(copy4, 5.0, true)
+	await _sleep(0.3)
+	_place_local(home)
+	_write("took2b", "1")
+	await _wait_flag("h2b", 60.0)
+	_ok(_inv.get_count(COFFEE) == c4 + dd.dose_amount and _gone_id(id4), "client: the fourth coffee was added here once (its TAKEN arrived late)",
+			"coffee %d -> %d; %s" % [c4, _inv.get_count(COFFEE), _stat_deltas(s0, _pks.get_stats())])
+	# 2c (3b): the same hold while this player stays on the spot: the host's re-offer is a repeated GIVE.
+	if _inv.get_count(COFFEE) >= _inv.get_max_count(COFFEE):
+		await _consume(COFFEE)
+	_write("ready2c", "1")
+	await _wait_flag("drop2c", 90.0)
+	rows = _read("drop2c").split("\n")
+	var id5: int = int(rows[0])
+	var copy5: DropPickup = await _wait_copy(id5)
+	_copy_matches(rows, copy5, "the fifth coffee")
+	var c5: int = _inv.get_count(COFFEE)
+	s0 = _pks.get_stats()
+	await _stand_on(copy5, _pks.data.offer_timeout_seconds + _pks.data.decline_retry_seconds + 2.5, false)
+	_place_local(home)
+	_write("took2c", "1")
+	await _wait_flag("h2c", 60.0)
+	var s1: Dictionary = _pks.get_stats()
+	_ok(_stat_delta(s0, s1, "gives_repeated") >= 1 and _stat_delta(s0, s1, "gives") >= 2 and _inv.get_count(COFFEE) == c5 + dd.dose_amount
+			and _gone_id(id5), "client: a repeated GIVE of a coffee already taken answered TAKEN and added nothing (added once)",
+			"coffee %d -> %d; %s" % [c5, _inv.get_count(COFFEE), _stat_deltas(s0, s1)])
+	# 3
+	_inv.add_substance(COFFEE, 99)
+	var full: int = _inv.get_count(COFFEE)
+	_write("full3", "1")
+	await _wait_flag("drop3", 90.0)
+	rows = _read("drop3").split("\n")
+	var id3: int = int(rows[0])
+	var copy3: DropPickup = await _wait_copy(id3)
+	_copy_matches(rows, copy3, "the third coffee")
+	await _stand_on(copy3, 2.5, false)
+	_ok(_pickup_by_id(id3) != null and _inv.get_count(COFFEE) == full and full == _inv.get_max_count(COFFEE),
+			"client: full, the coffee is refused and stays here", "coffee %d/%d copy there %s" % [_inv.get_count(COFFEE),
+			_inv.get_max_count(COFFEE), _pickup_by_id(id3) != null])
+	_place_local(home)
+	_write("refused3", "1")
+	# 4: make room, fail, stand on it.
+	var consumed: bool = await _consume(COFFEE)
+	_pin_rate = 5.0
+	_pin_on = true
+	var failed: bool = await _wait(func() -> bool: return _game.heart.has_ended(), _game.heart.data.pass_out_seconds + 10.0)
+	_pin_on = false
+	await _sleep(1.0)
+	var c3: int = _inv.get_count(COFFEE)
+	_write("on4_start", "1")
+	await _stand_on(_pickup_by_id(id3), 2.5, false)
+	_ok(consumed and failed and _pickup_by_id(id3) != null and _inv.get_count(COFFEE) == c3 and c3 < _inv.get_max_count(COFFEE),
+			"client: failed (with room), standing on the coffee takes nothing; it stays", "consumed %s failed %s coffee %d -> %d / %d" % [consumed,
+			failed, c3, _inv.get_count(COFFEE), _inv.get_max_count(COFFEE)])
+	_write("failed4", "1")
+	# 5
+	await _wait_flag("expired5", dd.pickup_lifetime + 60.0)
+	await _wait(func() -> bool: return _gone_id(id3), 3.0)
+	rem = _removal_for(id3)
+	_ok(_gone_id(id3) and rem.size() > 0 and int(_dget(rem, "reason")) == PickupSync.Reason.EXPIRED,
+			"client: the expiry removed the coffee here (REMOVE EXPIRED)", "removal %s; removals %s" % [rem, _pks.get_removals()])
+	_write("c5_checked", "1")
+
+
+# ---- max ammo --------------------------------------------------------------------------------------------------
+
+func _arm() -> Dictionary:
+	_holder.give_gun(load(SMG) as GunData, false)
+	_holder.give_gun(load(SHOTGUN) as GunData, false)
+	await _sleep(0.3)
+	var before: Dictionary = {}
+	var maxes: Dictionary = {}
+	var spares: Array[int] = [5, 1]
+	var i: int = 0
+	for slot: int in range(1, _holder.guns.size()):
+		var gun: Gun = _holder.guns[slot]
+		if gun != null:
+			gun.spare = spares[mini(i, 1)]
+			i += 1
+			before[slot] = gun.spare
+			maxes[slot] = gun.get_max_spare()
+	return {"before": before, "maxes": maxes, "pistol": _holder.guns[0].spare, "banners": _banner_count}
+
+
+func _check_fill(arm: Dictionary, taker: int) -> void:
+	_ok(not _game.heart.has_ended(), "%s: this player's heart beats at the Max Ammo take (a failed heart skips the fill)" % _side(),
+			"rate %.1f fills skipped %d" % [_game.heart.get_rate(), int(_pks.get_stats().get("max_ammo_fills_skipped", 0))])
+	var before: Dictionary = arm["before"]
+	var maxes: Dictionary = arm["maxes"]
+	var after: Dictionary = {}
+	for slot: int in range(1, _holder.guns.size()):
+		var gun: Gun = _holder.guns[slot]
+		if gun != null:
+			after[slot] = gun.spare
+	var fills: Array[Dictionary] = _pks.get_max_ammo_fills()
+	var good: bool = after == maxes and maxes.size() == 2 and _holder.guns[0].spare == int(arm["pistol"]) and fills.size() == 1 \
+			and int(_dget(fills[0], "taker")) == taker
+	if fills.size() == 1:
+		var filled: Dictionary = _dget(fills[0], "filled") as Dictionary
+		for slot: Variant in maxes:
+			good = good and filled != null and int(filled.get(slot, 0)) == int(maxes[slot]) - int(before[slot])
+	_ok(good, "%s: Max Ammo filled this player's non-pistol guns here" % _side(), "spares %s -> %s (max %s) pistol %d -> %d fills %s" % [
+			before, after, maxes, int(arm["pistol"]), _holder.guns[0].spare, fills])
+	_ok(_banner_count - int(arm["banners"]) == 1, "%s: the MAX AMMO banner showed here once" % _side(),
+			"banners added %d" % (_banner_count - int(arm["banners"])))
+
+
+func _maxammo_host() -> void:
+	var arm: Dictionary = await _arm()
+	_write("armed_h", "1")
+	await _wait_flag("armed_c", 60.0)
+	await _wait(func() -> bool: return bool(_pks.get_carry().get(_mate, false)), 5.0)
+	var p: DropPickup = await _force_drop(DropRoller.MAX_AMMO_KIND, _spot_near(_player().global_position))
+	if not _ok(p != null and p.is_max_ammo(), "host: a Max Ammo dropped", ""):
+		return
+	var id: int = p.net_id
+	_write("drop_max", _drop_text(p))
+	await _wait_flag("took_max", 60.0)
+	await _sleep(1.0)
+	var tk: Array[Dictionary] = _takes_for(id)
+	_ok(_gone_id(id) and tk.size() == 1 and int(_dget(tk[0], "peer")) == _mate, "host: the client took the Max Ammo once", "takes %s" % [tk])
+	_check_fill(arm, _mate)
+	await _wait_flag("c_fill_checked", 30.0)
+
+
+func _maxammo_client() -> void:
+	var arm: Dictionary = await _arm()
+	_write("armed_c", "1")
+	await _wait_flag("drop_max", 90.0)
+	var rows: PackedStringArray = _read("drop_max").split("\n")
+	var copy: DropPickup = await _wait_copy(int(rows[0]))
+	_copy_matches(rows, copy, "the Max Ammo")
+	var at: float = await _stand_on(copy, 5.0, true)
+	await _sleep(1.0)
+	_info("client stood %.2f m from the Max Ammo" % at)
+	_write("took_max", "1")
+	_check_fill(arm, _me)
+	_write("c_fill_checked", "1")
+
+
+# ---- upgrade ---------------------------------------------------------------------------------------------------
+
+func _upgrade_host() -> void:
+	var pockets: UpgradeCardData = load(CARD_POCKETS) as UpgradeCardData
+	var ru: RunUpgrades = RunUpgrades.find_for(_game.player)
+	var caps0: Array[int] = [_inv.get_max_count(COFFEE), _inv.get_max_count(CIG)]
+	_write("h_caps", "%d %d" % caps0)
+	await _wait_flag("picked", 90.0)
+	var want: int = int(_extra("picked"))
+	var seen: bool = await _wait(func() -> bool: return _ms() != null and _ms().get_count(COFFEE) == want, 3.0)
+	await _sleep(1.0)
+	_ok(_inv.get_max_count(COFFEE) == caps0[0] and _inv.get_max_count(CIG) == caps0[1] and ru.get_level(pockets.id) == 0,
+			"host: the client's Deep Pockets did not change the host's caps or card level", "caps %s -> %d/%d level %d" % [caps0,
+			_inv.get_max_count(COFFEE), _inv.get_max_count(CIG), ru.get_level(pockets.id)])
+	_ok(seen, "host: the client's coffee count at its new cap shows here", "want %d here %s" % [want, _ms().substances if _ms() else {}])
+	_write("h_checked", "1")
+
+
+func _upgrade_client() -> void:
+	var pockets: UpgradeCardData = load(CARD_POCKETS) as UpgradeCardData
+	var ru: RunUpgrades = RunUpgrades.find_for(_game.player)
+	await _wait_flag("h_caps", 60.0)
+	var c_max0: int = _inv.get_max_count(COFFEE)
+	var g_max0: int = _inv.get_max_count(CIG)
+	var level: int = ru.pick(pockets)
+	var c_want: int = c_max0
+	var g_want: int = g_max0
+	for e: UpgradeEffect in pockets.effects:
+		if e.stat == &"coffee.max_count":
+			c_want = roundi(e.apply(float(c_max0), level))
+		elif e.stat == &"cigarette.max_count":
+			g_want = roundi(e.apply(float(g_max0), level))
+	_inv.add_substance(COFFEE, 99)
+	_ok(level == 1 and _inv.get_max_count(COFFEE) == c_want and _inv.get_max_count(CIG) == g_want and c_want > c_max0
+			and _inv.get_count(COFFEE) == c_want, "client: Deep Pockets raised the client's caps (applied here)",
+			"level %d caps %d/%d -> %d/%d (expect %d/%d) coffee %d; host caps %s" % [level, c_max0, g_max0, _inv.get_max_count(COFFEE),
+			_inv.get_max_count(CIG), c_want, g_want, _inv.get_count(COFFEE), _read("h_caps")])
+	_mark("picked", "%d" % _inv.get_count(COFFEE))
+	await _wait_flag("h_checked", 60.0)
+
+
+# ---- late ------------------------------------------------------------------------------------------------------
+
+func _late_host() -> void:
+	_game.debug_force_visit_cleared()
+	_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
+	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0), "host: travelled to the plaza", "")
+	_find_syncs()
+	_pks = get_first_node_in_group(PickupSync.GROUP) as PickupSync
+	_pss = PlayerStateSync.find_for(_game)
+	_pin_rate = LATE_RATE
+	_pin_on = true
+	var spot: Vector3 = _spot_near(_player().global_position)
+	var a: DropPickup = await _force_drop(COFFEE, spot)
+	var b: DropPickup = await _force_drop(CIG, _spot_near(spot, 2.0))
+	var cu0: Dictionary = _pks.get_last_catch_up()
+	_ok(a != null and b != null and (cu0.is_empty() or int(_dget(cu0, "visit")) != 1), "host: two pickups dropped in the plaza before the client was ready",
+			"last catch-up then %s" % cu0)
+	if a == null or b == null:
+		return
+	_write("late_drops", "%s\n%s" % [_drop_text(a).replace("\n", ";"), _drop_text(b).replace("\n", ";")])
+	var caught: bool = await _wait(func() -> bool:
+		var cu: Dictionary = _pks.get_last_catch_up()
+		return not cu.is_empty() and int(_dget(cu, "visit")) == 1 and int(_dget(cu, "peer")) == _mate, 40.0)
+	var cu1: Dictionary = _pks.get_last_catch_up()
+	var ids: Variant = _dget(cu1, "ids") if caught else []
+	_ok(caught and ids.has(a.net_id) and ids.has(b.net_id), "host: the late client's catch-up carried both pickups", "%s" % cu1)
+	await _wait_flag("client_late_done", 60.0)
+
+
+func _late_client() -> void:
+	_game.set_meta(LevelRotation.META_DEBUG_LOAD_SECONDS, LATE_LOAD)
+	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 120.0), "client: loaded the plaza (late)", "")
+	_find_syncs()
+	_pks = get_first_node_in_group(PickupSync.GROUP) as PickupSync
+	_pss = PlayerStateSync.find_for(_game)
+	await _wait_flag("late_drops", 60.0)
+	for line: String in _read("late_drops").split("\n", false):
+		var rows: PackedStringArray = line.split(";")
+		var copy: DropPickup = await _wait_copy(int(rows[0]), 15.0)
+		_copy_matches(rows, copy, "a pickup dropped while it loaded (catch-up)")
+	var seen: bool = await _wait(func() -> bool: return _ms() != null and absf(_ms().heart_rate - LATE_RATE) <= RATE_TOL, 5.0)
+	_ok(seen and _ms() != null, "client: the host's teammate state is here after the late load",
+			"%s age %.2f s" % [_ms().to_dictionary() if _ms() else {}, _pss.get_state_age_seconds(_mate) if _pss else -1.0])
+	_info("client pks stats after the late load %s" % _pks.get_stats())
+	_write("client_late_done", "1")
+
+
+# ---- solo ------------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	if not _ok(await _enter_game(), "solo: the game is ready", ""):
+		return
+	if _game.is_wave_held():
+		_game.set_wave_hold(false)
+	await _quiet_level()
+	_inv = _game.player.get_node("SubstanceInventory") as SubstanceInventory
+	_pin_rate = _game.heart.data.resting_rate
+	_pin_on = true
+	_check_start()
+	_ok(PlayerStateSync.find_for(_game) == null and get_first_node_in_group(PickupSync.GROUP) == null and _game.heart.ends_run_on_failure,
+			"solo: no PlayerStateSync, no PickupSync; the heart ends the run on failure", "ends_run_on_failure %s" % _game.heart.ends_run_on_failure)
+	var dd: DropData = _game.spawner.drop_data
+	var kind: StringName = COFFEE if _inv.get_count(COFFEE) < _inv.get_max_count(COFFEE) else CIG
+	var c0: int = _inv.get_count(kind)
+	var p: DropPickup = DropPickup.spawn(_game.get_level(), kind, _spot_near(_player().global_position), dd)
+	await _sleep(0.5)
+	var at: float = await _stand_on(p, 4.0, true)
+	await _sleep(0.3)
+	_ok((not is_instance_valid(p) or p.is_queued_for_deletion()) and _inv.get_count(kind) == c0 + dd.dose_amount,
+			"solo: a %s drop walked over is collected as today" % kind, "at %.2f m count %d -> %d" % [at, c0, _inv.get_count(kind)])
+	_pin_rate = 5.0
+	_pin_on = true
+	var ended: bool = await _wait(func() -> bool: return _game.run_state.has_ended(), _game.heart.data.pass_out_seconds + 10.0)
+	_pin_on = false
+	_ok(ended and _game.run_state.get_end_reason() == HeartRate.REASON_PASSED_OUT and _game.heart.has_ended(),
+			"solo: passing out ends the run as today (RunState)", "ended %s reason %s" % [ended, _game.run_state.get_end_reason()])

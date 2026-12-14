@@ -17,10 +17,21 @@ signal heart_rate_changed(rate: float)
 signal zone_changed(zone: Zone, previous_zone: Zone)
 ## Emitted while a danger countdown runs (seconds_left > 0) and once with 0.0 / empty reason when it resets.
 signal danger_countdown_changed(seconds_left: float, reason: StringName)
-## Emitted exactly once when the run ends; reason is REASON_PASSED_OUT or REASON_HEART_ATTACK.
+## Emitted exactly once when the run ends; reason is REASON_PASSED_OUT or REASON_HEART_ATTACK. Not emitted when
+## ends_run_on_failure is false (online, story 051).
 signal run_ended(reason: StringName)
+## Story 051: emitted exactly once when the heart fails (the danger countdown ran out), just before run_ended; reason
+## is REASON_PASSED_OUT or REASON_HEART_ATTACK. Online it is the only signal (see ends_run_on_failure).
+signal failed(reason: StringName)
+## Story 053 (D4, online): emitted when revive() brought the heart back, with the rate it beats at. Solo never revives.
+signal revived(rate: float)
 
 @export var data: HeartRateData
+
+## Story 051 (D4): true in solo, where a failing heart ends the run (run_ended). Online PlayerStateSync sets it false:
+## the heart still stops (has_ended, no fall, no hits) and emits failed, but not run_ended, so RunState, the run end
+## screen and the shared bullets and zones are untouched; the host is told and story 053 puts the player down.
+var ends_run_on_failure: bool = true
 
 var _rate: float = 0.0
 var _zone: Zone = Zone.NORMAL
@@ -31,6 +42,7 @@ var _tremor_phase: float = 0.0
 var _limit_min: float = -INF
 var _limit_max: float = INF
 var _frozen: bool = false
+var _failure_reason: StringName = &""
 
 
 func _ready() -> void:
@@ -81,9 +93,41 @@ func get_zone() -> Zone:
 	return _zone
 
 
-## True once the run has ended.
+## True once the heart has failed (in solo: the run has ended).
 func has_ended() -> bool:
 	return _ended
+
+
+## Story 053 (D4, online; solo never calls it): the heart beats again at [param rate] bpm (inside the data range and
+## any set_rate_limits): the failed and ended state is cleared (has_ended() is false, the fall, hits and consuming work
+## again) and the danger countdown starts again from zero. Sets the rate even while frozen. Emits heart_rate_changed,
+## zone_changed when the zone moved, then revived. Also works on a heart that never failed (the travel restart).
+func revive(rate: float) -> void:
+	var was_counting: bool = not _ended and _countdown_reason != &""
+	_ended = false
+	_failure_reason = &""
+	_countdown_reason = &""
+	_countdown_elapsed = 0.0
+	if was_counting:
+		danger_countdown_changed.emit(0.0, &"")
+	_rate = clampf(rate, maxf(data.min_rate, _limit_min), minf(data.max_rate, _limit_max))
+	heart_rate_changed.emit(_rate)
+	var zone: Zone = _zone_for(_rate)
+	if zone != _zone:
+		var previous: Zone = _zone
+		_zone = zone
+		zone_changed.emit(_zone, previous)
+	revived.emit(_rate)
+
+
+## Why the heart failed (REASON_PASSED_OUT or REASON_HEART_ATTACK), or &"" while it beats.
+func get_failure_reason() -> StringName:
+	return _failure_reason
+
+
+## The running danger countdown's reason (REASON_PASSED_OUT or REASON_HEART_ATTACK), or &"" when none runs.
+func get_countdown_reason() -> StringName:
+	return &"" if _ended else _countdown_reason
 
 
 ## Seconds left on the active danger countdown, or 0.0 when none is active.
@@ -216,7 +260,10 @@ func _tick_countdown(delta: float) -> void:
 		_countdown_elapsed += delta / Engine.time_scale
 	if _countdown_elapsed >= _countdown_total():
 		_ended = true
+		_failure_reason = wanted
 		danger_countdown_changed.emit(0.0, &"")
-		run_ended.emit(wanted)
+		failed.emit(wanted)
+		if ends_run_on_failure:
+			run_ended.emit(wanted)
 		return
 	danger_countdown_changed.emit(get_countdown_left(), wanted)

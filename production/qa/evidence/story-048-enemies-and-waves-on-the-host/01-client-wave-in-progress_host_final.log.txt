@@ -1,0 +1,47 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+SHOT host opens: OK
+SESSION player joined: Player 2 (slot 2, id 645255848)
+SESSION run started with 2 player(s)
+SHOT host starts the run: OK
+PLAYERS teammate added: Player 2 (slot 2, id 645255848)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+PLAYERS anomaly: teammate 645255848 starved: drawn 16.3 ms past the newest snapshot; clock offset 2.5314 -> 2.5827 s
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.1 ms past the newest snapshot; clock offset 3.3829 -> 3.4330 s (+17 more since the last line)
+WAVE started 1
+SHOT host wave 1 started, sized for 2 players: 9 enemies
+PLAYERS anomaly: teammate 645255848 starved: drawn 3.3 ms past the newest snapshot; clock offset 4.2727 -> 4.3110 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 3.8 ms past the newest snapshot; clock offset 5.1907 -> 5.2295 s (+19 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 16.0 ms past the newest snapshot; clock offset 6.2325 -> 6.2835 s (+20 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.1 ms past the newest snapshot; clock offset 7.1133 -> 7.1634 s (+20 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 13.6 ms past the newest snapshot; clock offset 7.9646 -> 8.0131 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 13.4 ms past the newest snapshot; clock offset 8.8526 -> 8.9011 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 18.3 ms past the newest snapshot; clock offset 9.8003 -> 9.8537 s (+19 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 1.6 ms past the newest snapshot; clock offset 10.7334 -> 10.7700 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 14.2 ms past the newest snapshot; clock offset 11.6338 -> 11.6829 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 11.9 ms past the newest snapshot; clock offset 12.5030 -> 12.5498 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 14.7 ms past the newest snapshot; clock offset 13.3699 -> 13.4195 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.1 ms past the newest snapshot; clock offset 14.2500 -> 14.3001 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 17.2 ms past the newest snapshot; clock offset 15.1191 -> 15.1713 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 13.8 ms past the newest snapshot; clock offset 16.0197 -> 16.0685 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 14.9 ms past the newest snapshot; clock offset 16.9658 -> 17.0158 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.2 ms past the newest snapshot; clock offset 17.8493 -> 17.8995 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 3.0 ms past the newest snapshot; clock offset 18.7156 -> 18.7537 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.0 ms past the newest snapshot; clock offset 19.5824 -> 19.6324 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 13.3 ms past the newest snapshot; clock offset 20.4175 -> 20.4658 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 0.0 ms past the newest snapshot; clock offset 21.2682 -> 21.3033 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.1 ms past the newest snapshot; clock offset 22.1322 -> 22.1823 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 10.0 ms past the newest snapshot; clock offset 22.9870 -> 23.0320 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 14.1 ms past the newest snapshot; clock offset 23.8496 -> 23.8987 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 15.1 ms past the newest snapshot; clock offset 24.6996 -> 24.7497 s (+18 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 12.4 ms past the newest snapshot; clock offset 25.5680 -> 25.6154 s (+17 more since the last line)
+PLAYERS anomaly: teammate 645255848 starved: drawn 1.6 ms past the newest snapshot; clock offset 26.4156 -> 26.4523 s (+16 more since the last line)
+SHOT host done: wave 1, enemies left 9

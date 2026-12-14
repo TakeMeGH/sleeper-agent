@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ZoneSyncData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/net/zone_sync_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://assets/data/player/time_zone.tres" id="2_zone"]
+
+[resource]
+script = ExtResource("1_data")
+zone_kinds = Array[Resource]([ExtResource("2_zone")])
+max_center_offset = 4.0
+max_zone_seconds = 30.0
+min_request_interval_seconds = 1.0
+request_timeout_seconds = 2.0
+mirror_expiry_grace_seconds = 0.5
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

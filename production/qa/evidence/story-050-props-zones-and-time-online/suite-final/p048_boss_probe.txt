@@ -1,0 +1,23 @@
+== scenario boss run s050final: PASS=19 FAIL=0 script-errors=0
+PROBE DONE boss-client checks=8 fails=0
+PROBE PASS boss-client: client: the host is up | 
+PROBE PASS boss-client: client: joins | 
+PROBE PASS boss-client: client: the game and its level are ready | 
+PROBE PASS boss-client: client: the spawner made an EnemySync that receives | 
+PROBE PASS boss-client: client: the host's boss appears as a puppet | 
+PROBE PASS boss-client: client: the boss shows its plates | 5 plates
+PROBE PASS boss-client: client: the armour break is seen (plates gone, the cue plays, boss alive) | broken true plates 0 cue true
+PROBE PASS boss-client: client: the boss puppet never thinks or navigates | 
+PROBE DONE boss-host checks=11 fails=0
+PROBE PASS boss-host: host opens a session | port 24565
+PROBE PASS boss-host: a client joins | 
+PROBE PASS boss-host: the host starts the run | 
+PROBE PASS boss-host: host: the game and its level are ready | 
+PROBE PASS boss-host: host: the spawner made an EnemySync that sends | 
+PROBE PASS boss-host: host: a boss spawned on the host | boss at (-8.71, 0.0, -9.07)
+PROBE PASS boss-host: host: the client shows the boss with its plates | 
+PROBE PASS boss-host: host: the boss's armour broke (alive) | 22 hits, health 1060
+PROBE PASS boss-host: host: no plates left on the host's boss | 
+PROBE PASS boss-host: host: a 2-player boss has 2x health (D9) | max 1200.0, want 1200.0 (sized for 2 players)
+PROBE PASS boss-host: host: the client finished its checks | 
+== errors.txt:

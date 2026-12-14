@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/lobby/lobby_screen.gd" id="1_screen"]
+[ext_resource type="PackedScene" path="res://src/ui/lobby/lobby_member.tscn" id="2_member"]
+
+[node name="LobbyScreen" type="VBoxContainer"]
+theme_type_variation = &"MenuStack"
+script = ExtResource("1_screen")
+
+[node name="LobbyTitle" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"MenuHeading"
+text = "LOBBY"
+horizontal_alignment = 1
+
+[node name="ModeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "LAN / direct (development)"
+horizontal_alignment = 1
+
+[node name="Members" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"MenuStack"
+
+[node name="Member1" parent="Members" instance=ExtResource("2_member")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Member2" parent="Members" instance=ExtResource("2_member")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Member3" parent="Members" instance=ExtResource("2_member")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Member4" parent="Members" instance=ExtResource("2_member")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LobbyHint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "Waiting for players."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ActionRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"MenuRow"
+
+[node name="ReadyButton" type="Button" parent="ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LobbyReadyButton"
+toggle_mode = true
+text = "Ready"
+
+[node name="InviteButton" type="Button" parent="ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Invite friends"
+
+[node name="StartRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"MenuRow"
+
+[node name="StartButton" type="Button" parent="StartRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Start"
+
+[node name="LeaveButton" type="Button" parent="StartRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Leave"

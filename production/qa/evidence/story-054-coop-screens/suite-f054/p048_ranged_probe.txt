@@ -1,0 +1,38 @@
+== scenario ranged run sf054: PASS=24 FAIL=0 script-errors=0
+PROBE DONE ranged-client checks=4 fails=0
+PROBE PASS ranged-client: client: the host is up | 
+PROBE PASS ranged-client: client: joins | 
+PROBE PASS ranged-client: client: the game and its level are ready | 
+PROBE PASS ranged-client: client: the spawner made an EnemySync that receives | 
+PROBE INFO ranged-client: client view of ranged_pistol (id 1): drawn 380 frames, walking 144, aiming 102 (91 of them with the body within 15 deg of this machine's player)
+PROBE INFO ranged-client: client view of ranged_shotgun (id 2): drawn 352 frames, walking 161, aiming 103 (92 of them with the body within 15 deg of this machine's player)
+PROBE INFO ranged-client: client: animation frames over all puppets walk=5 run=300 aim=205 attack=102 reload=0 stagger=0
+PROBE DONE ranged-host checks=20 fails=0
+PROBE PASS ranged-host: host opens a session | port 24565
+PROBE PASS ranged-host: a client joins | 
+PROBE PASS ranged-host: the host starts the run | 
+PROBE PASS ranged-host: host: the game and its level are ready | 
+PROBE PASS ranged-host: host: the spawner made an EnemySync that sends | 
+PROBE INFO ranged-host: host: spawner held at wave 1, level cleared (0 living enemies left)
+PROBE PASS ranged-host: host ranged_pistol: ranged data with a preferred distance | 
+PROBE INFO ranged-host: ranged_pistol layout: 296 free floor points (96 dropped: a body there would touch a prop), 218 with an in-band spot with a clear line (band 8.0-15.0 m, preferred 11.0 m)
+PROBE INFO ranged-host: ranged_pistol layout found after 1 enemy points: E (0.0, 0.267401, 0.0) | H1 (-6.0, 0.267401, -2.0) (6.3 m, in band [SpotF], clear [SpotF], pick SpotF) | C1 (-7.0, 0.267401, 17.0) (21.1 m) | H2 (3.032362, 0.417671, 17.92261) (18.2 m) | C2 (4.0, 0.267401, -1.0) (4.1 m, in band [SpotE], clear [SpotE], pick SpotE; SpotF is 4.1 m from C2)
+PROBE PASS ranged-host: host ranged_pistol: a layout where the host's and the client's in-band spots differ | 
+PROBE PASS ranged-host: host ranged_pistol: spawned with the host 6.3 m and the client 21.1 m away (path) | at (0.0, 0.267401, 0.0)
+PROBE PASS ranged-host: host ranged_pistol: host near, client far: it targets the host and takes a spot in band of the host | on physics frame 1 after the spawn: target host, spot SpotF 14.14 m from the host (band 8-15 m; predicted SpotF); the client 18.41 m from the enemy
+PROBE PASS ranged-host: host ranged_pistol: client near, host away: the target is the client within the re-check interval + 0.1 s | switched 1.67 s after the host knew the client's position (interval 2.0 s; early false); client 4.1 m, host 18.2 m (path from the enemy)
+PROBE PASS ranged-host: host ranged_pistol: switched while in move_to_spot to a spot out of band for the client, it re-picks a spot in band of the client | frame before: move_to_spot holding SpotF (4.12 m from the client, out of band 8-15 m); switch frame: move_to_spot holding SpotE (12.04 m); now holds SpotE, 12.04 m from RemotePlayer.get_latest_position() (4.0, 0.000943, -1.0) (predicted SpotE); target switches 1
+PROBE PASS ranged-host: host ranged_pistol: it reaches shoot at that spot facing the client, with a line of fire | shoot entered 2.37 s after the pause ended (facing off by 174.8 deg then); faced within 10 deg with a line of fire 0.22 s later (9.6 deg); spot SpotE 12.04 m from the client, enemy 1.03 m from the spot; target switches on the way 0; last sample 9.6 deg lof true
+PROBE INFO ranged-host: host ranged_pistol: 2 trigger pulls at the client in the 1.5 s after that; state shoot, target client
+PROBE PASS ranged-host: host ranged_shotgun: ranged data with a preferred distance | 
+PROBE INFO ranged-host: ranged_shotgun layout: 296 free floor points (96 dropped: a body there would touch a prop), 158 with an in-band spot with a clear line (band 3.0-9.0 m, preferred 6.0 m)
+PROBE INFO ranged-host: ranged_shotgun layout found after 1 enemy points: E (0.0, 0.267401, 0.0) | H1 (-5.0, 0.267401, -2.0) (5.4 m, in band [SpotE], clear [SpotE], pick SpotE) | C1 (6.98561, 0.549972, 17.87441) (21.9 m) | H2 (-7.0, 0.397781, -17.94074) (19.5 m) | C2 (4.0457, 0.267401, 0.8172) (4.1 m, in band [SpotF], clear [SpotF], pick SpotF; SpotE is 12.1 m from C2)
+PROBE PASS ranged-host: host ranged_shotgun: a layout where the host's and the client's in-band spots differ | 
+PROBE PASS ranged-host: host ranged_shotgun: spawned with the host 5.4 m and the client 21.9 m away (path) | at (0.0, 0.267401, 0.0)
+PROBE PASS ranged-host: host ranged_shotgun: host near, client far: it targets the host and takes a spot in band of the host | on physics frame 1 after the spawn: target host, spot SpotE 3.61 m from the host (band 3-9 m; predicted SpotE); the client 19.21 m from the enemy
+PROBE PASS ranged-host: host ranged_shotgun: client near, host away: the target is the client within the re-check interval + 0.1 s | switched 0.90 s after the host knew the client's position (interval 2.0 s; early false); client 4.1 m, host 19.5 m (path from the enemy)
+PROBE PASS ranged-host: host ranged_shotgun: switched while in move_to_spot to a spot out of band for the client, it re-picks a spot in band of the client | frame before: move_to_spot holding SpotE (12.07 m from the client, out of band 3-9 m); switch frame: move_to_spot holding SpotF (4.04 m); now holds SpotF, 4.04 m from RemotePlayer.get_latest_position() (4.0457, 0.000943, 0.8172) (predicted SpotF); target switches 1
+PROBE PASS ranged-host: host ranged_shotgun: it reaches shoot at that spot facing the client, with a line of fire | shoot entered 2.67 s after the pause ended (facing off by 164.7 deg then); faced within 10 deg with a line of fire 0.22 s later (9.1 deg); spot SpotF 4.04 m from the client, enemy 0.96 m from the spot; target switches on the way 0; last sample 9.1 deg lof true
+PROBE INFO ranged-host: host ranged_shotgun: 1 trigger pulls at the client in the 1.5 s after that; state shoot, target client
+PROBE PASS ranged-host: host: the client finished its view | 
+== errors.txt:

@@ -1,0 +1,27 @@
+PROBE PASS travel-host: host opens a session | port 24565
+PROBE PASS travel-host: a client joins | 
+PROBE PASS travel-host: the host starts the run | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS travel-host: host: the game and its level are ready | 
+PROBE PASS travel-host: host: the spawner made an EnemySync that sends | 
+ENEMYSYNC client 24601040 has loaded visit 0
+WAVE started 1
+EXIT open level=canteen
+ENEMYSYNC travel sent: level 1 visit 1
+WAVE hold: visit 1 waits for every client to load plaza
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=4
+PROBE PASS travel-host: host: travelled to the plaza (visit 1) | level plaza
+PROBE PASS travel-host: host: the plaza's first wave is held while the client is still loading | client loaded visit 0
+ENEMYSYNC client 24601040 has loaded visit 1
+WAVE hold released for visit 1 after 2095 ms (every client loaded it, or the hold timed out)
+PROBE PASS travel-host: host: the hold is released once the client has loaded the plaza | released true after 2023 ms; client loaded visit 1
+WAVE started 4
+PROBE PASS travel-host: host: the plaza's first wave (wave 4) spawned in full | 11 of 11, mix { &"boss": 1, &"melee": 6, &"ranged_pistol": 2, &"ranged_shotgun": 2 }
+PROBE PASS travel-host: host: its first plaza enemy spawned only after the client had loaded the plaza | client's loaded visit at the first spawn: 1; first spawn 4592 ms after the plaza loaded here
+ENEMYSYNC hit sent to teammate 24601040: 19.50 damage from (2.63, 0.00, 13.26)
+PROBE PASS travel-host: host: the client finished its checks | 
+PROBE DONE travel-host checks=11 fails=0
+WARNING: 10 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 5 resources still in use at exit (run with --verbose for details).

@@ -30,6 +30,9 @@ func _ready() -> void:
 	cigarette_button.data = machine_data.cigarette_item
 	coffee_button.bought.connect(_on_button_bought.bind(coffee_item_mesh))
 	cigarette_button.bought.connect(_on_button_bought.bind(cigarette_item_mesh))
+	# Story 052: a teammate's buy presses the button and drops the item here too (online only).
+	coffee_button.bought_by_teammate.connect(_on_teammate_bought.bind(coffee_item_mesh))
+	cigarette_button.bought_by_teammate.connect(_on_teammate_bought.bind(cigarette_item_mesh))
 	for mesh: Node3D in [coffee_item_mesh, cigarette_item_mesh]:
 		mesh.visible = false
 	beacon_anchor.setup(machine_data.beacon)
@@ -73,6 +76,10 @@ func get_buttons() -> Array[VendingButton]:
 ## True while an item is dropping or resting visibly in the tray (probes and captures).
 func is_item_showing() -> bool:
 	return coffee_item_mesh.visible or cigarette_item_mesh.visible
+
+
+func _on_teammate_bought(station: BuyStation, _peer_id: int, mesh: Node3D) -> void:
+	_on_button_bought(station, mesh)
 
 
 func _on_button_bought(_station: BuyStation, mesh: Node3D) -> void:

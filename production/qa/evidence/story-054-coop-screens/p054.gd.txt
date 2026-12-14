@@ -1,0 +1,1790 @@
+extends "res://.scratch/probes/p053_shot.gd"
+## Story 054 probe: the teammate panel, the Esc menu online, the co-op messages, the tutorial off online, the name-tag
+## font and solo unchanged, over real ENet on localhost (the real Session autoload, the real game and menu scenes), one
+## Godot per role, driven by .scratch/probes/p054_run.sh <scenario> <run>.
+##   godot [--headless] --path . -s res://.scratch/probes/p054.gd -- <role> dir=<folder>
+## Roles: panel-host / -c1 / -c2 / -c3 (headless); esc-host / esc-client (each in its own xvfb: the mouse mode reads back
+## only with a display, and WeaponHolder fires only while the mouse is captured); messages-host / -c1 / -c2 (headless);
+## tutorial-host / -client / -solo (headless); tag-host / -client (headless); solo (xvfb).
+## Every check prints  PROBE PASS|FAIL|INCONCLUSIVE <role>: <check> | <measured values> ; INFO lines are measurements;
+## SHOT lines (xvfb only) name a saved frame. Helpers (open, bind, heart pin, stand-by, revive hold, life rows, stream
+## counters, layout text) come from p053.gd / p053_shot.gd, which this extends. Clients join one at a time (c1, then
+## c2, then c3), so c1 is slot 2 ("Player 2"), c2 slot 3, c3 slot 4. Hearts are pinned at 80 bpm unless a step pins
+## them elsewhere (p053). The game's data is used as shipped; nothing in src/ or assets/ is changed. Probe-only actions:
+## the debug kill / force-cleared / spawner start-stop calls (p053), one TeammateItem.setup with a 24-character name
+## (restored after), root.content_scale_size 1280x1024 for one layout read (restored after), five NetMessages.post
+## calls with "Probe" names (max-4 test), and in messages the host closing its MultiplayerPeer (a lost connection).
+##
+## PASS thresholds, fixed before run 1 (never loosened afterwards). Times are wall clock on this one machine.
+##   panel (every machine, its own 3 teammates):
+##     P1 the panel is visible with 3 items whose peer ids are Session.get_players() minus this one in slot order; each
+##        name label's text is the player's display_name; the swatch colour and the name's font_color are
+##        Session.get_slot_color(slot) (is_equal_approx).
+##     P2 rects at 1280x720 (canvas): Bar 0,532.8 1280x187.2; TeamPanel 9.333,542.133 1261.334x38; items x 9.333 /
+##        426.333 / 843.333, y 542.133, 412x38; WorldContainer 0,0 1280x532.8; crosshair centre (640,266.4); all
+##        +- RECT_TOL (0.5 px). Boxes: x and width as the solo baseline (baseline/README: 9.333 w227, 241.333 w234,
+##        480.333 w117, 602.333 w248, 855.333 w240, 1100.333 w170) +- RECT_TOL, y 585.133 +- RECT_TOL, height
+##        125.53 +- BOX_H_TOL (1.0 px; the VBox rounds its child, report054_1). No two items overlap, no item or the
+##        panel overlaps a box or the 3D view, every item is inside the visible rect; get_bar_height_ratio() = 0.26.
+##     P3 BPM: c1..c3 unpinned for DRIFT (3 s, their hearts fall 3 bpm/s): every frame, for each teammate with a
+##        state, the shown number = round(PlayerStateSync state heart_rate) and the glyph tint = HudData.zone_colors
+##        [state zone]; the longest mismatch <= 1 / refresh_hz + 2 frames (0.134 s) and >= 2 distinct values shown.
+##     P4 danger: c1 pinned at RATE_DANGER (195, HIGH) for 3 s: every other machine's item for c1 pulses (is_pulsing)
+##        <= PULSE_MAX (1.0 s) after; back at 80 it stops <= PULSE_MAX after, the icon scale back to (1,1) and the rate
+##        row's alpha 1; c1's heart did not fail.
+##     P5 DOWN: c2 and c3 pass out: on the host and c1 each item reads "DOWN m:ss" (TeammatePanelData.down_format) in
+##        down_color, 4 samples over 1.5 s each within 1 s of ceil(that machine's LifeSync.get_bleed_left).
+##     P6 paused: the host holds F on c2 for HOLD_DIM (2.5 s): on the host, c1 and c3, at +0.8 s and +1.8 s after the
+##        hold started c2's state label alpha is 0.45 +- 0.01 (paused_modulate) and the m:ss text is the same at both;
+##        <= 1.5 s after the release the alpha is 1 again. Then the host revives c2 (p053 _host_revives checks).
+##     P7 OUT: c3 bleeds out: on the host, c1 and c2 its item reads out_text in out_color <= 1.0 s after the OUT row.
+##     P8 return: the host starts the next wave: c3's item shows a heart again (heart box visible, state line hidden)
+##        <= RETURN_MAX (1.0 s) after each machine's PLAYING row for c3.
+##     P9 (host) a 24-character display name: the name label trims with an ellipsis (text_overrun_behavior 3 or 4),
+##        the string is wider than the label, the label stays inside its item and the item stays 412x38 at its x.
+##        At 1280x1024 (content scale): every item inside the visible rect, no item / panel overlaps a box or the view.
+##     P10 c3 leaves: on the host, c1 and c2 its item is gone <= LEAVE_MAX (3 s) after c3's leave, 2 items left in slot
+##        order, "<c3> left" (NetMessagesData.left_text) in NetMessages <= 1 s after player_left and posted once.
+##   esc (client unless said; xvfb so the mouse mode is real):
+##     E1 Esc (an InputEventKey through Input.parse_input_event): the menu is open <= 2 frames, the tree not paused,
+##        Engine.time_scale 1, mouse VISIBLE, is_menu_held, input_locked false, the lines are CoopMenuData's texts with
+##        the client note, focus on Resume.
+##     E2 move_forward held 1 s: moves < HOLD_MOVE_MAX (0.01 m). E3 fire held 0.3 s: 0 shots, magazine unchanged.
+##        E4 weapon_2: the gun in hand unchanged. E5 shift_ability: no ability_started, not active. E6 dose_coffee held
+##        DOSE_HOLD (3.5 s): coffee unchanged, never consuming. E7 interact held BUY_HOLD (1.5 s) at the crate it faced:
+##        no bought / refused / spent, hold progress 0. E8 reload key with a part-empty magazine: no reload starts.
+##     E9 while the menu is open: the client's PlayerStateSync states_sent and roster packets sent rise; an enemy
+##        puppet moves >= 1 m on the client; the host's time_survived rises by its physics ticks / physics_ticks_per_second
+##        (Engine.get_physics_frames() at the window's start and end) +- 0.25 s, the window is >= 3.0 s wall, the tree
+##        is never paused and Engine.time_scale is 1.00 in every frame of it (round 2; was: by the wall time +- 0.25 s,
+##        now an INFO); and its enemy moves >= 1 m (path length).
+##     E10 Resume (the button's pressed): closed, not held, mouse CAPTURED <= 2 frames, then moves >= FREE_MOVE_MIN.
+##        Esc opens and Esc closes again; an echo Esc does not toggle.
+##     E11 reload (engine-check risk 5): a reload started, then the menu open 1.0 s (reload left logged), then closed:
+##        the reload ends <= reload time + 0.5 s after the close, the magazine is full, and the host's state of the
+##        client shows that magazine <= 1 s later.
+##     E12 menu while DOWN (risks 2, 7): it opens while down; the host revives the client; after the stand-up the menu
+##        is still open, the player held (is_input_blocked) and moves < 0.01 m in 1 s, the mouse VISIBLE; any frame
+##        with the mouse not VISIBLE while the menu is open is followed by VISIBLE <= 2 frames later (count logged).
+##        Esc closes: mouse CAPTURED, it moves >= FREE_MOVE_MIN.
+##     E13 no revive from the menu: the host is down, the client 1.3 m from it with the host as its revive target opens
+##        the menu and holds F 3.5 s: no Revive hold_started; the host sees reviver 0 throughout and its bleed falls.
+##     E14 menu while OUT (risk 7): the client bleeds out; the menu opens while spectating, spectating goes on; the
+##        mouse mode after closing is logged.
+##     E15 cards (risk 1): both menus open; the wave cleared opens a round: each menu is closed <= 1 frame after its
+##        round_opened; Esc while the cards are up leaves the menu closed and the cards open; after both picks the
+##        mouse is CAPTURED again 0.5 s after the cards closed (client and host; the host row is risk 1).
+##     E16 results: menu open while down, the host's heart attack: the menu is closed when run_ended reaches the probe.
+##     E17 Leave as client (after a Restart): "Leaving..." with both buttons disabled; its session ends with "" <=
+##        LEAVE_MAX and the menu scene loads <= MENU_MAX; the host gets player_left <= LEAVE_MAX, shows "<name> left"
+##        and its item is gone, its run not ended.
+##     E18 Leave as host (a new session): the host's note is CoopMenuData.host_note_text; the client's session ends
+##        with SessionData.text_host_left <= LEAVE_MAX, its menu loads <= MENU_MAX and shows that text.
+##   messages (host, c1, c2):
+##     M1 lobby (main menu, decision B): c1 joins, c2 joins, leaves and joins again: the host shows "Player 2 joined"
+##        x1, "Player 3 joined" x2, "Player 3 left" x1 and nothing else; c1 "Player 3 joined" x2, "Player 3 left" x1
+##        and nothing else; c2 nothing.
+##     M1b (round 2) host and c1: every lobby line (every frame) ends at x <= lobby panel left - LOBBY_GAP (16 px).
+##     M2 run: c1 passes out: "<c1> is down" on the host and c2 <= 1 s after their DOWN row. c2 passes out while the
+##        host revives c1, then c2 leaves: the host's and c1's stack is exactly [<c2> is down, <host> revived <c1>,
+##        <c2> left] (oldest first). Every real event's line is posted once per machine and never for its own player.
+##     M3 five Probe posts: 4 lines, the last 4 in order. Every line on screen (all scenes, every frame) misses the
+##        crosshair, the ExitCount, the revive prompt and the gun-name banner while those are visible; no line is in
+##        CoopOverlay's lines, CoopOverlay has no show_message and no %Message; stack order is oldest first in every
+##        frame. Every fully-seen real line is gone hold + fade (3.0 s from data) +- MSG_TOL (0.1 s) after it appeared.
+##     M4 connection lost: the host closes its peer: c1's session ends with SessionData.text_connection_lost <=
+##        LOST_MAX (10 s), the menu loads <= MENU_MAX and its MessageLabel shows that text.
+##   tutorial: online (host and client, at once and 2 s later): TutorialHost not active, no wave hold (TutorialHost
+##     and LevelRotation), heart limits (-INF, INF), no hint; the client's wave >= 1. solo: active <= 2 s.
+##   tag: on each machine the teammate's PlayerNameTag font is hud_theme.tres's default_font (the same resource) and
+##     its modulate RGB equals the panel item's name colour and Session.get_slot_color.
+##   solo (xvfb): no NetMessages, CoopMenu or visible TeamPanel; get_bar_height_ratio 0.20 and the bar at y 576; mouse
+##     CAPTURED, then Esc (key event) makes it VISIBLE; move_forward moves >= FREE_MOVE_MIN; the tutorial is active.
+##   every online scenario: p053's stream counters (11 streams) are 0 before a session ends.
+## Shake-out (panel run 0, kept as p054/panel-0; no threshold changed): the headless window's canvas was 1280x1280, not
+##   1280x720 (every exact rect "failed"), so headless roles now set the root's content scale to 1280x720 with aspect KEEP
+##   (the canvas a 16:9 1280x720 window gets; the builder's rect probe did the same), and the 1280x1024 read restores it;
+##   the 24-character name was narrow ("Sleepless_Agent_Number_9", 259 px, fits the 267 px label, so no ellipsis was
+##   needed): P9 now uses a wide 24-character name and logs the narrow one as INFO; names for the message counts are
+##   read before c3 leaves (they were "?" after). Added INFO: how long a returned teammate's item shows its pre-down rate.
+## Shake-out (messages run 0, kept as p054/messages-0; no threshold changed): the in-run counts also counted the lobby's
+##   "Player 3 left" (now counted from the run's start); c1 read c2's name after c2 had left ("?") and looked for the
+##   stack only after its own stand-up (now names are read on entering the game and the stack is watched from its
+##   PLAYING row).
+## After esc run 1 (no threshold changed): added an INFO line with the host's frames/s and physics ticks/s over the
+##   client's menu window (run 1's host time_survived rose 13.642 s in 14.818 s wall with two software-GL xvfb windows);
+##   the client's puppet-path lambda is removed from the tick after the E9 check (run 1 logged 6560 "Lambda capture
+##   ... was freed" ERROR lines from it once the enemy was killed: probe noise, not the game).
+## Round 2 (coordinator's call after esc runs 1-2, logged in the decision log): E9's host time check is restated against
+##   the host's physics ticks instead of wall time. Reason: under xvfb with two software-GL windows on 4 cores the host
+##   ran at 7.61 frames/s (57.78 physics ticks/s); Godot drops the time of a frame past 8 physics steps (133 ms at 60 Hz),
+##   so time_survived (summed per process frame, run_state.gd _process) fell 0.527 s behind 13.933 s of wall time while
+##   matching physics ticks / 60 (13.417 s) within 0.011 s. The ±0.25 s tolerance is unchanged; the wall measure stays as
+##   an INFO. M1b added: NetMessages.line_width is an export (440 in the run, 288 on the main menu, so x 16-304): every
+##   lobby line rect's right edge is <= the lobby panel's left edge - 16 px, over >= 1 frame-line; the rect overlap with
+##   the panel stays an INFO.
+
+const RATE_DANGER: float = 195.0
+## M1b (round 2): a lobby line's right edge is <= the lobby panel's left edge - LOBBY_GAP (LOBBY_EPS for float only).
+const LOBBY_GAP: float = 16.0
+const LOBBY_EPS: float = 0.001
+const RECT_TOL: float = 0.5
+const BOX_H_TOL: float = 1.0
+const DRIFT: float = 3.0
+const PULSE_MAX: float = 1.0
+const HOLD_DIM: float = 2.5
+const RETURN_MAX: float = 1.0
+const HOLD_MOVE_MAX: float = 0.01
+const MSG_TOL: float = 0.1
+const LOST_MAX: float = 10.0
+const LONG_NAME: String = "MAXIMILIAN_WOLFGANG_HOME"
+## The run-0 name, narrow enough to fit (logged as INFO only).
+const NARROW_NAME: String = "Sleepless_Agent_Number_9"
+const BOX_NAMES: Array[String] = ["SubstancePanel", "HeartPanel", "FacePanel", "RunPanel", "GunPanel", "PointsPanel"]
+const BOX_X: Array[float] = [9.333, 241.333, 480.333, 602.333, 855.333, 1100.333]
+const BOX_W: Array[float] = [227.0, 234.0, 117.0, 248.0, 240.0, 170.0]
+const ITEM_X: Array[float] = [9.333, 426.333, 843.333]
+
+## Every NetMessages line seen: instance id -> [text, t_first, t_gone (-1 while on screen), nm id, scene path].
+var _mposts: Dictionary = {}
+var _order_bad: Array[String] = []
+var _overlay_dup: Array[String] = []
+var _rect_hits: Array[String] = []
+var _menu_panel_hits: Array[String] = []
+## Lobby frame-lines seen with the panel, the largest line right edge, the panel's left edge, and the lines too close.
+var _lobby_lines_seen: int = 0
+var _lobby_max_right: float = -1.0
+var _lobby_panel_left: float = -1.0
+var _lobby_gap_bad: Array[String] = []
+## Mouse rows while recording: [frame, mode, menu open].
+var _mouse_rows: Array[Array] = []
+var _rec_mouse: bool = false
+var _xv: bool = false
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	_scn = _role.split("-")[0]
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run54.call_deferred()
+
+
+func _run54() -> void:
+	await process_frame
+	await process_frame
+	_xv = DisplayServer.get_name() != "headless"
+	DirAccess.make_dir_recursive_absolute("%s/frames" % _dir)
+	_s = root.get_node("Session") as SessionService
+	_s.session_ended.connect(func(reason: String) -> void: _session_end.append([reason, _now()]))
+	_s.player_left.connect(func(p: SessionPlayer) -> void: _left.append([p.peer_id, _now()]))
+	_s.all_players_loaded.connect(func() -> void: _all_loaded.append(_now()))
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _physics_row
+	_tick.on_frame = _frame54
+	_info("display %s" % DisplayServer.get_name())
+	if not _xv:
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		root.content_scale_size = Vector2i(1280, 720)
+		await process_frame
+	_info("canvas %s window %s" % [root.get_visible_rect().size, root.size])
+	if _role == "solo":
+		await _solo54()
+	elif _scn == "tutorial" and _side() == "solo":
+		await _tutorial_solo()
+	elif _scn == "messages":
+		await call("_messages_%s" % _side())
+	elif _scn in ["panel", "esc", "tutorial", "tag"]:
+		var n: int = 4 if _scn == "panel" else 2
+		if _side() == "host":
+			if await _host_open(n):
+				await call("_%s_host" % _scn)
+		elif await _client_open54(n):
+			await call("_%s_%s" % [_scn, _side()])
+	else:
+		_ok(false, "role", "unknown role %s" % _role)
+	await _finish54()
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _sides() -> Array[String]:
+	var out: Array[String] = ["host", "client"]
+	if _scn == "panel":
+		out = ["host", "c1", "c2", "c3"]
+	elif _scn == "messages":
+		out = ["host", "c1", "c2"]
+	elif _role == "solo" or (_scn == "tutorial" and _side() == "solo"):
+		out = []
+	return out
+
+
+func _finish54() -> void:
+	_write("%s_end" % _side(), "1")
+	for other: String in _sides():
+		if other != _side():
+			await _wait_flag("%s_end" % other, 150.0)
+	await _sleep(0.5)
+
+
+## Clients join one at a time (c1 at host_up, c2 after c1 is accepted, c3 after c2), so slots follow the role names.
+func _client_open54(n: int) -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "%s: the host is up" % _side(), ""):
+		return false
+	await _join_in_order()
+	return await _enter_game(n)
+
+
+func _join_in_order() -> void:
+	var prev: String = {"c2": "c1", "c3": "c2"}.get(_side(), "")
+	if prev != "":
+		await _wait_flag("joined_%s" % prev, 60.0)
+	_ok(_s.join(LOCAL) == OK, "%s: joins" % _side(), "")
+	var ok: bool = await _wait(func() -> bool:
+		var me: SessionPlayer = _s.get_local_player()
+		return _s.is_online() and me != null and me.slot >= 2, 30.0)
+	_ok(ok, "%s: accepted" % _side(), "slot %s" % (_s.get_local_player().slot if _s.get_local_player() != null else -1))
+	_write("joined_%s" % _side(), str(_s.get_local_peer_id()))
+
+
+# ---- per-frame watch: messages, mouse ---------------------------------------------------------------------------
+
+func _frame54() -> void:
+	_frame_row()
+	_poll_msgs()
+	if _rec_mouse:
+		var m: CoopMenu = _menu()
+		_mouse_rows.append([Engine.get_process_frames(), Input.mouse_mode, m != null and m.is_open()])
+
+
+func _nm() -> NetMessages:
+	return get_first_node_in_group(NetMessages.GROUP) as NetMessages
+
+
+func _poll_msgs() -> void:
+	var nm: NetMessages = _nm()
+	var live: Array[NetMessageItem] = []
+	if nm != null and nm.is_inside_tree():
+		var stack: Node = nm.get(&"_stack") as Node
+		if stack != null:
+			for ch: Node in stack.get_children():
+				var it: NetMessageItem = ch as NetMessageItem
+				if it != null and it.visible and not it.is_queued_for_deletion() and not it.is_finished():
+					live.append(it)
+	var t: float = _now()
+	var ids: Dictionary = {}
+	var scene: String = current_scene.scene_file_path if current_scene != null else ""
+	for it: NetMessageItem in live:
+		var id: int = it.get_instance_id()
+		ids[id] = true
+		if not _mposts.has(id):
+			_mposts[id] = [it.text, t, -1.0, nm.get_instance_id(), scene]
+	for id: int in _mposts:
+		var row: Array = _mposts[id]
+		if float(row[2]) < 0.0 and not ids.has(id):
+			row[2] = t
+			if not is_instance_id_valid(int(row[3])):
+				row.append("cut")
+	# Oldest first: the order on screen follows the first-seen times.
+	for i: int in range(1, live.size()):
+		if float(_mposts[live[i - 1].get_instance_id()][1]) > float(_mposts[live[i].get_instance_id()][1]) + 0.0005:
+			_order_bad.append("%s before %s" % [live[i - 1].text, live[i].text])
+	if live.is_empty():
+		return
+	var in_game: bool = is_instance_valid(_game) and _game.is_inside_tree() and current_scene == _game
+	if in_game:
+		var ov: CoopOverlay = _overlay() if _life != null else null
+		if ov != null:
+			var ol: Array[String] = ov.get_visible_lines()
+			for it: NetMessageItem in live:
+				if ol.has(it.text):
+					_overlay_dup.append(it.text)
+		var keep: Array[Array] = _avoid_rects()
+		for it: NetMessageItem in live:
+			var r: Rect2 = it.get_global_rect()
+			for k: Array in keep:
+				if r.intersects(k[1] as Rect2, false):
+					_rect_hits.append("%s ~ %s %s" % [it.text, k[0], k[1]])
+	elif current_scene != null and current_scene.scene_file_path == _s.data.menu_scene:
+		var panel: Control = current_scene.get_node_or_null("Center/Panel") as Control
+		if panel != null:
+			for it: NetMessageItem in live:
+				var r2: Rect2 = it.get_global_rect()
+				if r2.intersects(panel.get_global_rect(), false):
+					_menu_panel_hits.append("'%s' %s ~ panel %s" % [it.text, r2, panel.get_global_rect()])
+				# Story 054 round 2 (line_width 288 on the main menu): every lobby line ends >= LOBBY_GAP left of the panel.
+				_lobby_lines_seen += 1
+				_lobby_max_right = maxf(_lobby_max_right, r2.end.x)
+				_lobby_panel_left = panel.get_global_rect().position.x
+				if r2.end.x > panel.get_global_rect().position.x - LOBBY_GAP + LOBBY_EPS:
+					_lobby_gap_bad.append("'%s' right %.3f > panel left %.3f - %.0f" % [it.text, r2.end.x,
+							panel.get_global_rect().position.x, LOBBY_GAP])
+
+
+## The screen pieces a message must never cover, when they are visible: [name, rect].
+func _avoid_rects() -> Array[Array]:
+	var out: Array[Array] = []
+	var cross: Control = _game.get_node_or_null("Hud/Crosshair") as Control
+	if cross != null and cross.is_visible_in_tree():
+		out.append(["crosshair", cross.get_global_rect()])
+	var hud: Hud = _hud()
+	if hud != null:
+		var banner: Label = hud.get(&"_banner") as Label
+		if banner != null and banner.is_visible_in_tree() and banner.text != "":
+			out.append(["banner", _ink(banner)])
+	var ov: CoopOverlay = _overlay() if _life != null else null
+	if ov != null:
+		var ec: Label = ov.get(&"_exit_count") as Label
+		if ec != null and ec.is_visible_in_tree() and ec.text != "":
+			out.append(["exit_count", _ink(ec)])
+		var rp: Control = ov.get(&"_revive_prompt") as Control
+		if rp != null and rp.is_visible_in_tree():
+			out.append(["revive_prompt", rp.get_global_rect()])
+	return out
+
+
+## Lines with [param text] first seen at or after [param since].
+func _posts(text: String, since: float = 0.0) -> int:
+	var n: int = 0
+	for id: int in _mposts:
+		var row: Array = _mposts[id]
+		if String(row[0]) == text and float(row[1]) >= since - 0.0005:
+			n += 1
+	return n
+
+
+## Every line text seen since [param since], with its count.
+func _post_counts(since: float = 0.0) -> Dictionary:
+	var out: Dictionary = {}
+	for id: int in _mposts:
+		var row: Array = _mposts[id]
+		if float(row[1]) >= since - 0.0005:
+			out[row[0]] = int(out.get(row[0], 0)) + 1
+	return out
+
+
+## Checks each line's life (appear to gone) for lines not cut by a scene change and not "Probe" lines.
+func _check_lifetimes(tag: String) -> void:
+	var nm_data: NetMessagesData = load(NetMessages.DATA_PATH) as NetMessagesData
+	var want: float = nm_data.hold_seconds + nm_data.fade_seconds
+	var rows: Array[String] = []
+	var bad: int = 0
+	for id: int in _mposts:
+		var row: Array = _mposts[id]
+		if float(row[2]) < 0.0 or row.size() > 5 or String(row[0]).contains("Probe"):
+			continue
+		var life: float = float(row[2]) - float(row[1])
+		if absf(life - want) > MSG_TOL:
+			bad += 1
+		rows.append("'%s' %.3f" % [row[0], life])
+	if rows.is_empty():
+		_inconclusive("%s: each message is gone hold + fade (%.1f s) after it appeared" % [tag, want], "no line seen whole")
+		return
+	_ok(bad == 0, "%s: each message is gone hold + fade (%.1f s) +- %.1f s after it appeared" % [tag, want, MSG_TOL],
+			"%s" % ", ".join(rows))
+
+
+func _check_msg_watch(tag: String) -> void:
+	_ok(_order_bad.is_empty(), "%s: the message stack is oldest first in every frame" % tag, "violations %s" % [_order_bad.slice(0, 5)])
+	_ok(_overlay_dup.is_empty(), "%s: no message line is also in CoopOverlay's lines" % tag, "%s" % [_overlay_dup.slice(0, 5)])
+	_ok(_rect_hits.is_empty(), "%s: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame)" % tag,
+			"%d hits %s" % [_rect_hits.size(), _rect_hits.slice(0, 3)])
+
+
+# ---- common getters ----------------------------------------------------------------------------------------------
+
+func _hud() -> Hud:
+	return _game.get_node_or_null("StatusBar") as Hud if is_instance_valid(_game) else null
+
+
+func _panel() -> TeammatePanel:
+	var h: Hud = _hud()
+	return h.get(&"_team_panel") as TeammatePanel if h != null else null
+
+
+func _item(peer: int) -> TeammateItem:
+	var p: TeammatePanel = _panel()
+	return p.get_item(peer) if p != null else null
+
+
+func _item_text(peer: int) -> String:
+	var it: TeammateItem = _item(peer)
+	return it.get_lines()[1] if it != null else "<no item>"
+
+
+func _menu() -> CoopMenu:
+	return get_first_node_in_group(CoopMenu.GROUP) as CoopMenu
+
+
+## The other players in slot order.
+func _mates() -> Array[int]:
+	var out: Array[int] = []
+	for p: SessionPlayer in _s.get_players():
+		if p.peer_id != _me:
+			out.append(p.peer_id)
+	return out
+
+
+func _key(code: Key, pressed: bool, echo: bool = false) -> void:
+	var k: InputEventKey = InputEventKey.new()
+	k.keycode = code
+	k.physical_keycode = code
+	k.pressed = pressed
+	k.echo = echo
+	Input.parse_input_event(k)
+
+
+## One Esc tap (press, release), then two frames.
+func _esc() -> void:
+	_key(KEY_ESCAPE, true)
+	await process_frame
+	_key(KEY_ESCAPE, false)
+	await process_frame
+	await process_frame
+
+
+func _mode_name(m: int) -> String:
+	return ["VISIBLE", "HIDDEN", "CAPTURED", "CONFINED", "CONFINED_HIDDEN"][m] if m >= 0 and m < 5 else str(m)
+
+
+## A move test with move_forward held [param seconds] as an action event (p053 _move_test turns toward a clear walk).
+func _hold_move(seconds: float) -> float:
+	var a: Vector3 = _player().global_position
+	_act_event(&"move_forward", true)
+	await _sleep(seconds)
+	_act_event(&"move_forward", false)
+	await _sleep(0.1)
+	return _flat(_player().global_position - a).length()
+
+
+func _in_menu_scene() -> bool:
+	return current_scene != null and current_scene.scene_file_path == _s.data.menu_scene
+
+
+## Saves [param n] frames (xvfb only) with a SHOT line each: the menu, the panel, the messages, pause and time scale.
+func _burst54(shot: String, n: int = 3, gap: int = 12) -> void:
+	if not _xv:
+		return
+	for k: int in n:
+		if k > 0:
+			await _frames_wait(gap)
+		await RenderingServer.frame_post_draw
+		var img: Image = root.get_texture().get_image()
+		var file: String = "%s-%s-%d.png" % [_side(), shot, k]
+		var err: int = img.save_png("%s/frames/%s" % [_dir, file]) if img != null else -1
+		var m: CoopMenu = _menu()
+		var nm: NetMessages = _nm()
+		var p: TeammatePanel = _panel() if is_instance_valid(_game) and _game.is_inside_tree() else null
+		print("SHOT %s %s frame=%s saved=%s size=%s process=%d t=%.3f paused=%s time_scale=%.2f mouse=%s menu_open=%s menu=%s messages=%s panel=%s %s" % [
+				_side(), shot, file, err == OK, img.get_size() if img != null else Vector2i.ZERO, Engine.get_process_frames(), _now(),
+				paused, Engine.time_scale, _mode_name(Input.mouse_mode), m != null and m.is_open(),
+				m.get_visible_lines() if m != null else [], nm.get_visible_lines() if nm != null else [],
+				p.get_lines() if p != null else [], _shot_extra()])
+		print("SHOT %s %s frame=%s layout %s" % [_side(), shot, file, _layout_text()])
+
+
+func _shot_extra() -> String:
+	if not is_instance_valid(_game) or not _game.is_inside_tree():
+		return "scene=%s" % (current_scene.scene_file_path if current_scene != null else "none")
+	var parts: Array[String] = ["held=%s blocked=%s" % [_pc.is_menu_held(), _pc.is_input_blocked()]]
+	var p: TeammatePanel = _panel()
+	if p != null and p.is_visible_in_tree():
+		for peer: int in _mates():
+			var it: TeammateItem = p.get_item(peer)
+			if it != null:
+				var sl: Label = it.get(&"_state_label") as Label
+				parts.append("item%d rect=%s pulsing=%s state_alpha=%.2f" % [peer, it.get_global_rect(), it.is_pulsing(), sl.modulate.a])
+	var nm: NetMessages = _nm()
+	if nm != null:
+		parts.append("message_rects=%s" % [nm.get_visible_rects()])
+	return " ".join(parts)
+
+
+# ---- panel ---------------------------------------------------------------------------------------------------------
+
+func _panel_static(tag: String) -> void:
+	var p: TeammatePanel = _panel()
+	if not _ok(p != null, "%s: the Hud has its TeamPanel" % _side(), ""):
+		return
+	var want: Array[int] = _mates()
+	var got: Array[int] = []
+	var names_ok: bool = true
+	var cols_ok: bool = true
+	var rows: Array[String] = []
+	for ch: Node in (p.get(&"_items_box") as Node).get_children():
+		var it: TeammateItem = ch as TeammateItem
+		if it == null or it.is_queued_for_deletion():
+			continue
+		got.append(it.get_peer_id())
+		var sp: SessionPlayer = _s.get_player(it.get_peer_id())
+		var nl: Label = it.get(&"_name_label") as Label
+		var sw: ColorRect = it.get(&"_swatch") as ColorRect
+		var c: Color = _s.get_slot_color(sp.slot) if sp != null else Color.BLACK
+		names_ok = names_ok and sp != null and nl.text == sp.display_name
+		cols_ok = cols_ok and sw.color.is_equal_approx(c) and nl.get_theme_color(&"font_color").is_equal_approx(c)
+		rows.append("%d '%s' slot %d swatch %s name %s want %s" % [it.get_peer_id(), nl.text, sp.slot if sp != null else -1,
+				sw.color, nl.get_theme_color(&"font_color"), c])
+	_ok(p.is_visible_in_tree() and got.size() == 3 and got == want and names_ok and cols_ok,
+			"%s: the panel shows the 3 teammates in slot order with their names and slot colours (%s)" % [_side(), tag],
+			"visible %s; items %s want %s; %s" % [p.is_visible_in_tree(), got, want, "; ".join(rows)])
+
+
+func _rect_near(r: Rect2, want: Rect2, tol: float = RECT_TOL) -> bool:
+	return absf(r.position.x - want.position.x) <= tol and absf(r.position.y - want.position.y) <= tol \
+			and absf(r.size.x - want.size.x) <= tol and absf(r.size.y - want.size.y) <= tol
+
+
+func _rt(r: Rect2) -> String:
+	return "(%.3f,%.3f %.3fx%.3f)" % [r.position.x, r.position.y, r.size.x, r.size.y]
+
+
+## [ok, detail] for the 1280x720 layout (P2), or the overlap-only check when [param exact] is false.
+func _layout_check(exact: bool) -> Array:
+	var hud: Hud = _hud()
+	var vis: Rect2 = root.get_visible_rect()
+	var bar: Control = hud.find_child("Bar", true, false) as Control
+	var p: TeammatePanel = _panel()
+	var world: Control = hud.find_child("WorldContainer", true, false) as Control
+	var cross: Control = _game.get_node_or_null("Hud/Crosshair") as Control
+	var items: Array[Rect2] = []
+	for ch: Node in (p.get(&"_items_box") as Node).get_children():
+		if ch is TeammateItem and not ch.is_queued_for_deletion():
+			items.append((ch as Control).get_global_rect())
+	var boxes: Array[Rect2] = []
+	for n: String in BOX_NAMES:
+		boxes.append((hud.find_child(n, true, false) as Control).get_global_rect())
+	var bad: Array[String] = []
+	for i: int in items.size():
+		if not vis.encloses(items[i]):
+			bad.append("item%d off %s" % [i, _rt(items[i])])
+		for j: int in range(i + 1, items.size()):
+			if items[i].intersects(items[j], false):
+				bad.append("item%d~item%d" % [i, j])
+		for b: int in boxes.size():
+			if items[i].intersects(boxes[b], false):
+				bad.append("item%d~%s" % [i, BOX_NAMES[b]])
+	var pr: Rect2 = p.get_global_rect()
+	for b: int in boxes.size():
+		if pr.intersects(boxes[b], false):
+			bad.append("panel~%s" % BOX_NAMES[b])
+	var wr: Rect2 = world.get_global_rect()
+	if pr.position.y < wr.end.y - 0.01:
+		bad.append("panel top %.3f above the view's bottom %.3f" % [pr.position.y, wr.end.y])
+	var cc: Vector2 = cross.get_global_rect().get_center() if cross != null else Vector2(-1, -1)
+	if exact:
+		if not _rect_near(bar.get_global_rect(), Rect2(0.0, 532.8, 1280.0, 187.2)):
+			bad.append("bar %s" % _rt(bar.get_global_rect()))
+		if not _rect_near(pr, Rect2(9.333, 542.133, 1261.334, 38.0)):
+			bad.append("panel %s" % _rt(pr))
+		for i: int in items.size():
+			if not _rect_near(items[i], Rect2(ITEM_X[i] if i < 3 else -1.0, 542.133, 412.0, 38.0)):
+				bad.append("item%d %s" % [i, _rt(items[i])])
+		for b: int in boxes.size():
+			var r: Rect2 = boxes[b]
+			if absf(r.position.x - BOX_X[b]) > RECT_TOL or absf(r.size.x - BOX_W[b]) > RECT_TOL \
+					or absf(r.position.y - 585.133) > RECT_TOL or absf(r.size.y - 125.53) > BOX_H_TOL:
+				bad.append("%s %s" % [BOX_NAMES[b], _rt(r)])
+		if not _rect_near(wr, Rect2(0.0, 0.0, 1280.0, 532.8)):
+			bad.append("world %s" % _rt(wr))
+		if cc.distance_to(Vector2(640.0, 266.4)) > RECT_TOL:
+			bad.append("crosshair centre %s" % cc)
+		if absf(hud.get_bar_height_ratio() - 0.26) > 0.0001:
+			bad.append("ratio %.4f" % hud.get_bar_height_ratio())
+		if items.size() != 3:
+			bad.append("%d items" % items.size())
+	var detail: String = "visible %s; bar %s; panel %s; items %s; boxes %s; world %s; crosshair centre %s; ratio %.4f; problems %s" % [
+			_rt(vis), _rt(bar.get_global_rect()), _rt(pr), items.map(func(r: Rect2) -> String: return _rt(r)),
+			boxes.map(func(r: Rect2) -> String: return _rt(r)), _rt(wr), cc, hud.get_bar_height_ratio(), bad]
+	return [bad.is_empty(), detail]
+
+
+## P3: for DRIFT seconds every frame, the shown number and tint against the state.
+func _sample_bpm(seconds: float) -> void:
+	var p: TeammatePanel = _panel()
+	var pss: PlayerStateSync = PlayerStateSync.find_for(_game)
+	var zc: PackedColorArray = _hud().data.zone_colors
+	var since: Dictionary = {}
+	var worst: Array[float] = [0.0]
+	var frames: Array[int] = [0, 0]
+	var seen: Dictionary = {}
+	var bad_rows: Array[String] = []
+	await _wait(func() -> bool:
+		frames[0] += 1
+		for peer: int in _mates():
+			var it: TeammateItem = p.get_item(peer)
+			var st: PlayerStateSync.TeammateState = pss.get_state(peer) if pss != null else null
+			if it == null or st == null or _rs.get_player_life(peer) != RunState.Life.PLAYING:
+				continue
+			frames[1] += 1
+			var shown: String = it.get_lines()[1].split(" ")[0]
+			var want: String = str(clampi(roundi(st.heart_rate), 0, 999))
+			var tint: Color = (it.get(&"_rate_row") as GlyphRow).tint
+			var tw: Color = zc[int(st.zone)] if int(st.zone) < zc.size() else Color.WHITE
+			seen["%d:%s" % [peer, shown]] = true
+			var ok: bool = shown == want and tint.is_equal_approx(tw)
+			if not ok:
+				if not since.has(peer):
+					since[peer] = _now()
+				worst[0] = maxf(worst[0], _now() - float(since[peer]))
+				if bad_rows.size() < 4:
+					bad_rows.append("%d shown %s want %s tint %s want %s" % [peer, shown, want, tint, tw])
+			else:
+				since.erase(peer)
+		return false, seconds)
+	var limit: float = 1.0 / p.data.refresh_hz + 2.0 / 60.0
+	var distinct: int = seen.size()
+	_ok(worst[0] <= limit and frames[1] > 0 and distinct >= _mates().size() + 2,
+			"%s: the shown heart rate and its zone tint follow each teammate's state within one refresh" % _side(),
+			"longest mismatch %.3f s (limit %.3f); %d frames, %d item samples; %d distinct (peer, value) pairs; first mismatches %s"
+			% [worst[0], limit, frames[0], frames[1], distinct, bad_rows])
+
+
+func _observe_pulse(peer: int) -> void:
+	await _wait_flag("c1_hot", 60.0)
+	var t_on: float = _flag_t("c1_hot")
+	var it: TeammateItem = _item(peer)
+	var on: bool = await _wait(func() -> bool: return it.is_pulsing(), PULSE_MAX + 2.0)
+	var lag: float = _now() - t_on
+	var tint: Color = (it.get(&"_rate_row") as GlyphRow).tint
+	var high: Color = _hud().data.zone_colors[HeartRate.Zone.HIGH]
+	_ok(on and lag <= PULSE_MAX and tint.is_equal_approx(high), "%s: a teammate in danger (HIGH) pulses here <= %.1f s" % [_side(), PULSE_MAX],
+			"%.3f s; tint %s want %s; shown '%s'" % [lag, tint, high, _item_text(peer)])
+	await _wait_flag("c1_cool", 10.0)
+	var t_off: float = _flag_t("c1_cool")
+	var off: bool = await _wait(func() -> bool: return not it.is_pulsing(), PULSE_MAX + 2.0)
+	var lag2: float = _now() - t_off
+	await process_frame
+	var icon: Control = it.get_node("%HeartIcon") as Control
+	var row: Control = it.get(&"_rate_row") as Control
+	_ok(off and lag2 <= PULSE_MAX and icon.scale.is_equal_approx(Vector2.ONE) and is_equal_approx(row.self_modulate.a, 1.0),
+			"%s: back to calm the pulse stops <= %.1f s and the icon and rate are reset" % [_side(), PULSE_MAX],
+			"%.3f s; icon scale %s; rate alpha %.2f; shown '%s'" % [lag2, icon.scale, row.self_modulate.a, _item_text(peer)])
+
+
+func _observe_down(peer: int, who: String) -> void:
+	var p: TeammatePanel = _panel()
+	var down: bool = await _wait(func() -> bool: return _life_of(peer) == RunState.Life.DOWN, 20.0)
+	await _sleep(0.3)
+	var prefix: String = p.data.down_format.split("{")[0]
+	var rows: Array[String] = []
+	var ok: bool = down
+	for k: int in 4:
+		var line: String = _item_text(peer)
+		var b: float = _life.get_bleed_left(peer)
+		var secs: int = _clock_seconds(line.trim_prefix(prefix)) if line.begins_with(prefix) else -1
+		ok = ok and secs >= 0 and absi(secs - ceili(b)) <= 1
+		rows.append("'%s' bleed %.2f" % [line, b])
+		await _sleep(0.5)
+	var sl: Label = _item(peer).get(&"_state_label") as Label
+	ok = ok and sl.get_theme_color(&"font_color").is_equal_approx(p.data.down_color) and is_equal_approx(sl.modulate.a, 1.0)
+	_ok(ok, "%s: %s's item reads DOWN with the bleed-out time (within 1 s), in the down colour" % [_side(), who],
+			"%s; colour %s alpha %.2f" % [rows, sl.get_theme_color(&"font_color"), sl.modulate.a])
+
+
+func _observe_paused(peer: int) -> void:
+	await _wait_flag("h_hold", 40.0)
+	var t: float = _flag_t("h_hold")
+	var p: TeammatePanel = _panel()
+	var sl: Label = _item(peer).get(&"_state_label") as Label
+	await _wait(func() -> bool: return _now() >= t + 0.8, 5.0)
+	var a1: float = sl.modulate.a
+	var l1: String = _item_text(peer)
+	var r1: int = _life.get_reviver(peer)
+	await _wait(func() -> bool: return _now() >= t + 1.8, 5.0)
+	var a2: float = sl.modulate.a
+	var l2: String = _item_text(peer)
+	var pa: float = p.data.paused_modulate.a
+	_ok(absf(a1 - pa) <= 0.01 and absf(a2 - pa) <= 0.01 and l1 == l2 and l1.begins_with("DOWN"),
+			"%s: while the host revives c2 its item is dimmed and its timer stops" % _side(),
+			"alpha %.2f / %.2f (want %.2f); text '%s' -> '%s' over 1.0 s; reviver here %d" % [a1, a2, pa, l1, l2, r1])
+	await _wait_flag("h_release", 10.0)
+	var t2: float = _flag_t("h_release")
+	var back: bool = await _wait(func() -> bool: return absf(sl.modulate.a - 1.0) < 0.01, 3.0)
+	_ok(back and _now() - t2 <= 1.5, "%s: after the hold is let go the item is no longer dimmed" % _side(),
+			"%.3f s; alpha %.2f; '%s'" % [_now() - t2, sl.modulate.a, _item_text(peer)])
+
+
+func _observe_out(peer: int, t0: float) -> void:
+	var p: TeammatePanel = _panel()
+	var out: Array = await _wait_row(peer, RunState.Life.OUT, t0, 60.0)
+	if not _ok(not out.is_empty(), "%s: c3 is OUT here" % _side(), ""):
+		return
+	var shown: bool = await _wait(func() -> bool: return _item_text(peer) == p.data.out_text, 2.0)
+	var lag: float = _now() - float(out[4])
+	var sl: Label = _item(peer).get(&"_state_label") as Label
+	_ok(shown and lag <= 1.0 and sl.get_theme_color(&"font_color").is_equal_approx(p.data.out_color),
+			"%s: c3's item reads \"%s\" in the out colour <= 1.0 s after its OUT row" % [_side(), p.data.out_text],
+			"%.3f s; '%s'; colour %s" % [lag, _item_text(peer), sl.get_theme_color(&"font_color")])
+
+
+func _observe_return(peer: int, t0: float) -> void:
+	var back: Array = await _wait_row(peer, RunState.Life.PLAYING, t0, 30.0)
+	if not _ok(not back.is_empty(), "%s: c3 returns here" % _side(), ""):
+		return
+	var it: TeammateItem = _item(peer)
+	var hb: Control = it.get(&"_heart_box") as Control
+	var sl: Label = it.get(&"_state_label") as Label
+	var shown: bool = await _wait(func() -> bool: return hb.visible and not sl.visible, RETURN_MAX + 2.0)
+	var lag: float = _now() - float(back[4])
+	_ok(shown and lag <= RETURN_MAX, "%s: c3's item shows a heart rate again <= %.1f s after its return" % [_side(), RETURN_MAX],
+			"%.3f s; '%s'; cause %s" % [lag, _item_text(peer), LifeSync.Cause.find_key(int(back[2]))])
+	var first: String = _item_text(peer)
+	var pulsing0: bool = it.is_pulsing()
+	var fresh: bool = await _wait(func() -> bool: return int(_item_text(peer).split(" ")[0]) >= 60, 3.0)
+	_info("%s: after c3's return its item first showed '%s' (pulsing %s); a rate >= 60 after %.3f s (fresh %s)" % [_side(), first,
+			pulsing0, _now() - float(back[4]), fresh])
+
+
+func _observe_leave(peer: int) -> void:
+	var nm_data: NetMessagesData = load(NetMessages.DATA_PATH) as NetMessagesData
+	var txt: String = nm_data.left_text.format({"name": _name(peer)})
+	await _wait_flag("c3_leave", 60.0)
+	var t: float = _flag_t("c3_leave")
+	var gone: bool = await _wait(func() -> bool: return _item(peer) == null, LEAVE_MAX + 2.0)
+	var lag: float = _now() - t
+	var left_t: float = -1.0
+	for r: Array in _left:
+		if int(r[0]) == peer:
+			left_t = float(r[1])
+	var seen: bool = await _wait(func() -> bool: return _nm() != null and _nm().get_visible_lines().has(txt), 1.5)
+	var mlag: float = _now() - left_t
+	var p: TeammatePanel = _panel()
+	var order: Array[int] = []
+	for ch: Node in (p.get(&"_items_box") as Node).get_children():
+		if ch is TeammateItem and not ch.is_queued_for_deletion():
+			order.append((ch as TeammateItem).get_peer_id())
+	_ok(gone and lag <= LEAVE_MAX and p.get_item_count() == 2 and order == _mates(),
+			"%s: c3's item is removed <= %.1f s after it left; 2 items in slot order" % [_side(), LEAVE_MAX],
+			"%.3f s; items %s mates %s; lines %s" % [lag, order, _mates(), p.get_lines()])
+	_ok(seen and left_t > 0.0 and mlag <= 1.0, "%s: \"%s\" shows in NetMessages <= 1 s after player_left" % [_side(), txt],
+			"%.3f s; lines %s" % [mlag, _nm().get_visible_lines() if _nm() != null else []])
+	await _sleep(0.3)
+	_ok(_posts(txt) == 1, "%s: \"%s\" is posted once" % [_side(), txt], "posts %d" % _posts(txt))
+
+
+var _names4: Dictionary = {}
+
+
+func _peers4() -> Dictionary:
+	var out: Dictionary = {"host": SessionService.HOST_PEER_ID}
+	for s: String in ["c1", "c2", "c3"]:
+		out[s] = await _peer_of(s)
+	for s: String in out:
+		_names4[int(out[s])] = _name(int(out[s]))
+	return out
+
+
+func _nm4(peer: int) -> String:
+	return String(_names4.get(peer, "?"))
+
+
+func _panel_host() -> void:
+	var pe: Dictionary = await _peers4()
+	_panel_static("start")
+	var lay: Array = _layout_check(true)
+	_ok(lay[0], "host: the panel, boxes, 3D view and crosshair rects at 1280x720 (exact, no overlap)", lay[1])
+	_write("s2", "1")
+	await _sample_bpm(DRIFT)
+	await _all_flags("s2_done", ["c1", "c2", "c3"])
+	_write("s3", "1")
+	await _observe_pulse(pe["c1"])
+	await _all_flags("s3_done", ["c1", "c2", "c3"])
+	var t0: float = _now()
+	_mark("s4", "")
+	await _observe_down(pe["c2"], "c2")
+	await _observe_down(pe["c3"], "c3")
+	await _all_flags("s4_done", ["c1"])
+	# P6: a part hold on c2, then the full revive.
+	_stand_by(pe["c2"], REVIVE_DIST)
+	await _sleep(0.3)
+	var rv: Revive = _revive()
+	var aimed: bool = await _wait(func() -> bool: return rv.get_target_peer() == int(pe["c2"]), 2.0)
+	var e0: int = _rv_events.size()
+	Input.action_press(&"interact")
+	var started: bool = await _wait(func() -> bool: return _rv_events.slice(e0).any(func(e: Array) -> bool: return e[0] == "started"), 2.0)
+	_ok(aimed and started, "host: (precondition) its revive hold on c2 started", "aimed %s events %s" % [aimed, _rv_events.slice(e0)])
+	_mark("h_hold", "")
+	_observe_paused.call_deferred(pe["c2"])
+	await _sleep(HOLD_DIM)
+	Input.action_release(&"interact")
+	_mark("h_release", "")
+	await _sleep(2.0)
+	await _host_revives(pe["c2"], "panel")
+	_write("h_revived_c2", "1")
+	await _observe_out(pe["c3"], t0)
+	await _all_flags("out_seen", ["c1", "c2"])
+	var tw: float = _now()
+	_game.spawner.start_delay = 0.0
+	_game.spawner.start(_rs.wave + 1)
+	_mark("h_wave", "", tw)
+	await _observe_return(pe["c3"], tw)
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _all_flags("back_seen", ["c1", "c2"])
+	await _panel_extremes(pe["c1"])
+	_check_counters()
+	_write("go_leave", "1")
+	await _observe_leave(pe["c3"])
+	_ok(not _rs.has_ended() and current_scene == _game, "host: the run goes on after c3 left", "ended %s" % _rs.has_ended())
+	var want: Dictionary = {}
+	var ld: LifeSyncData = _life.data
+	var nmd: NetMessagesData = load(NetMessages.DATA_PATH) as NetMessagesData
+	want[ld.down_message_text.format({"name": _nm4(pe["c2"])})] = 1
+	want[ld.down_message_text.format({"name": _nm4(pe["c3"])})] = 1
+	want[ld.revived_message_text.format({"reviver": _nm4(_me), "target": _nm4(pe["c2"])})] = 1
+	_check_counts("host", want, nmd)
+	_check_msg_watch("host")
+	_write("host_checked", "1")
+
+
+## The counts of the given texts (plus "left" lines are checked elsewhere): each exactly as wanted.
+func _check_counts(tag: String, want: Dictionary, _nmd: NetMessagesData, since: float = 0.0) -> void:
+	var got: Dictionary = _post_counts(since)
+	var bad: Array[String] = []
+	for k: String in want:
+		if int(got.get(k, 0)) != int(want[k]):
+			bad.append("%s: %d want %d" % [k, int(got.get(k, 0)), int(want[k])])
+	_ok(bad.is_empty(), "%s: each life event's message is posted once (none for this machine's own player)" % tag,
+			"all posts %s; problems %s" % [got, bad])
+
+
+func _all_flags(prefix: String, sides: Array) -> void:
+	for s: String in sides:
+		await _wait_flag("%s_%s" % [prefix, s], 120.0)
+
+
+## P9: a 24-character name and the 1280x1024 layout (host).
+func _panel_extremes(c1: int) -> void:
+	var it: TeammateItem = _item(c1)
+	var nl: Label = it.get(&"_name_label") as Label
+	var sw: ColorRect = it.get(&"_swatch") as ColorRect
+	var name0: String = nl.text
+	var r0: Rect2 = it.get_global_rect()
+	it.setup(c1, LONG_NAME, sw.color)
+	await process_frame
+	await process_frame
+	var font: Font = nl.get_theme_font(&"font")
+	var fs: int = nl.get_theme_font_size(&"font_size")
+	var w: float = font.get_string_size(LONG_NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var lr: Rect2 = nl.get_global_rect()
+	var ir: Rect2 = it.get_global_rect()
+	_ok(LONG_NAME.length() == 24 and nl.text_overrun_behavior in [TextServer.OVERRUN_TRIM_ELLIPSIS, TextServer.OVERRUN_TRIM_WORD_ELLIPSIS]
+			and w > lr.size.x and ir.encloses(lr) and _rect_near(ir, r0, 0.01),
+			"host: a 24-character name is cut with an ellipsis inside its item", "'%s' %.1f px wide in a %.1f px label (overrun %d); label %s item %s (was %s)"
+			% [LONG_NAME, w, lr.size.x, nl.text_overrun_behavior, _rt(lr), _rt(ir), _rt(r0)])
+	it.setup(c1, NARROW_NAME, sw.color)
+	await process_frame
+	await process_frame
+	_info("host: the narrow 24-character name '%s' is %.1f px in a %.1f px label (fits: %s)" % [NARROW_NAME,
+			font.get_string_size(NARROW_NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, nl.size.x,
+			font.get_string_size(NARROW_NAME, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= nl.size.x])
+	it.setup(c1, name0, sw.color)
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	root.content_scale_size = Vector2i(1280, 1024)
+	for k: int in 4:
+		await process_frame
+	var lay: Array = _layout_check(false)
+	_ok(lay[0] and absf(root.get_visible_rect().size.y - 1024.0) < 0.5, "host: at 1280x1024 the 3 items fit, no overlap",
+			lay[1])
+	root.content_scale_size = Vector2i(1280, 720)
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if _xv else Window.CONTENT_SCALE_ASPECT_KEEP
+	for k: int in 4:
+		await process_frame
+	var lay2: Array = _layout_check(true)
+	_ok(lay2[0], "host: back at 1280x720 the rects are as before", lay2[1])
+
+
+## c1, c2 and c3 share this body; each does its own part of every step and observes the others.
+func _panel_c() -> void:
+	var pe: Dictionary = await _peers4()
+	var me: String = _side()
+	_panel_static("start")
+	var lay: Array = _layout_check(true)
+	_ok(lay[0], "%s: the panel rects at 1280x720 (exact, no overlap)" % me, lay[1])
+	await _wait_flag("s2", 60.0)
+	_pin_on = false
+	await _sample_bpm(DRIFT)
+	_repin()
+	_write("s2_done_%s" % me, "1")
+	await _wait_flag("s3", 60.0)
+	if me == "c1":
+		_pin_rate = RATE_DANGER
+		_pin_on = true
+		_mark("c1_hot", "")
+		await _sleep(3.0)
+		_pin_rate = RATE_NORMAL
+		_mark("c1_cool", "")
+		await _sleep(1.5)
+		_ok(not _game.heart.has_ended(), "c1: its heart did not fail in 3 s at %.0f bpm" % RATE_DANGER, "rate %.1f" % _game.heart.get_rate())
+	else:
+		await _observe_pulse(pe["c1"])
+	_write("s3_done_%s" % me, "1")
+	await _wait_flag("s4", 60.0)
+	var t0: float = _flag_t("s4")
+	if me == "c1":
+		await _observe_down(pe["c2"], "c2")
+		await _observe_down(pe["c3"], "c3")
+		_write("s4_done_c1", "1")
+		await _observe_paused(pe["c2"])
+		await _observe_out(pe["c3"], t0)
+		_write("out_seen_c1", "1")
+		await _wait_flag("h_wave", 60.0)
+		await _observe_return(pe["c3"], _flag_t("h_wave"))
+		_write("back_seen_c1", "1")
+	elif me == "c2":
+		var f: Array = await _fail_heart(RATE_LOW)
+		_ok(not f.is_empty(), "c2: passes out", "%s" % [f])
+		var up: Array = await _wait_row(_me, RunState.Life.PLAYING, _now(), 40.0)
+		_ok(not up.is_empty() and int(up[2]) == LifeSync.Cause.REVIVED, "c2: revived by the host", "row %s" % [up])
+		await _wait(func() -> bool: return not _collapse().is_active() and not _pc.input_locked, STAND_MAX + 1.0)
+		_repin()
+		await _observe_out(pe["c3"], t0)
+		_write("out_seen_c2", "1")
+		await _wait_flag("h_wave", 60.0)
+		await _observe_return(pe["c3"], _flag_t("h_wave"))
+		_write("back_seen_c2", "1")
+	else:
+		var f3: Array = await _fail_heart(RATE_LOW)
+		_ok(not f3.is_empty(), "c3: passes out", "%s" % [f3])
+		await _observe_paused(pe["c2"])
+		var out: Array = await _wait_row(_me, RunState.Life.OUT, t0, 60.0)
+		_ok(not out.is_empty(), "c3: bleeds out", "row %s" % [out])
+		var back: Array = await _wait_row(_me, RunState.Life.PLAYING, _now(), 60.0)
+		_ok(not back.is_empty() and int(back[2]) == LifeSync.Cause.RETURNED, "c3: returns at the next wave", "row %s" % [back])
+		_repin()
+	await _wait_flag("go_leave", 120.0)
+	if me == "c3":
+		_check_counters()
+		_mark("c3_leave", "")
+		_s.leave()
+		var ended: bool = await _wait(func() -> bool: return not _session_end.is_empty(), LEAVE_MAX + 2.0)
+		var menu: bool = await _wait(_in_menu_scene, MENU_MAX)
+		_ok(ended and String(_session_end[0][0]) == "" and menu, "c3: Leave: its session ends and the menu loads",
+				"ended %s; menu %s" % [_session_end, menu])
+		return
+	await _observe_leave(pe["c3"])
+	var ld: LifeSyncData = _life.data
+	var nmd: NetMessagesData = load(NetMessages.DATA_PATH) as NetMessagesData
+	var want: Dictionary = {}
+	want[ld.revived_message_text.format({"reviver": _nm4(1), "target": _nm4(pe["c2"])})] = 1
+	want[ld.down_message_text.format({"name": _nm4(pe["c3"])})] = 1
+	if me == "c1":
+		want[ld.down_message_text.format({"name": _nm4(pe["c2"])})] = 1
+	else:
+		want[ld.down_message_text.format({"name": _nm4(_me)})] = 0
+	_check_counts(me, want, nmd)
+	_check_msg_watch(me)
+	_check_counters()
+	await _wait_flag("host_checked", 60.0)
+
+
+func _panel_c1() -> void:
+	await _panel_c()
+
+
+func _panel_c2() -> void:
+	await _panel_c()
+
+
+func _panel_c3() -> void:
+	await _panel_c()
+
+
+# ---- esc -----------------------------------------------------------------------------------------------------------
+
+func _esc_host() -> void:
+	var c: int = await _peer_of("client")
+	var remote: RemotePlayer = _remote_of(c)
+	await _wait_flag("c_ready1", 60.0)
+	var at: Vector3 = _far_spot(remote.get_latest_position())
+	var e: EnemyBase = _spawn(EnemyData.Kind.MELEE, at, Vector3.FORWARD, false)
+	_write("h_enemy", str(_net_id(e)))
+	await _wait_flag("c_menu_open", 60.0)
+	var ts0: float = _rs.get_time_survived()
+	var w0: float = _now()
+	var fr0: int = Engine.get_process_frames()
+	var ph0: int = Engine.get_physics_frames()
+	var path: Array[float] = [0.0]
+	var last: Array[Vector3] = [e.global_position if is_instance_valid(e) else Vector3.ZERO]
+	# Round 2: paused and Engine.time_scale are watched every frame of the window, not only at its end.
+	var paused_seen: Array[bool] = [paused]
+	var scale_range: Array[float] = [Engine.time_scale, Engine.time_scale]
+	await _wait(func() -> bool:
+		if is_instance_valid(e):
+			path[0] += e.global_position.distance_to(last[0])
+			last[0] = e.global_position
+		paused_seen[0] = paused_seen[0] or paused
+		scale_range[0] = minf(scale_range[0], Engine.time_scale)
+		scale_range[1] = maxf(scale_range[1], Engine.time_scale)
+		return _has_flag("c_menu_close"), 60.0)
+	var ts1: float = _rs.get_time_survived()
+	var w1: float = _now()
+	var ph1: int = Engine.get_physics_frames()
+	var tps: float = float(Engine.physics_ticks_per_second)
+	var tick_time: float = float(ph1 - ph0) / tps
+	paused_seen[0] = paused_seen[0] or paused
+	_info("host: over the client's menu window %.2f frames/s and %.2f physics ticks/s (wall %.3f s, game time %.3f s)" % [
+			float(Engine.get_process_frames() - fr0) / (w1 - w0), float(ph1 - ph0) / (w1 - w0), w1 - w0, ts1 - ts0])
+	_info("host: time_survived against wall time (the round-1 measure, now INFO): +%.3f s in %.3f s wall (%+.3f s)" % [
+			ts1 - ts0, w1 - w0, (ts1 - ts0) - (w1 - w0)])
+	_ok(absf((ts1 - ts0) - tick_time) <= 0.25 and w1 - w0 >= 3.0 and not paused_seen[0]
+			and is_equal_approx(scale_range[0], 1.0) and is_equal_approx(scale_range[1], 1.0),
+			"host: its run time goes on while the client's menu is open",
+			"time_survived +%.3f s; physics %d ticks / %.0f = %.3f s; window %.3f s wall; paused seen %s; time_scale %.2f-%.2f" % [
+			ts1 - ts0, ph1 - ph0, tps, tick_time, w1 - w0, paused_seen[0], scale_range[0], scale_range[1]])
+	_ok(path[0] >= 1.0, "host: its enemy keeps moving while the client's menu is open", "path %.2f m" % path[0])
+	if is_instance_valid(e):
+		e.take_hit(1000000.0, Vector3.ZERO)
+	# E11: the client's magazine after its reload, as the host's state of it.
+	await _wait_flag("c_reloaded", 60.0)
+	var mag: int = int(_read("c_reloaded").split("\n")[1])
+	var pss: PlayerStateSync = PlayerStateSync.find_for(_game)
+	var same: bool = await _wait(func() -> bool: return pss.get_state(c) != null and pss.get_state(c).magazine == mag, 1.0)
+	_ok(same, "host: the client's magazine after its reload reaches the host <= 1 s", "client %d host %d" % [mag,
+			pss.get_state(c).magazine if pss.get_state(c) != null else -1])
+	# E12: revive the downed client while its menu is open.
+	await _wait_flag("c_down_menu", 60.0)
+	await _host_revives(c, "client menu open")
+	_write("h_revived1", "1")
+	# E13: the host goes down; the client tries to revive from the menu.
+	await _wait_flag("c_want_host_down", 60.0)
+	var f: Array = await _fail_heart(RATE_LOW)
+	_mark("h_down", "")
+	await _wait_flag("c_mhold0", 30.0)
+	var rv_seen: Array[int] = [0]
+	var b0: float = _life.get_bleed_left(_me)
+	await _wait(func() -> bool:
+		rv_seen[0] = maxi(rv_seen[0], _life.get_reviver(_me))
+		return _has_flag("c_mhold1"), 10.0)
+	var b1: float = _life.get_bleed_left(_me)
+	_ok(not f.is_empty() and rv_seen[0] == 0 and b0 - b1 >= 3.0, "host: no revive from the client's menu: reviver 0 throughout, bleed runs",
+			"reviver max %d; bleed %.2f -> %.2f" % [rv_seen[0], b0, b1])
+	var up: Array = await _wait_row(_me, RunState.Life.PLAYING, _flag_t("h_down"), 25.0)
+	_ok(not up.is_empty() and int(up[3]) == c, "host: revived by the client after its menu closed", "row %s" % [up])
+	await _wait(func() -> bool: return not _collapse().is_active() and not _pc.input_locked, STAND_MAX + 1.0)
+	_repin()
+	# E14: the client bleeds out with its menu open; the next wave returns it.
+	await _wait_flag("c_out_menu_done", 90.0)
+	_game.spawner.start_delay = 0.0
+	_game.spawner.start(_rs.wave + 1)
+	await _wait_row(c, RunState.Life.PLAYING, _now() - 1.0, 10.0)
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _wait_flag("c_back", 30.0)
+	# E15: cards with both menus open.
+	await _esc_cards(true)
+	# E16: the results with the client's menu open; then Restart.
+	await _wait_flag("c_down_menu2", 60.0)
+	await _fail_heart(RATE_HIGH_FAIL)
+	await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX)
+	await _wait_flag("c_results_checked", 30.0)
+	var old_id: int = current_scene.get_instance_id()
+	await _sleep(_rse().data.restart_input_guard + 0.3)
+	_ok(_s.restart_run() == OK, "host: Restart", "")
+	if not await _enter_new(old_id):
+		return
+	await _quiet_level()
+	_write("h_ready_leave", "1")
+	# E17: the client leaves from its menu.
+	await _wait_flag("c_leave", 60.0)
+	var tl: float = _flag_t("c_leave")
+	var left: bool = await _wait(func() -> bool: return _left.any(func(r: Array) -> bool: return int(r[0]) == c), LEAVE_MAX + 2.0)
+	var lag: float = _now() - tl
+	var nmd: NetMessagesData = load(NetMessages.DATA_PATH) as NetMessagesData
+	var txt: String = nmd.left_text.format({"name": _s.data.default_name_format % 2})
+	var seen: bool = await _wait(func() -> bool: return _nm() != null and _nm().get_visible_lines().has(txt), 1.5)
+	await _sleep(0.3)
+	_ok(left and lag <= LEAVE_MAX and seen and _panel().get_item_count() == 0 and not _rs.has_ended() and current_scene == _game,
+			"host: the client's Leave: player_left <= %.1f s, \"%s\" shows, its item is gone, the run goes on" % [LEAVE_MAX, txt],
+			"%.3f s; lines %s; items %d; ended %s" % [lag, _nm().get_visible_lines() if _nm() != null else [], _panel().get_item_count(), _rs.has_ended()])
+	_check_msg_watch("host")
+	# E18: a new session; the host leaves from its menu.
+	_s.leave()
+	await _wait(func() -> bool: return not _s.is_online(), 10.0)
+	await _wait(_in_menu_scene, MENU_MAX)
+	_ok(_s.host() == OK, "host: hosts again", "")
+	_write("host_up2", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2, 60.0), "host: the client joins the second session", ""):
+		return
+	var menu_old: int = current_scene.get_instance_id() if current_scene != null else 0
+	_ok(_s.start_run() == OK, "host: starts the second run", "")
+	if not await _enter_new(menu_old):
+		return
+	await _quiet_level()
+	await _wait_flag("c_in2", 60.0)
+	await _sleep(0.5)
+	await _esc()
+	var m: CoopMenu = _menu()
+	var cmd: CoopMenuData = m.data
+	_ok(m.is_open() and m.get_visible_lines().has(cmd.host_note_text), "host: its menu shows the host note",
+			"open %s lines %s" % [m.is_open(), m.get_visible_lines()])
+	_check_counters()
+	_session_end.clear()
+	_mark("h_leave", "")
+	m.choose_leave()
+	var ended: bool = await _wait(func() -> bool: return not _session_end.is_empty(), LEAVE_MAX + 3.0)
+	var menu_ok: bool = await _wait(_in_menu_scene, MENU_MAX)
+	_ok(ended and String(_session_end[0][0]) == "" and menu_ok, "host: Leave run as the host ends its session and loads the menu",
+			"ended %s; menu %s" % [_session_end, menu_ok])
+
+
+## E15 on either side: open the menu, a round opens, the menu closes, Esc is ignored, pick, the mouse after.
+func _esc_cards(host: bool) -> void:
+	var cards: CardSync = get_first_node_in_group(CardSync.GROUP) as CardSync
+	var at_open: Array = []
+	cards.round_opened.connect(func(_r: int, _p: Array[int]) -> void:
+		var m0: CoopMenu = _menu()
+		at_open.append([m0.is_open(), Engine.get_process_frames(), _now()]))
+	var frames_closed: Array[int] = [-1]
+	var menu: CoopMenu = _menu()
+	menu.closed.connect(func() -> void: frames_closed[0] = Engine.get_process_frames(), CONNECT_ONE_SHOT)
+	if host:
+		await _wait_flag("c_menu_open_cards", 60.0)
+	await _esc()
+	_ok(menu.is_open(), "%s: (precondition) its menu is open before the cards" % _side(), "")
+	if not host:
+		_write("c_menu_open_cards", "1")
+	else:
+		var sp: WaveSpawner = _game.spawner
+		sp.start_delay = 0.0
+		sp.start(_rs.wave + 1)
+		var cleared: Array[int] = [0]
+		sp.wave_cleared.connect(func(_w: int) -> void: cleared[0] += 1, CONNECT_ONE_SHOT)
+		var k: Array[int] = [0]
+		await _wait(func() -> bool:
+			k[0] += 1
+			if k[0] % 15 == 0:
+				_game.debug_kill_enemies()
+			return cleared[0] > 0, 120.0)
+	var up: bool = await _wait(func() -> bool: return not at_open.is_empty() and _game.gate.is_open(), 60.0)
+	var df: int = frames_closed[0] - int(at_open[0][1]) if not at_open.is_empty() else -99
+	_ok(up and not menu.is_open() and frames_closed[0] >= 0 and df <= 1,
+			"%s: a card round opening closes the menu (<= 1 frame)" % _side(), "round seen %s; closed at frame %d, round at %s (%d frames); mouse %s"
+			% [up, frames_closed[0], at_open, df, _mode_name(Input.mouse_mode)])
+	await _sleep(0.3)
+	await _esc()
+	await _sleep(0.2)
+	_ok(not menu.is_open() and _game.gate.is_open(), "%s: Esc while the cards are up opens no menu and the cards stay" % _side(),
+			"menu %s cards %s" % [menu.is_open(), _game.gate.is_open()])
+	_info("mouse with the cards up: %s" % _mode_name(Input.mouse_mode))
+	var w0: int = _waves.size()
+	if host:
+		await _wait_flag("c_picked", 30.0)
+	_game.gate.pick_index(0)
+	if not host:
+		_write("c_picked", "1")
+	var closed: bool = await _wait(func() -> bool: return not _game.gate.is_open() and not cards.is_blocking_input(), 15.0)
+	await _sleep(0.5)
+	var mode: int = Input.mouse_mode
+	if not _xv:
+		_inconclusive("%s: after the cards close the mouse is captured again" % _side(), "headless: mouse mode reads %d" % mode)
+	else:
+		_ok(closed and mode == Input.MOUSE_MODE_CAPTURED, "%s: after the cards close the mouse is captured again%s" % [_side(),
+				" (engine-check risk 1)" if host else ""], "cards closed %s; mouse %s" % [closed, _mode_name(mode)])
+	if host:
+		var nxt: bool = await _wait(func() -> bool: return _waves.size() > w0, 15.0)
+		_info("host: the next wave after both picks started: %s" % nxt)
+		await _sleep(1.0)
+		_game.spawner.stop()
+		_game.debug_kill_enemies()
+		_write("h_cards_done", "1")
+	else:
+		await _wait_flag("h_cards_done", 30.0)
+
+
+func _esc_client() -> void:
+	var host: int = SessionService.HOST_PEER_ID
+	var menu: CoopMenu = _menu()
+	if not _ok(menu != null and not menu.is_open() and menu.layer == 26 and not menu.visible,
+			"client: a CoopMenu exists, closed, on layer 26", "%s" % menu):
+		return
+	var cmd: CoopMenuData = menu.data
+	if _xv:
+		_ok(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "client: (precondition) the mouse is captured in the game", _mode_name(Input.mouse_mode))
+	_holder.give_gun(load(SMG) as GunData, false)
+	_holder.switch_to(0)
+	_wallet.earn(1000)
+	var gun: Gun = _holder.get_current_gun()
+	gun.spare = 0
+	if _crate != null:
+		var from: Vector3 = _crate.to_global(Vector3(0.0, 0.0, -1.2))
+		from.y = _crate.global_position.y
+		_face(from, _crate.global_position + Vector3(0.0, 0.3, 0.0))
+	var aimed: bool = await _wait(func() -> bool: return _crate != null and _interactor.get_target() == _crate, 3.0)
+	_ok(aimed, "client: (precondition) the crate is the Interactor's target", "target %s" % _interactor.get_target())
+	_write("c_ready1", "1")
+	await _wait_flag("h_enemy", 30.0)
+	await _sleep(0.5)
+	var puppet: EnemyBase = null
+	for n: Node in _game.find_children("*", "EnemyBase", true, false):
+		if is_instance_valid(n) and not (n as EnemyBase).is_queued_for_deletion():
+			puppet = n as EnemyBase
+	var pss: PlayerStateSync = PlayerStateSync.find_for(_game)
+	var sent0: int = int(pss.get_stats().get("states_sent", 0))
+	var pk0: int = _roster().get_sent_packet_count()
+	# E1: open with Esc.
+	var f0: int = Engine.get_process_frames()
+	_key(KEY_ESCAPE, true)
+	var opened: bool = await _wait(func() -> bool: return menu.is_open(), 0.5)
+	var df: int = Engine.get_process_frames() - f0
+	_key(KEY_ESCAPE, false)
+	await process_frame
+	var want_lines: Array[String] = [cmd.title_text, cmd.running_note_text, cmd.client_note_text, cmd.resume_text, cmd.leave_text]
+	var focus: Control = root.gui_get_focus_owner()
+	_ok(opened and df <= 2 and not paused and is_equal_approx(Engine.time_scale, 1.0) and _pc.is_menu_held() and not _pc.input_locked
+			and menu.get_visible_lines() == want_lines and focus == menu.get(&"_resume_button"),
+			"client: Esc opens the menu: not paused, time scale 1, held, input_locked untouched, texts from data, Resume focused",
+			"%d frames; paused %s; time_scale %.2f; held %s locked %s; lines %s; focus %s" % [df, paused, Engine.time_scale,
+			_pc.is_menu_held(), _pc.input_locked, menu.get_visible_lines(), focus.name if focus != null else "none"])
+	if _xv:
+		_ok(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "client: the menu frees the mouse", _mode_name(Input.mouse_mode))
+	else:
+		_inconclusive("client: the menu frees the mouse", "headless")
+	_mark("c_menu_open", "")
+	var pp: Array[float] = [0.0]
+	var plast: Array[Vector3] = [puppet.global_position if is_instance_valid(puppet) else Vector3.ZERO]
+	var track: Callable = func() -> void:
+		if is_instance_valid(puppet):
+			pp[0] += puppet.global_position.distance_to(plast[0])
+			plast[0] = puppet.global_position
+	_tick.on_physics = func() -> void:
+		_physics_row()
+		track.call()
+	await _burst54("esc_menu")
+	# E2-E8 while the menu is open.
+	var moved: float = await _hold_move(1.0)
+	_ok(moved < HOLD_MOVE_MAX, "client: W held 1 s with the menu open does not move the player", "%.4f m" % moved)
+	var shots: Array[int] = [0]
+	var on_shot: Callable = func(_d: GunData) -> void: shots[0] += 1
+	_holder.shot_fired.connect(on_shot)
+	gun.magazine = gun.get_magazine_size()
+	var mag0: int = gun.magazine
+	_act_event(&"fire", true)
+	await process_frame
+	var fire_held: bool = Input.is_action_pressed(&"fire")
+	await _sleep(0.3)
+	_act_event(&"fire", false)
+	await _sleep(0.2)
+	_holder.shot_fired.disconnect(on_shot)
+	_ok(shots[0] == 0 and gun.magazine == mag0, "client: fire with the menu open shoots nothing",
+			"shots %d; magazine %d -> %d; fire still pressed after the event: %s; mouse %s" % [shots[0], mag0, gun.magazine, fire_held, _mode_name(Input.mouse_mode)])
+	var id0: StringName = gun.data.gun_id
+	_act_event(&"weapon_2", true)
+	await process_frame
+	_act_event(&"weapon_2", false)
+	await _sleep(0.4)
+	_ok(_holder.get_current_gun().data.gun_id == id0, "client: key 2 with the menu open does not switch the gun",
+			"%s -> %s; carried %s" % [id0, _holder.get_current_gun().data.gun_id, _holder.get_carried_ids()])
+	var sa: ShiftAbility = _pc.get_node("ShiftAbility") as ShiftAbility
+	var started: Array[int] = [0]
+	var on_sa: Callable = func(_k: StringName) -> void: started[0] += 1
+	sa.ability_started.connect(on_sa)
+	_act_event(&"shift_ability", true)
+	await _sleep(0.3)
+	_act_event(&"shift_ability", false)
+	await _sleep(0.2)
+	sa.ability_started.disconnect(on_sa)
+	_ok(started[0] == 0 and not sa.is_active(), "client: Shift with the menu open starts no ability", "started %d active %s" % [started[0], sa.is_active()])
+	var c0: int = _inv.get_count(COFFEE)
+	var consumed: Array[bool] = [false]
+	_act_event(&"dose_coffee", true)
+	await _wait(func() -> bool:
+		consumed[0] = consumed[0] or _inv.is_consuming(COFFEE)
+		return false, DOSE_HOLD)
+	_act_event(&"dose_coffee", false)
+	_ok(_inv.get_count(COFFEE) == c0 and not consumed[0], "client: a dose held with the menu open consumes nothing",
+			"coffee %d -> %d over %.1f s; consuming seen %s" % [c0, _inv.get_count(COFFEE), DOSE_HOLD, consumed[0]])
+	_events.clear()
+	var w0: int = _wallet.get_balance()
+	var prog: Array[float] = [0.0]
+	_act_event(&"interact", true)
+	await _wait(func() -> bool:
+		prog[0] = maxf(prog[0], _interactor.get_hold_progress())
+		return false, BUY_HOLD)
+	_act_event(&"interact", false)
+	await _sleep(0.3)
+	_ok(_events.is_empty() and _wallet.get_balance() == w0 and prog[0] == 0.0, "client: F held at the crate with the menu open buys nothing",
+			"events %s; wallet %d -> %d; max hold %.2f; target %s" % [_events, w0, _wallet.get_balance(), prog[0], _interactor.get_target()])
+	gun.spare = 60
+	gun.magazine = 1
+	_act_event(&"reload", true)
+	await process_frame
+	_act_event(&"reload", false)
+	await _sleep(0.3)
+	_ok(not gun.is_reloading(), "client: the reload key with the menu open starts no reload", "reloading %s" % gun.is_reloading())
+	gun.magazine = gun.get_magazine_size()
+	_tick.on_physics = _physics_row
+	var sent1: int = int(pss.get_stats().get("states_sent", 0))
+	var pk1: int = _roster().get_sent_packet_count()
+	_ok(sent1 > sent0 + 10 and pk1 > pk0 + 10 and pp[0] >= 1.0 and not paused and is_equal_approx(Engine.time_scale, 1.0) and menu.is_open(),
+			"client: with the menu open its streams keep sending and the world moves",
+			"states_sent %d -> %d; packets %d -> %d; enemy puppet path %.2f m; paused %s; time_scale %.2f" % [sent0, sent1, pk0, pk1, pp[0], paused, Engine.time_scale])
+	# E10: Resume.
+	(menu.get(&"_resume_button") as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	_mark("c_menu_close", "")
+	_ok(not menu.is_open() and not _pc.is_menu_held() and not _pc.is_input_blocked(), "client: Resume closes the menu and lets go of the player",
+			"open %s held %s blocked %s" % [menu.is_open(), _pc.is_menu_held(), _pc.is_input_blocked()])
+	if _xv:
+		_ok(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "client: after Resume the mouse is captured", _mode_name(Input.mouse_mode))
+	var moved2: float = await _move_test()
+	_ok(moved2 >= FREE_MOVE_MIN, "client: after Resume W moves the player", "%.3f m in 0.5 s" % moved2)
+	await _esc()
+	var o1: bool = menu.is_open()
+	_key(KEY_ESCAPE, true, true)
+	await process_frame
+	await process_frame
+	var o2: bool = menu.is_open()
+	await _esc()
+	var o3: bool = menu.is_open()
+	_ok(o1 and o2 and not o3 and (not _xv or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED),
+			"client: Esc opens, a held (echo) Esc does not toggle, Esc closes", "open %s / %s / %s; mouse %s" % [o1, o2, o3, _mode_name(Input.mouse_mode)])
+	# E11 (risk 5): a reload across the menu.
+	gun.spare = 60
+	gun.magazine = 1
+	gun.start_reload()
+	await _sleep(0.1)
+	var l0: float = gun.get_reload_left()
+	await _esc()
+	await _sleep(1.0)
+	var l1: float = gun.get_reload_left()
+	await _esc()
+	var tc: float = _now()
+	var done: bool = await _wait(func() -> bool: return not gun.is_reloading(), gun.get_reload_time() + 0.5)
+	_info("reload across the menu (risk 5): left %.3f s before the menu, %.3f s after 1.0 s open (reload time %.2f s); %s"
+			% [l0, l1, gun.get_reload_time(), "stalled while open" if absf(l1 - l0) < 0.05 else "ran while open"])
+	_ok(done and gun.magazine == gun.get_magazine_size(), "client: a reload interrupted by the menu finishes after it closes",
+			"%.3f s after the close; magazine %d/%d" % [_now() - tc, gun.magazine, gun.get_magazine_size()])
+	_mark("c_reloaded", str(gun.magazine))
+	# E12 (risks 2, 7): the menu while down, then revived.
+	var f: Array = await _fail_heart(RATE_LOW)
+	await _wait(func() -> bool: return _collapse().get_phase() == DeathCollapse.Phase.REST, 5.0)
+	await _esc()
+	_ok(not f.is_empty() and menu.is_open() and _life_of(_me) == RunState.Life.DOWN and _lines().has(_overlay().data.down_title)
+			and (not _xv or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE),
+			"client: the menu opens while down; DOWN still shows", "open %s life %s lines %s mouse %s" % [menu.is_open(),
+			_life_of(_me), _lines(), _mode_name(Input.mouse_mode)])
+	_mouse_rows.clear()
+	_rec_mouse = true
+	_write("c_down_menu", "1")
+	var up: Array = await _wait_row(_me, RunState.Life.PLAYING, _now(), 30.0)
+	var stood: bool = await _wait(func() -> bool: return not _collapse().is_active() and not _pc.input_locked and not _down_state().is_down(), STAND_MAX + 1.0)
+	await _sleep(1.0)
+	_rec_mouse = false
+	var bad_frames: int = 0
+	var run: int = 0
+	var worst: int = 0
+	for r: Array in _mouse_rows:
+		if bool(r[2]) and int(r[1]) != Input.MOUSE_MODE_VISIBLE:
+			bad_frames += 1
+			run += 1
+			worst = maxi(worst, run)
+		else:
+			run = 0
+	_info("mouse while the menu was open across the revive and stand-up (risk 2): %d frames recorded, %d not VISIBLE, longest run %d" % [
+			_mouse_rows.size(), bad_frames, worst])
+	var moved3: float = await _hold_move(1.0)
+	_ok(not up.is_empty() and stood and menu.is_open() and _pc.is_menu_held() and _pc.is_input_blocked() and moved3 < HOLD_MOVE_MAX
+			and (not _xv or (Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and worst <= 2)),
+			"client: revived with the menu open: after the stand-up still held, mouse free (any capture undone <= 2 frames)",
+			"row %s; stood %s; open %s held %s blocked %s; moved %.4f m; mouse %s; not-visible frames %d (longest %d)" % [up, stood,
+			menu.is_open(), _pc.is_menu_held(), _pc.is_input_blocked(), moved3, _mode_name(Input.mouse_mode), bad_frames, worst])
+	await _esc()
+	_repin()
+	var moved4: float = await _move_test()
+	_ok(not menu.is_open() and moved4 >= FREE_MOVE_MIN and (not _xv or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED),
+			"client: closing the menu after the stand-up frees the player and captures the mouse", "moved %.3f m; mouse %s" % [moved4, _mode_name(Input.mouse_mode)])
+	# E13: no revive from the menu.
+	await _wait_flag("h_revived1", 30.0)
+	_write("c_want_host_down", "1")
+	await _wait_flag("h_down", 30.0)
+	await _wait(func() -> bool: return _life_of(host) == RunState.Life.DOWN, 5.0)
+	_stand_by(host, REVIVE_DIST)
+	await _sleep(0.3)
+	var rv: Revive = _revive()
+	var tgt: bool = await _wait(func() -> bool: return rv.get_target_peer() == host, 2.0)
+	await _esc()
+	var e0: int = _rv_events.size()
+	_mark("c_mhold0", "")
+	_act_event(&"interact", true)
+	await _sleep(3.5)
+	_act_event(&"interact", false)
+	_mark("c_mhold1", "")
+	_ok(tgt and menu.is_open() and _rv_events.slice(e0).is_empty() and _life_of(host) == RunState.Life.DOWN,
+			"client: F held 3.5 s at the downed host with the menu open starts no revive", "target before %s; events %s; host life %s" % [tgt,
+			_rv_events.slice(e0), _life_of(host)])
+	await _esc()
+	var h: Dictionary = await _hold_revive(host, 0.0, 6.0)
+	_ok(_life_of(host) == RunState.Life.PLAYING, "client: after closing the menu its hold revives the host", "hold %s" % h)
+	# E14 (risk 7): the menu while OUT.
+	await _sleep(1.0)
+	var t_out: float = _now()
+	await _fail_heart(RATE_LOW)
+	var out: Array = await _wait_row(_me, RunState.Life.OUT, t_out, 45.0)
+	await _sleep(0.5)
+	await _esc()
+	var sp: SpectateCamera = _spectate()
+	_ok(not out.is_empty() and menu.is_open() and sp.is_active() and sp.get_watched_peer() == host and (not _xv or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE),
+			"client: the menu opens while OUT and the spectating goes on", "row %s open %s spectating %s watched %d mouse %s" % [out,
+			menu.is_open(), sp.is_active(), sp.get_watched_peer(), _mode_name(Input.mouse_mode)])
+	await _sleep(1.0)
+	await _esc()
+	_info("mouse after closing the menu while OUT: %s (input_locked %s)" % [_mode_name(Input.mouse_mode), _pc.input_locked])
+	_write("c_out_menu_done", "1")
+	var back: Array = await _wait_row(_me, RunState.Life.PLAYING, _now(), 30.0)
+	_ok(not back.is_empty(), "client: returns at the next wave", "row %s" % [back])
+	await _wait(func() -> bool: return not _pc.input_locked, 5.0)
+	_repin()
+	_write("c_back", "1")
+	# E15: cards.
+	await _esc_cards(false)
+	# E16: the results while the menu is open.
+	var ended_rows: Array = []
+	_rs.run_ended.connect(func(_r: StringName) -> void: ended_rows.append([_menu().is_open(), Input.mouse_mode, _now()]))
+	var f2: Array = await _fail_heart(RATE_LOW)
+	await _wait(func() -> bool: return _collapse().get_phase() == DeathCollapse.Phase.REST, 5.0)
+	await _esc()
+	_ok(not f2.is_empty() and menu.is_open(), "client: (precondition) menu open while down before the run ends", "open %s" % menu.is_open())
+	_write("c_down_menu2", "1")
+	var shown: bool = await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 15.0)
+	_ok(shown and not ended_rows.is_empty() and not bool(ended_rows[0][0]) and not menu.is_open(),
+			"client: the menu is closed when the run ends and the results show", "ended rows [open, mouse, t] %s; results %s; mouse now %s" % [
+			ended_rows, shown, _mode_name(Input.mouse_mode)])
+	var old_id: int = current_scene.get_instance_id()
+	_write("c_results_checked", "1")
+	if not await _enter_new(old_id):
+		return
+	menu = _menu()
+	# E17: Leave as a client.
+	await _wait_flag("h_ready_leave", 60.0)
+	await _sleep(0.5)
+	await _esc()
+	_check_counters()
+	_session_end.clear()
+	_mark("c_leave", "")
+	menu.choose_leave()
+	var lb: Button = menu.get(&"_leave_button") as Button
+	var rb: Button = menu.get(&"_resume_button") as Button
+	_ok(lb.text == cmd.leaving_text and lb.disabled and rb.disabled, "client: Leave run shows \"%s\" and disables both buttons" % cmd.leaving_text,
+			"'%s' disabled %s / %s" % [lb.text, lb.disabled, rb.disabled])
+	var ended: bool = await _wait(func() -> bool: return not _session_end.is_empty(), LEAVE_MAX + 2.0)
+	var lag: float = _now() - _flag_t("c_leave")
+	var menu_ok: bool = await _wait(_in_menu_scene, MENU_MAX)
+	_ok(ended and lag <= LEAVE_MAX and String(_session_end[0][0]) == "" and menu_ok, "client: Leave run ends its session and loads the menu",
+			"%.3f s; ended %s; menu %s" % [lag, _session_end, menu_ok])
+	# E18: the host leaves a second session.
+	await _wait_flag("host_up2", 60.0)
+	_session_end.clear()
+	_ok(_s.join(LOCAL) == OK, "client: joins the second session", "")
+	var menu_id: int = current_scene.get_instance_id() if current_scene != null else 0
+	if not await _enter_new(menu_id):
+		return
+	_write("c_in2", "1")
+	await _wait_flag("h_leave", 60.0)
+	var th: float = _flag_t("h_leave")
+	var ended2: bool = await _wait(func() -> bool: return not _session_end.is_empty(), LEAVE_MAX + 3.0)
+	var lag2: float = _now() - th
+	var menu2: bool = await _wait(_in_menu_scene, MENU_MAX)
+	await _sleep(0.3)
+	var ml: Label = current_scene.get_node_or_null("%MessageLabel") as Label if menu2 else null
+	_ok(ended2 and lag2 <= LEAVE_MAX and String(_session_end[0][0]) == _s.data.text_host_left and menu2 and ml != null and ml.text == _s.data.text_host_left,
+			"client: the host's Leave run sends it to the menu with \"%s\"" % _s.data.text_host_left,
+			"%.3f s; ended %s; menu %s; label '%s'" % [lag2, _session_end, menu2, ml.text if ml != null else "-"])
+
+
+# ---- messages ------------------------------------------------------------------------------------------------------
+
+func _to_menu() -> bool:
+	change_scene_to_file(_s.data.menu_scene)
+	return await _wait(func() -> bool: return _in_menu_scene() and _nm() != null, 30.0)
+
+
+func _messages_host() -> void:
+	_ok(await _to_menu(), "host: the main menu loads with its NetMessages", "")
+	var nmd: NetMessagesData = _nm().data
+	_ok(_s.host() == OK, "host: hosts", "")
+	_write("host_up", "1")
+	await _wait(func() -> bool: return _s.get_player_count() == 3, 60.0)
+	await _wait_flag("c1_saw_c2", 30.0)
+	_write("h_saw3", "1")
+	await _wait(func() -> bool: return _s.get_player_count() == 2, 30.0)
+	await _sleep(0.5)
+	_write("h_saw_left", "1")
+	await _wait(func() -> bool: return _s.get_player_count() == 3, 60.0)
+	await _wait_flag("c1_saw_rejoin", 30.0)
+	await _sleep(3.5)
+	_menu_lobby_checks("host", {nmd.joined_text.format({"name": "Player 2"}): 1, nmd.joined_text.format({"name": "Player 3"}): 2,
+			nmd.left_text.format({"name": "Player 3"}): 1})
+	var t_run: float = _now()
+	_ok(_s.start_run() == OK, "host: starts the run", "")
+	if not await _enter_game(3):
+		return
+	await _quiet_level()
+	var c1: int = await _peer_of("c1")
+	var c2: int = await _peer_of("c2")
+	_write("r1", "1")
+	var ld: LifeSyncData = _life.data
+	var d1: Array = await _wait_row(c1, RunState.Life.DOWN, t_run, 30.0)
+	var txt1: String = ld.down_message_text.format({"name": _name(c1)})
+	var s1: bool = await _wait(func() -> bool: return _nm().get_visible_lines().has(txt1), 1.5)
+	_ok(not d1.is_empty() and s1 and _now() - float(d1[4]) <= 1.0, "host: \"%s\" shows <= 1 s after the DOWN row" % txt1,
+			"%.3f s; lines %s" % [_now() - float(d1[4]) if not d1.is_empty() else -1.0, _nm().get_visible_lines()])
+	await _sleep(4.0)
+	# M2: c2 passes out while the host revives c1; then c2 leaves.
+	_mark("pre_hold", "")
+	var tp: float = _now()
+	_stand_by(c1, REVIVE_DIST)
+	await _wait(func() -> bool: return _now() >= tp + 3.3, 5.0)
+	var h: Dictionary = await _hold_revive(c1, 0.0, 6.0)
+	_write("h_revived", "1")
+	var want3: Array[String] = [ld.down_message_text.format({"name": _name(c2)}),
+			ld.revived_message_text.format({"reviver": _name(_me), "target": _name(c1)}),
+			nmd.left_text.format({"name": _name(c2)})]
+	var all3: bool = await _wait(func() -> bool: return _nm().get_visible_lines() == want3, 3.0)
+	_ok(all3, "host: the stack reads is down, revived, left (oldest first)", "lines %s want %s; hold %s" % [_nm().get_visible_lines(), want3, h])
+	await _sleep(3.5)
+	_check_counts("host", {txt1: 1, want3[0]: 1, want3[1]: 1, want3[2]: 1}, nmd, t_run)
+	# M3: five posts with the exit open and a banner up.
+	_game.debug_force_visit_cleared()
+	_holder.give_gun(load(SMG) as GunData, true)
+	await _sleep(0.3)
+	var nm: NetMessages = _nm()
+	var probe: Array[String] = [nmd.joined_text.format({"name": "Probe A"}), nmd.left_text.format({"name": "Probe B"}),
+			ld.down_message_text.format({"name": "Probe C"}), ld.revived_message_text.format({"reviver": "Probe D", "target": "Probe E"}),
+			nmd.joined_text.format({"name": "Probe F"})]
+	var kinds: Array[StringName] = [NetMessages.KIND_JOINED, NetMessages.KIND_LEFT, NetMessages.KIND_DOWN, NetMessages.KIND_REVIVED, NetMessages.KIND_JOINED]
+	for i: int in 5:
+		nm.post(probe[i], kinds[i])
+	await process_frame
+	await process_frame
+	var lines: Array[String] = nm.get_visible_lines()
+	var rects: Array[Rect2] = nm.get_visible_rects()
+	_ok(lines == probe.slice(1) and lines.size() == nmd.max_visible, "host: five posts leave the last %d, oldest first" % nmd.max_visible,
+			"lines %s" % [lines])
+	var keep: Array[Array] = _avoid_rects()
+	var hits: Array[String] = []
+	for r: Rect2 in rects:
+		for k: Array in keep:
+			if r.intersects(k[1] as Rect2, false):
+				hits.append("%s ~ %s" % [_rt(r), k[0]])
+	_ok(hits.is_empty() and keep.size() >= 3, "host: 4 lines miss the crosshair, the ExitCount and the banner",
+			"line rects %s; pieces %s; hits %s" % [rects.map(func(r: Rect2) -> String: return _rt(r)),
+			keep.map(func(k: Array) -> String: return "%s %s" % [k[0], _rt(k[1])]), hits])
+	var ov: CoopOverlay = _overlay()
+	_ok(not ov.has_method("show_message") and ov.get_node_or_null("%Message") == null, "host: CoopOverlay has no message line any more",
+			"show_message %s; %%Message %s" % [ov.has_method("show_message"), ov.get_node_or_null("%Message")])
+	await _sleep(3.5)
+	_check_lifetimes("host")
+	_check_msg_watch("host")
+	_check_counters()
+	# M4: the connection is lost.
+	await _wait_flag("c1_ready_lost", 30.0)
+	_mark("h_cut", "")
+	(_s as Node).multiplayer.multiplayer_peer.close()
+	await _wait_flag("c1_lost_checked", 40.0)
+
+
+func _menu_lobby_checks(tag: String, want: Dictionary) -> void:
+	var got: Dictionary = _post_counts()
+	var same: bool = got.size() == want.size()
+	for k: String in want:
+		same = same and int(got.get(k, 0)) == int(want[k])
+	_ok(same, "%s: the lobby shows exactly the joins and leaves of others" % tag,
+			"posts %s want %s" % [got, want])
+	_check_lifetimes("%s lobby" % tag)
+	_ok(_order_bad.is_empty(), "%s: the lobby stack is oldest first in every frame" % tag, "%s" % [_order_bad.slice(0, 3)])
+	_ok(_lobby_lines_seen > 0 and _lobby_gap_bad.is_empty(),
+			"%s: every lobby line ends >= 16 px left of the lobby panel (engine-check risk 9)" % tag,
+			"%d frame-lines; max right %.3f; panel left %.3f; too close %d %s" % [_lobby_lines_seen, _lobby_max_right,
+			_lobby_panel_left, _lobby_gap_bad.size(), _lobby_gap_bad.slice(0, 2)])
+	_info("%s: lobby line rects over the menu panel (engine-check risk 9, rect level): %d frame-lines, first %s" % [tag,
+			_menu_panel_hits.size(), _menu_panel_hits.slice(0, 2)])
+
+
+func _messages_c1() -> void:
+	_ok(await _to_menu(), "c1: the main menu loads with its NetMessages", "")
+	var nmd: NetMessagesData = _nm().data
+	await _wait_flag("host_up", 60.0)
+	await _join_in_order()
+	var j3: String = nmd.joined_text.format({"name": "Player 3"})
+	_ok(await _wait(func() -> bool: return _posts(j3) >= 1, 30.0), "c1: \"%s\" shows in its lobby" % j3, "")
+	_write("c1_saw_c2", "1")
+	var l3: String = nmd.left_text.format({"name": "Player 3"})
+	_ok(await _wait(func() -> bool: return _posts(l3) >= 1, 30.0), "c1: \"%s\" shows in its lobby" % l3, "")
+	_ok(await _wait(func() -> bool: return _posts(j3) >= 2, 60.0), "c1: \"%s\" shows again after the rejoin" % j3, "")
+	_write("c1_saw_rejoin", "1")
+	await _sleep(3.5)
+	_menu_lobby_checks("c1", {j3: 2, l3: 1})
+	if not await _enter_game(3):
+		return
+	var t_run: float = _now()
+	var c2: int = await _peer_of("c2")
+	var ld: LifeSyncData = _life.data
+	var want3: Array[String] = [ld.down_message_text.format({"name": _name(c2)}),
+			ld.revived_message_text.format({"reviver": _name(1), "target": _name(_me)}),
+			nmd.left_text.format({"name": _name(c2)})]
+	var own_down: String = ld.down_message_text.format({"name": _name(_me)})
+	await _wait_flag("r1", 60.0)
+	var f: Array = await _fail_heart(RATE_LOW)
+	_ok(not f.is_empty(), "c1: passes out", "")
+	var up: Array = await _wait_row(_me, RunState.Life.PLAYING, _now(), 40.0)
+	var all3: bool = await _wait(func() -> bool: return _nm().get_visible_lines() == want3, 3.0)
+	_ok(not up.is_empty() and all3, "c1: the stack reads is down, revived, left (oldest first)", "lines %s want %s" % [_nm().get_visible_lines(), want3])
+	await _wait(func() -> bool: return not _pc.input_locked, STAND_MAX + 1.0)
+	_repin()
+	await _sleep(3.5)
+	_check_counts("c1", {own_down: 0, want3[0]: 1, want3[1]: 1, want3[2]: 1}, nmd, t_run)
+	_check_lifetimes("c1")
+	_check_msg_watch("c1")
+	_check_counters()
+	_session_end.clear()
+	_write("c1_ready_lost", "1")
+	await _wait_flag("h_cut", 60.0)
+	var tc: float = _flag_t("h_cut")
+	var ended: bool = await _wait(func() -> bool: return not _session_end.is_empty(), LOST_MAX)
+	var lag: float = _now() - tc
+	var menu_ok: bool = await _wait(_in_menu_scene, MENU_MAX)
+	await _sleep(0.5)
+	var ml: Label = current_scene.get_node_or_null("%MessageLabel") as Label if menu_ok else null
+	_ok(ended and lag <= LOST_MAX and String(_session_end[0][0]) == _s.data.text_connection_lost and menu_ok and ml != null
+			and ml.text == _s.data.text_connection_lost, "c1: a lost host connection: back to the menu with \"%s\"" % _s.data.text_connection_lost,
+			"%.3f s; ended %s; menu %s; label '%s'; menu message lines %s" % [lag, _session_end, menu_ok, ml.text if ml != null else "-",
+			_nm().get_visible_lines() if _nm() != null else []])
+	_write("c1_lost_checked", "1")
+	_info("c1 posts since the run %s" % _post_counts(t_run))
+
+
+func _messages_c2() -> void:
+	_ok(await _to_menu(), "c2: the main menu loads with its NetMessages", "")
+	await _wait_flag("host_up", 60.0)
+	await _join_in_order()
+	await _wait_flag("h_saw3", 60.0)
+	_s.leave()
+	await _wait(func() -> bool: return not _s.is_online(), 10.0)
+	await _wait_flag("h_saw_left", 30.0)
+	_ok(_s.join(LOCAL) == OK, "c2: joins again", "")
+	await _wait(func() -> bool: return _s.get_local_player() != null and _s.get_local_player().slot >= 2, 30.0)
+	await _sleep(3.5)
+	_ok(_post_counts().is_empty(), "c2: its lobby shows no message for itself or players already there (both joins)",
+			"posts %s" % _post_counts())
+	if not await _enter_game(3):
+		return
+	var c1: int = await _peer_of("c1")
+	var ld: LifeSyncData = _life.data
+	var txt1: String = ld.down_message_text.format({"name": _name(c1)})
+	var d1: Array = await _wait_row(c1, RunState.Life.DOWN, _now() - 5.0, 40.0)
+	var s1: bool = await _wait(func() -> bool: return _nm().get_visible_lines().has(txt1), 1.5)
+	_ok(not d1.is_empty() and s1, "c2: \"%s\" shows <= 1 s after the DOWN row" % txt1, "lines %s" % [_nm().get_visible_lines()])
+	await _wait_flag("pre_hold", 60.0)
+	var f: Array = await _fail_heart(RATE_LOW)
+	_ok(not f.is_empty(), "c2: passes out during the host's hold", "%s" % [f])
+	await _wait_flag("h_revived", 20.0)
+	_check_counts("c2", {ld.down_message_text.format({"name": _name(_me)}): 0, txt1: 1}, _nm().data)
+	_check_msg_watch("c2")
+	_check_counters()
+	_s.leave()
+	await _wait(_in_menu_scene, MENU_MAX)
+
+
+# ---- tutorial, tag, solo -------------------------------------------------------------------------------------------
+
+func _tutorial_check(tag: String) -> void:
+	var th: Node = root.get_node("TutorialHost")
+	var lim: Vector2 = th.call("get_heart_limits")
+	var hl: Vector2 = _game.heart.get_rate_limits()
+	_ok(not bool(th.call("is_active")) and not bool(th.call("is_wave_held")) and not _game.is_wave_held()
+			and lim == Vector2(-INF, INF) and hl == Vector2(-INF, INF) and th.call("get_current_hint_id") == &"",
+			"%s: the tutorial is off online (%s)" % [_side(), tag], "active %s wave held %s/%s limits %s/%s hint '%s'" % [th.call("is_active"),
+			th.call("is_wave_held"), _game.is_wave_held(), lim, hl, th.call("get_current_hint_id")])
+
+
+func _tutorial_host() -> void:
+	_tutorial_check("in the game")
+	await _sleep(2.0)
+	_tutorial_check("2 s later")
+	_check_counters()
+
+
+func _tutorial_client() -> void:
+	_tutorial_check("in the game")
+	await _sleep(2.0)
+	var w: bool = await _wait(func() -> bool: return _rs.get_wave() >= 1, 30.0)
+	_tutorial_check("2 s later")
+	_ok(w, "client: wave 1 started (no hold)", "wave %d" % _rs.get_wave())
+	_check_counters()
+
+
+func _tutorial_solo() -> void:
+	_ok(_s.start_run() == OK, "solo: start_run", "")
+	if not await _enter_game(1):
+		return
+	var th: Node = root.get_node("TutorialHost")
+	var on: bool = await _wait(func() -> bool: return bool(th.call("is_active")), 2.0)
+	_ok(on, "solo: the tutorial is active", "active %s wave held %s limits %s hint '%s'" % [th.call("is_active"), th.call("is_wave_held"),
+			th.call("get_heart_limits"), th.call("get_current_hint_id")])
+
+
+func _tag_check() -> void:
+	var mate: int = _mates()[0]
+	var body: RemotePlayer = _remote_of(mate)
+	var tag: PlayerNameTag = body.name_label
+	var theme: Theme = load("res://assets/data/ui/hud_theme.tres") as Theme
+	var it: TeammateItem = _item(mate)
+	var nc: Color = (it.get(&"_name_label") as Label).get_theme_color(&"font_color")
+	var sc: Color = _s.get_slot_color(_s.get_player(mate).slot)
+	var tc: Color = tag.modulate
+	var rgb_eq: bool = Color(tc.r, tc.g, tc.b).is_equal_approx(Color(nc.r, nc.g, nc.b)) and Color(tc.r, tc.g, tc.b).is_equal_approx(Color(sc.r, sc.g, sc.b))
+	_ok(tag.font != null and tag.font == theme.default_font and rgb_eq, "%s: the teammate's name tag uses the HUD font and the panel's name colour" % _side(),
+			"font %s (theme default %s); tag rgb %s; panel name %s; slot %s; size %d outline %d" % [tag.font, theme.default_font, tc, nc, sc,
+			tag.font_size, tag.outline_size])
+
+
+func _tag_host() -> void:
+	await _peer_of("client")
+	_tag_check()
+	_check_counters()
+
+
+func _tag_client() -> void:
+	_tag_check()
+	_check_counters()
+
+
+func _solo54() -> void:
+	_ok(_s.start_run() == OK, "solo: start_run", "")
+	if not await _enter_game(1):
+		return
+	await _sleep(1.0)
+	var found: Array[String] = []
+	for type_name: String in ["NetMessages", "CoopMenu", "TeammateItem", "NetMessageItem", "LifeSync", "CoopOverlay"]:
+		if not root.find_children("*", type_name, true, false).is_empty():
+			found.append(type_name)
+	var p: TeammatePanel = _panel()
+	var hud: Hud = _hud()
+	var bar: Control = hud.find_child("Bar", true, false) as Control
+	_ok(found.is_empty() and _nm() == null and _menu() == null and p != null and not p.is_visible_in_tree() and not p.is_processing()
+			and p.get_item_count() == 0, "solo: no NetMessages, CoopMenu or teammate items; the TeamPanel hidden and idle",
+			"found %s; panel visible %s processing %s items %d" % [found, p.is_visible_in_tree() if p != null else "-", p.is_processing() if p != null else "-",
+			p.get_item_count() if p != null else -1])
+	_ok(absf(hud.get_bar_height_ratio() - 0.20) < 0.0001 and _rect_near(bar.get_global_rect(), Rect2(0.0, 576.0, 1280.0, 144.0)),
+			"solo: the bar ratio is 0.20 and the bar at y 576", "ratio %.4f bar %s" % [hud.get_bar_height_ratio(), _rt(bar.get_global_rect())])
+	var th: Node = root.get_node("TutorialHost")
+	_ok(bool(th.call("is_active")), "solo: the tutorial is active", "wave held %s" % th.call("is_wave_held"))
+	var m0: int = Input.mouse_mode
+	await _esc()
+	var m1: int = Input.mouse_mode
+	if _xv:
+		_ok(m0 == Input.MOUSE_MODE_CAPTURED and m1 == Input.MOUSE_MODE_VISIBLE and not paused, "solo: Esc frees the mouse as before (nothing pauses)",
+				"%s -> %s; paused %s" % [_mode_name(m0), _mode_name(m1), paused])
+	else:
+		_inconclusive("solo: Esc frees the mouse", "headless")
+	var moved: float = await _move_test()
+	_ok(moved >= FREE_MOVE_MIN, "solo: W moves the player", "%.3f m in 0.5 s" % moved)

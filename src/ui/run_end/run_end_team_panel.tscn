@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/run_end/run_end_team_panel.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://src/ui/run_end/run_end_player_row.tscn" id="2_row"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_row"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row_local"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 1, 1, 0.07)
+border_width_left = 2
+border_color = Color(0.92, 0.82, 0.5, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_normal"]
+bg_color = Color(0.5, 0.1, 0.1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.05, 0.05, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+bg_color = Color(0.72, 0.16, 0.16, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.05, 0.05, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
+bg_color = Color(0.3, 0.05, 0.05, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.05, 0.05, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.9, 0.4, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="Theme" id="Theme_results"]
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/font_sizes/font_size = 24
+Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
+Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
+Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
+Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+RunEndCaption/base_type = &"Label"
+RunEndCaption/colors/font_color = Color(0.72, 0.72, 0.72, 1)
+RunEndCaption/font_sizes/font_size = 14
+RunEndCell/base_type = &"Label"
+RunEndCell/colors/font_color = Color(1, 1, 1, 1)
+RunEndCell/font_sizes/font_size = 18
+RunEndRow/base_type = &"PanelContainer"
+RunEndRow/styles/panel = SubResource("StyleBoxEmpty_row")
+RunEndRowLocal/base_type = &"PanelContainer"
+RunEndRowLocal/styles/panel = SubResource("StyleBoxFlat_row_local")
+RunEndWaiting/base_type = &"Label"
+RunEndWaiting/colors/font_color = Color(0.95, 0.75, 0.3, 1)
+RunEndWaiting/font_sizes/font_size = 20
+
+[node name="RunEndTeamPanel" type="VBoxContainer"]
+editor_description = "Online results (story 053), instanced by RunEndScreen into its code-built panel below the wave line. Sizes are 1280x720 canvas pixels: the solo panel's data sizes are 1080p values scaled by 2/3, so the colours and button look here are run_end.tres's values at 2/3 (buttons 200x52, border 2, corner 4). The theme on this node styles the rows too. Both choice blocks show here; the script hides the one that does not apply."
+theme = SubResource("Theme_results")
+theme_override_constants/separation = 10
+script = ExtResource("1_panel")
+row_scene = ExtResource("2_row")
+
+[node name="Header" type="PanelContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"RunEndRow"
+
+[node name="Columns" type="HBoxContainer" parent="Header"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="SwatchSpace" type="Control" parent="Header/Columns"]
+custom_minimum_size = Vector2(12, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PlayerCaption" type="Label" parent="Header/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RunEndCaption"
+text = "PLAYER"
+
+[node name="KillsCaption" type="Label" parent="Header/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"RunEndCaption"
+text = "KILLS"
+horizontal_alignment = 2
+
+[node name="PointsCaption" type="Label" parent="Header/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_type_variation = &"RunEndCaption"
+text = "POINTS"
+horizontal_alignment = 2
+
+[node name="WentDownCaption" type="Label" parent="Header/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"RunEndCaption"
+text = "WENT DOWN"
+horizontal_alignment = 2
+
+[node name="Rows" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="PlaceholderRow1" parent="Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+theme_type_variation = &"RunEndRowLocal"
+
+[node name="PlaceholderRow2" parent="Rows" instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="HostChoices" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RestartButton" type="Button" parent="HostChoices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+text = "RESTART"
+
+[node name="QuitToMenuButton" type="Button" parent="HostChoices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+text = "MENU"
+
+[node name="ClientChoices" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="WaitingLabel" type="Label" parent="ClientChoices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"RunEndWaiting"
+text = "Waiting for the host"
+horizontal_alignment = 1
+
+[node name="LeaveButton" type="Button" parent="ClientChoices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 52)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "LEAVE"

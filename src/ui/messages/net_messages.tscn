@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/messages/net_messages.gd" id="1_messages"]
+[ext_resource type="Resource" path="res://assets/data/ui/net_messages.tres" id="2_data"]
+[ext_resource type="PackedScene" path="res://src/ui/messages/net_message_item.tscn" id="3_item"]
+[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="4_theme"]
+
+[node name="NetMessages" type="CanvasLayer"]
+process_mode = 3
+layer = 9
+script = ExtResource("1_messages")
+data = ExtResource("2_data")
+item_scene = ExtResource("3_item")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("4_theme")
+
+[node name="Stack" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+editor_description = "The short co-op messages (story 054), oldest at the top, at most 4 (net_messages.tres). Top-left, 16 px in. Its width is the root's line_width, set by the script (440 in the run, x 16-456; the main menu's instance 288, x 16-304); the 440 here is the run's. 4 lines of 24 px with 4 px gaps end at y 124 at 1280x720. In the run it never reaches the crosshair (x 600-680, y 226-306 online), the exit count (centred, x about 565-715), the gun-name banner (y about 143-203) or the cards' Waiting line (centred). The three lines here are editor placeholders, freed in the game."
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 456.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Placeholder1" parent="Root/Stack" instance=ExtResource("3_item")]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 1, 0.45, 1)
+text = "Player 4 joined"
+
+[node name="Placeholder2" parent="Root/Stack" instance=ExtResource("3_item")]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.25, 0.22, 1)
+text = "Player 3 is down"
+
+[node name="Placeholder3" parent="Root/Stack" instance=ExtResource("3_item")]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 1, 0.45, 1)
+text = "Player 1 revived Player 3"

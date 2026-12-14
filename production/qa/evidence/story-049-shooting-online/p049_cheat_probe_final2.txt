@@ -1,0 +1,29 @@
+== scenario cheat run final2: PASS=23 FAIL=0 script-errors=0
+PROBE DONE cheat-client checks=9 fails=0
+PROBE PASS cheat-client: client: the host is up | 
+PROBE PASS cheat-client: client: joins | 
+PROBE PASS cheat-client: client: the game is ready | 
+PROBE PASS cheat-client: client: a ShotSync predicts this machine's shots | 
+PROBE PASS cheat-client: client: told where to stand | 
+PROBE PASS cheat-client: client: the setup is written | 
+PROBE PASS cheat-client: client: every pull was answered (landed by the host, or refused and closed) | 30 pulls, 7 landed, 23 refused
+PROBE PASS cheat-client: client: the host dropped this player's loadout | 
+PROBE PASS cheat-client: client: a refusal for its gun sent the loadout again | 1 re-sends
+PROBE INFO cheat-client: client stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 33, "handovers": 9, "handover_lateral_max": 0.00000096109602, "handover_seconds_max": 0.018297, "results": 9, "landed": 9, "refused": 24, "timed_out": 0, "impacts_drawn": 0, "struck_applied": 0, "drawn_shots": 0, "ends": 9, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 0, "loadout_resends": 4, "pending": 0, "pending_grenades": 0, "received_bytes": 1805 }
+PROBE DONE cheat-host checks=14 fails=0
+PROBE PASS cheat-host: host opens a session | 
+PROBE PASS cheat-host: a client joins | 
+PROBE PASS cheat-host: the host starts the run | 
+PROBE PASS cheat-host: host: the game is ready | 
+PROBE PASS cheat-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE PASS cheat-host: host: a clear 10 m line of fire on open floor | 
+PROBE PASS cheat-host: host: the client stands at the start of the line | 
+PROBE PASS cheat-host: host: the client cheated | 
+PROBE PASS cheat-host: host: shots faster than the gun's rate were refused | 34 requests, 7 accepted (allowed 9.0 in 0.50 s), 23 refused for rate
+PROBE PASS cheat-host: host: shots from a gun the client does not hold were refused | 2 refused, 2 sent
+PROBE PASS cheat-host: host: requests with a NaN damage or pierce multiplier were refused; the enemy's health stays finite | 2 refused as malformed of 2 sent; health 999875.0
+PROBE PASS cheat-host: host: the client fired after its loadout was lost | 
+PROBE PASS cheat-host: host: with its loadout lost, the client's shots are accepted again after at most one refusal (LOADOUT re-sent) | 3 shots: 2 accepted, 1 refused for gun
+PROBE PASS cheat-host: host: no refused shot was fired or drawn | 9 broadcast, 9 accepted
+PROBE INFO cheat-host: host stats { "requests": 37, "accepted": 9, "refused_rate": 23, "refused_gun": 3, "refused_origin": 0, "refused_malformed": 2, "shots_sent": 9, "ends_sent": 9, "impacts_sent": 9, "results_sent": 9, "landed_sent": 9, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 9, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 9, "loadout_resends": 0, "pending": 0, "pending_grenades": 0, "received_bytes": 2485 }; refusals 28
+== errors.txt:

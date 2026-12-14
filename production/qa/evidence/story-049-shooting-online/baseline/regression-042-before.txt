@@ -1,0 +1,87 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+INFO measured fps 60 (median frame delta 0.01667 s, range 0.01667..0.01667); physics tick 0.01667 s (60.0 Hz; project rate 60 Hz)
+==== 1 no tunnelling (2 cm wall at 30 m)
+PASS  T-pistol ends AT the wall, never past it | speed 120 m/s, step 2.000 m/tick, hits 1 on wall true, hit (x 0.0000, z -29.9900), furthest z -29.9900 (wall z -30.01..-29.99), ticks 15
+PASS  T-marksman_rifle ends AT the wall, never past it | speed 200 m/s, step 3.333 m/tick, hits 1 on wall true, hit (x 0.0000, z -29.9900), furthest z -29.9900 (wall z -30.01..-29.99), ticks 9
+PASS  T-direct 2000 m/s ends AT the wall, never past it | speed 2000 m/s, step 33.333 m/tick, hits 1 on wall true, hit (x 0.0000, z -29.9900), furthest z -29.9900 (wall z -30.01..-29.99), ticks 1
+PASS  T-behind enemy behind a 2 cm wall takes no damage | enemy damage events 0, hits 1 (first on wall true at z -9.9900)
+==== 2 same point as the old ray
+PASS  S1 bullet hit point = old ray point (1 mm) | error 0.000009 m, same collider true, ray (22.00248, 80.57067, -24.41286), bullet (22.00247, 80.57068, -24.41286), range 24.600 m
+PASS  S2 shot_hit on a later physics frame than shot_fired | shot_fired tick 73, shot_hit tick 85 (+12 ticks = 0.200 s; distance/120 = 0.205 s)
+==== 3 pierce, armour, dead bodies
+INFO Overdose gun: pierce_count 2, after-first x0.70, overdosed true
+PASS  P1 3 enemies: one hit each | [1, 1, 1]
+PASS  P2 damage 24, then x0.7 on the 2nd and 3rd | [[24.0], [16.8], [16.8]]
+PASS  P3 is_hit_overdose_pierce() true on an Overdosed pierce hit | per hit od [true, true, false], damageable [true, true, true] (3rd hit stops the bullet, so od false there)
+PASS  P4 4 enemies: the cap of 2 more stops before the 4th | [1, 1, 1, 0]
+PASS  P5 a wall between enemies stops it | damage events [1, 0], shot_hit 2 (enemy + wall)
+PASS  P6 a LINE gun does not pierce | [1, 0, 0] (pierce_count 0)
+PASS  P7 armour (boss, intact) takes full damage and stops the bullet | armour intact true, boss applied [7.2] (24 straight to take_hit gives [7.2]), enemy behind 0 events
+PASS  P8 Overdosed shotgun: every pellet pierces 3, none the 4th | [8, 8, 8, 0] with 8 pellets, pierce_count 2
+PASS  P9 shot_landed once per pull, after all pellets (spread 0) | landed 1 times, landed seq 50 > last hit seq 49
+PASS  P10 shot_landed once, after every pellet ended (real spread, some pellets miss) | landed 1 time(s) at tick +99; pellets ended at ticks +[99, 2, 99, 2, 2, 99, 99, 99]; hits 3 (on target 3)
+PASS  P11 bullet reaching an already-dead body reports damageable=false | hits on body 1, damageable false
+==== 4 hit context and points
+PASS  C1 switching guns mid-flight: hit context is the firing gun's | hits 1, hit gun marksman_rifle push 2.50 (A: marksman_rifle push 2.50), in hand smg, target hit 1
+PASS  C2 gun freed mid-flight: bullet still lands and shot_hit relays | gun freed true, shot_hit 1, target damage events 1, landed 1
+PASS  C3 two overlapping SMG shots on two enemies pay twice | both in flight true, payouts [10, 10], hits 1 / 1
+PASS  C4 a shotgun blast's several pellet hits on one enemy pay once | pellet hits on enemy 8, payouts [10]
+PASS  C5 record_hit(id, kind, killed) + close_shot(rate) still pay | close_shot returned 10, payouts [10]
+==== 5 enemy bullets can be dodged
+PASS  D1 standing still: hit_taken arrives after the flight time (+-1 tick) | arrived 0.2333 s after the pull (14 ticks), muzzle-to-body 14.589 m / 60 m/s = 0.2432 s, 15/60 = 0.2500 s
+PASS  D2 hit_taken source_position = the enemy's position at the pull | source (125.0, 80.0, -25.0), enemy at the pull (125.0, 80.0, -25.0)
+PASS  D3 an enemy in the bullet's path takes no damage | damage events 0
+PASS  D4 fire_once() = 1 for the pistol; shot_fired once per bullet | returned 1, shot_fired 1
+PASS  D5 player moved 1.5 m sideways right after the pull: no hit | hits 0
+PASS  D6 fire_once() = pellet count for the shotgun | returned 7, pellets_per_shot 7, live bullets +7, shot_fired 7
+PASS  D7 EnemyBase.shot_fired has no argument | args 0
+==== 6 speed in and out of a zone, and its edge
+PASS  Z1 player bullet: 120 before, 36 inside, 120 after (m/s per tick) | before 120.000 (16 ticks), inside 36.000 (27), after 120.000 (75), worst step error 0.00038%
+PASS  Z2 total travel still ends at max_range | travelled 200.0000 m (straight line 200.0000 m), max_range 200.0, hits 0
+PASS  Z3 enemy bullet: 60 outside, 18 inside the player's zone | outside 60.000 (7 ticks), inside 18.000 (25 ticks), worst step error 0.00004%, ended at (155.0046, 80.99828, -10.34997)
+PASS  Z4 the player's own zone slows the player's bullets (36 m/s) | first step 36.000 m/s, zone scale at origin 0.30 (owner = player), shot id 20, hits []
+PASS  Z5 a paused tree holds the bullet | moved 0.000000 m over 5 paused ticks, 2.0000 m on the tick after
+PASS  Z6 Engine.time_scale 0.1 (hitstop) moves it 10x less per tick | step 2.0000 m at 1.0, 0.20000 m at 0.1 (ratio 0.1000); time_scale restored 1.0
+==== 8 grenade unchanged (story 035 core)
+PASS  G1 grenade launcher fires a Grenade and no bullet | live bullets max 0 over 13 ticks
+PASS  G2 blast hits relay with is_relaying_blast() and close with blast_landed | hits 3 all relaying_blast true, blast_landed 1
+PASS  G3 get_hit_shot_id() gives one id for every hit of one blast | ids on hits [22], blast_landed id 22
+==== 7 no stray bullets: live cap
+PASS  L1 live count never above the cap | fired 300 bullets, live max 256, cap 256
+PASS  L2 the oldest goes first | shots landed while firing (by the cap): [23, 24, 25, 26], first ids fired [23, 24, 25, 26, 27]
+PASS  L3 every shot still lands | 30 shots, all landed once true
+==== 7 no stray bullets: level change
+PASS  V1 level change: live 0 and no shot_hit after | live before 15, right after travel_started 0, shot_hit for those shots after 0
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=1
+INFO now on level plaza after 1365 ticks
+==== 9 perf: plaza late wave (headless: CPU only, no GPU cost)
+INFO raw monitors at frame 1: TIME_PROCESS 0.074949, TIME_PHYSICS_PROCESS 0.004286, TIME_FPS 1265.0
+INFO raw monitors at frame 61: TIME_PROCESS 0.074949, TIME_PHYSICS_PROCESS 0.004286, TIME_FPS 1265.0
+INFO raw monitors at frame 121: TIME_PROCESS 0.074949, TIME_PHYSICS_PROCESS 0.004286, TIME_FPS 1265.0
+INFO raw monitors at frame 181: TIME_PROCESS 0.074949, TIME_PHYSICS_PROCESS 0.004286, TIME_FPS 1265.0
+INFO raw monitors at frame 241: TIME_PROCESS 0.002292, TIME_PHYSICS_PROCESS 0.017482, TIME_FPS 774.0
+INFO raw monitors at frame 301: TIME_PROCESS 0.002292, TIME_PHYSICS_PROCESS 0.017482, TIME_FPS 774.0
+INFO raw monitors at frame 361: TIME_PROCESS 0.002292, TIME_PHYSICS_PROCESS 0.017482, TIME_FPS 774.0
+INFO raw monitors at frame 421: TIME_PROCESS 0.002292, TIME_PHYSICS_PROCESS 0.017482, TIME_FPS 774.0
+INFO raw monitors at frame 481: TIME_PROCESS 0.002292, TIME_PHYSICS_PROCESS 0.017482, TIME_FPS 774.0
+INFO raw monitors at frame 541: TIME_PROCESS 0.002292, TIME_PHYSICS_PROCESS 0.017482, TIME_FPS 774.0
+INFO level plaza, 13 enemies spawned (4 pistol, 4 shotgun, 4 SMG, boss), 13 alive at the end, enemy bullets fired 180, player pulls 62, run ended false
+INFO frames 600: avg 2.305 ms, p99 3.964 ms, worst 7.300 ms; monitor samples (they refresh about once a second, so not per frame) TIME_PHYSICS_PROCESS mean 13.347 ms max 17.482 ms, TIME_PROCESS mean 25.058 ms; peak live bullets 30 (node peak since start 256, before window 256)
+PASS  F1 plaza late wave + LMG then shotgun at full rate: average frame under 16.7 ms (CPU only, headless) | avg 2.305 ms, worst 7.300 ms, peak live 30, enemy bullets 180
+==== 7 no stray bullets: run end
+PASS  V2 heart.run_ended: live 0 | live before 23, after 0
+==== 7 no stray bullets: scene reload
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PASS  V3 scene reload: the old Bullets is gone, the new one works | old had 15 live, old freed true, new Bullets true live 1, new shot hits 1 (errors: see the log)
+RESULT passed=45 failed=0 notrun=0
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

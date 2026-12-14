@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlayerStateSyncData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/net/player_state_sync_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+send_rate_hz = 10.0
+reliable_on_zone_change = true
+reliable_on_danger_change = true
+min_reliable_interval_seconds = 0.25
+substance_kinds = Array[StringName]([&"coffee", &"cigarette"])
+sequence_reset_seconds = 2.0
+lock_input_on_failure = true
+release_mouse_on_failure = true
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PickupSyncData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/net/pickup_sync_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://assets/data/drops/drops.tres" id="2_drops"]
+
+[resource]
+script = ExtResource("1_data")
+drop_data = ExtResource("2_drops")
+pickup_kinds = Array[StringName]([&"ammo", &"smg", &"shotgun", &"coffee", &"cigarette", &"max_ammo"])
+offer_timeout_seconds = 2.0
+decline_retry_seconds = 0.5
+copy_expiry_grace_seconds = 0.5
+use_enemy_draw_delay = true
+draw_delay_seconds = 0.1
+clock_window_packets = 32
+teammate_take_sound_positional = true
+teammate_take_unit_size = 4.0
+teammate_take_max_distance = 30.0
+history_limit = 256
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

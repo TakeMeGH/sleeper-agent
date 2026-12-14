@@ -125,16 +125,16 @@ Proposed with a recommendation each, and confirmed by Abdul on 2026-12-13 ("keep
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 044 | Steam on Godot 4.7: GodotSteam checked, installed and starting | Integration | In Progress | N/A |
-| 045 | Main menu and the network session: solo, host and join, over ENet first | Integration | Ready | N/A |
-| 046 | Steam lobbies and invites | UI | Blocked | N/A |
-| 047 | Players in the world: own view per player, teammates as bodies | Integration | Ready | N/A |
-| 048 | Enemies and waves run by the host | Integration | Ready | N/A |
-| 049 | Shooting online: bullets, grenades and hits run by the host | Integration | Ready | N/A |
-| 050 | Props, slow-motion zones and time online | Integration | Ready | N/A |
-| 051 | Each player's own heart, substances, abilities and pickups | Integration | Ready | N/A |
-| 052 | The economy online: points, buy stations, slot machine, doors and cards | Integration | Ready | N/A |
-| 053 | Down, revive, spectate, run end and level travel | Integration | Ready | N/A |
-| 054 | Co-op screens: teammate panel, no pause online, messages | UI | Ready | N/A |
+| 045 | Main menu and the network session: solo, host and join, over ENet first | Integration | Complete | N/A |
+| 046 | Steam lobbies and invites | UI | In Progress | N/A |
+| 047 | Players in the world: own view per player, teammates as bodies | Integration | Complete | N/A |
+| 048 | Enemies and waves run by the host | Integration | Complete | N/A |
+| 049 | Shooting online: bullets, grenades and hits run by the host | Integration | Complete | N/A |
+| 050 | Props, slow-motion zones and time online | Integration | Complete | N/A |
+| 051 | Each player's own heart, substances, abilities and pickups | Integration | Complete | N/A |
+| 052 | The economy online: points, buy stations, slot machine, doors and cards | Integration | Complete | N/A |
+| 053 | Down, revive, spectate, run end and level travel | Integration | Complete | N/A |
+| 054 | Co-op screens: teammate panel, no pause online, messages | UI | Complete | N/A |
 | 055 | Windows build with Steam and a 4-player playtest | Integration | Blocked | N/A |
 
 Blocked = waiting on story 044's Steam check (046, 055). Each story names the decisions it uses.

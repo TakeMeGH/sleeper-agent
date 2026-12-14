@@ -1,0 +1,30 @@
+== scenario maxammo run s052final: PASS=20 FAIL=0 script-errors=0
+PROBE DONE maxammo-client checks=9 fails=0
+PROBE PASS maxammo-client: client: the host is up | 
+PROBE PASS maxammo-client: client: joins | 
+PROBE PASS maxammo-client: client: the game is ready | 
+PROBE PASS maxammo-client: client: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 648534657 mate 1
+PROBE PASS maxammo-client: client: the Max Ammo appears here at the host's spot | id 1 kind max_ammo: rest 0.00000 m off (host (6.541829, 0.600004, -8.164353), here (6.541829, 0.600004, -8.164353)); drawn position 0.0000 m off
+PROBE INFO maxammo-client: client stood 0.30 m from the Max Ammo
+PROBE PASS maxammo-client: client: this player's heart beats at the Max Ammo take (a failed heart skips the fill) | rate 80.0 fills skipped 0
+PROBE PASS maxammo-client: client: Max Ammo filled this player's non-pistol guns here | spares { 1: 5, 2: 1 } -> { 1: 180, 2: 48 } (max { 1: 180, 2: 48 }) pistol 0 -> 0 fills [{ "id": 1, "taker": 648534657, "filled": { 1: 175, 2: 47 }, "rounds": 222, "msec": 4945 }]
+PROBE PASS maxammo-client: client: the MAX AMMO banner showed here once | banners added 1
+PROBE PASS maxammo-client: client: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO maxammo-client: pss stats { "states_sent": 43, "states_sent_reliable": 0, "packets_sent": 43, "send_failed": 0, "states_received": 43, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "sent_bytes": 1247, "received_bytes": 1247, "teammates": 1 }
+PROBE INFO maxammo-client: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 0, "catch_up_pickups": 0, "carry_received": 0, "spawns_received": 1, "copies_shown": 1, "duplicates": 0, "removes_received": 1, "removes_unknown": 0, "gives": 1, "gives_taken": 1, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 2, "stale": 0, "rejected": 0, "max_ammo_fills": 1, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 34, "received_bytes": 64 }
+PROBE DONE maxammo-host checks=11 fails=0
+PROBE PASS maxammo-host: host opens a session | 
+PROBE PASS maxammo-host: a client joins | 
+PROBE PASS maxammo-host: the host starts the run | 
+PROBE PASS maxammo-host: host: the game is ready | 
+PROBE PASS maxammo-host: host: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1 mate 648534657
+PROBE INFO maxammo-host: drop max_ammo at (6.0, 0.267401, -8.16): killed a melee enemy, drop seed 19 (ammo allowed true, wave slot free true); new ids [1] kind max_ammo
+PROBE PASS maxammo-host: host: a Max Ammo dropped | 
+PROBE PASS maxammo-host: host: the client took the Max Ammo once | takes [{ "id": 1, "kind": &"max_ammo", "peer": 648534657, "msec": 4950 }]
+PROBE PASS maxammo-host: host: this player's heart beats at the Max Ammo take (a failed heart skips the fill) | rate 80.0 fills skipped 0
+PROBE PASS maxammo-host: host: Max Ammo filled this player's non-pistol guns here | spares { 1: 5, 2: 1 } -> { 1: 180, 2: 48 } (max { 1: 180, 2: 48 }) pistol 0 -> 0 fills [{ "id": 1, "taker": 648534657, "filled": { 1: 175, 2: 47 }, "rounds": 222, "msec": 4951 }]
+PROBE PASS maxammo-host: host: the MAX AMMO banner showed here once | banners added 1
+PROBE PASS maxammo-host: host: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO maxammo-host: pss stats { "states_sent": 53, "states_sent_reliable": 0, "packets_sent": 53, "send_failed": 0, "states_received": 53, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "sent_bytes": 1537, "received_bytes": 1537, "teammates": 1 }
+PROBE INFO maxammo-host: pks stats { "spawned": 1, "spawns_sent": 1, "offers": 1, "takes_local": 0, "takes_remote": 1, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 1, "catch_ups_sent": 1, "catch_up_pickups": 0, "carry_received": 2, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 0, "stale": 0, "rejected": 0, "max_ammo_fills": 1, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 64, "received_bytes": 34 }
+== errors.txt:

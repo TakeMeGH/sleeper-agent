@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardSyncData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/net/card_sync_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+pick_timeout_seconds = 20.0
+timer_report_grace_seconds = 1.0
+max_pick_seconds = 60.0
+blocked_actions = Array[StringName]([&"shift_ability", &"dose_cigarette", &"dose_coffee"])
+unnamed_player_text = "a teammate"
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

@@ -1,0 +1,38 @@
+# Story 053 solo baseline on base053 (BASE_HEAD 3683e79, dirty files 152), written 2026-12-14T02:55:45Z, 4.7.2.stable.official.ed1daf0bf
+p018.gd copied to base053 (identical to .scratch/probes/p018.gd): yes
+p018 run 1: CHECKS mode=flow exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=slowmo exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=comfort0 exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=notip exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=tip0 exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=skip_enter exit=0 PASS=11 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=skip_click exit=0 PASS=11 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=restart exit=0 PASS=12 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=restart_mid exit=0 PASS=7 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=wall_side exit=0 PASS=14 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=wall_face exit=0 PASS=14 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=hit_left exit=0 PASS=14 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=fallside exit=0 PASS=6 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=loadfail exit=0 PASS=5 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: CHECKS mode=travel exit=0 PASS=7 FAIL=0 script-errors=0 other-errors=0
+p018 run 1: TOTAL modes=15 PASS=166 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=flow exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=slowmo exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=comfort0 exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=notip exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=tip0 exit=0 PASS=13 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=skip_enter exit=0 PASS=11 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=skip_click exit=0 PASS=11 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=restart exit=0 PASS=12 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=restart_mid exit=0 PASS=7 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=wall_side exit=0 PASS=14 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=wall_face exit=0 PASS=14 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=hit_left exit=0 PASS=14 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=fallside exit=0 PASS=6 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=loadfail exit=0 PASS=5 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: CHECKS mode=travel exit=0 PASS=7 FAIL=0 script-errors=0 other-errors=0
+p018 run 2: TOTAL modes=15 PASS=166 FAIL=0 script-errors=0 other-errors=0
+p018 run 1 vs run 2 (probe-norm.txt): 0 lines differ (p018-run1-vs-run2.diff is empty)
+p018 story 018 probe.txt vs run 1 (both normalised): 33 lines differ, all added in run 1: event phase_buckle / gun_released / phase_settle in the 11 run-end modes
+p051r: exit 0 PASS 69 FAIL 0 SCRIPT ERROR 0 | PROBE TOTAL checks=69 pass=69 fail=0 | PROBE lines vs story 052 suite-final/regression-051r.txt: 0 differ
+p052r: exit 0 PASS 61 FAIL 0 SCRIPT ERROR 0 | PROBE TOTAL checks=61 pass=61 fail=0 | PROBE lines vs story 052 suite-final/regression-052r.txt: 0 differ

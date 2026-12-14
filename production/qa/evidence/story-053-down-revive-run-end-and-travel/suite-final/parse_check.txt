@@ -1,0 +1,46 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ok: res://src/net/life_sync.gd
+ok: res://src/net/life_sync_data.gd
+ok: res://src/net/revive_data.gd
+ok: res://src/net/player_state_sync.gd
+ok: res://.scratch/probes/p053_shot.gd
+ok: res://.scratch/probes/p053_restart.gd
+ok: res://src/player/down_state.gd
+ok: res://src/player/revive.gd
+ok: res://src/player/spectate_camera.gd
+ok: res://src/player/spectate_camera_data.gd
+ok: res://src/ui/coop/coop_overlay.gd
+ok: res://src/ui/coop/coop_overlay_data.gd
+ok: res://src/ui/coop/revive_ring.gd
+ok: res://src/ui/run_end/run_end_team_panel.gd
+ok: res://src/ui/run_end/run_end_player_row.gd
+ok: res://src/ui/run_end/run_end_screen.gd
+ok: res://src/ui/run_end/run_end_data.gd
+ok: res://src/run/run_state.gd
+ok: res://src/run/player_roster.gd
+ok: res://src/run/level_rotation.gd
+ok: res://src/run/run_flow.gd
+ok: res://src/run/death_flow_data.gd
+ok: res://src/levels/level_exit.gd
+ok: res://src/net/session.gd
+ok: res://src/net/card_sync.gd
+ok: res://src/player/death_collapse.gd
+ok: res://src/player/player_controller.gd
+ok: res://src/player/remote_player.gd
+ok: res://src/player/player_body.gd
+ok: res://src/player/player_body_data.gd
+ok: res://src/player/player_name_tag.gd
+ok: res://src/player/interactor.gd
+ok: res://src/heart/heart_rate.gd
+ok: res://src/dosing/substance_inventory.gd
+ok: res://src/audio/heart_rate_audio.gd
+ok: res://.scratch/probes/p053.gd
+ok: res://.scratch/probes/p052.gd
+ok: res://.scratch/probes/p051.gd
+ok: res://.scratch/probes/p050.gd
+ok: res://.scratch/probes/p050_shot.gd
+ok: res://.scratch/probes/p048.gd
+ok: res://.scratch/probes/p018.gd
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running

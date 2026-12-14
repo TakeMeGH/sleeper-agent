@@ -1,0 +1,37 @@
+# Story 050 suite (final), 2026-12-13T19:14:40Z, Godot 4.7.2.stable.official.ed1daf0bf
+parse: exit 0 ok=22 of 22
+import: exit 0 ERROR lines=0
+p050 == scenario props run sfinal: PASS=35 FAIL=0 script-errors=0
+p050 == scenario zones run sfinal: PASS=42 FAIL=0 script-errors=0
+p050 == scenario time run sfinal: PASS=32 FAIL=0 script-errors=0
+p050 == scenario late run sfinal: PASS=17 FAIL=0 script-errors=0
+p050 == scenario solo run sfinal: PASS=7 FAIL=0 script-errors=0
+p049 == scenario solo run s050final: PASS=6 FAIL=0 script-errors=0
+p049 == scenario shots run s050final: PASS=38 FAIL=0 script-errors=0
+p049 == scenario enemyfire run s050final: PASS=21 FAIL=0 script-errors=0
+p049 == scenario ff run s050final: PASS=19 FAIL=0 script-errors=0
+p049 == scenario cheat run s050final: PASS=23 FAIL=0 script-errors=0
+p049 == scenario lag run s050final: PASS=27 FAIL=0 script-errors=0
+p049 == scenario blast run s050final: PASS=46 FAIL=0 script-errors=0
+p049 == scenario feel run s050final: PASS=50 FAIL=0 script-errors=0
+p048 == scenario solo run s050final: PASS=8 FAIL=0 script-errors=0
+p048 == scenario hc run s050final: PASS=33 FAIL=0 script-errors=0
+p048 == scenario travel run s050final: PASS=20 FAIL=0 script-errors=0
+p048 == scenario boss run s050final: PASS=19 FAIL=0 script-errors=0
+p048 == scenario leave run s050final: PASS=15 FAIL=0 script-errors=0
+p048 == scenario target run s050final: PASS=32 FAIL=0 script-errors=0
+p048 == scenario late run s050final: PASS=21 FAIL=0 script-errors=0
+p048 == scenario ranged run s050final: PASS=24 FAIL=0 script-errors=0
+p047 == scenario t run s050final: PASS=57 FAIL=0 script-errors=0
+p047 == scenario solo run s050final: PASS=21 FAIL=0 script-errors=0
+p047 == scenario r run s050final: PASS=88 FAIL=0 script-errors=0
+p045 # TOTAL over 1 round(s): PASS=149 FAIL=0
+p037: exit 1 pass=32 fail=0 notrun=0 scripterr=0; lines differing from the 050 baseline: 2
+p039: exit 0 pass=65 fail=0 notrun=2 scripterr=0; lines differing from the 050 baseline: 0
+p035r: PASS 84 FAIL 0 scripterr 0; lines differing from 049 final2: 0
+p042: PASS 45 FAIL 0 scripterr 0; lines differing from 049 final2: 2
+p040: exit 0 pass=24 fail=0 notrun=0 scripterr=0
+p043: exit 0 pass=68 fail=0 notrun=0 scripterr=0
+headless main scene: exit 0 scripterr=0
+headless game.tscn: exit 0 scripterr=0
+SUITE_DONE

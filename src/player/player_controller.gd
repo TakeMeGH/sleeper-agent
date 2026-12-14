@@ -1,6 +1,12 @@
 class_name PlayerController
 extends CharacterBody3D
 ## Bare first-person controller: WASD movement, mouse look, dive (Space, via the optional DiveState node).
+##
+## Input hold (story 054): two separate flags stop this player's own input. input_locked is the gameplay lock (death
+## collapse, DownState, PlayerStateSync, CardSync write it); the menu hold is the online Esc menu's (CoopMenu calls
+## set_menu_hold). is_input_blocked() is true while either is set: look, movement, dive, Esc, firing, the weapon keys,
+## buying and reviving stop, and nothing pauses. Each owner clears only its own flag, so closing the menu never unlocks
+## a downed player and a stand-up never frees a player inside the menu. Solo nothing sets the menu hold.
 
 ## Emitted by take_hit. source_position is a Vector3 (attacker world position) or null when unknown.
 signal hit_taken(damage: float, source_position: Variant)
@@ -19,8 +25,14 @@ signal hit_taken(damage: float, source_position: Variant)
 @onready var weapon_holder: WeaponHolder = $Head/Camera3D/WeaponHolder
 
 
-## True after death (story 018): mouse look, movement input, dive and firing no longer act.
+## True after death (story 018): mouse look, movement input, dive and firing no longer act. Also written by DownState,
+## PlayerStateSync and CardSync. To ask whether this player's input acts now, use is_input_blocked() (story 054), which
+## also counts the menu hold.
 var input_locked: bool = false
+## Story 053: see is_targetable().
+var _targetable: bool = true
+## Story 054: see set_menu_hold().
+var _menu_held: bool = false
 
 
 func _ready() -> void:
@@ -31,15 +43,40 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## Locks or unlocks player input (death collapse). Also stops the weapon holder firing.
+## Locks or unlocks player input (death collapse, DownState, PlayerStateSync, CardSync). Also stops the weapon holder
+## firing. The menu hold is separate: unlocking here leaves a menu hold in force.
 func set_input_locked(locked: bool) -> void:
 	input_locked = locked
-	weapon_holder.set_physics_process(not locked)
-	weapon_holder.set_process_unhandled_input(not locked)
+	_apply_input_state()
+
+
+## Story 054 (online Esc menu, CoopMenu): holds ([param held] true) or releases this player's own input, as
+## input_locked does, without touching input_locked. Nothing pauses. Releasing leaves a lock set by another system in
+## force. The mouse mode is the menu's to set; this does not change it.
+func set_menu_hold(held: bool) -> void:
+	_menu_held = held
+	_apply_input_state()
+
+
+## Story 054: true while set_menu_hold(true) is in force.
+func is_menu_held() -> bool:
+	return _menu_held
+
+
+## Story 054: true while this player's own input does not act: input_locked, or the menu hold.
+func is_input_blocked() -> bool:
+	return input_locked or _menu_held
+
+
+## Story 054: the weapon holder fires and takes its keys (switch, reload) only while nothing blocks input.
+func _apply_input_state() -> void:
+	var free: bool = not is_input_blocked()
+	weapon_holder.set_physics_process(free)
+	weapon_holder.set_process_unhandled_input(free)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if input_locked:
+	if is_input_blocked():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
@@ -61,6 +98,17 @@ func take_hit(damage: float, _direction: Vector3, source_position: Variant = nul
 	hit_taken.emit(damage, source_position)
 
 
+## Story 048 part B (D4): whether enemies may pick this player. True unless set_targetable(false) (story 053: down or
+## out online). The host's enemies drop a target that turns false at once.
+func is_targetable() -> bool:
+	return _targetable
+
+
+## Story 053 (D4): marks this player targetable or not (false while down or bled out; solo never changes it).
+func set_targetable(value: bool) -> void:
+	_targetable = value
+
+
 func _physics_process(delta: float) -> void:
 	# Player time (story 016): pd is the player's delta. move_and_slide moves by velocity x the engine
 	# (world-scaled) delta, so the velocity handed to it is multiplied by m, then divided back. The stored
@@ -73,11 +121,12 @@ func _physics_process(delta: float) -> void:
 	if shift_ability != null:
 		speed_multiplier *= shift_ability.get_speed_multiplier()
 	var speed: float = RunUpgrades.apply_to(self, &"player.move_speed", move_speed) * speed_multiplier
+	var blocked: bool = is_input_blocked()
 	var input_dir: Vector2 = Vector2.ZERO
-	if not input_locked:
+	if not blocked:
 		input_dir = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	if dive_state != null:
-		if not input_locked and Input.is_action_just_pressed(&"dive"):
+		if not blocked and Input.is_action_just_pressed(&"dive"):
 			dive_state.try_start(input_dir, speed_multiplier)
 		if dive_state.is_diving():
 			# Normal WASD movement is suspended; the dive owns the velocity until IDLE.

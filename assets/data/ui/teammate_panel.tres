@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TeammatePanelData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/teammate_panel_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+refresh_hz = 10.0
+stale_seconds = 2.0
+max_items = 3
+down_format = "DOWN {time}"
+out_text = "OUT until next wave"
+no_state_text = "-"
+down_color = Color(1, 0.25, 0.22, 1)
+out_color = Color(0.4, 0.4, 0.42, 1)
+no_state_color = Color(0.4, 0.4, 0.42, 1)
+paused_modulate = Color(1, 1, 1, 0.45)
+stale_modulate = Color(1, 1, 1, 0.45)
+danger_zones = Array[int]([0, 4])

@@ -1,0 +1,453 @@
+extends SceneTree
+## Story 045 probe: the Session over real ENet on localhost, in several processes (the real Session autoload, the
+## real menu and game scenes). One process per role; roles meet through flag files in a shared folder and through
+## the network itself. Every wait is for a state, never for a time; the time limits only fail a check that never
+## got its state. Driven by .scratch/probes/p045_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p045.gd -- <role> dir=<folder>
+## Roles: solo | e-dead | e-busy | a-host a-client | d-host d-c1 d-c2 d-c3 d-c4 d-late | c-host c-c1 c-c2
+##        stay-client stub-client (the background player of the screenshots)
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+
+const LOCAL: String = "127.0.0.1"
+const LOAD_WAIT: float = 120.0
+
+var _role: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _events: Array[String] = []
+var _ended: Array[String] = []
+var _wave_seen: int = 0
+## The autoloads, fetched by name: a -s script is compiled before autoload names exist as globals.
+var _s: Node
+var _t: Node
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session")
+	_t = root.get_node("TutorialHost")
+	_s.session_ended.connect(func(reason: String) -> void: _ended.append(reason); _events.append("ended"))
+	_s.player_joined.connect(func(p: SessionPlayer) -> void: _events.append("joined:%d" % p.slot))
+	_s.player_left.connect(func(p: SessionPlayer) -> void: _events.append("left:%d" % p.slot))
+	_s.player_loaded_changed.connect(func(p: SessionPlayer) -> void: _events.append("loaded:%d" % p.slot))
+	_s.all_players_loaded.connect(func() -> void: _events.append("all"))
+	match _role:
+		"solo": await _solo()
+		"e-dead": await _e_dead()
+		"e-busy": await _e_busy()
+		"b-host": await _b_host()
+		"b-client": await _b_client()
+		"a-host": await _a_host()
+		"a-client": await _a_client()
+		"d-host": await _d_host()
+		"d-c1": await _d_client(1)
+		"d-c2": await _d_client(2)
+		"d-c3": await _d_client(3)
+		"d-c4": await _d_refused_full()
+		"d-late": await _d_refused_late()
+		"c-host": await _c_host()
+		"c-c1": await _c_client(1)
+		"c-c2": await _c_client(2)
+		"stay-client": await _stay_client(false)
+		"stub-client": await _stay_client(true)
+		_: _ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers ------------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+## Waits until [param cond] is true; false after [param seconds] (a failure ceiling, not a pacing delay).
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _flag(name: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string("1")
+	f.close()
+
+
+func _flag_set(name: String) -> bool:
+	return FileAccess.file_exists("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return _flag_set(name), seconds)
+
+
+func _game() -> LevelRotation:
+	return current_scene as LevelRotation
+
+
+func _in_menu() -> bool:
+	return current_scene != null and current_scene.scene_file_path == _s.data.menu_scene
+
+
+func _slots() -> Array[int]:
+	var slots: Array[int] = []
+	for p: SessionPlayer in _s.get_players():
+		slots.append(p.slot)
+	return slots
+
+
+func _is_solo_again() -> bool:
+	return not _s.is_online() and _s.is_authority() and _s.get_player_count() == 1 \
+			and get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer
+
+
+## Waits for the game scene, watches its waves, and returns it (null when it never came).
+func _enter_game() -> LevelRotation:
+	if not await _wait(func() -> bool: return _game() != null, LOAD_WAIT):
+		return null
+	var game: LevelRotation = _game()
+	game.spawner.wave_started.connect(func(n: int) -> void: _wave_seen = n; _events.append("wave:%d" % n))
+	return game
+
+
+func _run_goes_on(game: LevelRotation, what: String) -> void:
+	var frames: int = Engine.get_process_frames()
+	await _wait(func() -> bool: return Engine.get_process_frames() >= frames + 30, 30.0)
+	_ok(is_instance_valid(game) and game.is_inside_tree() and current_scene == game and _s.is_online() \
+			and _s.is_run_started(), what, "game scene alive, session still online, run still started")
+
+
+## Checks the way a refused join must end: a message, solo again, no peer left.
+func _expect_refusal(expected: String, label: String) -> void:
+	var got: bool = await _wait(func() -> bool: return not _ended.is_empty(), 30.0)
+	_ok(got and _ended[0] == expected, label, "message: \"%s\"" % (_ended[0] if got else "<none>"))
+	_ok(_is_solo_again(), "%s: solo again, no peer" % label, "online=%s players=%d" % [_s.is_online(), _s.get_player_count()])
+
+
+# ---- solo -------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.is_authority(), "solo is_authority() is true", "")
+	_ok(not _s.is_online() and not _s.is_host(), "solo is_online() and is_host() are false", "")
+	var me: SessionPlayer = _s.get_local_player()
+	_ok(_s.get_player_count() == 1 and me != null and me.slot == 1 and me.peer_id == 1 \
+			and _s.get_local_peer_id() == 1, "solo is one local player, id 1, slot 1", "name \"%s\"" % me.display_name)
+	_ok(get_multiplayer().multiplayer_peer is OfflineMultiplayerPeer, "no network peer is created in solo",
+			get_multiplayer().multiplayer_peer.get_class())
+	_info("engine fact: the default offline peer answers multiplayer.is_server() = %s, unique id %d" % [get_multiplayer().is_server(), get_multiplayer().get_unique_id()])
+	_ok(_s.are_all_loaded(), "solo has nobody to wait for", "")
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	var game: LevelRotation = await _enter_game()
+	if not _ok(game != null, "game scene is the current scene", game.scene_file_path if game != null else "<none>"):
+		return
+	await _wait(func() -> bool: return game.is_level_ready(), 30.0)
+	_ok(game.find_children("*", "WaitingOverlay", true, false).is_empty(), "solo has no waiting panel", "")
+	_ok(game.has_meta(_t.META_ENABLED), "solo from the menu path keeps the tutorial switched on", "meta tutorial_enabled")
+	_ok(game.is_wave_held(), "solo tutorial opening holds wave 1 as before", "is_wave_held() = %s" % game.is_wave_held())
+	_t.skip()
+	_ok(await _wait(func() -> bool: return not game.is_wave_held(), 20.0), "solo releases the wave hold when the tutorial is skipped", "")
+	_ok(await _wait(func() -> bool: return _wave_seen == 1, 30.0), "solo wave 1 starts", "wave_started(%d)" % _wave_seen)
+	_ok(not _s.is_online() and _s.is_authority(), "solo still has no peer and still decides during the run", "")
+
+
+# ---- the failures a menu has to explain -------------------------------------------------------------------------
+
+func _e_dead() -> void:
+	var port: int = 24999
+	var started: int = Time.get_ticks_msec()
+	var err: Error = _s.join(LOCAL, port)
+	_ok(err == OK, "join() to a port nobody listens on starts", "err %s" % error_string(err))
+	await _wait(func() -> bool: return not _ended.is_empty(), _s.data.connect_timeout_seconds + 20.0)
+	var seconds: float = float(Time.get_ticks_msec() - started) / 1000.0
+	_ok(not _ended.is_empty() and _ended[0] == _s.data.text_connect_failed, "a join nobody answers ends with a message", "\"%s\" after %.1f s (limit %.1f s)" % [_ended[0] if not _ended.is_empty() else "<none>", seconds, _s.data.connect_timeout_seconds])
+	_ok(seconds <= _s.data.connect_timeout_seconds + 2.0, "the connect timeout from the data is honoured", "%.1f s" % seconds)
+	_ok(_is_solo_again(), "solo again after the failed join", "")
+	var bad: Error = _s.join("", 24999)
+	_ok(bad != OK and _s.get_last_error() != "" or not _ended.is_empty(), "an unusable address is refused with a reason", "err %s, \"%s\"" % [error_string(bad), _s.get_last_error()])
+
+
+func _e_busy() -> void:
+	var squatter: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	_ok(squatter.create_server(_s.data.port, 2) == OK, "the port is taken by someone else", "port %d" % _s.data.port)
+	var err: Error = _s.host()
+	_ok(err == ERR_CANT_CREATE and _s.get_last_error() != "" and not _s.is_online(), "hosting on a taken port fails with a reason", "%s: \"%s\"" % [error_string(err), _s.get_last_error()])
+	_ok(_s.is_authority() and _s.get_player_count() == 1, "a failed host() leaves solo untouched", "")
+	squatter.close()
+
+
+# ---- scenario b: the lobby only (nobody has started): a client leaves, then the host leaves --------------------------
+
+func _b_host() -> void:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_flag("b_host_up")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins the lobby: 2 players", "slots %s" % [_slots()])
+	_flag("b_two")
+	await _wait_flag("b_client_wants_leave")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 1), "the client leaves the lobby: the host's list drops to 1", "slots %s" % [_slots()])
+	_flag("b_client_gone")
+	await _wait_flag("b_client_back")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "the same client joins again and gets slot 2 back", "slots %s" % [_slots()])
+	_s.leave()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty()) and _ended[0] == "", "the host leaves the lobby: session_ended with no message", "")
+	_ok(_is_solo_again(), "the host is solo again", "")
+	_ok(_in_menu() or current_scene == null, "no scene change was needed (the host never left the lobby)", "current scene %s" % (current_scene.scene_file_path if current_scene != null else "<none>"))
+
+
+func _b_client() -> void:
+	await _wait_flag("b_host_up")
+	_ok(_s.join(LOCAL) == OK, "client starts joining", "")
+	_ok(await _wait(func() -> bool: return _s.get_local_player() != null and _s.get_player_count() == 2), "client is accepted into the lobby", "slot %d" % _s.get_local_player().slot)
+	await _wait_flag("b_two")
+	_flag("b_client_wants_leave")
+	_s.leave()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty()) and _ended[0] == "", "the client leaves the lobby: session_ended with no message", "")
+	_ok(_is_solo_again(), "the client is solo again", "")
+	_ended.clear()
+	await _wait_flag("b_client_gone")
+	_ok(_s.join(LOCAL) == OK, "the client joins again", "")
+	await _wait(func() -> bool: return _s.get_local_player() != null and _s.get_player_count() == 2)
+	_flag("b_client_back")
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 30.0), "the host leaves the lobby: the client gets a message", "")
+	_ok(not _ended.is_empty() and _ended[0] == _s.data.text_host_left, "the message says the host left", "\"%s\"" % (_ended[0] if not _ended.is_empty() else "<none>"))
+	_ok(_is_solo_again(), "the client is solo again after the host left", "")
+
+
+# ---- scenario a: host + a client whose level loads late (the wave hold) -----------------------------------------------
+
+func _a_host() -> void:
+	_ok(_s.host() == OK and _s.is_online() and _s.is_host() and _s.is_authority(), "host opens a session", "port %d" % _s.data.port)
+	_flag("a_host_up")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins: the host's list shows 2 players",
+			"slots %s names %s" % [_slots(), _s.get_players().map(func(p: SessionPlayer) -> String: return p.display_name)])
+	var client: SessionPlayer = _s.get_players()[1]
+	_ok(client.slot == 2 and client.display_name == "Player 2" and _s.get_slot_color(1) != _s.get_slot_color(2), "the client got slot 2, \"Player 2\" and its own colour", "")
+	_ok(_s.start_run() == OK and _s.is_run_started(), "the host starts the run", "")
+	var game: LevelRotation = await _enter_game()
+	_ok(game != null, "the host loads game.tscn", "")
+	if game == null:
+		return
+	_ok(await _wait(func() -> bool: return _s.get_local_player().loaded, LOAD_WAIT), "the host's own level is loaded and reported", "")
+	var panel: Array[Node] = game.find_children("*", "WaitingOverlay", true, false)
+	_ok(game.is_wave_held() and not client.loaded and not _s.are_all_loaded(), "host loaded, client still loading: the wave hold is kept", "held=%s client.loaded=%s" % [game.is_wave_held(), client.loaded])
+	_ok(panel.size() == 1 and (panel[0] as CanvasLayer).visible, "the waiting panel is up on the host", "")
+	var wait_frames: int = Engine.get_process_frames()
+	await _wait(func() -> bool: return Engine.get_process_frames() >= wait_frames + 60, 30.0)
+	_ok(game.is_wave_held() and _wave_seen == 0, "60 frames later the wave still has not started", "wave_seen=%d" % _wave_seen)
+	_flag("a_host_checked_hold")
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded()), "the client reports loaded: the host marks everyone loaded", "events %s" % [_events])
+	_ok(not game.is_wave_held() and client.loaded and _s.get_local_player().loaded, "the hold is released only now, with both flags set", "")
+	var all_at: int = _events.find("all")
+	_ok(all_at > _events.find("loaded:1") and all_at > _events.find("loaded:2") and _events.find("loaded:2") >= 0, "order of events: both loaded, then all", "%s" % [_events])
+	_ok(not (panel[0] as CanvasLayer).visible, "the waiting panel hides itself", "")
+	_ok(await _wait(func() -> bool: return _wave_seen == 1, 60.0) and _events.find("wave:1") > all_at, "wave 1 starts only after the release", "%s" % [_events])
+	_flag("a_all_loaded")
+	_ok(await _wait_flag("a_client_all_loaded"), "the client saw all_players_loaded too", "")
+	_flag("a_client_may_leave")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 1), "the client leaves mid-run: the host's list drops to 1", "slots %s" % [_slots()])
+	await _run_goes_on(game, "the run goes on after the client left")
+	_ok(_events.has("left:2"), "player_left was raised for slot 2", "%s" % [_events])
+	_s.leave()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty()) and _ended[0] == "", "the host leaves on purpose: session_ended with no message", "")
+	_ok(_is_solo_again(), "the host is solo again", "")
+	_ok(await _wait(func() -> bool: return _in_menu(), 30.0), "the host is back in the menu", "")
+
+
+func _a_client() -> void:
+	# A stand-in for a game that is slow to load: a bare scene, so this machine does not report until told to.
+	var stub: Node = Node.new()
+	stub.name = "StubGame"
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(stub)
+	ResourceSaver.save(packed, "user://p045_stub.tscn")
+	_s.data.game_scene = "user://p045_stub.tscn"
+	await _wait_flag("a_host_up")
+	_ok(_s.join(LOCAL) == OK, "client starts joining", "")
+	_ok(await _wait(func() -> bool: return _s.get_local_player() != null and _s.get_player_count() == 2), "client is accepted: its list shows 2 players",
+			"slot %d, id %d, name \"%s\"" % [_s.get_local_player().slot, _s.get_local_peer_id(), _s.get_local_player().display_name])
+	_ok(not _s.is_authority() and _s.is_online() and not _s.is_host(), "a client is not the authority", "")
+	_ok(await _wait(func() -> bool: return _s.is_run_started() and current_scene != null and current_scene.name == "StubGame", LOAD_WAIT), "the host's Start reaches the client", "")
+	_ok(await _wait(func() -> bool: return _s.get_player(1).loaded), "client sees the host as loaded while itself still loading", "own loaded=%s" % _s.get_local_player().loaded)
+	_ok(not _s.get_local_player().loaded and not _s.are_all_loaded(), "the client's own state is still loading", "")
+	_ok(await _wait_flag("a_host_checked_hold"), "the host has checked its hold", "")
+	_s.report_loaded()
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded()), "the client gets all_players_loaded", "events %s" % [_events])
+	_ok(_s.get_local_player().loaded and _events.find("all") > _events.find("loaded:2"), "the client's flag is set before all", "%s" % [_events])
+	_flag("a_client_all_loaded")
+	await _wait_flag("a_client_may_leave")
+	_s.leave()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty()) and _ended[0] == "", "the client leaves mid-run: session_ended with no message", "")
+	_ok(_is_solo_again(), "the client is solo again", "")
+	_ok(await _wait(func() -> bool: return _in_menu(), 30.0), "the client is back in the menu", "")
+
+
+# ---- scenario d: four players, a fifth refused, a late join refused, a client leaves, the host leaves ---------------------
+
+func _d_host() -> void:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_flag("d_host_up")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 4), "three clients join: the host's list shows 4 players", "slots %s" % [_slots()])
+	var names: Array = _s.get_players().map(func(p: SessionPlayer) -> String: return p.display_name)
+	var colors: Array = _s.get_players().map(func(p: SessionPlayer) -> Color: return _s.get_slot_color(p.slot))
+	_ok(_slots() == [1, 2, 3, 4] and names == ["Player 1", "Player 2", "Player 3", "Player 4"], "slots 1-4 and names Player 1-4", "%s" % [names])
+	_ok(colors.size() == 4 and colors[0] != colors[1] and colors[1] != colors[2] and colors[2] != colors[3] and colors[0] != colors[3] and colors[0] != colors[2] and colors[1] != colors[3], "four different slot colours", "")
+	_flag("d_four_in")
+	_ok(await _wait_flag("d_c4_done"), "the fifth player was refused (host side wait)", "")
+	_ok(_s.get_player_count() == 4 and _slots() == [1, 2, 3, 4], "the refused player is not in the host's list", "slots %s" % [_slots()])
+	_ok(_s.start_run() == OK, "the host starts the run with 4 players", "")
+	_flag("d_started")
+	var game: LevelRotation = await _enter_game()
+	_ok(game != null, "the host loads game.tscn", "")
+	if game == null:
+		return
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "all 4 players load the run", "events %s" % [_events])
+	var all_at: int = _events.find("all")
+	var loaded_before: int = _events.slice(0, all_at).filter(func(e: String) -> bool: return e.begins_with("loaded:")).size()
+	_ok(all_at >= 0 and loaded_before == 4 and not game.is_wave_held(), "the hold was released after 4 loaded reports", "%s" % [_events])
+	_ok(await _wait(func() -> bool: return _wave_seen == 1, 60.0) and _events.find("wave:1") > all_at, "wave 1 starts after the release", "")
+	_flag("d_all_loaded")
+	_ok(await _wait_flag("d_late_done"), "the late join was refused (host side wait)", "")
+	_ok(_s.get_player_count() == 4, "the late joiner is not in the list", "")
+	_flag("d_c3_may_leave")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 3), "a client leaves mid-run: the host's list drops to 3", "slots %s" % [_slots()])
+	_ok(_slots() == [1, 2, 3] and _events.has("left:4"), "the leaver's slot (4) is gone, the others stay", "%s" % [_events])
+	await _run_goes_on(game, "the run goes on after a client left")
+	_flag("d_host_saw3")
+	_ok(await _wait_flag("d_c1_saw3") and await _wait_flag("d_c2_saw3"), "the other clients saw the list drop to 3 too", "")
+	_s.leave()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty()) and _ended[0] == "", "the host leaves: session_ended with no message", "")
+	_ok(_is_solo_again(), "the host is solo again", "")
+	_flag("d_host_left")
+	_ok(await _wait(func() -> bool: return _in_menu(), 30.0), "the host is back in the menu", "")
+
+
+func _d_client(index: int) -> void:
+	var previous: String = "d_host_up" if index == 1 else "d_c%d_in" % (index - 1)
+	await _wait_flag(previous)
+	_ok(_s.join(LOCAL) == OK, "client %d starts joining" % index, "")
+	_ok(await _wait(func() -> bool: return _s.get_local_player() != null), "client %d is accepted" % index, "")
+	var me: SessionPlayer = _s.get_local_player()
+	_ok(me.slot == index + 1 and me.display_name == "Player %d" % (index + 1), "client %d got slot %d" % [index, index + 1], "\"%s\"" % me.display_name)
+	_flag("d_c%d_in" % index)
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 4), "client %d sees the list of 4" % index, "slots %s" % [_slots()])
+	_ok(await _wait(func() -> bool: return _s.is_run_started() and _game() != null, LOAD_WAIT), "client %d loads the run the host started" % index, "")
+	var game: LevelRotation = await _enter_game()
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "client %d gets all_players_loaded" % index, "")
+	_ok(game != null and not game.is_wave_held() and _s.get_local_player().loaded, "client %d's hold is released and its flag is set" % index, "")
+	_ok(await _wait(func() -> bool: return _wave_seen == 1, 60.0), "client %d's wave 1 starts" % index, "")
+	if index == 3:
+		await _wait_flag("d_c3_may_leave")
+		_s.leave()
+		_ok(await _wait(func() -> bool: return not _ended.is_empty()) and _ended[0] == "", "client 3 leaves mid-run: session_ended with no message", "")
+		_ok(_is_solo_again(), "client 3 is solo again", "")
+		_ok(await _wait(func() -> bool: return _in_menu(), 30.0), "client 3 is back in the menu", "")
+		return
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 3), "client %d sees the list drop to 3" % index, "slots %s" % [_slots()])
+	_flag("d_c%d_saw3" % index)
+	var started: int = Time.get_ticks_msec()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 60.0), "client %d: the host leaves, a message arrives" % index, "after %d ms" % (Time.get_ticks_msec() - started))
+	_ok(not _ended.is_empty() and _ended[0] == _s.data.text_host_left, "client %d: the message is \"the host left\"" % index, "\"%s\"" % (_ended[0] if not _ended.is_empty() else "<none>"))
+	_ok(_is_solo_again(), "client %d is solo again: no peer, authority, one player" % index, "")
+	_ok(await _wait(func() -> bool: return _in_menu(), 30.0), "client %d is back in the menu" % index, "")
+	var label: Label = current_scene.get_node("%MessageLabel") as Label if _in_menu() else null
+	_ok(label != null and label.text == _s.data.text_host_left, "client %d: the menu shows the message" % index, "\"%s\"" % (label.text if label != null else "<none>"))
+
+
+func _d_refused_full() -> void:
+	await _wait_flag("d_c3_in")
+	await _wait_flag("d_four_in")
+	_ok(_s.join(LOCAL) == OK, "the fifth player starts joining", "")
+	await _expect_refusal(_s.data.text_refused_full.format({"max": _s.data.max_players}), "a fifth join is refused with the full message")
+	_flag("d_c4_done")
+
+
+func _d_refused_late() -> void:
+	await _wait_flag("d_started")
+	_ok(_s.join(LOCAL) == OK, "a late player starts joining after the run started", "")
+	await _expect_refusal(_s.data.text_refused_started, "a join after the run started is refused with a message")
+	_flag("d_late_done")
+
+
+# ---- scenario c: crashes (SIGKILL by p045_run.sh) -----------------------------------------------------------------
+
+func _c_host() -> void:
+	_s.data.drop_timeout_seconds = 2.0
+	_ok(_s.host() == OK, "host opens a session (drop timeout %.1f s)" % _s.data.drop_timeout_seconds, "")
+	_flag("c_joinable")
+	await _wait(func() -> bool: return _s.get_player_count() == 3)
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	var game: LevelRotation = await _enter_game()
+	_ok(await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT), "all three load", "")
+	_flag("c_host_in_game")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 2, 60.0), "a client process was killed: the host drops it from the list", "slots %s" % [_slots()])
+	var killed_at: float = float(FileAccess.get_file_as_string("%s/c1_kill_time" % _dir).strip_edges())
+	var seconds: float = Time.get_unix_time_from_system() - killed_at
+	_info("the host noticed the killed client after %.2f s (ENet default would be 5 s or more; data says %.1f s)" % [seconds, _s.data.drop_timeout_seconds])
+	_ok(seconds >= 1.0 and seconds <= _s.data.drop_timeout_seconds + 4.0, "the drop timeout from the data is honoured", "%.2f s" % seconds)
+	await _run_goes_on(game, "the run goes on after a client crashed")
+	_flag("c_host_saw_drop")
+	await _wait(func() -> bool: return not _ended.is_empty(), 90.0)
+
+
+func _c_client(index: int) -> void:
+	_s.data.drop_timeout_seconds = 2.0
+	await _wait(func() -> bool: return _flag_set("c_joinable"), 60.0)
+	_ok(_s.join(LOCAL) == OK, "client %d starts joining" % index, "")
+	await _wait(func() -> bool: return _s.get_local_player() != null)
+	_flag("c_c%d_in" % index)
+	_ok(await _wait(func() -> bool: return _s.is_run_started() and _game() != null, LOAD_WAIT), "client %d loads the run" % index, "")
+	await _wait(func() -> bool: return _s.are_all_loaded(), LOAD_WAIT)
+	_flag("c_c%d_in_game" % index)
+	if index == 1:
+		await _wait(func() -> bool: return false, 120.0)
+		return
+	var started: int = Time.get_ticks_msec()
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 90.0), "client 2: the host process was killed, a message arrives", "")
+	var killed_at: float = float(FileAccess.get_file_as_string("%s/host_kill_time" % _dir).strip_edges())
+	var seconds: float = Time.get_unix_time_from_system() - killed_at
+	_info("client 2 noticed the dead host after %.2f s (waited %d ms in this process)" % [seconds, Time.get_ticks_msec() - started])
+	_ok(not _ended.is_empty() and _ended[0] == _s.data.text_connection_lost, "client 2: a lost host reads \"connection lost\", not \"host left\"", "\"%s\"" % (_ended[0] if not _ended.is_empty() else "<none>"))
+	_ok(seconds >= 1.0 and seconds <= _s.data.drop_timeout_seconds + 4.0, "client 2: the drop timeout from the data is honoured", "%.2f s" % seconds)
+	_ok(_is_solo_again(), "client 2 is solo again", "")
+	_ok(await _wait(func() -> bool: return _in_menu(), 30.0), "client 2 is back in the menu", "")
+
+
+# ---- background players for the screenshots ---------------------------------------------------------------------------
+
+func _stay_client(stub: bool) -> void:
+	if stub:
+		var node: Node = Node.new()
+		node.name = "StubGame"
+		var packed: PackedScene = PackedScene.new()
+		packed.pack(node)
+		ResourceSaver.save(packed, "user://p045_stub.tscn")
+		_s.data.game_scene = "user://p045_stub.tscn"
+	var started: bool = false
+	while not started:
+		started = _s.join(LOCAL) == OK
+		if not started:
+			await process_frame
+	_ok(await _wait(func() -> bool: return _s.get_local_player() != null, 60.0), "background client is in the lobby", "slot %d" % _s.get_local_player().slot)
+	await _wait(func() -> bool: return _flag_set("stop") or not _ended.is_empty(), 300.0)

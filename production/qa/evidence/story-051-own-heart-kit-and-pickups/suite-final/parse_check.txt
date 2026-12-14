@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ok: res://src/net/player_state_sync.gd
+ok: res://src/net/player_state_sync_data.gd
+ok: res://src/net/pickup_sync.gd
+ok: res://src/net/pickup_sync_data.gd
+ok: res://src/heart/heart_rate.gd
+ok: res://src/ai/drop_pickup.gd
+ok: res://src/ai/enemy_base.gd
+ok: res://src/run/player_roster.gd
+ok: res://src/net/zone_sync.gd
+ok: res://src/net/prop_sync.gd
+ok: res://src/net/enemy_sync.gd
+ok: res://src/net/shot_sync.gd
+ok: res://src/net/session.gd
+ok: res://src/ai/test_drops_spawner.gd
+ok: res://.scratch/probes/p051.gd
+ok: res://.scratch/probes/p051r.gd
+ok: res://.scratch/probes/p050.gd
+ok: res://.scratch/probes/p049.gd
+ok: res://.scratch/probes/p048.gd
+ok: res://.scratch/probes/p047.gd
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running

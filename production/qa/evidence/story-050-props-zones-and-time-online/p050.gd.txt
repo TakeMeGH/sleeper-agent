@@ -1,0 +1,1707 @@
+extends SceneTree
+## Story 050 probe: props, slow-motion zones and time online over real ENet on localhost (the real Session autoload,
+## the real game scene), one headless Godot per role, driven by .scratch/probes/p050_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p050.gd -- <role> dir=<folder>
+## Roles: props-host props-client | zones-host zones-client | time-host time-client | late-host late-client | solo
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+##
+## PASS thresholds, fixed before the first run. PropSyncData sends at 30 Hz (33 ms apart) and draws 0.15 s behind the
+## host clock (lerp/slerp between samples); EnemySyncData sends at 20 Hz; a table is about 1.6 x 0.8 m; a player
+## capsule is about 0.35-0.4 m in radius; a zone is 8 m in radius.
+##   prop pose error: the client's drawn pose (PropSync.get_prop_pose) against the host's (the same getter) at the same
+##     host physics clock (PropSync stamps, the host's interpolated between its physics frames):
+##     moving (tumbling, pushed, or < 0.5 s after it came to rest on the host): position mean <= 0.05 m and max <= 0.25 m;
+##       rotation mean <= 3 deg and max <= 20 deg. A ballistic arc is off the chord between two samples 33 ms apart by
+##       g dt^2 / 8 = 1.4 mm; a bounce turns the velocity at once and the chord cuts that corner by up to v dt / 2 =
+##       0.1 m at 6 m/s, plus one 16 ms frame of clock estimate (0.1 m at 6 m/s); a contact flip at 10 rad/s turns
+##       19 deg in one interval. The mean allows a fifth of the worst case.
+##     at rest (>= 0.5 s at rest on the host): position max <= 0.005 m and rotation max <= 0.5 deg (the REST record is
+##       exact but for s16 quaternions, 0.004 deg, and PropSyncData's 2 mm / 0.25 deg "moved" thresholds).
+##   collider: the copy's collider box centre (get_prop_collider) against the host's at the same clock, the same bounds
+##     as the position (it stands for the host's body at the drawn pose).
+##   at rest nothing is sent: records sent (host) and received (client) do not change over 3.5 s of everything at rest.
+##   collisions: the client's player walking 2 s at a resting copy closes >= 0.3 m on it and ends with its centre
+##     outside the copy's footprint by >= 0.25 m (a capsule radius less a contact skin); on the host a table pushed 4 s at
+##     1.2 m/s toward the client's teammate body 1.2 m off it (it would travel 4.8 m) stops with its footprint >= 0.2 m
+##     from the body's centre; the teammate body is on layer 1024 only with mask 0, and an enemy's, the local player's
+##     and the host's bullets' masks leave 1024 out.
+##   plaza: a railing blasted at the balcony edge falls >= 3 m on the host, its copy's lowest drawn y is within 0.05 m of
+##     the host's lowest and its rest pose is within the rest bounds; the client walking 2 s out through the gap stays
+##     >= 0.1 m short of the wall's centre plane and on the balcony (y within 0.5 m of where it started).
+##   riders: the client's rider_events == the host's, and riders_applied == rider_events.
+##   packets: every rejected / unknown counter of PlayerRoster, EnemySync, ShotSync, ZoneSync and PropSync is 0 at the
+##     end on both machines (and PropSync's hash_mismatches).
+## zones:
+##   centre: the client's mirror of each zone within 0.001 m of the host's (one f32 vector in the packet).
+##   owner: the client's zone is owned by its RemotePlayer on the host and by its own Player on the client; the host's
+##     zone by the host's Player there and by the host's RemotePlayer on the client.
+##   the placer's effect runs 7 s as in solo (ShiftAbilityData.slow_seconds; ends within [6.8, 7.5] s of the press),
+##     then the cooldown is >= 7.5 s (8 s data); the zone is gone on both machines within 1.0 s after the effect ends.
+##   D6 enemy: an enemy inside the host's zone runs at the zone's scale (< 1) on the host; its puppet's position error at
+##     the same host clock (as p048): mean <= 0.10 m and max <= 0.35 m (p048's bounds; a slowed enemy moves slower).
+##   D6 bullets and grenades: a host bullet and grenade inside the host's zone have a time scale < 1 on both machines.
+##   D6 teammate: a player walking inside a teammate's zone moves at the speed it walks outside within 5 % (median
+##     per-frame speed of the frames inside, against the same walk before any zone; a step over 40 m/s is a teleport and
+##     not counted), measured on its own machine and on the other from its
+##     RemotePlayer; TimeZones.time_scale_at(its position, it) is exactly 1.0 on every inside frame on both machines.
+##   voices: no voice under a Player or RemotePlayer is ever re-pitched; an enemy's is (when one played inside a zone).
+##   cheat: a request 20 m from the placer is refused ORIGIN and two requests 0 s apart give a RATE refusal; nothing is
+##     placed 20 m away; the client counts each REFUSED.
+## time:
+##   Engine.time_scale exactly 1.0 on every physics frame of both machines from the setup to the end; WorldTimeScale
+##     online_writes == 0 on both; refused is reported (INFO).
+##   the killer's view: PlayerTime multiplier and ShiftAbility.get_view_time_scale < 1 on some row of the killer's own
+##     machine, 1.0 on every row of the other; the walker keeps moving on the killer's machine: its median step over the
+##     hitstop rows >= 0.5 x its median step of the 20 rows before (a frozen world steps 0.05 x), that median >= 0.01 m.
+##   superspeed: the client's walking speed under superspeed / its speed just before (same path, same heart band) =
+##     ShiftAbilityData.superspeed_multiplier within 5 %, on the client and from its RemotePlayer on the host; the
+##     walker's median step during it within 10 % of before on both machines; the client's own bullet flies at
+##     shot.speed (per-frame travel x 60) within 1 %.
+## late: the client loads the plaza 8 s late; a prop the host blasted over while it loaded is drawn at the host's rest
+##   pose (rest bounds) at once (catch-up, snap) and the host's zone is there (centre <= 0.001 m), by catch-up.
+## solo: no PropSync and no ZoneSync node; TimeZones authority SOLO; a blasted table tumbles and comes to rest; a zone
+##   placed by the Shift is owned by the player; a hitstop sets Engine.time_scale to its scale (1e-6) and WorldTimeScale
+##   writes > 0, and Engine.time_scale is 1.0 after.
+
+const LOCAL: String = "127.0.0.1"
+const GL_PATH: String = "res://assets/data/weapons/grenade_launcher.tres"
+const MARKSMAN_PATH: String = "res://assets/data/weapons/marksman_rifle.tres"
+const LOAD_WAIT: float = 120.0
+const CHEST: float = 1.2
+const RANGE: float = 10.0
+const BEHIND: float = 2.5
+const ENEMY_MUZZLE: float = 0.9
+const RATE_NORMAL: float = 80.0
+const RATE_SLOW: float = 45.0
+const RATE_FAST: float = 130.0
+const MOVE_MEAN: float = 0.05
+const MOVE_MAX: float = 0.25
+const ROT_MEAN: float = 3.0
+const ROT_MAX: float = 20.0
+const REST_POS: float = 0.005
+const REST_ROT: float = 0.5
+const REST_AFTER: float = 0.5
+const QUIET_SECONDS: float = 3.5
+const WALK_CLOSE: float = 0.3
+const WALK_OUT: float = 0.25
+const PUSH_GAP: float = 1.2
+const PUSH_KEEP: float = 0.2
+const FALL_MIN: float = 3.0
+const FALL_SAME: float = 0.05
+const WALL_SHORT: float = 0.1
+const CENTRE_SAME: float = 0.001
+const ENEMY_MEAN: float = 0.10
+const ENEMY_MAX: float = 0.35
+const SPEED_TOL: float = 0.05
+const STEP_TOL: float = 0.10
+const BULLET_TOL: float = 0.01
+const WALK_SECONDS: float = 1.2
+const LATE_LOAD: float = 8.0
+## Fix round 2: what blocks a walk or a shot: every layer but enemies (2) and the teammate body (1024), so the props too.
+## Run 2's lines were checked on the world layer only, and props stood in them.
+const PATH_MASK: int = 0xFFFFF & ~(2 | 1024)
+## Fix round 3: a per-frame step faster than this (m/s) is a teleport (the probe putting a player back at its start), not a
+## walk: superspeed is about 12 m/s. Zones run 4's client window caught the host's teleport back and kept only it.
+const TELEPORT_SPEED: float = 40.0
+const RAILS: Array[String] = ["Prop26", "Prop36", "Prop24", "Prop32", "Prop37"]
+
+var _role: String = ""
+var _scn: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _s: SessionService
+var _game: LevelRotation
+var _tick: Node
+var _bullets: Bullets
+var _holder: WeaponHolder
+var _remote: RemotePlayer
+var _ps: PropSync
+var _zs: ZoneSync
+var _tz: TimeZones
+var _es: EnemySync
+var _shift: ShiftAbility
+var _pt: PlayerTime
+var _pin_rate: float = RATE_NORMAL
+var _watch: PackedInt32Array = PackedInt32Array()
+var _truth: PackedStringArray = PackedStringArray()
+var _drawn: PackedStringArray = PackedStringArray()
+var _rest_since: Dictionary = {}
+var _grenades: Array[Grenade] = []
+## Per physics frame: [usec, Engine.time_scale, multiplier, view scale, hitstop left, own pos, remote pos, walker pos,
+## remote speed].
+var _rows: Array[Array] = []
+var _walker: EnemyBase = null
+var _voice_players: int = 0
+var _voice_enemies: int = 0
+var _zone_bullets: Array = [0, 1.0]
+var _zone_grenades: Array = [0, 1.0]
+var _enemy_truth: PackedStringArray = PackedStringArray()
+var _enemy_drawn: PackedStringArray = PackedStringArray()
+var _enemy_id: int = 0
+var _enemy_scales: Array[float] = []
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	_scn = _role.split("-")[0]
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	node_added.connect(func(n: Node) -> void:
+		if n is Grenade:
+			_grenades.append(n as Grenade))
+	if _role == "solo":
+		await _solo()
+	elif _role.ends_with("-host"):
+		if await _host_open():
+			await call("_%s_host" % _scn)
+	elif _role.ends_with("-client"):
+		if await _client_open():
+			await call("_%s_client" % _scn)
+	else:
+		_ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers -------------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _sleep(seconds: float) -> void:
+	await _wait(func() -> bool: return false, seconds)
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return FileAccess.file_exists("%s/%s" % [_dir, name]), seconds)
+
+
+func _vec_text(v: Vector3) -> String:
+	return "%.6f %.6f %.6f" % [v.x, v.y, v.z]
+
+
+func _text_vec(s: String) -> Vector3:
+	var f: PackedStringArray = s.split(" ", false)
+	return Vector3(float(f[0]), float(f[1]), float(f[2]))
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _pin_heart() -> void:
+	if is_instance_valid(_game) and _game.heart != null and not _game.heart.has_ended():
+		_game.heart.change_rate(_pin_rate - _game.heart.get_rate())
+
+
+func _player() -> CharacterBody3D:
+	return _game.player as CharacterBody3D
+
+
+func _enter_game() -> bool:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, LOAD_WAIT):
+		return false
+	_game = current_scene as LevelRotation
+	await _wait(func() -> bool: return _game.is_level_ready(), 60.0)
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _physics_row
+	_tick.on_frame = _frame_row
+	_bullets = Bullets.find_for(_game)
+	_holder = (_game.player as PlayerController).weapon_holder
+	_pt = _game.player.get_node("PlayerTime") as PlayerTime
+	_shift = _game.player.get_node("ShiftAbility") as ShiftAbility
+	_find_syncs()
+	return true
+
+
+func _find_syncs() -> void:
+	_ps = get_first_node_in_group(PropSync.GROUP) as PropSync
+	_zs = get_first_node_in_group(ZoneSync.GROUP) as ZoneSync
+	_tz = TimeZones.find_for(_game)
+	_es = _game.spawner.get_net_sync() if _game.spawner != null else null
+
+
+func _place_local(p: Vector3) -> void:
+	_player().global_position = p + Vector3.UP * 0.05
+	_player().velocity = Vector3.ZERO
+
+
+func _face(dir: Vector3) -> void:
+	_player().global_rotation = Vector3(0.0, atan2(-dir.x, -dir.z), 0.0)
+
+
+## Walks this machine's player along [param dir] for [param seconds] (move_forward held). Returns [start, end].
+func _walk(dir: Vector3, seconds: float) -> Array:
+	_face(dir)
+	var pc: PlayerController = _game.player as PlayerController
+	var locked: bool = bool(pc.get(&"input_locked"))
+	if locked:
+		pc.set(&"input_locked", false)
+	var a: Vector3 = _player().global_position
+	Input.action_press(&"move_forward")
+	await _sleep(seconds)
+	Input.action_release(&"move_forward")
+	await _sleep(0.3)
+	_info("walk: %.3f m in %.1f s along %s (input_locked was %s)" % [a.distance_to(_player().global_position), seconds, dir, locked])
+	return [a, _player().global_position]
+
+
+func _nav_map() -> RID:
+	return _player().get_world_3d().navigation_map
+
+
+func _on_nav(p: Vector3) -> bool:
+	return _flat(NavigationServer3D.map_get_closest_point(_nav_map(), p) - p).length() < 0.4
+
+
+## Fix round 2: tries centres in rings around [param center] (props now block a line, and the canteen is full of them).
+func _find_line(center: Vector3) -> Array:
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var line: Array = _find_line_at(NavigationServer3D.map_get_closest_point(_nav_map(), center + Vector3(cos(ang), 0.0, sin(ang)) * r))
+			if not line.is_empty():
+				return line
+	return []
+
+
+func _find_line_at(center: Vector3) -> Array:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	for k: int in 32:
+		var a: float = float(k) * TAU / 32.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var shooter: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center - d * RANGE)
+		var behind: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center + d * (BEHIND + 1.0))
+		if shooter.distance_to(center - d * RANGE) > 0.4 or behind.distance_to(center + d * (BEHIND + 1.0)) > 0.4:
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(shooter + Vector3.UP * 1.5,
+				center + d * (BEHIND + 1.0) + Vector3.UP * CHEST, PATH_MASK)
+		q.exclude = [_player().get_rid()]
+		var low: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(center + Vector3.UP * ENEMY_MUZZLE,
+				shooter + Vector3.UP * ENEMY_MUZZLE, PATH_MASK)
+		low.exclude = q.exclude
+		if space.intersect_ray(q).is_empty() and space.intersect_ray(low).is_empty():
+			return [shooter, center, d]
+	return []
+
+
+## Fix round 2: true when a player-sized body can walk straight from [param from] along [param dir] for [param length] m:
+## the navmesh under every metre (same floor height) and rays at 0.3, 1.0 and 1.6 m, at the centre and 0.45 m to each
+## side, clear of PATH_MASK (world and props).
+func _clear_path(from: Vector3, dir: Vector3, length: float) -> bool:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	var side: Vector3 = dir.cross(Vector3.UP).normalized()
+	for k: int in int(ceil(length)) + 1:
+		var p: Vector3 = from + dir * minf(float(k), length)
+		var n: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), p)
+		if _flat(n - p).length() > 0.3 or absf(n.y - from.y) > 0.3:
+			return false
+	for h: float in [0.3, 1.0, 1.6]:
+		for o: float in [-0.45, 0.0, 0.45]:
+			var a: Vector3 = from + Vector3.UP * h + side * o
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a, a + dir * length, PATH_MASK, [_player().get_rid()])
+			if not space.intersect_ray(q).is_empty():
+				return false
+	return true
+
+
+## Fix round 2: a zone centre with a clear 7 m walk from 6.5 m before it to 0.5 m past it (the host's walks, baseline
+## and inside the client's zone), 7 m to one side (the client's walks) and 4.5 m to the other (the enemies).
+## Returns [start, centre, dir] or []. Zones run 3 asked for 13 m and 8 m and found no such spot in the canteen.
+## The host walks the same path before any zone (baseline) and inside the zone, so it need not start outside it.
+func _find_open_zone() -> Array:
+	var me: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position)
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var c: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), me + Vector3(cos(ang), 0.0, sin(ang)) * r)
+			for k: int in 16:
+				var a: float = float(k) * TAU / 16.0
+				var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+				var side: Vector3 = d.cross(Vector3.UP).normalized()
+				if _clear_path(c - d * 6.5, d, 7.0) and _clear_path(c, side, 7.0) and _clear_path(c, -side, 4.5):
+					return [c - d * 6.5, c, d]
+	return []
+
+
+## Fix round 2: a start and a direction near this player with a clear straight run of [param length] m (else 3/4 of it,
+## else 6 m). Returns [start, dir, length] or [].
+func _find_run(length: float) -> Array:
+	var me: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position)
+	for want: float in [length, length * 0.75, 6.0]:
+		for r: float in [0.0, 4.0, 8.0, 12.0]:
+			for b: int in (1 if r == 0.0 else 12):
+				var ang: float = float(b) * TAU / 12.0
+				var st: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), me + Vector3(cos(ang), 0.0, sin(ang)) * r)
+				for k: int in 16:
+					var a: float = float(k) * TAU / 16.0
+					var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+					if _clear_path(st, d, want):
+						return [st, d, want]
+	return []
+
+
+func _spawn_still(kind: EnemyData.Kind, at: Vector3, d: Vector3) -> EnemyBase:
+	for entry: WaveEnemyEntry in _game.spawner.data.entries:
+		if entry.enemy != null and entry.enemy.kind == kind:
+			var e: EnemyBase = _game.spawner.spawn_enemy(entry.enemy, at, 1)
+			e.debug_freeze_ai = true
+			e.global_rotation = Vector3(0.0, atan2(d.x, d.z), 0.0)
+			return e
+	return null
+
+
+func _net_id(e: EnemyBase) -> int:
+	return int(e.get_meta(EnemySync.META_NET_ID, 0))
+
+
+func _launcher() -> GunData:
+	return load(GL_PATH) as GunData
+
+
+func _fire_at(target: Vector3) -> int:
+	var gun: Gun = _holder.get_current_gun()
+	var cam: Camera3D = _holder.camera
+	cam.look_at(target, Vector3.UP)
+	gun.spread_multiplier = 0.0
+	gun.tremor_degrees = Vector2.ZERO
+	var exclude: Array[RID] = [_player().get_rid()]
+	if not gun.try_fire(cam, exclude):
+		return 0
+	return maxi(int(_holder.get(&"_next_shot_id")), 1)
+
+
+func _fire_when_ready(target: Vector3) -> int:
+	var box: Array[int] = [0]
+	await _wait(func() -> bool:
+		box[0] = _fire_at(target)
+		return box[0] != 0, 10.0)
+	return box[0]
+
+
+func _median(values: Array[float]) -> float:
+	if values.is_empty():
+		return NAN
+	var v: Array[float] = values.duplicate()
+	v.sort()
+	return v[v.size() / 2]
+
+
+## Every rejected / unknown packet counter of the five streams on this machine.
+func _counters() -> Dictionary:
+	var out: Dictionary = {}
+	var roster: PlayerRoster = _game.get_node_or_null("Players") as PlayerRoster
+	out["roster_rejected"] = roster.get_rejected_packet_count() if roster != null else -1
+	if _es != null:
+		out["enemy_rejected"] = int(_es.get(&"_rejected_packets"))
+		out["enemy_unknown"] = int(_es.get(&"_unknown_records"))
+	var shots: ShotSync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	if shots != null:
+		out["shot_rejected"] = int(shots.get_stats()["rejected"])
+	if _zs != null:
+		out["zone_rejected"] = int(_zs.get_stats()["rejected"])
+	if _ps != null:
+		out["prop_rejected"] = int(_ps.get(&"_rejected_packets"))
+		out["prop_unknown"] = int(_ps.get(&"_unknown_records"))
+		if _ps.is_sender():
+			out["prop_hash_mismatches"] = int(_ps.get_host_stats()[&"hash_mismatches"])
+	return out
+
+
+func _check_counters() -> void:
+	var c: Dictionary = _counters()
+	var bad: bool = c.values().any(func(v: Variant) -> bool: return int(v) != 0)
+	_ok(c.size() >= 7 and not bad, "%s: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart)"
+			% _role.split("-")[1], "%s" % c)
+
+
+# ---- per-frame rows ------------------------------------------------------------------------------------------
+
+func _stamp() -> int:
+	return (Engine.get_physics_frames() * PropSync.TIME_UNITS_PER_SECOND / Engine.physics_ticks_per_second) & 0xFFFFFFFF
+
+
+func _pose_text(id: int) -> String:
+	var t: Transform3D = _ps.get_prop_pose(id)
+	var q: Quaternion = t.basis.get_rotation_quaternion()
+	var col: Dictionary = _ps.get_prop_collider(id)
+	var c: Vector3 = (col[&"transform"] as Transform3D).origin if col.has(&"transform") else Vector3.INF
+	return "%.5f %.5f %.5f %.6f %.6f %.6f %.6f %.5f %.5f %.5f" % [t.origin.x, t.origin.y, t.origin.z, q.x, q.y, q.z, q.w,
+			c.x, c.y, c.z]
+
+
+func _physics_row() -> void:
+	_pin_heart()
+	var usec: int = Time.get_ticks_usec()
+	var me: Vector3 = _player().global_position if is_instance_valid(_game) else Vector3.ZERO
+	var rp: Vector3 = _remote.global_position if is_instance_valid(_remote) else Vector3.INF
+	var rs: float = _remote.get_speed() if is_instance_valid(_remote) else 0.0
+	var wp: Vector3 = _walker.global_position if is_instance_valid(_walker) else Vector3.INF
+	_rows.append([usec, Engine.time_scale, _pt.get_delta_multiplier() if _pt != null else 1.0,
+			_shift.get_view_time_scale() if _shift != null else 1.0, _shift.get_hitstop_left() if _shift != null else 0.0,
+			me, rp, wp, rs])
+	if _ps != null and is_instance_valid(_ps) and _ps.is_sender():
+		var stamp: int = _stamp()
+		var visit: int = _game.get_visit_index()
+		for id: int in _watch:
+			var prop: PushableProp = _ps.find_prop(id)
+			# Fix round 1: rows keyed visit x 1000 + id, and none while a level loads (run 1 mixed two levels' props).
+			if prop == null or not _game.is_level_ready() or not prop.is_inside_tree():
+				continue
+			var moving: bool = prop.is_tumbling() or not prop.is_resting()
+			if moving:
+				_rest_since.erase(id)
+			elif not _rest_since.has(id):
+				_rest_since[id] = usec
+			var rested: bool = not moving and usec - int(_rest_since[id]) >= int(REST_AFTER * 1000000.0)
+			_truth.append("%d %d %s %d" % [stamp, visit * 1000 + id, _pose_text(id), 1 if rested else 0])
+	if _es != null and is_instance_valid(_es) and _es.is_inside_tree() and _enemy_id != 0 and _role.ends_with("-host"):
+		var e: EnemyBase = _es.find_enemy(_enemy_id) if _es.has_method(&"find_enemy") else null
+		if e == null and is_instance_valid(_walker):
+			e = _walker
+		if e != null and not e.is_dead():
+			var st: int = (Engine.get_physics_frames() * EnemySync.TIME_UNITS_PER_SECOND / Engine.physics_ticks_per_second) & 0xFFFFFFFF
+			_enemy_truth.append("%d %d %.4f %.4f %.4f 0" % [st, _enemy_id, e.global_position.x, e.global_position.y, e.global_position.z])
+			if _tz != null and _tz.has_zones():
+				_enemy_scales.append(e.get_time_scale())
+	_sample_zone_flyers()
+
+
+func _frame_row() -> void:
+	if not is_instance_valid(_game):
+		return
+	if _ps != null and is_instance_valid(_ps) and not _ps.is_sender() and _ps.get_render_time() > 0.0:
+		var first: int = int(_ps.get(&"_first_stamp"))
+		if first >= 0:
+			var stamp: int = (first + roundi(_ps.get_render_time() * PropSync.TIME_UNITS_PER_SECOND)) & 0xFFFFFFFF
+			for id: int in _watch:
+				if _ps.find_prop(id) != null and _game.is_level_ready():
+					_drawn.append("%d %d %s" % [stamp, _game.get_visit_index() * 1000 + id, _pose_text(id)])
+	if _es != null and is_instance_valid(_es) and _enemy_id != 0 and _role.ends_with("-client"):
+		var e: EnemyBase = _es.find_enemy(_enemy_id)
+		if e != null and e.visible and not e.is_dead():
+			var st: int = _es.render_time_to_stamp(_es.get_render_time())
+			_enemy_drawn.append("%d %d %.4f %.4f %.4f 0" % [st, _enemy_id, e.global_position.x, e.global_position.y, e.global_position.z])
+	if _tz != null and is_instance_valid(_tz):
+		var voices: Object = _tz.get(&"_voices") as Object
+		var changed: Variant = voices.get(&"_changed") if voices != null else null
+		if changed is Dictionary:
+			for v: Variant in (changed as Dictionary).keys():
+				if not is_instance_valid(v):
+					continue
+				var n: Node = v as Node
+				while n != null:
+					if n is RemotePlayer or n.is_in_group(&"player"):
+						_voice_players += 1
+						break
+					if n is EnemyBase:
+						_voice_enemies += 1
+						break
+					n = n.get_parent()
+
+
+func _sample_zone_flyers() -> void:
+	if _tz == null or not is_instance_valid(_tz) or not _tz.has_zones() or _bullets == null:
+		return
+	for b: Variant in _bullets.get(&"_live"):
+		var bullet: Bullets.Bullet = b as Bullets.Bullet
+		if bullet != null and not bullet.done and _tz.zone_at(bullet.position) != null:
+			_zone_bullets[0] = int(_zone_bullets[0]) + 1
+			_zone_bullets[1] = minf(float(_zone_bullets[1]), bullet.time_scale)
+	for g: Grenade in _grenades:
+		if is_instance_valid(g) and g.is_inside_tree() and _tz.zone_at(g.global_position) != null:
+			_zone_grenades[0] = int(_zone_grenades[0]) + 1
+			_zone_grenades[1] = minf(float(_zone_grenades[1]), g.get_time_scale())
+
+
+# ---- open ------------------------------------------------------------------------------------------------------
+
+func _host_open() -> bool:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_write("host_up", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins", ""):
+		return false
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	if not _ok(await _enter_game(), "host: the game is ready", ""):
+		return false
+	await _quiet_level()
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0]
+	await _sleep(1.0)
+	return true
+
+
+func _quiet_level() -> void:
+	var sp: WaveSpawner = _game.spawner
+	await _wait(func() -> bool: return sp.get_wave() >= 1, 60.0)
+	sp.stop()
+	_game.debug_kill_enemies()
+
+
+func _client_open() -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "client: the host is up", ""):
+		return false
+	_ok(_s.join(LOCAL) == OK, "client: joins", "")
+	if not _ok(await _enter_game(), "client: the game is ready", ""):
+		return false
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0] if not roster.get_remote_players().is_empty() else null
+	return true
+
+
+func _watch_from_file() -> void:
+	if FileAccess.file_exists("%s/watch" % _dir):
+		var ids: PackedInt32Array = PackedInt32Array()
+		for s: String in _read("watch").split(" ", false):
+			ids.append(int(s))
+		_watch = ids
+
+
+func _set_watch(ids: Array[int]) -> void:
+	for id: int in ids:
+		if not _watch.has(id):
+			_watch.append(id)
+	_write("watch", " ".join(Array(_watch).map(func(i: int) -> String: return str(i))))
+
+
+func _rested(p: PushableProp) -> bool:
+	return not p.is_tumbling() and p.is_resting()
+
+
+func _wait_rest(props: Array, seconds: float) -> bool:
+	return await _wait(func() -> bool: return props.all(func(p: PushableProp) -> bool: return _rested(p)), seconds)
+
+
+func _is_table(p: PushableProp) -> bool:
+	return p.data != null and p.data.resource_path.contains("table")
+
+
+## Props of the level sorted by net id, tables first.
+func _props_by_id() -> Array[PushableProp]:
+	var list: Array[PushableProp] = _game.get_level().get_pushable_props()
+	list.sort_custom(func(a: PushableProp, b: PushableProp) -> bool:
+		if _is_table(a) != _is_table(b):
+			return _is_table(a)
+		return PropSync.net_id_of(a) < PropSync.net_id_of(b))
+	return list
+
+
+## A free spot [param gap] m off prop's footprint along one of 8 directions, away from the other props: [spot, dir].
+func _spot_by(prop: PushableProp, gap: float, avoid: Array) -> Array:
+	var ext: Vector2 = prop.get_footprint_extents()
+	for k: int in 8:
+		var a: float = float(k) * TAU / 8.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var edge: Vector3 = prop.closest_footprint_point(prop.global_position + d * 5.0)
+		var spot: Vector3 = _flat(edge) + d * gap + Vector3(0.0, prop.global_position.y, 0.0)
+		spot = NavigationServer3D.map_get_closest_point(_nav_map(), spot)
+		if _flat(spot - (_flat(edge) + d * gap)).length() > 0.3:
+			continue
+		var clear: bool = true
+		for other: PushableProp in _game.get_level().get_pushable_props():
+			if other != prop and _flat(other.closest_footprint_point(spot) - spot).length() < gap + 0.6:
+				clear = false
+		for p: Variant in avoid:
+			if _flat((p as Vector3) - spot).length() < 3.0:
+				clear = false
+		if clear:
+			return [spot, d, ext]
+	return []
+
+
+# ---- props -----------------------------------------------------------------------------------------------------
+
+func _props_host() -> void:
+	_ok(_ps != null and _ps.is_sender() and int(_ps.get_host_stats()[&"tracked"]) > 0 and int(_ps.get_host_stats()[&"teammates"]) == 1,
+			"host: a PropSync sends this level's props and keeps one teammate body", "%s" % (_ps.get_host_stats() if _ps != null else {}))
+	var props: Array[PushableProp] = _props_by_id()
+	if not _ok(props.size() >= 4, "host: four props to use", "%d props" % props.size()):
+		return
+	var a: PushableProp = props[0]
+	var b: PushableProp = props[1]
+	var c: PushableProp = props[2]
+	var d: PushableProp = props[3]
+	var ids: Array[int] = [PropSync.net_id_of(a), PropSync.net_id_of(b), PropSync.net_id_of(c), PropSync.net_id_of(d)]
+	_info("props A %s %s, B %s, C %s, D %s (tables first; %d props)" % [a.name, ids, b.name, c.name, d.name, props.size()])
+	_set_watch(ids)
+	_write("ids", " ".join(ids.map(func(i: int) -> String: return str(i))))
+	await _sleep(1.0)
+	# A thrown (the blast's own throw), B pushed as an enemy pushes.
+	var thrown: bool = a.blast_throw(a.global_position + Vector3(0.3, 0.2, 0.0), Vector3(0.3, 1.0, 0.2).normalized(), 1.0)
+	await _sleep(0.2)
+	_ok(thrown and a.is_tumbling(), "host: table A tumbles after blast_throw", "thrown %s tumbling %s" % [thrown, a.is_tumbling()])
+	_ok(await _wait_rest([a], 15.0), "host: table A comes to rest", "lying %s tilt %.0f" % [a.is_lying(), a.get_up_tilt_degrees()])
+	var push_dir: Vector3 = _flat(b.global_position - _player().global_position).normalized()
+	var b_start: Vector3 = b.global_position
+	for i: int in 90:
+		b.apply_push(b.closest_footprint_point(b.global_position - push_dir * 3.0 + Vector3.UP * 0.3), push_dir, 1.2, 50.0, null)
+		await physics_frame
+	await _wait_rest([b], 10.0)
+	_info("B pushed %.3f m" % _flat(b.global_position - b_start).length())
+	# At rest nothing is sent.
+	await _wait(func() -> bool: return _ps.get_moving_count() == 0, 15.0)
+	await _sleep(0.5)
+	_write("quiet_go", "1")
+	var r0: int = _ps.get_records_sent()
+	var p0: int = int(_ps.get_host_stats()[&"state_packets"])
+	await _sleep(QUIET_SECONDS)
+	_ok(_ps.get_records_sent() == r0 and int(_ps.get_host_stats()[&"state_packets"]) == p0,
+			"host: nothing sent over %.1f s of every prop at rest" % QUIET_SECONDS,
+			"records %d -> %d, state packets %d -> %d" % [r0, _ps.get_records_sent(), p0, int(_ps.get_host_stats()[&"state_packets"])])
+	await _wait_flag("quiet_done", 20.0)
+	# Teammate body: masks.
+	var bodies: Dictionary = _ps.get_teammate_bodies()
+	var tb: CollisionObject3D = bodies.values()[0] as CollisionObject3D if not bodies.is_empty() else null
+	var near: float = _flat(tb.global_position - _remote.global_position).length() if tb != null else INF
+	_ok(tb != null and tb.collision_layer == LevelBase.LAYER_TEAMMATE_BODY and tb.collision_mask == 0 and near < 0.3,
+			"host: the client's teammate body is on layer 1024 only, mask 0, at its RemotePlayer",
+			"layer %d mask %d, %.3f m from the RemotePlayer" % [tb.collision_layer if tb else -1, tb.collision_mask if tb else -1, near])
+	var line: Array = _find_line(NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position))
+	var probe_e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, line[1] if not line.is_empty() else _player().global_position + Vector3(4, 0, 0), Vector3.FORWARD)
+	var e_mask: int = probe_e.collision_mask if probe_e != null else -1
+	if probe_e != null:
+		probe_e.take_hit(1000000.0, Vector3.ZERO)
+	var shot_masks: Array[int] = []
+	_bullets.fired.connect(func(shot: Bullets.Shot, _o: Vector3, _d: Array[Vector3], _f: Vector3) -> void: shot_masks.append(shot.collision_mask))
+	await _fire_when_ready(_player().global_position + Vector3(0, 1.0, 0) + push_dir * 10.0)
+	await _sleep(0.3)
+	_ok(e_mask >= 0 and e_mask & LevelBase.LAYER_TEAMMATE_BODY == 0 and _player().collision_mask & LevelBase.LAYER_TEAMMATE_BODY == 0
+			and not shot_masks.is_empty() and shot_masks.all(func(m: int) -> bool: return m & LevelBase.LAYER_TEAMMATE_BODY == 0),
+			"host: enemies, the local player and bullets do not see the teammate body",
+			"enemy mask %d, player mask %d, shot masks %s" % [e_mask, _player().collision_mask, shot_masks])
+	# The client walks into C (on its machine); then D is pushed at the client's body here.
+	_write("walk_c", "1")
+	var c_start: Vector3 = c.global_position
+	await _wait_flag("walk_c_done", 30.0)
+	_info("host: C moved %.4f m while the client walked into its copy" % (c.global_position - c_start).length())
+	var spot: Array = _spot_by(d, PUSH_GAP, [_player().global_position])
+	if _ok(not spot.is_empty(), "host: a free spot 1.2 m off table D", ""):
+		_write("stand_d", _vec_text(spot[0]))
+		var there: bool = await _wait(func() -> bool: return _flat(_remote.global_position - (spot[0] as Vector3)).length() < 0.3, 20.0)
+		await _sleep(1.0)
+		var dir: Vector3 = spot[1] as Vector3
+		var d_start: Vector3 = d.global_position
+		for i: int in 240:
+			d.apply_push(d.closest_footprint_point(d.global_position - dir * 3.0 + Vector3.UP * 0.3), dir, 1.2, 50.0, null)
+			await physics_frame
+		await _wait_rest([d], 10.0)
+		var rp: Vector3 = _remote.global_position
+		var gap: float = _flat(d.closest_footprint_point(rp) - rp).length()
+		var moved: float = (d.global_position - d_start).dot(dir)
+		_ok(there and moved >= WALK_CLOSE and gap >= PUSH_KEEP and not d.footprint_contains(rp),
+				"host: table D pushed at the client's teammate body stops at it",
+				"client there %s; D moved %.3f m toward it, footprint %.3f m from the body's centre" % [there, moved, gap])
+	_write("d_done", "1")
+	await _wait_flag("d_seen", 20.0)
+	# Plaza: a railing off the balcony.
+	_game.debug_force_visit_cleared()
+	_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
+	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0), "host: travelled to the plaza", "")
+	_find_syncs()
+	await _quiet_level()
+	await _sleep(2.0)
+	var level: LevelBase = _game.get_level()
+	var g: GrenadeData = _launcher().projectile
+	var fell_rail: PushableProp = null
+	for name: String in RAILS:
+		var rail: PushableProp = level.find_child(name, true, false) as PushableProp
+		var wall: Node3D = level.find_child("Wall_%s" % name, true, false) as Node3D
+		if rail == null or wall == null:
+			continue
+		var out: Vector3 = _flat(wall.global_position - rail.global_position).normalized()
+		var start: Vector3 = rail.global_position
+		var id: int = PropSync.net_id_of(rail)
+		_set_watch([id])
+		await _sleep(0.3)
+		var low: Array[float] = [start.y]
+		var track: Callable = func() -> void: low[0] = minf(low[0], rail.get_drawn_transform().origin.y)
+		physics_frame.connect(track)
+		var grenade: Grenade = (load("res://src/weapons/grenade.tscn") as PackedScene).instantiate() as Grenade
+		grenade.setup(g, 0.0, 1.0, 1.0, null, null, null)
+		root.add_child(grenade)
+		grenade.explode(start - out * 0.45 + Vector3.UP * 0.4, Vector3.UP)
+		await _sleep(0.5)
+		await _wait_rest([rail], 15.0)
+		await _sleep(1.0)
+		physics_frame.disconnect(track)
+		var fell: float = start.y - low[0]
+		_info("railing %s blasted: fell %.2f m (lowest y %.3f), rest y %.3f" % [name, fell, low[0], rail.global_position.y])
+		if fell >= FALL_MIN:
+			fell_rail = rail
+			var wall_off: float = (wall.global_position - start).dot(out)
+			_write("rail", "%d\n%s\n%s\n%.5f\n%.5f\n%.5f" % [id, _vec_text(start), _vec_text(out), wall_off, low[0], _ps.get_prop_pose(id).origin.y])
+			break
+	_ok(fell_rail != null, "host: a railing blasted at the balcony edge fell >= %.0f m" % FALL_MIN, "")
+	if fell_rail == null:
+		_write("rail", "0")
+	await _wait_flag("rail_done", 60.0)
+	# Riders, counters, truth.
+	var hs: Dictionary = _ps.get_host_stats()
+	_info("host prop stats %s, records sent %d" % [hs, _ps.get_records_sent()])
+	_write("riders", str(int(hs[&"rider_events"])))
+	_write("truth.txt", "\n".join(_truth))
+	_check_counters()
+	_write("host_done", "1")
+	await _wait_flag("client_done", 120.0)
+
+
+func _props_client() -> void:
+	_ok(_ps != null and not _ps.is_sender() and int(_ps.get_client_stats()[&"copies"]) > 0
+			and _ps.get_prop_ids().size() == int(_ps.get_client_stats()[&"copies"]),
+			"client: every prop is a copy driven by PropSync", "%s" % (_ps.get_client_stats() if _ps != null else {}))
+	var copies_ok: bool = _game.get_level().get_pushable_props().all(func(p: PushableProp) -> bool: return p.is_copy())
+	_ok(copies_ok, "client: every level prop is a copy (no simulation here)", "")
+	var poll: Callable = func() -> void: _watch_from_file()
+	_tick.on_frame = func() -> void:
+		if Engine.get_process_frames() % 30 == 0:
+			poll.call()
+		_frame_row()
+	if not _ok(await _wait_flag("quiet_go", 120.0), "client: the host's props are at rest", ""):
+		return
+	await _sleep(0.3)
+	var r0: int = _ps.get_records_received()
+	var rr0: int = int(_ps.get_client_stats()[&"rest_records"])
+	await _sleep(QUIET_SECONDS - 0.5)
+	_ok(_ps.get_records_received() == r0 and int(_ps.get_client_stats()[&"rest_records"]) == rr0,
+			"client: nothing received over %.1f s of every prop at rest" % (QUIET_SECONDS - 0.5),
+			"records %d -> %d, rest records %d -> %d" % [r0, _ps.get_records_received(), rr0, int(_ps.get_client_stats()[&"rest_records"])])
+	_write("quiet_done", "1")
+	# Walk into the resting copy C.
+	await _wait_flag("walk_c", 60.0)
+	var ids: PackedStringArray = _read("ids").split(" ", false)
+	var c: PushableProp = _ps.find_prop(int(ids[2]))
+	var host_at: Vector3 = _remote.global_position if _remote != null else Vector3.INF
+	var spot: Array = _spot_by(c, 1.3, [host_at]) if c != null else []
+	if _ok(not spot.is_empty(), "client: a free spot 1.3 m off the resting copy C", ""):
+		_place_local(spot[0])
+		await _sleep(0.5)
+		var before: float = _flat(c.closest_footprint_point(_player().global_position) - _player().global_position).length()
+		var c_at: Vector3 = c.global_position
+		await _walk(-(spot[1] as Vector3), 2.0)
+		var me: Vector3 = _player().global_position
+		var after: float = _flat(c.closest_footprint_point(me) - me).length()
+		_ok(before - after >= WALK_CLOSE and after >= WALK_OUT and not c.footprint_contains(me) and c.global_position.is_equal_approx(c_at),
+				"client: its player walked into the resting copy C and was stopped by it",
+				"footprint %.3f m -> %.3f m from the player's centre; copy moved %.4f m" % [before, after, (c.global_position - c_at).length()])
+	_write("walk_c_done", "1")
+	# Stand where the host pushes D at this body.
+	if await _wait_flag("stand_d", 60.0):
+		_place_local(_text_vec(_read("stand_d")))
+		await _wait_flag("d_done", 30.0)
+		await _sleep(0.5)
+		var d: PushableProp = _ps.find_prop(int(ids[3]))
+		var me: Vector3 = _player().global_position
+		_info("client: copy D's footprint is %.3f m from this player's centre after the host's push" % _flat(d.closest_footprint_point(me) - me).length())
+	_write("d_seen", "1")
+	# Plaza.
+	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 90.0), "client: travelled to the plaza", "")
+	_find_syncs()
+	await _wait(func() -> bool: return int(_ps.get_client_stats()[&"ready_visit"]) == 1 and bool(_ps.get_client_stats()[&"ready_confirmed"]), 20.0)
+	var plaza_from: int = _drawn.size()
+	_tick.on_frame = func() -> void:
+		if Engine.get_process_frames() % 10 == 0:
+			poll.call()
+		_frame_row()
+	if not _ok(await _wait_flag("rail", 120.0), "client: the host blasted the railings", ""):
+		return
+	var rows: PackedStringArray = _read("rail").split("\n")
+	if int(rows[0]) != 0:
+		var rail: PushableProp = _ps.find_prop(int(rows[0]))
+		var start: Vector3 = _text_vec(rows[1])
+		var out: Vector3 = _text_vec(rows[2])
+		var host_low: float = float(rows[4])
+		var low: float = INF
+		for r: String in _drawn.slice(plaza_from):
+			var f: PackedStringArray = r.split(" ")
+			if int(f[1]) == 1000 + int(rows[0]):
+				low = minf(low, float(f[3]))
+		# Fix round 1: run 1 compared the lowest y, a one-physics-frame floor dip on the host (-0.058 m) that a 30 Hz stream
+		# never carries; the copy is now held to the host's rest y (same 0.05 m) after a fall of >= 3 m.
+		var rest_y: float = _ps.get_prop_pose(int(rows[0])).origin.y
+		_ok(rail != null and start.y - low >= FALL_MIN and absf(rest_y - float(rows[5])) <= FALL_SAME,
+				"client: the railing's copy fell off the balcony and lies where the host's lies",
+				"copy fell %.3f m (lowest drawn y %.3f; host lowest %.3f, started %.3f); rest y %.4f here, %.4f on the host" % [start.y - low, low, host_low, start.y, rest_y, float(rows[5])])
+		# Walk out through the gap at the wall.
+		_place_local(start - out * 0.6)
+		await _sleep(0.5)
+		var y0: float = _player().global_position.y
+		await _walk(out, 2.0)
+		var me: Vector3 = _player().global_position
+		var past: float = (me - start).dot(out)
+		var wall_off: float = float(rows[3])
+		_ok(past <= wall_off - WALL_SHORT and absf(me.y - y0) <= 0.5, "client: its player walking out through the gap is stopped by the balcony wall",
+				"%.3f m out of the railing's line (wall centre plane %.3f m), y %.3f -> %.3f" % [past, wall_off, y0, me.y])
+	_write("rail_done", "1")
+	await _wait_flag("host_done", 120.0)
+	await _sleep(0.5)
+	var cs: Dictionary = _ps.get_client_stats()
+	_info("client prop stats %s, records received %d" % [cs, _ps.get_records_received()])
+	var host_riders: int = int(_read("riders"))
+	_ok(int(cs[&"rider_events"]) == host_riders and int(cs[&"riders_applied"]) == int(cs[&"rider_events"]),
+			"client: the riders dropped here when they dropped on the host",
+			"host %d rider events, client %d received / %d applied" % [host_riders, int(cs[&"rider_events"]), int(cs[&"riders_applied"])])
+	_prop_errors()
+	_check_counters()
+	_write("client_done", "1")
+
+
+func _prop_errors() -> void:
+	var truth: Dictionary = {}
+	for row: String in _read("truth.txt").split("\n", false):
+		var f: PackedStringArray = row.split(" ")
+		var id: int = int(f[1])
+		if not truth.has(id):
+			truth[id] = []
+		(truth[id] as Array).append([int(f[0]), Vector3(float(f[2]), float(f[3]), float(f[4])),
+				Quaternion(float(f[5]), float(f[6]), float(f[7]), float(f[8])), Vector3(float(f[9]), float(f[10]), float(f[11])), int(f[12])])
+	_write("drawn.txt", "\n".join(_drawn))
+	var rest_worst: Array = []
+	var sets: Dictionary = {"moving": [[], [], []], "rest": [[], [], []]}
+	var skipped: int = 0
+	var worst: Array = [0.0, ""]
+	for row: String in _drawn:
+		var f: PackedStringArray = row.split(" ")
+		var list: Array = truth.get(int(f[1]), [])
+		var stamp: int = int(f[0])
+		if list.is_empty() or stamp < int(list[0][0]) or stamp > int(list[list.size() - 1][0]):
+			skipped += 1
+			continue
+		var lo: int = 0
+		var hi: int = list.size() - 1
+		while hi - lo > 1:
+			var mid: int = (lo + hi) / 2
+			if int(list[mid][0]) <= stamp:
+				lo = mid
+			else:
+				hi = mid
+		var a: Array = list[lo]
+		var b: Array = list[hi]
+		var span: float = float(int(b[0]) - int(a[0]))
+		if span > 1000.0:
+			# A gap in the host's record (the travel between levels): not comparable.
+			skipped += 1
+			continue
+		var t: float = clampf(float(stamp - int(a[0])) / span, 0.0, 1.0) if span > 0.0 else 0.0
+		var pos: Vector3 = (a[1] as Vector3).lerp(b[1] as Vector3, t)
+		var q: Quaternion = (a[2] as Quaternion).normalized().slerp((b[2] as Quaternion).normalized(), t)
+		var col: Vector3 = (a[3] as Vector3).lerp(b[3] as Vector3, t)
+		var at: Vector3 = Vector3(float(f[2]), float(f[3]), float(f[4]))
+		var mq: Quaternion = Quaternion(float(f[5]), float(f[6]), float(f[7]), float(f[8])).normalized()
+		var mc: Vector3 = Vector3(float(f[9]), float(f[10]), float(f[11]))
+		var key: String = "rest" if int(a[4]) == 1 and int(b[4]) == 1 else "moving"
+		var pe: float = at.distance_to(pos)
+		(sets[key][0] as Array).append(pe)
+		(sets[key][1] as Array).append(rad_to_deg(mq.angle_to(q)))
+		(sets[key][2] as Array).append(mc.distance_to(col) if is_finite(mc.x) and is_finite(col.x) else 0.0)
+		if key == "rest" and pe > REST_POS:
+			rest_worst.append("key %s stamp %d client %s host %s span %d" % [f[1], stamp, at, pos, int(span)])
+		if pe > float(worst[0]):
+			worst = [pe, "prop %s stamp %d (%s)" % [f[1], stamp, key]]
+	_info("prop pose rows: %d moving, %d at rest, %d outside the host's record; worst %.4f m at %s" % [(sets["moving"][0] as Array).size(),
+			(sets["rest"][0] as Array).size(), skipped, worst[0], worst[1]])
+	_info("rest rows over %.3f m: %d; first %s" % [REST_POS, rest_worst.size(), rest_worst.slice(0, 6)])
+	for key: String in ["moving", "rest"]:
+		var st: Array = []
+		for k: int in 3:
+			var v: Array = sets[key][k]
+			var mean: float = 0.0
+			var mx: float = 0.0
+			for e: float in v:
+				mean += e
+				mx = maxf(mx, e)
+			st.append([mean / maxf(v.size(), 1.0), mx, v.size()])
+		_info("prop %s: position mean %.4f max %.4f m; rotation mean %.3f max %.3f deg; collider mean %.4f max %.4f m (%d rows)"
+				% [key, st[0][0], st[0][1], st[1][0], st[1][1], st[2][0], st[2][1], st[0][2]])
+		if key == "moving":
+			_ok(int(st[0][2]) > 60 and float(st[0][0]) <= MOVE_MEAN and float(st[0][1]) <= MOVE_MAX,
+					"client: moving props' drawn position against the host's (mean <= %.2f, max <= %.2f m)" % [MOVE_MEAN, MOVE_MAX],
+					"mean %.4f max %.4f m over %d rows" % [st[0][0], st[0][1], st[0][2]])
+			_ok(int(st[0][2]) > 60 and float(st[1][0]) <= ROT_MEAN and float(st[1][1]) <= ROT_MAX,
+					"client: moving props' drawn rotation against the host's (mean <= %.0f, max <= %.0f deg)" % [ROT_MEAN, ROT_MAX],
+					"mean %.3f max %.3f deg" % [st[1][0], st[1][1]])
+			_ok(int(st[0][2]) > 60 and float(st[2][0]) <= MOVE_MEAN and float(st[2][1]) <= MOVE_MAX,
+					"client: moving copies' colliders sit at the drawn pose (against the host's collider)", "mean %.4f max %.4f m" % [st[2][0], st[2][1]])
+		else:
+			_ok(int(st[0][2]) > 60 and float(st[0][1]) <= REST_POS and float(st[1][1]) <= REST_ROT and float(st[2][1]) <= REST_POS,
+					"client: props at rest are drawn at the host's pose (<= %.3f m, <= %.1f deg), collider too" % [REST_POS, REST_ROT],
+					"position max %.5f m, rotation max %.3f deg, collider max %.5f m over %d rows" % [st[0][1], st[1][1], st[2][1], st[0][2]])
+
+
+# ---- zones -----------------------------------------------------------------------------------------------------
+
+## Median per-frame horizontal speed of rows [from, to) at [param column] whose position is (inside) or is not within
+## [param radius] - 0.3 / beyond radius + 0.3 of [param center], skipping the first 0.3 s.
+func _speed(from: int, to: int, column: int, center: Vector3, radius: float, inside: bool) -> Array:
+	var speeds: Array[float] = []
+	for i: int in range(from + 18, to):
+		var a: Vector3 = _rows[i - 1][column]
+		var b: Vector3 = _rows[i][column]
+		if not a.is_finite() or not b.is_finite():
+			continue
+		var r: float = _flat(b - center).length()
+		if (inside and r > radius - 0.3) or (not inside and r < radius + 0.3):
+			continue
+		var dt: float = float(int(_rows[i][0]) - int(_rows[i - 1][0])) / 1000000.0
+		if dt > 0.0 and _flat(b - a).length() / dt <= TELEPORT_SPEED:
+			speeds.append(_flat(b - a).length() / dt)
+	var fast: float = 0.0
+	for s: float in speeds:
+		fast = maxf(fast, s)
+	var moving: Array[float] = speeds.filter(func(s: float) -> bool: return s > fast * 0.5)
+	return [_median(moving), moving.size()]
+
+
+func _zone_text() -> String:
+	return "%s" % [_zs.get_zone_list().map(func(z: Dictionary) -> String: return "host id %d owner %d centre %s left %.2f" % [z["host_id"], z["owner_peer"], z["center"], z["time_left"]])]
+
+
+func _zones_host() -> void:
+	_ok(_zs != null and _zs.is_host_side() and _tz.get_authority() == TimeZones.Authority.HOST, "host: ZoneSync on the host side, TimeZones authority HOST", "")
+	var line: Array = _find_open_zone()
+	if not _ok(not line.is_empty(), "host: an open spot for the zones (a clear 7 m walk through it, 7 m to one side, 4.5 m to the other; props included)", ""):
+		return
+	var z: Vector3 = line[1]
+	var d: Vector3 = line[2]
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	_write("z_at", "%s\n%s" % [_vec_text(z), _vec_text(side)])
+	_place_local(line[0])
+	var client_id: int = _remote.get_peer_id()
+	# Baseline walk of this player (no zone yet) along the line it walks again across the client's zone.
+	await _sleep(1.5)
+	var hb_from: int = _rows.size()
+	_write("hbase_go", "1")
+	await _walk(d, WALK_SECONDS)
+	_write("hbase_done", "1")
+	var h_base: Array = _speed(hb_from, _rows.size(), 5, z, 0.0, false)
+	_place_local(line[0])
+	# Baseline walk of the client (outside every zone), seen here.
+	await _wait_flag("base_go", 60.0)
+	var base_from: int = _rows.size()
+	await _wait_flag("base_done", 20.0)
+	await _sleep(0.3)
+	var base: Array = _speed(base_from, _rows.size(), 6, z, 0.0, false)
+	# A: the client's zone.
+	if not _ok(await _wait(func() -> bool: return int(_zs.get_stats()["accepted"]) >= 1, 30.0), "host: the client's zone request was accepted", "%s" % _zs.get_stats()):
+		return
+	var zone: TimeZones.Zone = _tz.get_zones()[0] if _tz.get_zone_count() > 0 else null
+	_ok(zone != null and zone.owner == _remote and zone.owner_peer == client_id and _tz.get_zone_count() == 1,
+			"host: placed the client's zone here, owned by its RemotePlayer", "%s" % _zone_text())
+	if zone == null:
+		return
+	_write("zone1", _vec_text(zone.center))
+	# The host walks across the client's zone (a teammate inside someone else's zone).
+	_place_local(line[0])
+	await _sleep(0.3)
+	var walk_from: int = _rows.size()
+	_write("hwalk_go", "1")
+	await _walk(d, WALK_SECONDS)
+	var walk_to: int = _rows.size()
+	_write("hwalk_done", "1")
+	var out_s: Array = h_base
+	var in_s: Array = _speed(walk_from, walk_to, 5, zone.center, zone.radius, true)
+	var unscaled: bool = true
+	for i: int in range(walk_from, walk_to):
+		var p: Vector3 = _rows[i][5]
+		if _flat(p - zone.center).length() < zone.radius - 0.3 and _tz.time_scale_at(p, _player()) != 1.0:
+			unscaled = false
+	var ratio: float = float(in_s[0]) / float(out_s[0])
+	_ok(int(in_s[1]) > 10 and int(out_s[1]) > 5 and absf(ratio - 1.0) <= SPEED_TOL and _tz.time_scale_at(zone.center) < 1.0,
+			"host: its player inside the client's zone walks at full speed (D6)",
+			"inside %.3f m/s (%d frames), outside %.3f m/s (%d frames): x%.4f; scale at the centre %.3f" % [in_s[0], in_s[1], out_s[0], out_s[1], ratio, _tz.time_scale_at(zone.center)])
+	_ok(unscaled, "host: time_scale_at(its position, its player) is 1.0 on every inside frame", "")
+	# Its gun fired inside the client's zone (the client checks the voices).
+	_holder.give_gun(load(MARKSMAN_PATH) as GunData)
+	_place_local(line[0])
+	await _sleep(0.3)
+	for k: int in 2:
+		await _fire_when_ready(zone.center - d * 3.0 + Vector3.UP * 4.0)
+		await _sleep(0.4)
+	_write("shots_done", "1")
+	# The client's zone ends on both.
+	await _wait_flag("zone1_ended", 20.0)
+	var gone: bool = await _wait(func() -> bool: return _tz.get_zone_count() == 0, 1.5)
+	_ok(gone, "host: the client's zone ended here too", "%s" % _zone_text())
+	# B: the host's own zone, an enemy inside, the client walking inside, a bullet and a grenade through it.
+	_place_local(z)
+	await _wait_flag("at_z2", 20.0)
+	_pin_rate = RATE_SLOW
+	await _sleep(0.3)
+	var placed: bool = _shift.try_activate()
+	_pin_rate = RATE_NORMAL
+	var own: TimeZones.Zone = _tz.get_zone(_shift.get_zone_id())
+	_ok(placed and own != null and own.owner == _player() and int(_zs.get_stats()["adds_sent"]) >= 2,
+			"host: its own Shift placed a zone here, owned by its player, and sent it", "%s" % _zone_text())
+	if own == null:
+		return
+	_write("zone2", _vec_text(own.center))
+	_walker = _spawn_still(EnemyData.Kind.MELEE, NavigationServer3D.map_get_closest_point(_nav_map(), own.center - side * 4.0), side)
+	if _walker != null:
+		_walker.debug_freeze_ai = false
+		_enemy_id = _net_id(_walker)
+	# Fix round 2: a still ranged enemy inside the zone; its shot voice (an AudioStreamPlayer3D under it) must be re-pitched
+	# on both machines (run 2's melee enemy carries no voice).
+	var voiced: EnemyBase = _spawn_still(EnemyData.Kind.RANGED, NavigationServer3D.map_get_closest_point(_nav_map(), own.center - side * 2.0), side)
+	_info("host: a still ranged enemy inside the zone, shot voice %s" % [voiced.get(&"_shot_player") if voiced != null else null])
+	_write("enemy", str(_enemy_id))
+	_place_local(line[0])
+	await _rows_mark("cwalk_go")
+	await _wait_flag("cwalk_done", 20.0)
+	await _sleep(0.3)
+	var c_in: Array = _speed(int(_read_mark()), _rows.size(), 6, own.center, own.radius, true)
+	_check_remote_scale(int(_read_mark()), own)
+	var rb: float = float(c_in[0]) / float(base[0])
+	_ok(int(c_in[1]) > 10 and int(base[1]) > 10 and absf(rb - 1.0) <= SPEED_TOL, "host: the client's RemotePlayer walks inside the host's zone at its outside speed",
+			"inside %.3f m/s (%d frames), outside before %.3f m/s (%d frames): x%.4f" % [c_in[0], c_in[1], base[0], base[1], rb])
+	# A bullet and a grenade through the zone.
+	var mask_seen: Array[int] = []
+	await _fire_when_ready(own.center + d * 6.0 + Vector3.UP * 1.6)
+	await _sleep(0.5)
+	_holder.give_gun(_launcher())
+	await _sleep(0.5)
+	await _fire_when_ready(own.center + side * 3.0 - d * 2.0)
+	await _sleep(3.0)
+	var scales: Array[float] = _enemy_scales
+	_ok(not scales.is_empty() and scales.filter(func(s: float) -> bool: return s < 1.0).size() > scales.size() / 2,
+			"host: the enemy inside the host's zone runs slowed (D6)", "%d of %d frames below 1.0, min %.3f" % [scales.filter(func(s: float) -> bool: return s < 1.0).size(), scales.size(), scales.min() if not scales.is_empty() else 1.0])
+	_ok(int(_zone_bullets[0]) > 0 and float(_zone_bullets[1]) < 1.0, "host: a bullet inside the zone was slowed", "%d bullet-frames inside, min scale %.3f" % [_zone_bullets[0], _zone_bullets[1]])
+	_ok(int(_zone_grenades[0]) > 0 and float(_zone_grenades[1]) < 1.0, "host: a grenade inside the zone was slowed", "%d grenade-frames inside, min scale %.3f" % [_zone_grenades[0], _zone_grenades[1]])
+	_write("enemy_truth.txt", "\n".join(_enemy_truth))
+	_write("flyers_done", "1")
+	await _wait(func() -> bool: return _tz.get_zone_count() == 0, 10.0)
+	# C: cheats (raw requests from the client).
+	var before: Dictionary = _zs.get_stats()
+	_write("cheat_go", "1")
+	await _wait_flag("cheat_done", 30.0)
+	await _sleep(1.0)
+	var after: Dictionary = _zs.get_stats()
+	var far: Vector3 = _text_vec(_read("cheat_far"))
+	var far_placed: bool = _tz.get_zones().any(func(zz: TimeZones.Zone) -> bool: return zz.center.distance_to(far) < 1.0)
+	_ok(int(after.get("refused_origin", 0)) > int(before.get("refused_origin", 0)) and int(after.get("refused_rate", 0)) > int(before.get("refused_rate", 0)) and not far_placed,
+			"host: refused a request 20 m from the placer (ORIGIN) and one too soon (RATE)", "before %s after %s" % [before, after])
+	_info("host zone stats %s; voices re-pitched: player %d, enemy %d" % [after, _voice_players, _voice_enemies])
+	_ok(_voice_players == 0, "host: no voice under a player is re-pitched", "%d player voice-frames" % _voice_players)
+	_ok(_voice_enemies > 0, "host: an enemy's voice inside the zone is re-pitched", "%d enemy voice-frames" % _voice_enemies)
+	_check_counters()
+	_write("host_done", "1")
+	await _wait_flag("client_done", 60.0)
+
+
+var _mark: int = 0
+
+
+func _rows_mark(flag: String) -> void:
+	_mark = _rows.size()
+	await _wait_flag(flag, 30.0)
+	_mark = _rows.size()
+
+
+func _read_mark() -> int:
+	return _mark
+
+
+## Host: the client's RemotePlayer inside a zone is never scaled (time_scale_at with it as exclude).
+func _check_remote_scale(from: int, zone: TimeZones.Zone) -> void:
+	var bad: int = 0
+	var inside: int = 0
+	for i: int in range(from, _rows.size()):
+		var p: Vector3 = _rows[i][6]
+		if p.is_finite() and _flat(p - zone.center).length() < zone.radius - 0.3:
+			inside += 1
+			if _tz.time_scale_at(p, _remote) != 1.0:
+				bad += 1
+	_ok(inside > 0 and bad == 0, "%s: time_scale_at(the teammate's position, the teammate) is 1.0 on every inside frame" % _role.split("-")[1],
+			"%d inside frames, %d scaled" % [inside, bad])
+
+
+func _zones_client() -> void:
+	_ok(_zs != null and not _zs.is_host_side() and _tz.get_authority() == TimeZones.Authority.MIRROR and _shift.zone_requester.is_valid(),
+			"client: ZoneSync mirrors, TimeZones authority MIRROR, the Shift asks the host", "")
+	if not _ok(await _wait_flag("z_at", 60.0), "client: told where the zone goes", ""):
+		return
+	var zr: PackedStringArray = _read("z_at").split("\n")
+	var z: Vector3 = _text_vec(zr[0])
+	var side: Vector3 = _text_vec(zr[1])
+	_place_local(z)
+	# The host's baseline walk (no zone), seen here.
+	await _wait_flag("hbase_go", 30.0)
+	var hb_from: int = _rows.size()
+	await _wait_flag("hbase_done", 20.0)
+	await _sleep(0.3)
+	var h_base: Array = _speed(hb_from, _rows.size(), 6, z, 0.0, false)
+	await _sleep(1.0)
+	# Baseline walk (no zone).
+	var base_from: int = _rows.size()
+	_write("base_go", "1")
+	await _walk(side, WALK_SECONDS)
+	_write("base_done", "1")
+	var base: Array = _speed(base_from, _rows.size(), 5, z, 0.0, false)
+	_place_local(z)
+	await _sleep(0.5)
+	# A: this player's Shift.
+	var events: Array[Array] = []
+	_shift.ability_started.connect(func(k: StringName) -> void: events.append(["start", k, Time.get_ticks_msec()]))
+	_shift.ability_ended.connect(func(k: StringName) -> void: events.append(["end", k, Time.get_ticks_msec()]))
+	var answered: Array[Array] = []
+	_zs.request_answered.connect(func(rid: int, hid: int, sec: float) -> void: answered.append([rid, hid, sec]))
+	_pin_rate = RATE_SLOW
+	await _sleep(0.3)
+	var pressed: int = Time.get_ticks_msec()
+	var started: bool = _shift.try_activate()
+	_pin_rate = RATE_NORMAL
+	var rid: int = _shift.get_zone_request_id()
+	_ok(started and rid != 0 and int(_zs.get_stats()["requests_sent"]) == 1 and _tz.get_zone_count() == 0,
+			"client: the Shift sent a zone request and placed nothing itself", "request %d, %s" % [rid, _zs.get_stats()])
+	var got: bool = await _wait(func() -> bool: return _shift.get_zone_id() != 0, 3.0)
+	var zone: TimeZones.Zone = _tz.get_zone(_shift.get_zone_id())
+	_ok(got and zone != null and zone.owner == _player() and _tz.get_zone_count() == 1 and not answered.is_empty(),
+			"client: mirrored its zone (count 1, owner its own Player) and the Shift took it", "answer %s, %s" % [answered, _zone_text()])
+	if zone == null:
+		return
+	await _wait_flag("zone1", 10.0)
+	var hc: Vector3 = _text_vec(_read("zone1"))
+	_ok(zone.center.distance_to(hc) <= CENTRE_SAME, "client: its zone's centre is the host's", "%.7f m" % zone.center.distance_to(hc))
+	# The host walks across this zone: seen from here.
+	await _wait_flag("hwalk_go", 20.0)
+	var hw_from: int = _rows.size()
+	await _wait_flag("hwalk_done", 20.0)
+	await _sleep(0.3)
+	var out_s: Array = h_base
+	var in_s: Array = _speed(hw_from, _rows.size(), 6, zone.center, zone.radius, true)
+	var ratio: float = float(in_s[0]) / float(out_s[0])
+	_ok(int(in_s[1]) > 10 and int(out_s[1]) > 3 and absf(ratio - 1.0) <= SPEED_TOL, "client: the host's RemotePlayer walks across this zone at full speed",
+			"inside %.3f m/s (%d frames), outside %.3f m/s (%d frames): x%.4f" % [in_s[0], in_s[1], out_s[0], out_s[1], ratio])
+	_check_remote_scale(hw_from, zone)
+	await _wait_flag("shots_done", 20.0)
+	# The effect ends as in solo, then the cooldown; the zone ends here.
+	await _wait(func() -> bool: return not _shift.is_active(), 10.0)
+	var ended_at: int = Time.get_ticks_msec()
+	var span: float = (ended_at - pressed) / 1000.0
+	_ok(not _shift.is_active() and span >= 6.8 and span <= 7.5 and _shift.get_cooldown_left() >= 7.5,
+			"client: the slow motion ran %.0f s and the cooldown followed, as in solo" % _shift.data.slow_seconds,
+			"effect %.2f s, cooldown left %.2f s, events %s" % [span, _shift.get_cooldown_left(), events])
+	var gone: bool = await _wait(func() -> bool: return _tz.get_zone_count() == 0, 1.0)
+	_ok(gone, "client: its zone ended here with the effect", "%s; stats %s" % [_zone_text(), _zs.get_stats()])
+	_write("zone1_ended", "1")
+	# B: the host's zone, this player inside it.
+	_place_local(z + side * 2.0)
+	await _sleep(0.3)
+	_write("at_z2", "1")
+	var got2: bool = await _wait(func() -> bool: return _tz.get_zone_count() == 1, 5.0)
+	await _wait_flag("zone2", 10.0)
+	var zone2: TimeZones.Zone = _tz.get_zones()[0] if got2 else null
+	var hc2: Vector3 = _text_vec(_read("zone2"))
+	_ok(zone2 != null and zone2.owner == _remote and zone2.owner_peer == SessionService.HOST_PEER_ID and zone2.center.distance_to(hc2) <= CENTRE_SAME,
+			"client: the host's zone shows here (owner its RemotePlayer, centre the host's)", "%s; %.7f m" % [_zone_text(), zone2.center.distance_to(hc2) if zone2 else INF])
+	if zone2 == null:
+		return
+	await _wait_flag("enemy", 10.0)
+	_enemy_id = int(_read("enemy"))
+	await _sleep(0.5)
+	_place_local(z)
+	await _sleep(0.3)
+	var cw_from: int = _rows.size()
+	_write("cwalk_go", "1")
+	await _walk(side, WALK_SECONDS)
+	_write("cwalk_done", "1")
+	var c_in: Array = _speed(cw_from, _rows.size(), 5, zone2.center, zone2.radius, true)
+	var unscaled: bool = true
+	for i: int in range(cw_from, _rows.size()):
+		var p: Vector3 = _rows[i][5]
+		if _flat(p - zone2.center).length() < zone2.radius - 0.3 and _tz.time_scale_at(p, _player()) != 1.0:
+			unscaled = false
+	var rb: float = float(c_in[0]) / float(base[0])
+	_ok(int(c_in[1]) > 10 and absf(rb - 1.0) <= SPEED_TOL and unscaled and _tz.time_scale_at(zone2.center) < 1.0,
+			"client: its player walks inside the host's zone at full speed and is never scaled (D6)",
+			"inside %.3f m/s (%d frames), outside before %.3f m/s: x%.4f; unscaled %s" % [c_in[0], c_in[1], base[0], rb, unscaled])
+	await _wait_flag("flyers_done", 30.0)
+	_ok(int(_zone_bullets[0]) > 0 and float(_zone_bullets[1]) < 1.0, "client: the host's bullet inside the zone was slowed here", "%d bullet-frames, min %.3f" % [_zone_bullets[0], _zone_bullets[1]])
+	_ok(int(_zone_grenades[0]) > 0 and float(_zone_grenades[1]) < 1.0, "client: the host's grenade inside the zone was slowed here", "%d grenade-frames, min %.3f" % [_zone_grenades[0], _zone_grenades[1]])
+	_enemy_error()
+	await _wait(func() -> bool: return _tz.get_zone_count() == 0, 10.0)
+	# C: cheats.
+	await _wait_flag("cheat_go", 30.0)
+	await _sleep(1.2)
+	var refused0: int = int(_zs.get_stats()["refused"])
+	var far: Vector3 = _player().global_position + side * 20.0
+	_write("cheat_far", _vec_text(far))
+	_raw_request(901, far, 1.0)
+	await _sleep(1.5)
+	_raw_request(902, _player().global_position, 1.0)
+	_raw_request(903, _player().global_position, 1.0)
+	await _sleep(1.0)
+	var refused: int = int(_zs.get_stats()["refused"]) - refused0
+	_ok(refused >= 2, "client: the host answered the cheating requests with REFUSED", "%d refusals; %s" % [refused, _zs.get_stats()])
+	_write("cheat_done", "1")
+	await _wait_flag("host_done", 60.0)
+	_info("client zone stats %s; voices re-pitched: player %d, enemy %d" % [_zs.get_stats(), _voice_players, _voice_enemies])
+	_ok(_voice_players == 0, "client: no voice under a player (the host's shots in this zone) is re-pitched", "%d player voice-frames" % _voice_players)
+	_ok(_voice_enemies > 0, "client: an enemy's voice inside the host's zone is re-pitched here", "%d enemy voice-frames" % _voice_enemies)
+	_check_counters()
+	_write("client_done", "1")
+
+
+func _raw_request(request_id: int, feet: Vector3, seconds: float) -> void:
+	var p: PackedByteArray = PackedByteArray()
+	p.resize(ZoneSync.HEADER_SIZE + ZoneSync.REQUEST_SIZE)
+	p.encode_u8(0, ZoneSync.MAGIC)
+	p.encode_u8(1, ZoneSync.VERSION)
+	p.encode_u8(2, ZoneSync.Kind.REQUEST)
+	p.encode_u32(3, (Engine.get_physics_frames() * ZoneSync.TIME_UNITS_PER_SECOND / Engine.physics_ticks_per_second) & 0xFFFFFFFF)
+	p.encode_u16(7, int(_zs.get(&"_ready_visit")) & 0xFFFF)
+	var at: int = ZoneSync.HEADER_SIZE
+	p.encode_u16(at, request_id)
+	p.encode_u8(at + 2, int(_zs.call(&"_kind_index", _shift.zone_data)) if _zs.has_method(&"_kind_index") else 0)
+	p.encode_float(at + 3, feet.x)
+	p.encode_float(at + 7, feet.y)
+	p.encode_float(at + 11, feet.z)
+	p.encode_float(at + 15, seconds)
+	(get_multiplayer() as SceneMultiplayer).send_bytes(p, SessionService.HOST_PEER_ID, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+
+
+func _enemy_error() -> void:
+	var truth: Array = []
+	for row: String in _read("enemy_truth.txt").split("\n", false):
+		var f: PackedStringArray = row.split(" ")
+		truth.append([int(f[0]), Vector3(float(f[2]), float(f[3]), float(f[4]))])
+	var errors: Array[float] = []
+	for row: String in _enemy_drawn:
+		var f: PackedStringArray = row.split(" ")
+		var stamp: int = int(f[0])
+		if truth.is_empty() or stamp < int(truth[0][0]) or stamp > int(truth[truth.size() - 1][0]):
+			continue
+		var lo: int = 0
+		var hi: int = truth.size() - 1
+		while hi - lo > 1:
+			var mid: int = (lo + hi) / 2
+			if int(truth[mid][0]) <= stamp:
+				lo = mid
+			else:
+				hi = mid
+		var span: float = float(int(truth[hi][0]) - int(truth[lo][0]))
+		var t: float = clampf(float(stamp - int(truth[lo][0])) / span, 0.0, 1.0) if span > 0.0 else 0.0
+		errors.append(Vector3(float(f[2]), float(f[3]), float(f[4])).distance_to((truth[lo][1] as Vector3).lerp(truth[hi][1] as Vector3, t)))
+	var mean: float = 0.0
+	var mx: float = 0.0
+	for e: float in errors:
+		mean += e
+		mx = maxf(mx, e)
+	mean /= maxf(errors.size(), 1.0)
+	var host_moved: float = (truth[truth.size() - 1][1] as Vector3).distance_to(truth[0][1]) if truth.size() > 1 else 0.0
+	_info("slowed enemy puppet error over %d frames: mean %.4f m, max %.4f m (the host's enemy moved %.2f m over %d rows)" % [errors.size(), mean, mx, host_moved, truth.size()])
+	_ok(errors.size() > 60 and mean <= ENEMY_MEAN and mx <= ENEMY_MAX, "client: the slowed enemy's puppet follows the host's (mean <= %.2f, max <= %.2f m)" % [ENEMY_MEAN, ENEMY_MAX],
+			"mean %.4f max %.4f m over %d frames" % [mean, mx, errors.size()])
+
+
+# ---- time ------------------------------------------------------------------------------------------------------
+
+func _spawn_walker() -> EnemyBase:
+	var me: Vector3 = _player().global_position
+	for away: float in [25.0, 20.0, 15.0, 12.0]:
+		for k: int in 16:
+			var a: float = float(k) * TAU / 16.0
+			var want: Vector3 = me + Vector3(cos(a), 0.0, sin(a)) * away
+			var at: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), want)
+			if Vector2(at.x - want.x, at.z - want.z).length() < 0.5:
+				var e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, at, (me - at).normalized())
+				if e != null:
+					e.debug_freeze_ai = false
+				return e
+	return null
+
+
+func _step(i: int, column: int) -> float:
+	var a: Vector3 = _rows[i - 1][column]
+	var b: Vector3 = _rows[i][column]
+	return _flat(b - a).length() if a.is_finite() and b.is_finite() else NAN
+
+
+func _median_step(from: int, to: int, column: int) -> float:
+	var v: Array[float] = []
+	for i: int in range(maxi(from, 1), to):
+		var s: float = _step(i, column)
+		if not is_nan(s):
+			v.append(s)
+	return _median(v)
+
+
+func _check_world_moves(who: String) -> void:
+	var hs: Array[int] = []
+	for i: int in _rows.size():
+		if float(_rows[i][2]) < 1.0:
+			hs.append(i)
+	if not _ok(not hs.is_empty(), "%s: the killer's own view held still for its hitstop (PlayerTime multiplier and view scale < 1)" % who,
+			"min multiplier %.3f" % _rows.map(func(r: Array) -> float: return float(r[2])).min()):
+		return
+	var min_view: float = 1.0
+	for i: int in hs:
+		min_view = minf(min_view, float(_rows[i][3]))
+	_ok(min_view < 1.0, "%s: ShiftAbility.get_view_time_scale < 1 during it" % who, "min %.3f over %d rows" % [min_view, hs.size()])
+	var before: float = _median_step(hs[0] - 20, hs[0], 7)
+	var during: float = _median_step(hs[0], hs[hs.size() - 1] + 1, 7)
+	_ok(before >= 0.01 and during >= 0.5 * before, "%s: the world goes on during it (the walker keeps stepping here)" % who,
+			"walker median step %.4f m before, %.4f m during (%d rows)" % [before, during, hs.size()])
+
+
+func _check_scale_rows(who: String) -> void:
+	var dev: float = 0.0
+	for r: Array in _rows:
+		dev = maxf(dev, absf(float(r[1]) - 1.0))
+	var st: Dictionary = WorldTimeScale.get_stats()
+	_ok(dev == 0.0 and _rows.size() > 600, "%s: Engine.time_scale is exactly 1.0 on every physics frame" % who, "max |scale - 1| %.6f over %d frames" % [dev, _rows.size()])
+	_ok(int(st["online_writes"]) == 0, "%s: WorldTimeScale wrote nothing online (D7)" % who, "%s" % st)
+
+
+func _time_host() -> void:
+	WorldTimeScale.reset_stats()
+	var line: Array = _find_line(NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position))
+	if not _ok(not line.is_empty(), "host: a clear line", ""):
+		return
+	var d: Vector3 = line[2]
+	var e1: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, line[1], -d)
+	e1.set(&"_health", 1.0)
+	_place_local(NavigationServer3D.map_get_closest_point(_nav_map(), (line[1] as Vector3) + d.cross(Vector3.UP) * 5.0))
+	_write("at", "%s\n%s\n%d" % [_vec_text(line[0]), _vec_text(e1.global_position + Vector3.UP * CHEST), _net_id(e1)])
+	await _wait(func() -> bool: return _flat(_remote.global_position - (line[0] as Vector3)).length() < 0.5, 20.0)
+	_walker = _spawn_walker()
+	_write("walker", str(_net_id(_walker)) if _walker != null else "0")
+	e1.damaged.connect(func(a: float, left: float) -> void: _info("host: e1 damaged %.2f, %.2f left" % [a, left]))
+	await _sleep(1.0)
+	e1.set(&"_health", 1.0)
+	_write("fire1", "1")
+	await _wait_flag("kill1_done", 40.0)
+	var shots_h: ShotSync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	_info("host: after the client's shots: e1 alive %s, health %s, at %s; the client's RemotePlayer at %s (line start %s); shot stats %s"
+			% [is_instance_valid(e1) and not e1.is_dead(), e1.get(&"_health") if is_instance_valid(e1) else null,
+			e1.global_position if is_instance_valid(e1) else Vector3.INF, _remote.global_position, line[0], shots_h.get_stats() if shots_h else {}])
+	_ok(is_instance_valid(e1) == false or e1.is_dead(), "host: the client's kill happened here", "")
+	var mx: float = 1.0
+	for r: Array in _rows:
+		mx = minf(mx, float(r[2]))
+	_ok(mx == 1.0, "host: a client's kill gives the host no hitstop", "min multiplier %.3f" % mx)
+	# The host's own kill, with a fresh walker (the first may have reached a player).
+	_place_local(line[0])
+	if is_instance_valid(_walker):
+		_walker.take_hit(1000000.0, Vector3.ZERO)
+	_walker = _spawn_walker()
+	var e3: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, line[1], -d)
+	e3.set(&"_health", 1.0)
+	_holder.give_gun(load(MARKSMAN_PATH) as GunData)
+	await _sleep(1.0)
+	var start: int = _rows.size()
+	var tries: int = 0
+	while is_instance_valid(e3) and not e3.is_dead() and tries < 5:
+		await _fire_when_ready(e3.global_position + Vector3.UP * CHEST)
+		tries += 1
+		await _sleep(0.3)
+	await _sleep(0.5)
+	_ok(not is_instance_valid(e3) or e3.is_dead(), "host: its own shot killed its enemy", "%d shots" % tries)
+	var keep: Array[Array] = _rows
+	_rows = keep.slice(start)
+	_check_world_moves("host")
+	_rows = keep
+	if is_instance_valid(_walker):
+		_walker.take_hit(1000000.0, Vector3.ZERO)
+	_walker = _spawn_walker()
+	await _sleep(0.5)
+	_write("walker2", str(_net_id(_walker)) if _walker != null else "0")
+	_write("kill2_done", "1")
+	# Superspeed by the client: watched here.
+	await _wait_flag("ss_base_go", 60.0)
+	var b0: int = _rows.size()
+	await _wait_flag("ss_base_done", 20.0)
+	await _sleep(0.3)
+	var b1: int = _rows.size()
+	await _wait_flag("ss_go", 20.0)
+	var s0: int = _rows.size()
+	await _wait_flag("ss_done", 20.0)
+	await _sleep(0.3)
+	var s1: int = _rows.size()
+	var base: Array = _speed(b0, b1, 6, Vector3.ZERO, 0.0, false)
+	var fast: Array = _speed(s0, s1, 6, Vector3.ZERO, 0.0, false)
+	var want: float = _shift.data.superspeed_multiplier
+	var ratio: float = float(fast[0]) / float(base[0])
+	_ok(absf(ratio / want - 1.0) <= SPEED_TOL, "host: the client's RemotePlayer runs at the superspeed speed (x%.2f)" % want,
+			"%.3f m/s under superspeed, %.3f m/s before: x%.4f" % [fast[0], base[0], ratio])
+	var wb: float = _median_step(b0, b1, 7)
+	var ws: float = _median_step(s0, s1, 7)
+	_ok(wb >= 0.01 and absf(ws / wb - 1.0) <= STEP_TOL, "host: the walker's step is unchanged by the client's superspeed", "%.4f m before, %.4f m during" % [wb, ws])
+	await _wait_flag("client_done_rows", 60.0)
+	_check_scale_rows("host")
+	_check_counters()
+	_write("host_done", "1")
+	await _wait_flag("client_done", 30.0)
+
+
+func _time_client() -> void:
+	WorldTimeScale.reset_stats()
+	if not _ok(await _wait_flag("at", 120.0), "client: told where to stand", ""):
+		return
+	var rows: PackedStringArray = _read("at").split("\n")
+	_place_local(_text_vec(rows[0]))
+	await _wait_flag("walker", 30.0)
+	_walker = _es.find_enemy(int(_read("walker")))
+	await _wait_flag("fire1", 30.0)
+	var start: int = _rows.size()
+	var puppet: EnemyBase = _es.find_enemy(int(rows[2]))
+	var hit_log: Array[String] = []
+	_holder.shot_hit.connect(func(pos: Vector3, _n: Vector3, collider: Object, _dmg: bool, killed: bool, _d: Vector3) -> void:
+		hit_log.append("%s at %s killed %s" % [collider, pos, killed]))
+	_info("client: puppet %s at %s, aiming at %s from %s" % [puppet, puppet.global_position if puppet else Vector3.INF, rows[1], _player().global_position])
+	var tries: int = 0
+	while puppet != null and is_instance_valid(puppet) and not puppet.is_dead() and tries < 8:
+		# Fix round 4: aim at the puppet where it stands (time runs 1, 3 and 4: the still enemy stood 0.65 m from its spawn
+		# point, likely pushed off a prop, and every shot aimed at the spawn point's chest passed it).
+		await _fire_when_ready(puppet.global_position + Vector3.UP * CHEST)
+		tries += 1
+		await _sleep(0.3)
+	await _sleep(0.5)
+	var shots_c: ShotSync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	_info("client: shot_hit %s; shot stats %s" % [hit_log, shots_c.get_stats() if shots_c else {}])
+	_ok(puppet != null and (not is_instance_valid(puppet) or puppet.is_dead()), "client: its shots killed the enemy", "%d shots" % tries)
+	var keep: Array[Array] = _rows
+	_rows = keep.slice(start)
+	_check_world_moves("client")
+	_rows = keep
+	_write("kill1_done", "1")
+	await _wait_flag("kill2_done", 60.0)
+	await _sleep(0.3)
+	_walker = _es.find_enemy(int(_read("walker2")))
+	# Superspeed: the same walk at the fast heart band, before and under superspeed.
+	_pin_rate = RATE_FAST
+	var run: Array = _find_run(15.0)
+	if not _ok(not run.is_empty(), "client: a clear straight run for the superspeed walks (props included)", ""):
+		run = [_player().global_position, Vector3.FORWARD, 6.0]
+	var space: Vector3 = run[0]
+	var dir: Vector3 = run[1]
+	var walk_s: float = clampf((float(run[2]) - 1.5) / 12.0, 0.5, WALK_SECONDS)
+	_info("superspeed run: %.1f m clear along %s from %s, walks of %.2f s" % [run[2], dir, space, walk_s])
+	_place_local(space)
+	await _sleep(0.5)
+	var b0: int = _rows.size()
+	_write("ss_base_go", "1")
+	await _walk(dir, walk_s)
+	_write("ss_base_done", "1")
+	var b1: int = _rows.size()
+	_place_local(space)
+	await _sleep(0.5)
+	var on: bool = _shift.try_activate()
+	_ok(on and _shift.get_active_kind() == ShiftAbility.KIND_SUPERSPEED, "client: superspeed started", "%s" % _shift.get_active_kind())
+	var s0: int = _rows.size()
+	_write("ss_go", "1")
+	await _walk(dir, walk_s)
+	_write("ss_done", "1")
+	var s1: int = _rows.size()
+	var base: Array = _speed(b0, b1, 5, Vector3.ZERO, 0.0, false)
+	var fast: Array = _speed(s0, s1, 5, Vector3.ZERO, 0.0, false)
+	var want: float = _shift.data.superspeed_multiplier
+	var ratio: float = float(fast[0]) / float(base[0])
+	_ok(absf(ratio / want - 1.0) <= SPEED_TOL, "client: its player runs at the superspeed speed (x%.2f)" % want,
+			"%.3f m/s under superspeed, %.3f m/s before: x%.4f" % [fast[0], base[0], ratio])
+	var wb: float = _median_step(b0, b1, 7)
+	var ws: float = _median_step(s0, s1, 7)
+	_ok(wb >= 0.01 and absf(ws / wb - 1.0) <= STEP_TOL, "client: the walker's puppet steps as before during its superspeed", "%.4f m before, %.4f m during" % [wb, ws])
+	# A bullet fired under superspeed flies at its own speed.
+	_place_local(space)
+	_face(dir)
+	await _sleep(0.3)
+	var travel: Array[Array] = []
+	var sampler: Callable = func() -> void:
+		for b: Variant in _bullets.get(&"_live"):
+			var bullet: Bullets.Bullet = b as Bullets.Bullet
+			if bullet != null and not bullet.done and bullet.shot.holder == _holder:
+				travel.append([Engine.get_physics_frames(), bullet.travelled, bullet.shot.speed, bullet.time_scale])
+	physics_frame.connect(sampler)
+	await _fire_when_ready(_player().global_position + dir * 40.0 + Vector3.UP * 1.4)
+	await _sleep(0.5)
+	physics_frame.disconnect(sampler)
+	var speeds: Array[float] = []
+	for i: int in range(1, travel.size()):
+		if int(travel[i][0]) == int(travel[i - 1][0]) + 1 and float(travel[i][1]) > float(travel[i - 1][1]):
+			speeds.append((float(travel[i][1]) - float(travel[i - 1][1])) * Engine.physics_ticks_per_second / float(travel[i][2]))
+	var med: float = _median(speeds)
+	_ok(not speeds.is_empty() and absf(med - 1.0) <= BULLET_TOL, "client: its bullet under superspeed flies at shot.speed",
+			"per-frame travel / shot.speed = %.4f over %d frames (shot.speed %.1f)" % [med, speeds.size(), float(travel[0][2]) if not travel.is_empty() else 0.0])
+	_pin_rate = RATE_NORMAL
+	_write("client_done_rows", "1")
+	_check_scale_rows("client")
+	_check_counters()
+	await _wait_flag("host_done", 60.0)
+	_write("client_done", "1")
+
+
+# ---- late ------------------------------------------------------------------------------------------------------
+
+func _late_host() -> void:
+	var client_id: int = _remote.get_peer_id()
+	_game.debug_force_visit_cleared()
+	_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
+	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0), "host: travelled to the plaza", "")
+	_find_syncs()
+	var arrived: int = Time.get_ticks_msec()
+	# A prop knocked over while the client still loads: the first non-railing (bin) prop.
+	var pick: PushableProp = null
+	for p: PushableProp in _game.get_level().get_pushable_props():
+		if _game.get_level().find_child("Wall_%s" % p.name, true, false) == null and p.can_tumble():
+			pick = p
+			break
+	if not _ok(pick != null, "host: a free-standing prop in the plaza", ""):
+		return
+	var id: int = PropSync.net_id_of(pick)
+	pick.blast_throw(pick.global_position + Vector3(0.3, 0.2, 0.0), Vector3(0.4, 1.0, 0.1).normalized(), 1.0)
+	var rested: bool = await _wait_rest([pick], 5.0)
+	_pin_rate = RATE_SLOW
+	await _sleep(0.3)
+	var placed: bool = _shift.try_activate()
+	_pin_rate = RATE_NORMAL
+	var zone: TimeZones.Zone = _tz.get_zone(_shift.get_zone_id())
+	var ready_then: int = int(_ps.get(&"_ready_visits").get(client_id, -1)) if _ps.get(&"_ready_visits") is Dictionary else -2
+	_ok(rested and placed and zone != null and ready_then < 1, "host: knocked %s over and placed its zone before the client was ready" % pick.name,
+			"rested %s (lying %s) %.1f s after arriving, zone %s, client's ready visit then %d" % [rested, pick.is_lying(), (Time.get_ticks_msec() - arrived) / 1000.0, zone != null, ready_then])
+	var pose: Transform3D = _ps.get_prop_pose(id)
+	var q: Quaternion = pose.basis.get_rotation_quaternion()
+	_write("late_prop", "%d\n%s\n%f %f %f %f\n%d" % [id, _vec_text(pose.origin), q.x, q.y, q.z, q.w, 1 if pick.is_lying() else 0])
+	if zone != null:
+		_write("late_zone", _vec_text(zone.center))
+	var caught: bool = await _wait(func() -> bool:
+		var cu: Dictionary = _zs.get_last_catch_up()
+		return int(_ps.get_host_stats()[&"catch_ups"]) >= 1 and int(cu.get("visit", cu.get(&"visit", -1))) == 1, 25.0)
+	_ok(caught and int(_zs.get_last_catch_up().get("peer", _zs.get_last_catch_up().get(&"peer", -1))) == client_id,
+			"host: sent the late client the props and the zone (catch-ups)", "props %s; zones %s" % [_ps.get_host_stats(), _zs.get_last_catch_up()])
+	_write("host_written", "1")
+	await _wait_flag("client_done", 60.0)
+	_check_counters()
+
+
+func _late_client() -> void:
+	_game.set_meta(LevelRotation.META_DEBUG_LOAD_SECONDS, LATE_LOAD)
+	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 120.0), "client: loaded the plaza (late)", "")
+	_find_syncs()
+	await _wait_flag("late_prop", 30.0)
+	var rows: PackedStringArray = _read("late_prop").split("\n")
+	var id: int = int(rows[0])
+	# Fix round 2: drawn rows start once the host has confirmed this machine's plaza (its catch-up comes before the ack).
+	var confirmed: bool = await _wait(func() -> bool:
+		var cs: Dictionary = _ps.get_client_stats()
+		return int(cs[&"ready_visit"]) == 1 and bool(cs[&"ready_confirmed"]), 20.0)
+	_drawn.clear()
+	_watch = PackedInt32Array([id])
+	await _wait(func() -> bool: return not _drawn.is_empty(), 5.0)
+	var shown: bool = await _wait(func() -> bool:
+		var t: Transform3D = _ps.get_prop_pose(id)
+		return t.origin.distance_to(_text_vec(rows[1])) <= REST_POS, 15.0)
+	await _sleep(0.3)
+	var t: Transform3D = _ps.get_prop_pose(id)
+	var f: PackedStringArray = rows[2].split(" ")
+	var hq: Quaternion = Quaternion(float(f[0]), float(f[1]), float(f[2]), float(f[3])).normalized()
+	var rot: float = rad_to_deg(t.basis.get_rotation_quaternion().angle_to(hq))
+	var copy: PushableProp = _ps.find_prop(id)
+	_ok(shown and t.origin.distance_to(_text_vec(rows[1])) <= REST_POS and rot <= REST_ROT and copy != null and copy.is_lying() == (rows[3] == "1"),
+			"client: the prop knocked over before it loaded is drawn lying where the host's lies (catch-up)",
+			"%.5f m, %.3f deg, lying %s (host %s); stats %s" % [t.origin.distance_to(_text_vec(rows[1])), rot, copy.is_lying() if copy else false, rows[3], _ps.get_client_stats()])
+	# Fix round 2: run 1 failed any jump over 0.01 m, but a snap is one such jump. The first drawn row after the catch-up
+	# must already be at the host's rest pose.
+	var first_err: Array = [INF, INF]
+	if not _drawn.is_empty():
+		var g: PackedStringArray = _drawn[0].split(" ")
+		first_err = [Vector3(float(g[2]), float(g[3]), float(g[4])).distance_to(_text_vec(rows[1])),
+				rad_to_deg(Quaternion(float(g[5]), float(g[6]), float(g[7]), float(g[8])).normalized().angle_to(hq))]
+	_ok(confirmed and float(first_err[0]) <= REST_POS and float(first_err[1]) <= REST_ROT,
+			"client: the first drawn row after the catch-up is already at the host's rest pose (snap)",
+			"confirmed %s; first row %.5f m, %.3f deg off the host's rest pose; %d rows" % [confirmed, first_err[0], first_err[1], _drawn.size()])
+	var has_zone: bool = await _wait(func() -> bool: return _tz.get_zone_count() >= 1, 10.0)
+	await _wait_flag("late_zone", 5.0)
+	var hc: Vector3 = _text_vec(_read("late_zone")) if FileAccess.file_exists("%s/late_zone" % _dir) else Vector3.INF
+	var zone: TimeZones.Zone = _tz.get_zones()[0] if has_zone else null
+	_ok(zone != null and zone.center.distance_to(hc) <= CENTRE_SAME and zone.owner_peer == SessionService.HOST_PEER_ID,
+			"client: the host's zone up before it loaded is here (catch-up ADD)", "%s; %s" % [_zone_text(), _zs.get_stats()])
+	await _wait_flag("host_written", 30.0)
+	_check_counters()
+	_write("client_done", "1")
+
+
+# ---- solo ------------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	if not _ok(await _enter_game(), "solo: the game is ready", ""):
+		return
+	if _game.is_wave_held():
+		_game.set_wave_hold(false)
+	await _quiet_level()
+	await _sleep(1.0)
+	_ok(_ps == null and _zs == null and _tz != null and _tz.get_authority() == TimeZones.Authority.SOLO and not _shift.local_hitstop
+			and not _shift.zone_requester.is_valid(), "solo: no PropSync, no ZoneSync, TimeZones SOLO, the Shift places its own zone",
+			"PropSync %s ZoneSync %s authority %s" % [_ps, _zs, _tz.get_authority() if _tz else -1])
+	var table: PushableProp = null
+	for p: PushableProp in _game.get_level().get_pushable_props():
+		if _is_table(p):
+			table = p
+			break
+	if _ok(table != null, "solo: a table", ""):
+		var thrown: bool = table.blast_throw(table.global_position + Vector3(0.3, 0.2, 0.0), Vector3(0.3, 1.0, 0.2).normalized(), 1.0)
+		await _sleep(0.2)
+		var tumbling: bool = table.is_tumbling()
+		var rest: bool = await _wait_rest([table], 15.0)
+		_ok(thrown and tumbling and rest and not table.is_copy(), "solo: a thrown table tumbles and comes to rest", "lying %s tilt %.0f" % [table.is_lying(), table.get_up_tilt_degrees()])
+	_pin_rate = RATE_SLOW
+	await _sleep(0.3)
+	var placed: bool = _shift.try_activate()
+	_pin_rate = RATE_NORMAL
+	var zone: TimeZones.Zone = _tz.get_zone(_shift.get_zone_id())
+	_ok(placed and zone != null and zone.owner == _player() and _tz.get_zone_count() == 1 and _tz.time_scale_at(zone.center) < 1.0,
+			"solo: the Shift placed its zone at once, owned by the player", "zone %s" % (zone.center if zone else Vector3.INF))
+	WorldTimeScale.reset_stats()
+	var seen: Array[float] = [1.0]
+	var watch: Callable = func() -> void: seen[0] = minf(seen[0], Engine.time_scale)
+	process_frame.connect(watch)
+	_shift.request_hitstop(0.1, 0.2, 0.05)
+	await _sleep(0.6)
+	process_frame.disconnect(watch)
+	var st: Dictionary = WorldTimeScale.get_stats()
+	_ok(absf(seen[0] - 0.05) <= 0.000001 and int(st["writes"]) > 0 and int(st["online_writes"]) == 0 and Engine.time_scale == 1.0,
+			"solo: the hitstop writes Engine.time_scale as before and puts it back", "lowest %.6f, stats %s, now %.3f" % [seen[0], st, Engine.time_scale])

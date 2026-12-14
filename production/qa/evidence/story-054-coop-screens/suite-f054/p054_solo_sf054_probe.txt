@@ -1,0 +1,13 @@
+== scenario solo: PASS 7 FAIL 0
+PROBE DONE solo checks=7 fails=0
+PROBE INFO solo: display X11
+PROBE INFO solo: canvas (1280.0, 720.0) window (1280, 720)
+PROBE PASS solo: solo: start_run | 
+PROBE PASS solo: solo: the game is ready | scene Game:<Node3D#157236070221>
+PROBE PASS solo: solo: no NetMessages, CoopMenu or teammate items; the TeamPanel hidden and idle | found []; panel visible false processing false items 0
+PROBE PASS solo: solo: the bar ratio is 0.20 and the bar at y 576 | ratio 0.2000 bar (0.000,576.000 1280.000x144.000)
+PROBE PASS solo: solo: the tutorial is active | wave held true
+PROBE PASS solo: solo: Esc frees the mouse as before (nothing pauses) | CAPTURED -> VISIBLE; paused false
+PROBE PASS solo: solo: W moves the player | 2.917 m in 0.5 s
+== errors.txt:
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN

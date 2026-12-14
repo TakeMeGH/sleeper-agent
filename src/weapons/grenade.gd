@@ -11,12 +11,25 @@ extends Node3D
 ## Story 037: it flies on its zone's time. Each physics step it asks TimeZones for the scale at its position and
 ## steps by delta x scale; its velocity (m/s of its own time) is kept, so it slows the moment its centre crosses a
 ## zone's edge and speeds up when it leaves, on the same path, with no snap. The caster's own grenades slow too.
+## Story 049 (online, ShotSync; solo never sets any of this): a DRAWN grenade (drawn = true) is this machine's prediction
+## of its own launch, or a teammate's or the host's grenade as the host runs it. It flies and draws as any other but
+## applies nothing: at the first thing it touches, or the end of its flight, it holds there until the host's blast
+## arrives (finish_drawn), or is taken back (cancel_drawn). On the host, spare() keeps a teammate's grenade off the
+## host's own player (D12), and target_hit reports each target the blast reached.
 
 ## Every grenade in flight is in this group.
 const GROUP: StringName = &"grenades"
 
 ## Emitted when it goes off, after the hits were applied: the centre and what the blast reached.
 signal exploded(center: Vector3, result: Blast.Result)
+## Story 049: one target the blast reached, after its hit was applied (the owner's own share and a spared body are not
+## reported). damageable: it was alive; push: the blast's push at that target. Emitted during explode(), before exploded.
+signal target_hit(point: Vector3, direction: Vector3, collider: Object, damageable: bool, killed: bool, push: float)
+## Story 049: a drawn grenade ended at the host's blast centre; drawn_at is where it was drawn at that moment.
+signal drawn_ended(drawn_at: Vector3, center: Vector3)
+
+## Story 049: float tolerance on a drawn grenade's age against the host's (a sum of float steps), not a tuning value.
+const AGE_EPSILON: float = 0.0001
 
 ## The grenade's body (spun in flight).
 @export var body: Node3D
@@ -49,8 +62,18 @@ var gun_data: GunData
 var owner_body: CollisionObject3D
 ## Colour of the trail and light when alpha > 0 (the Overdose colour).
 var tint: Color = Color(0.0, 0.0, 0.0, 0.0)
+## Story 049: drawn only (see the class doc). Set before it is added to the tree.
+var drawn: bool = false
+## The surface normal where it went off (Vector3.UP in the air), set when it explodes or a drawn one finishes.
+var blast_normal: Vector3 = Vector3.UP
 
 var _velocity: Vector3 = Vector3.ZERO
+var _holding: bool = false
+var _spared: Array[Node] = []
+var _finish_pending: bool = false
+var _finish_age: float = 0.0
+var _finish_center: Vector3 = Vector3.ZERO
+var _finish_normal: Vector3 = Vector3.UP
 var _age: float = 0.0
 var _done: bool = false
 var _exclude: Array[RID] = []
@@ -73,6 +96,15 @@ func setup(grenade_data: GrenadeData, full_damage: float, full_pushback: float, 
 	_exclude.clear()
 	if owner_body != null:
 		_collect_bodies(owner_body, _exclude)
+
+
+## Story 049 (D12, after setup): [param body], a teammate of the shooter, is passed through in flight and never hurt
+## by the blast.
+func spare(body: CollisionObject3D) -> void:
+	if body == null:
+		return
+	_collect_bodies(body, _exclude)
+	_spared.append(body)
 
 
 func _ready() -> void:
@@ -99,11 +131,14 @@ func launch(from: Vector3, velocity: Vector3, camera_origin: Vector3) -> void:
 		launch_puff.restart()
 	var hit: Dictionary = _cast(camera_origin, from)
 	if not hit.is_empty():
-		explode(hit["position"], hit["normal"])
+		if drawn:
+			_hold(hit["position"])
+		else:
+			explode(hit["position"], hit["normal"])
 
 
 func _physics_process(engine_delta: float) -> void:
-	if _done or data == null:
+	if _done or data == null or _holding:
 		return
 	# Story 037: its own time step, the engine step (hitstop) x the time scale of the zone it is in.
 	if _time_zones == null or not is_instance_valid(_time_zones):
@@ -120,7 +155,10 @@ func _physics_process(engine_delta: float) -> void:
 	var hit: Dictionary = _cast(start, end)
 	if not hit.is_empty():
 		global_position = hit["position"]
-		explode(hit["position"], hit["normal"])
+		if drawn:
+			_hold(hit["position"])
+		else:
+			explode(hit["position"], hit["normal"])
 		return
 	global_position = end
 	if trail != null and not trail.emitting and _age >= trail_delay_seconds:
@@ -131,7 +169,75 @@ func _physics_process(engine_delta: float) -> void:
 	if blink_light != null:
 		blink_light.visible = fmod(_age, blink_seconds) < blink_seconds * 0.5
 	if _age >= data.max_flight_seconds:
-		explode(global_position, Vector3.UP)
+		if drawn:
+			_hold(global_position)
+		else:
+			explode(global_position, Vector3.UP)
+	elif _finish_pending and _age >= _finish_age - AGE_EPSILON:
+		finish_drawn(_finish_center, _finish_normal)
+
+
+## Story 049: a drawn grenade stops where it touched something (or ran out of flight) and waits for the host's blast
+## (or ends now, when the blast already came).
+func _hold(at: Vector3) -> void:
+	global_position = at
+	_holding = true
+	if _finish_pending:
+		finish_drawn(_finish_center, _finish_normal)
+
+
+## Story 049: ends a drawn grenade at the host's blast once its own flight reaches [param age] (the host's grenade's
+## age at its blast): at once when it is there already or holds where it touched something (the shooter's own, which
+## flies ahead of the host's), else on the step it gets there (a grenade drawn from GRENADE, a frame or two behind).
+func finish_drawn_at(age: float, center: Vector3, normal: Vector3) -> void:
+	if _done:
+		return
+	if _holding or _age >= age - AGE_EPSILON:
+		finish_drawn(center, normal)
+		return
+	_finish_pending = true
+	_finish_age = age
+	_finish_center = center
+	_finish_normal = normal
+
+
+## Story 049: true while a drawn grenade waits where it stopped.
+func is_holding() -> bool:
+	return _holding
+
+
+## Story 049: ends a drawn grenade where the host's blast went off. It moves to [param center], and when this machine's
+## player fired it (owner_body, set only on the shooter's own machine) that player takes their own share of the blast
+## as in solo (heart rate, hit arc at the blast; D12: never anyone else). Then it plays the explosion (look, sound and
+## this machine's own shake by distance), leaves its trail to fade and frees itself. Ignored once done.
+func finish_drawn(center: Vector3, normal: Vector3) -> void:
+	if _done:
+		return
+	_done = true
+	_holding = false
+	_finish_pending = false
+	blast_normal = normal
+	drawn_ended.emit(global_position, center)
+	global_position = center
+	if owner_body != null and is_instance_valid(owner_body) and is_inside_tree():
+		var result: Blast.Result = Blast.reach(get_world_3d().direct_space_state, center, normal, data, radius_scale)
+		for hit: Blast.Hit in result.hits:
+			if hit.target == owner_body:
+				var hit_damage: float = damage * hit.falloff
+				var push: Vector3 = hit.direction * pushback * hit.falloff
+				hit.target.call("take_hit", hit_damage * data.self_damage_factor, push, center)
+	_spawn_explosion(center, normal)
+	_release_trail()
+	queue_free()
+
+
+## Story 049: takes back a drawn grenade with no blast (the host refused the launch, or never answered).
+func cancel_drawn() -> void:
+	if _done:
+		return
+	_done = true
+	_release_trail()
+	queue_free()
 
 
 ## The time scale it flew at this physics step (1.0 outside every zone). Story 037.
@@ -160,6 +266,7 @@ func explode(center: Vector3, normal: Vector3 = Vector3.UP) -> Blast.Result:
 	if _done:
 		return Blast.Result.new()
 	_done = true
+	blast_normal = normal
 	var result: Blast.Result = Blast.reach(get_world_3d().direct_space_state, center, normal, data, radius_scale)
 	_apply(result, center)
 	_spawn_explosion(center, normal)
@@ -181,6 +288,9 @@ func _apply(result: Blast.Result, center: Vector3) -> void:
 			# The player's own blast: the hit path lowers the heart rate and points the hit arc at the blast.
 			target.call("take_hit", hit_damage * data.self_damage_factor, push, center)
 			continue
+		if _spared.has(target):
+			# Story 049 (D12): a teammate's blast never hurts this machine's player.
+			continue
 		var was_dead: bool = target.has_method("is_dead") and bool(target.call("is_dead"))
 		var killed: bool = false
 		if not was_dead:
@@ -189,6 +299,7 @@ func _apply(result: Blast.Result, center: Vector3) -> void:
 		if relay:
 			holder.relay_blast_hit(hit.point, -hit.direction, hit.collider, not was_dead, killed, hit.direction,
 					pushback * hit.falloff, gun_data)
+		target_hit.emit(hit.point, hit.direction, hit.collider, not was_dead, killed, pushback * hit.falloff)
 		if killed and target.has_method("launch_corpse"):
 			# After the relay, so the throw replaces the kill push GunFeel just gave the body.
 			target.call("launch_corpse", _throw_velocity(hit), data.launch_turns)
@@ -246,7 +357,7 @@ func _cast(from: Vector3, to: Vector3) -> Dictionary:
 		return {}
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to,
 			data.collision_mask & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER
-			& ~LevelBase.LAYER_PLAYER_BARRIER, _exclude)
+			& ~LevelBase.LAYER_PLAYER_BARRIER & ~LevelBase.LAYER_TEAMMATE_BODY, _exclude)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 

@@ -1,0 +1,27 @@
+== scenario late run s051final: PASS=21 FAIL=0 script-errors=0
+PROBE DONE late-client checks=10 fails=0
+PROBE PASS late-client: client: the host is up | 
+PROBE PASS late-client: client: joins | 
+PROBE PASS late-client: client: the game and its level are ready | 
+PROBE PASS late-client: client: the spawner made an EnemySync that receives | 
+PROBE PASS late-client: client: the host finished the plaza's first wave | 
+PROBE INFO late-client: client stream stats { &"bytes": 24986, &"records": 1006, &"unknown_records": 0, &"spawns": 14, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 11, &"stale": 5, &"stale_by_kind": { "WAVE": 4, "DOOR": 1 }, &"ready_visit": 1, &"catch_up_known": 1, &"level_ready_sends": 1, &"level_ready_dropped": 1 }
+PROBE PASS late-client: client: its first plaza LEVEL_READY was dropped and the resend got through | dropped 1, sent 1 for visit 1
+PROBE INFO late-client: stale packets dropped while loading: 5 { "WAVE": 4, "DOOR": 1 }
+PROBE PASS late-client: client: every enemy living on the host at the catch-up appears exactly once | 1 caught up, 0 not exactly once
+PROBE PASS late-client: client: every plaza enemy (caught up and later) appears exactly once | host 11, client 11, missing 0 [], duplicates 0, extra 0; catch-up spawns already known 1
+PROBE PASS late-client: client: the doors open on the host at the catch-up open here | host had 1 open at the catch-up; 4 door opens here since the plaza loaded
+PROBE PASS late-client: client: the wave counter matches the host's | client 4, host 4
+PROBE DONE late-host checks=11 fails=0
+PROBE PASS late-host: host opens a session | port 24565
+PROBE PASS late-host: a client joins | 
+PROBE PASS late-host: the host starts the run | 
+PROBE PASS late-host: host: the game and its level are ready | 
+PROBE PASS late-host: host: the spawner made an EnemySync that sends | 
+PROBE PASS late-host: host: travelled to the plaza (visit 1) | 
+PROBE PASS late-host: host: the plaza's first wave is held for the client | 
+PROBE PASS late-host: host: the hold timed out after 1.0 s, the wave was released, the late peer was logged | released 922 ms after the plaza loaded; late peers [159761270]; the client had loaded visit 0
+PROBE PASS late-host: host: the client's late LEVEL_READY got a catch-up | 3524 ms after the plaza loaded: 1 living enemies [3], 1 open door(s), wave 4, exit false
+PROBE PASS late-host: host: spawns go on after the catch-up | 11 of 11 spawned; 10 after the catch-up
+PROBE PASS late-host: host: the client finished its checks | 
+== errors.txt:

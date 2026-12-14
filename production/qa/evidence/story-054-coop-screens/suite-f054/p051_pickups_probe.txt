@@ -1,0 +1,54 @@
+== scenario pickups run sf054: PASS=37 FAIL=0 script-errors=0
+PROBE DONE pickups-client checks=17 fails=0
+PROBE PASS pickups-client: client: the host is up | 
+PROBE PASS pickups-client: client: joins | 
+PROBE PASS pickups-client: client: the game is ready | 
+PROBE PASS pickups-client: client: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 506667648 mate 1
+PROBE PASS pickups-client: client: the first coffee appears here at the host's spot | id 1 kind coffee: rest 0.00000 m off (host (5.941829, 0.600004, -8.164353), here (5.941829, 0.600004, -8.164353)); drawn position 0.0000 m off
+PROBE PASS pickups-client: client: walking onto the coffee takes it once (own count up by dose_amount); gone here | at 0.30 m; takes [{ "id": 1, "kind": &"coffee", "peer": 506667648, "msec": 4909 }] coffee 7 -> 8
+PROBE PASS pickups-client: client: the second coffee appears here at the host's spot | id 2 kind coffee: rest 0.00000 m off (host (5.941829, 0.600004, -8.164353), here (5.941829, 0.600004, -8.164353)); drawn position 0.0000 m off
+PROBE PASS pickups-client: client: the host's take removed the coffee here; the client's count did not move | removal { "id": 2, "kind": &"coffee", "reason": 1, "taker": 1, "msec": 6326 } coffee 8 -> 8
+PROBE PASS pickups-client: client: the fourth coffee appears here at the host's spot | id 3 kind coffee: rest 0.00000 m off (host (6.056946, 0.600004, -8.172645), here (6.056946, 0.600004, -8.172645)); drawn position 0.0000 m off
+PROBE PASS pickups-client: client: the fourth coffee was added here once (its TAKEN arrived late) | coffee 8 -> 9; removes_received +1, gives +1, gives_taken +1, pickups_now -1, sent_bytes +14, received_bytes +33
+PROBE INFO pickups-client: consumed coffee with action dose_coffee: 9 -> 8
+PROBE PASS pickups-client: client: the fifth coffee appears here at the host's spot | id 4 kind coffee: rest 0.00000 m off (host (6.056946, 0.600004, -8.172645), here (6.056946, 0.600004, -8.172645)); drawn position 0.0000 m off
+PROBE PASS pickups-client: client: a repeated GIVE of a coffee already taken answered TAKEN and added nothing (added once) | coffee 8 -> 9; removes_received +1, gives +2, gives_taken +2, gives_repeated +1, pickups_now -1, sent_bytes +28, received_bytes +47
+PROBE PASS pickups-client: client: the third coffee appears here at the host's spot | id 5 kind coffee: rest 0.00000 m off (host (6.056946, 0.600004, -8.172645), here (6.056946, 0.600004, -8.172645)); drawn position 0.0000 m off
+PROBE PASS pickups-client: client: full, the coffee is refused and stays here | coffee 9/9 copy there true
+PROBE INFO pickups-client: consumed coffee with action dose_coffee: 9 -> 8
+PROBE PASS pickups-client: client: failed (with room), standing on the coffee takes nothing; it stays | consumed true failed true coffee 8 -> 8 / 9
+PROBE PASS pickups-client: client: the expiry removed the coffee here (REMOVE EXPIRED) | removal { "id": 5, "kind": &"coffee", "reason": 2, "taker": 0, "msec": 46790 }; removals [{ "id": 2, "kind": &"coffee", "reason": 1, "taker": 1, "msec": 6326 }, { "id": 5, "kind": &"coffee", "reason": 2, "taker": 0, "msec": 46790 }]
+PROBE PASS pickups-client: client: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO pickups-client: pss stats { "states_sent": 451, "states_sent_reliable": 2, "packets_sent": 452, "send_failed": 0, "states_received": 449, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 1, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "failures_not_loaded": 0, "sent_bytes": 13091, "received_bytes": 13021, "teammates": 1 }
+PROBE INFO pickups-client: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 0, "catch_up_pickups": 0, "carry_received": 0, "spawns_received": 5, "copies_shown": 5, "duplicates": 0, "removes_received": 5, "removes_unknown": 0, "gives": 9, "gives_taken": 4, "gives_full": 5, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 1, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 1, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 136, "received_bytes": 376 }
+PROBE DONE pickups-host checks=20 fails=0
+PROBE PASS pickups-host: host opens a session | 
+PROBE PASS pickups-host: a client joins | 
+PROBE PASS pickups-host: the host starts the run | 
+PROBE PASS pickups-host: host: the game is ready | 
+PROBE PASS pickups-host: host: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1 mate 506667648
+PROBE INFO pickups-host: drop coffee at (6.0, 0.267401, -8.16): killed a melee enemy, drop seed 3 (ammo allowed false, wave slot free true); new ids [1] kind coffee
+PROBE PASS pickups-host: host: a coffee dropped from a killed enemy | 
+PROBE PASS pickups-host: host: the client took the coffee once; gone here; the host's count did not move | takes [{ "id": 1, "kind": &"coffee", "peer": 506667648, "msec": 4911 }] removal { "id": 1, "kind": &"coffee", "reason": 1, "taker": 506667648, "msec": 4911 } host coffee 7 -> 7
+PROBE INFO pickups-host: drop coffee at (6.0, 0.267401, -8.16): killed a melee enemy, drop seed 3 (ammo allowed false, wave slot free true); new ids [2] kind coffee
+PROBE PASS pickups-host: host: a second coffee dropped | 
+PROBE PASS pickups-host: host: the host's player took the second coffee (own count up by dose_amount) | at 0.30 m; takes [{ "id": 2, "kind": &"coffee", "peer": 1, "msec": 6160 }] coffee 7 -> 8
+PROBE INFO pickups-host: drop coffee at (6.0, 0.267401, -8.16): killed a melee enemy, drop seed 3 (ammo allowed false, wave slot free true); new ids [3] kind coffee
+PROBE PASS pickups-host: host: a fourth coffee dropped | 
+PROBE INFO pickups-host: 2b: incoming held 3.0 s: spawned +1, spawns_sent +1, offers +1, takes_remote +1, offer_timeouts +1, removes_sent +1, late_answers_accepted +1, sent_bytes +64, received_bytes +14
+PROBE PASS pickups-host: host: (setup) the client's TAKEN came after the offer timeout, with no re-offer | spawned +1, spawns_sent +1, offers +1, takes_remote +1, offer_timeouts +1, removes_sent +1, late_answers_accepted +1, sent_bytes +64, received_bytes +14
+PROBE PASS pickups-host: host: a late TAKEN answer after the offer timeout is accepted as the take (one take, gone here) | gone true takes [{ "id": 3, "kind": &"coffee", "peer": 506667648, "msec": 10076 }] removal { "id": 3, "kind": &"coffee", "reason": 1, "taker": 506667648, "msec": 10076 }
+PROBE INFO pickups-host: drop coffee at (6.0, 0.267401, -8.16): killed a melee enemy, drop seed 3 (ammo allowed false, wave slot free true); new ids [4] kind coffee
+PROBE PASS pickups-host: host: a fifth coffee dropped | 
+PROBE INFO pickups-host: 2c: incoming held 3.0 s: spawned +1, spawns_sent +1, offers +2, takes_remote +1, offer_timeouts +1, late_answers +1, removes_sent +1, sent_bytes +78, received_bytes +28
+PROBE PASS pickups-host: host: (setup) the host re-offered the coffee while the answer was held | spawned +1, spawns_sent +1, offers +2, takes_remote +1, offer_timeouts +1, late_answers +1, removes_sent +1, sent_bytes +78, received_bytes +28
+PROBE PASS pickups-host: host: re-offered and answered twice, the coffee is still taken once | gone true takes [{ "id": 4, "kind": &"coffee", "peer": 506667648, "msec": 20760 }] removal { "id": 4, "kind": &"coffee", "reason": 1, "taker": 506667648, "msec": 20760 }
+PROBE INFO pickups-host: drop coffee at (6.0, 0.267401, -8.16): killed a melee enemy, drop seed 3 (ammo allowed false, wave slot free true); new ids [5] kind coffee
+PROBE PASS pickups-host: host: a third coffee dropped | 
+PROBE PASS pickups-host: host: the full client was refused and the coffee stays | declines_full 0 -> 5 tracked true
+PROBE PASS pickups-host: host: the failed client standing on the coffee got no offer; it stays | offers 9 -> 9; client's body 0.30 m from it (radius 1.50); failure passed_out
+PROBE PASS pickups-host: host: the coffee expired and was removed (REMOVE EXPIRED) | removal { "id": 5, "kind": &"coffee", "reason": 2, "taker": 0, "msec": 46624 } lifetime 20 s
+PROBE PASS pickups-host: host: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO pickups-host: pss stats { "states_sent": 449, "states_sent_reliable": 0, "packets_sent": 449, "send_failed": 0, "states_received": 451, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 1, "failures_duplicate": 0, "failures_from_state": 0, "failures_not_loaded": 0, "sent_bytes": 13021, "received_bytes": 13091, "teammates": 1 }
+PROBE INFO pickups-host: pks stats { "spawned": 5, "spawns_sent": 5, "offers": 9, "takes_local": 1, "takes_remote": 3, "declines_full": 5, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 2, "late_answers": 1, "expiries": 1, "evictions": 0, "removes_sent": 5, "catch_ups_sent": 1, "catch_up_pickups": 0, "carry_received": 1, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 0, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 1, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 376, "received_bytes": 136 }
+== errors.txt:

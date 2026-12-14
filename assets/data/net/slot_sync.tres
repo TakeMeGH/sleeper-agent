@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SlotSyncData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/net/slot_sync_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://assets/data/economy/slot_tier_luck.tres" id="2_tier"]
+[ext_resource type="Resource" path="res://assets/data/economy/slot_line_luck.tres" id="3_line"]
+
+[resource]
+script = ExtResource("1_data")
+upgrades = [ExtResource("2_tier"), ExtResource("3_line")]
+take_grace_seconds = 0.3
+client_close_fallback_seconds = 2.0
+max_lead_seconds = 0.25
+fallback_one_way_seconds = 0.05
+teammate_point_height = 1.5
+owner_prompt_format = "{name}'S {gun}"
+unknown_player_name = "TEAMMATE"
+history_size = 64
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

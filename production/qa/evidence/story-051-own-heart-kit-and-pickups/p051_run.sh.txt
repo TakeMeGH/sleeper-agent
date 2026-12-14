@@ -1,0 +1,22 @@
+#!/bin/bash
+# Story 051 probe driver. usage: p051_run.sh <state|hits|fail|pickups|maxammo|upgrade|late|solo> [run-name]
+# One headless Godot per role (real ENet on localhost); prints a PASS/FAIL/error total. Never run two at once (port).
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+P=/tmp/claude-0/s/030045536102/scratchpad/p051
+cd /home/user/sleeper-agent || exit 2
+S=$1; N=${2:-1}
+D=$P/$S-$N; rm -rf "$D"; mkdir -p "$D"
+CEIL=${CEIL:-360}
+declare -A PID
+start() { local role=$1; timeout $CEIL $G --headless --path . -s res://.scratch/probes/p051.gd -- "$role" dir=$D > "$D/$role.log" 2>&1 & PID[$role]=$!; }
+waitfor() { for r in "$@"; do wait "${PID[$r]}"; echo "exit $r $?" >> "$D/exits.txt"; done; }
+killrole() { pkill -9 -P "${PID[$1]}" 2>/dev/null; kill -9 "${PID[$1]}" 2>/dev/null; }
+case $S in
+  solo) start solo; waitfor solo ;;
+  state|hits|fail|pickups|maxammo|upgrade|late) start $S-host; start $S-client; waitfor $S-host $S-client ;;
+  *) echo "unknown scenario $S"; exit 2 ;;
+esac
+for r in "${!PID[@]}"; do killrole $r; done
+cat "$D"/*.log | grep -h "^PROBE" | sort -s -k3,3 > "$D/probe.txt"
+cat "$D"/*.log | grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" | grep -v "resources still in use" > "$D/errors.txt"
+echo "== scenario $S run $N: PASS=$(grep -c '^PROBE PASS' $D/probe.txt) FAIL=$(grep -c '^PROBE FAIL' $D/probe.txt) script-errors=$(wc -l < $D/errors.txt)"

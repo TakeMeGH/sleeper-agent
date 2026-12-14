@@ -1,0 +1,122 @@
+== scenario panel: PASS 100 FAIL 0
+PROBE DONE panel-c1 checks=25 fails=0
+PROBE INFO panel-c1: display headless
+PROBE INFO panel-c1: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS panel-c1: c1: the host is up | 
+PROBE PASS panel-c1: c1: joins | 
+PROBE PASS panel-c1: c1: accepted | slot 2
+PROBE PASS panel-c1: c1: the game is ready | scene Game:<Node3D#158209148759>
+PROBE PASS panel-c1: c1: the Hud has its TeamPanel | 
+PROBE PASS panel-c1: c1: the panel shows the 3 teammates in slot order with their names and slot colours (start) | visible true; items [1, 2063959295, 1669999862] want [1, 2063959295, 1669999862]; 1 'Player 1' slot 1 swatch (0.9, 0.62, 0.0, 1.0) name (0.9, 0.62, 0.0, 1.0) want (0.9, 0.62, 0.0, 1.0); 2063959295 'Player 3' slot 3 swatch (0.0, 0.62, 0.45, 1.0) name (0.0, 0.62, 0.45, 1.0) want (0.0, 0.62, 0.45, 1.0); 1669999862 'Player 4' slot 4 swatch (0.8, 0.47, 0.65, 1.0) name (0.8, 0.47, 0.65, 1.0) want (0.8, 0.47, 0.65, 1.0)
+PROBE PASS panel-c1: c1: the panel rects at 1280x720 (exact, no overlap) | visible (0.000,0.000 1280.000x720.000); bar (0.000,532.800 1280.000x187.200); panel (9.333,542.133 1261.000x38.000); items ["(9.333,542.133 412.000x38.000)", "(426.333,542.133 412.000x38.000)", "(843.333,542.133 412.000x38.000)"]; boxes ["(9.333,585.133 227.000x125.000)", "(241.333,585.133 234.000x125.000)", "(480.333,585.133 117.000x125.000)", "(602.333,585.133 248.000x125.000)", "(855.333,585.133 240.000x125.000)", "(1100.333,585.133 170.000x125.000)"]; world (0.000,0.000 1280.000x532.800); crosshair centre (640.0, 266.4); ratio 0.2600; problems []
+PROBE PASS panel-c1: c1: the shown heart rate and its zone tint follow each teammate's state within one refresh | longest mismatch 0.000 s (limit 0.133); 181 frames, 543 item samples; 21 distinct (peer, value) pairs; first mismatches []
+PROBE PASS panel-c1: c1: its heart did not fail in 3 s at 195 bpm | rate 80.0
+PROBE PASS panel-c1: c1: c2's item reads DOWN with the bleed-out time (within 1 s), in the down colour | ["\'DOWN 0:30\' bleed 29.68", "\'DOWN 0:30\' bleed 29.18", "\'DOWN 0:29\' bleed 28.68", "\'DOWN 0:29\' bleed 28.18"]; colour (1.0, 0.25, 0.22, 1.0) alpha 1.00
+PROBE PASS panel-c1: c1: c3's item reads DOWN with the bleed-out time (within 1 s), in the down colour | ["\'DOWN 0:28\' bleed 27.38", "\'DOWN 0:27\' bleed 26.88", "\'DOWN 0:27\' bleed 26.38", "\'DOWN 0:26\' bleed 25.88"]; colour (1.0, 0.25, 0.22, 1.0) alpha 1.00
+PROBE PASS panel-c1: c1: while the host revives c2 its item is dimmed and its timer stops | alpha 0.45 / 0.45 (want 0.45); text 'DOWN 0:25' -> 'DOWN 0:25' over 1.0 s; reviver here 1
+PROBE PASS panel-c1: c1: after the hold is let go the item is no longer dimmed | 0.048 s; alpha 1.00; 'DOWN 0:25'
+PROBE PASS panel-c1: c1: c3 is OUT here | 
+PROBE PASS panel-c1: c1: c3's item reads "OUT until next wave" in the out colour <= 1.0 s after its OUT row | 0.000 s; 'OUT until next wave'; colour (0.4, 0.4, 0.42, 1.0)
+PROBE PASS panel-c1: c1: c3 returns here | 
+PROBE PASS panel-c1: c1: c3's item shows a heart rate again <= 1.0 s after its return | 0.000 s; '5 BPM'; cause RETURNED
+PROBE INFO panel-c1: c1: after c3's return its item first showed '5 BPM' (pulsing true); a rate >= 60 after 0.033 s (fresh true)
+PROBE PASS panel-c1: c1: c3's item is removed <= 3.0 s after it left; 2 items in slot order | 0.028 s; items [1, 2063959295] mates [1, 2063959295]; lines ["Player 1: 80 BPM", "Player 3: 80 BPM"]
+PROBE PASS panel-c1: c1: "Player 4 left" shows in NetMessages <= 1 s after player_left | 0.001 s; lines ["Player 4 left"]
+PROBE PASS panel-c1: c1: "Player 4 left" is posted once | posts 1
+PROBE PASS panel-c1: c1: each life event's message is posted once (none for this machine's own player) | all posts { "Player 4 is down": 1, "Player 3 is down": 1, "Player 1 revived Player 3": 1, "Player 4 left": 1 }; problems []
+PROBE PASS panel-c1: c1: the message stack is oldest first in every frame | violations []
+PROBE PASS panel-c1: c1: no message line is also in CoopOverlay's lines | []
+PROBE PASS panel-c1: c1: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+PROBE PASS panel-c1: c1: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO panel-c1: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 8, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 224 }
+PROBE DONE panel-c2 checks=24 fails=0
+PROBE INFO panel-c2: display headless
+PROBE INFO panel-c2: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS panel-c2: c2: the host is up | 
+PROBE PASS panel-c2: c2: joins | 
+PROBE PASS panel-c2: c2: accepted | slot 3
+PROBE PASS panel-c2: c2: the game is ready | scene Game:<Node3D#159131895627>
+PROBE PASS panel-c2: c2: the Hud has its TeamPanel | 
+PROBE PASS panel-c2: c2: the panel shows the 3 teammates in slot order with their names and slot colours (start) | visible true; items [1, 1924621719, 1669999862] want [1, 1924621719, 1669999862]; 1 'Player 1' slot 1 swatch (0.9, 0.62, 0.0, 1.0) name (0.9, 0.62, 0.0, 1.0) want (0.9, 0.62, 0.0, 1.0); 1924621719 'Player 2' slot 2 swatch (0.34, 0.71, 0.91, 1.0) name (0.34, 0.71, 0.91, 1.0) want (0.34, 0.71, 0.91, 1.0); 1669999862 'Player 4' slot 4 swatch (0.8, 0.47, 0.65, 1.0) name (0.8, 0.47, 0.65, 1.0) want (0.8, 0.47, 0.65, 1.0)
+PROBE PASS panel-c2: c2: the panel rects at 1280x720 (exact, no overlap) | visible (0.000,0.000 1280.000x720.000); bar (0.000,532.800 1280.000x187.200); panel (9.333,542.133 1261.000x38.000); items ["(9.333,542.133 412.000x38.000)", "(426.333,542.133 412.000x38.000)", "(843.333,542.133 412.000x38.000)"]; boxes ["(9.333,585.133 227.000x125.000)", "(241.333,585.133 234.000x125.000)", "(480.333,585.133 117.000x125.000)", "(602.333,585.133 248.000x125.000)", "(855.333,585.133 240.000x125.000)", "(1100.333,585.133 170.000x125.000)"]; world (0.000,0.000 1280.000x532.800); crosshair centre (640.0, 266.4); ratio 0.2600; problems []
+PROBE PASS panel-c2: c2: the shown heart rate and its zone tint follow each teammate's state within one refresh | longest mismatch 0.000 s (limit 0.133); 181 frames, 543 item samples; 21 distinct (peer, value) pairs; first mismatches []
+PROBE PASS panel-c2: c2: a teammate in danger (HIGH) pulses here <= 1.0 s | 0.049 s; tint (1.0, 0.25, 0.2, 1.0) want (1.0, 0.25, 0.2, 1.0); shown '195 BPM'
+PROBE PASS panel-c2: c2: back to calm the pulse stops <= 1.0 s and the icon and rate are reset | 0.050 s; icon scale (1.0, 1.0); rate alpha 1.00; shown '80 BPM'
+PROBE PASS panel-c2: c2: passes out | [&"passed_out", 1797231683.91555, (1.5, 0.001, -8.16)]
+PROBE PASS panel-c2: c2: revived by the host | row [2063959295, 0, 4, 1, 1797231696.84889]
+PROBE PASS panel-c2: c2: c3 is OUT here | 
+PROBE PASS panel-c2: c2: c3's item reads "OUT until next wave" in the out colour <= 1.0 s after its OUT row | 0.000 s; 'OUT until next wave'; colour (0.4, 0.4, 0.42, 1.0)
+PROBE PASS panel-c2: c2: c3 returns here | 
+PROBE PASS panel-c2: c2: c3's item shows a heart rate again <= 1.0 s after its return | 0.000 s; '5 BPM'; cause RETURNED
+PROBE INFO panel-c2: c2: after c3's return its item first showed '5 BPM' (pulsing true); a rate >= 60 after 0.033 s (fresh true)
+PROBE PASS panel-c2: c2: c3's item is removed <= 3.0 s after it left; 2 items in slot order | 0.027 s; items [1, 1924621719] mates [1, 1924621719]; lines ["Player 1: 80 BPM", "Player 2: 80 BPM"]
+PROBE PASS panel-c2: c2: "Player 4 left" shows in NetMessages <= 1 s after player_left | 0.001 s; lines ["Player 4 left"]
+PROBE PASS panel-c2: c2: "Player 4 left" is posted once | posts 1
+PROBE PASS panel-c2: c2: each life event's message is posted once (none for this machine's own player) | all posts { "Player 4 is down": 1, "Player 1 revived Player 3": 1, "Player 4 left": 1 }; problems []
+PROBE PASS panel-c2: c2: the message stack is oldest first in every frame | violations []
+PROBE PASS panel-c2: c2: no message line is also in CoopOverlay's lines | []
+PROBE PASS panel-c2: c2: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+PROBE PASS panel-c2: c2: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO panel-c2: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 8, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 224 }
+PROBE DONE panel-c3 checks=17 fails=0
+PROBE INFO panel-c3: display headless
+PROBE INFO panel-c3: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS panel-c3: c3: the host is up | 
+PROBE PASS panel-c3: c3: joins | 
+PROBE PASS panel-c3: c3: accepted | slot 4
+PROBE PASS panel-c3: c3: the game is ready | scene Game:<Node3D#159467439970>
+PROBE PASS panel-c3: c3: the Hud has its TeamPanel | 
+PROBE PASS panel-c3: c3: the panel shows the 3 teammates in slot order with their names and slot colours (start) | visible true; items [1, 1924621719, 2063959295] want [1, 1924621719, 2063959295]; 1 'Player 1' slot 1 swatch (0.9, 0.62, 0.0, 1.0) name (0.9, 0.62, 0.0, 1.0) want (0.9, 0.62, 0.0, 1.0); 1924621719 'Player 2' slot 2 swatch (0.34, 0.71, 0.91, 1.0) name (0.34, 0.71, 0.91, 1.0) want (0.34, 0.71, 0.91, 1.0); 2063959295 'Player 3' slot 3 swatch (0.0, 0.62, 0.45, 1.0) name (0.0, 0.62, 0.45, 1.0) want (0.0, 0.62, 0.45, 1.0)
+PROBE PASS panel-c3: c3: the panel rects at 1280x720 (exact, no overlap) | visible (0.000,0.000 1280.000x720.000); bar (0.000,532.800 1280.000x187.200); panel (9.333,542.133 1261.000x38.000); items ["(9.333,542.133 412.000x38.000)", "(426.333,542.133 412.000x38.000)", "(843.333,542.133 412.000x38.000)"]; boxes ["(9.333,585.133 227.000x125.000)", "(241.333,585.133 234.000x125.000)", "(480.333,585.133 117.000x125.000)", "(602.333,585.133 248.000x125.000)", "(855.333,585.133 240.000x125.000)", "(1100.333,585.133 170.000x125.000)"]; world (0.000,0.000 1280.000x532.800); crosshair centre (640.0, 266.4); ratio 0.2600; problems []
+PROBE PASS panel-c3: c3: the shown heart rate and its zone tint follow each teammate's state within one refresh | longest mismatch 0.000 s (limit 0.133); 181 frames, 543 item samples; 21 distinct (peer, value) pairs; first mismatches []
+PROBE PASS panel-c3: c3: a teammate in danger (HIGH) pulses here <= 1.0 s | 0.040 s; tint (1.0, 0.25, 0.2, 1.0) want (1.0, 0.25, 0.2, 1.0); shown '195 BPM'
+PROBE PASS panel-c3: c3: back to calm the pulse stops <= 1.0 s and the icon and rate are reset | 0.040 s; icon scale (1.0, 1.0); rate alpha 1.00; shown '80 BPM'
+PROBE PASS panel-c3: c3: passes out | [&"passed_out", 1797231683.90603, (-3.0, 0.001, -8.16)]
+PROBE PASS panel-c3: c3: while the host revives c2 its item is dimmed and its timer stops | alpha 0.45 / 0.45 (want 0.45); text 'DOWN 0:25' -> 'DOWN 0:25' over 1.0 s; reviver here 1
+PROBE PASS panel-c3: c3: after the hold is let go the item is no longer dimmed | 0.038 s; alpha 1.00; 'DOWN 0:25'
+PROBE PASS panel-c3: c3: bleeds out | row [1669999862, 2, 3, 0, 1797231713.92203]
+PROBE PASS panel-c3: c3: returns at the next wave | row [1669999862, 0, 5, 0, 1797231713.9386]
+PROBE PASS panel-c3: c3: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO panel-c3: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 8, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 224 }
+PROBE PASS panel-c3: c3: Leave: its session ends and the menu loads | ended [["", 1797231714.20495]]; menu true
+PROBE DONE panel-host checks=34 fails=0
+PROBE INFO panel-host: display headless
+PROBE INFO panel-host: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS panel-host: host opens a session | 
+PROBE PASS panel-host: 4 players join | 
+PROBE PASS panel-host: the host starts the run | 
+PROBE PASS panel-host: host: the game is ready | scene Game:<Node3D#158293034854>
+PROBE PASS panel-host: host: the Hud has its TeamPanel | 
+PROBE PASS panel-host: host: the panel shows the 3 teammates in slot order with their names and slot colours (start) | visible true; items [1924621719, 2063959295, 1669999862] want [1924621719, 2063959295, 1669999862]; 1924621719 'Player 2' slot 2 swatch (0.34, 0.71, 0.91, 1.0) name (0.34, 0.71, 0.91, 1.0) want (0.34, 0.71, 0.91, 1.0); 2063959295 'Player 3' slot 3 swatch (0.0, 0.62, 0.45, 1.0) name (0.0, 0.62, 0.45, 1.0) want (0.0, 0.62, 0.45, 1.0); 1669999862 'Player 4' slot 4 swatch (0.8, 0.47, 0.65, 1.0) name (0.8, 0.47, 0.65, 1.0) want (0.8, 0.47, 0.65, 1.0)
+PROBE PASS panel-host: host: the panel, boxes, 3D view and crosshair rects at 1280x720 (exact, no overlap) | visible (0.000,0.000 1280.000x720.000); bar (0.000,532.800 1280.000x187.200); panel (9.333,542.133 1261.000x38.000); items ["(9.333,542.133 412.000x38.000)", "(426.333,542.133 412.000x38.000)", "(843.333,542.133 412.000x38.000)"]; boxes ["(9.333,585.133 227.000x125.000)", "(241.333,585.133 234.000x125.000)", "(480.333,585.133 117.000x125.000)", "(602.333,585.133 248.000x125.000)", "(855.333,585.133 240.000x125.000)", "(1100.333,585.133 170.000x125.000)"]; world (0.000,0.000 1280.000x532.800); crosshair centre (640.0, 266.4); ratio 0.2600; problems []
+PROBE PASS panel-host: host: the shown heart rate and its zone tint follow each teammate's state within one refresh | longest mismatch 0.000 s (limit 0.133); 182 frames, 546 item samples; 30 distinct (peer, value) pairs; first mismatches []
+PROBE PASS panel-host: host: a teammate in danger (HIGH) pulses here <= 1.0 s | 0.035 s; tint (1.0, 0.25, 0.2, 1.0) want (1.0, 0.25, 0.2, 1.0); shown '195 BPM'
+PROBE PASS panel-host: host: back to calm the pulse stops <= 1.0 s and the icon and rate are reset | 0.035 s; icon scale (1.0, 1.0); rate alpha 1.00; shown '80 BPM'
+PROBE PASS panel-host: host: c2's item reads DOWN with the bleed-out time (within 1 s), in the down colour | ["\'DOWN 0:30\' bleed 29.68", "\'DOWN 0:30\' bleed 29.18", "\'DOWN 0:29\' bleed 28.67", "\'DOWN 0:29\' bleed 28.17"]; colour (1.0, 0.25, 0.22, 1.0) alpha 1.00
+PROBE PASS panel-host: host: c3's item reads DOWN with the bleed-out time (within 1 s), in the down colour | ["\'DOWN 0:28\' bleed 27.35", "\'DOWN 0:27\' bleed 26.85", "\'DOWN 0:27\' bleed 26.35", "\'DOWN 0:26\' bleed 25.83"]; colour (1.0, 0.25, 0.22, 1.0) alpha 1.00
+PROBE PASS panel-host: host: (precondition) its revive hold on c2 started | aimed true events [["started", 2063959295, 1797231688.90157]]
+PROBE PASS panel-host: host: while the host revives c2 its item is dimmed and its timer stops | alpha 0.45 / 0.45 (want 0.45); text 'DOWN 0:26' -> 'DOWN 0:26' over 1.0 s; reviver here 1
+PROBE PASS panel-host: host: after the hold is let go the item is no longer dimmed | 0.066 s; alpha 1.00; 'DOWN 0:25'
+PROBE PASS panel-host: host: its 3 s hold revives the client (panel) | 3.015 s after the hold started; row [2063959295, 0, 4, 1, 1797231696.83491]; hold { "target": true, "mid": 0.50553533333333, "mid_el": 1.51409077644348, "completed": true, "how": "finish", "t_start": 1797231693.81953, "t_press": 1797231693.81834, "t_end": 1797231696.85055, "events": ["started 2063959295 0.001", "completed 2063959295 3.000"] }
+PROBE PASS panel-host: host: "Player 1 revived Player 3" on the host's screen (panel) | lines ["Player 1 revived Player 3"]
+PROBE PASS panel-host: host: 0.5 s after the revive the revive prompt is gone (panel) | target 0; lines []
+PROBE PASS panel-host: host: c3 is OUT here | 
+PROBE PASS panel-host: host: c3's item reads "OUT until next wave" in the out colour <= 1.0 s after its OUT row | 0.015 s; 'OUT until next wave'; colour (0.4, 0.4, 0.42, 1.0)
+PROBE PASS panel-host: host: c3 returns here | 
+PROBE PASS panel-host: host: c3's item shows a heart rate again <= 1.0 s after its return | 0.015 s; '5 BPM'; cause RETURNED
+PROBE INFO panel-host: host: after c3's return its item first showed '5 BPM' (pulsing true); a rate >= 60 after 0.031 s (fresh true)
+PROBE PASS panel-host: host: a 24-character name is cut with an ellipsis inside its item | 'MAXIMILIAN_WOLFGANG_HOME' 313.0 px wide in a 267.0 px label (overrun 3); label (30.000,549.800 267.000x21.000) item (9.333,542.133 412.000x38.000) (was (9.333,542.133 412.000x38.000))
+PROBE INFO panel-host: host: the narrow 24-character name 'Sleepless_Agent_Number_9' is 259.0 px in a 267.0 px label (fits: true)
+PROBE PASS panel-host: host: at 1280x1024 the 3 items fit, no overlap | visible (0.000,0.000 1280.000x1024.000); bar (0.000,757.760 1280.000x266.240); panel (9.333,767.093 1261.000x38.000); items ["(9.333,767.093 412.000x38.000)", "(426.333,767.093 412.000x38.000)", "(843.333,767.093 412.000x38.000)"]; boxes ["(9.333,810.093 227.000x204.000)", "(241.333,810.093 234.000x204.000)", "(480.333,810.093 117.000x204.000)", "(602.333,810.093 248.000x204.000)", "(855.333,810.093 240.000x204.000)", "(1100.333,810.093 170.000x204.000)"]; world (0.000,0.000 1280.000x757.760); crosshair centre (640.0, 378.88); ratio 0.2600; problems []
+PROBE PASS panel-host: host: back at 1280x720 the rects are as before | visible (0.000,0.000 1280.000x720.000); bar (0.000,532.800 1280.000x187.200); panel (9.333,542.133 1261.000x38.000); items ["(9.333,542.133 412.000x38.000)", "(426.333,542.133 412.000x38.000)", "(843.333,542.133 412.000x38.000)"]; boxes ["(9.333,585.133 227.000x125.000)", "(241.333,585.133 234.000x125.000)", "(480.333,585.133 117.000x125.000)", "(602.333,585.133 248.000x125.000)", "(855.333,585.133 240.000x125.000)", "(1100.333,585.133 170.000x125.000)"]; world (0.000,0.000 1280.000x532.800); crosshair centre (640.0, 266.4); ratio 0.2600; problems []
+PROBE PASS panel-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO panel-host: life stats { "downs": 2, "revive_holds": 2, "revives": 1, "revives_refused": 0, "revives_stopped": 0, "bled_out": 1, "returned": 1, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 24, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 3, "stats_received": 2, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 672, "received_bytes": 34 }
+PROBE PASS panel-host: host: c3's item is removed <= 3.0 s after it left; 2 items in slot order | 0.012 s; items [1924621719, 2063959295] mates [1924621719, 2063959295]; lines ["Player 2: 80 BPM", "Player 3: 80 BPM"]
+PROBE PASS panel-host: host: "Player 4 left" shows in NetMessages <= 1 s after player_left | 0.001 s; lines ["Player 4 left"]
+PROBE PASS panel-host: host: "Player 4 left" is posted once | posts 1
+PROBE PASS panel-host: host: the run goes on after c3 left | ended false
+PROBE PASS panel-host: host: each life event's message is posted once (none for this machine's own player) | all posts { "Player 4 is down": 1, "Player 3 is down": 1, "Player 1 revived Player 3": 1, "Player 4 left": 1 }; problems []
+PROBE PASS panel-host: host: the message stack is oldest first in every frame | violations []
+PROBE PASS panel-host: host: no message line is also in CoopOverlay's lines | []
+PROBE PASS panel-host: host: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+== errors.txt:

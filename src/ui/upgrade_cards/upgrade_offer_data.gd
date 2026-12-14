@@ -64,6 +64,15 @@ extends Resource
 ## Line above the cards.
 @export var header_text: String = "CHOOSE ONE"
 
+@export_group("Online")
+## Story 052 part C: the Waiting line when one other player is still choosing (online only; solo never shows it).
+## {names} is their name (as RemotePlayer shows it), {count} 1, {seconds} the whole seconds left on the timer.
+@export var waiting_one_text: String = "Waiting for 1 player: {names} ({seconds} s)"
+## The Waiting line when several are: {count} how many, {names} joined by waiting_name_separator, {seconds} as above.
+@export var waiting_many_text: String = "Waiting for {count} players: {names} ({seconds} s)"
+## Between two names in the Waiting line.
+@export var waiting_name_separator: String = ", "
+
 @export_group("Input")
 ## Physical keycodes that pick the card at the same index (left to right): the 1, 2 and 3 keys.
 @export var pick_keycodes: PackedInt32Array = PackedInt32Array([KEY_1, KEY_2, KEY_3])

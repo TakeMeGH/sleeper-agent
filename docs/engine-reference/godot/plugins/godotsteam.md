@@ -184,3 +184,40 @@ From `readme.md` at the tag:
 - "If using the Steam version of Godot on Windows, you may need to manually update Godot's steam_api64.dll … with GodotSteam's version."
 - "4.20 | Godot 4.7 changed callable_method_pointer.h to callable_mp.h which will break backwards compatibility". This is in the module's compatibility table; the GDExtension says 4.4 and up.
 - "No LLMs are allowed to be used for issues, patches, or pull-requests." This project never files upstream anyway (coordination rule 7).
+
+## Story 046 additions (sourced 2026-12-13)
+
+Two sources for each row:
+- **Docs:** the local clone of godotsteam-docs (`/home/user/godotsteam-docs`), commit `c77457986932ce15a0f8a7e7ddeb39b62f75265a` (2026-12-12), the same commit cited above. Paths are relative to its `docs/docs/`.
+- **Build:** the installed GDExtension 4.24's own `get_method_list()`, `get_signal_list()` and `ClassDB` constants, read on Linux by `.scratch/probes/p046_api.gd`. Output: `production/qa/evidence/story-046-steam-lobbies-and-invites/steam_api_installed_build.txt`.
+
+### Avatars, launch command line, join results
+
+| Call | Signature (installed build) | Docs source | Notes |
+|---|---|---|---|
+| `getPlayerAvatar` | `getPlayerAvatar(size: int = 2, steam_id: int = 0) -> void` | `classes/friends.md` "getPlayerAvatar"; `tutorials/avatars.md` | "a unique function to GodotSteam". Size 1 small (32), 2 medium (64), 3 large. Triggers `avatar_loaded`. "This only works for users that the local user knows about", lobby members included (`avatars.md`) |
+| signal `avatar_loaded` | `avatar_loaded(avatar_id: int, size: int, data: PackedByteArray)` | `classes/friends.md` "avatar_loaded"; `tutorials/avatars.md` | `avatar_id` is the Steam ID. The tutorial builds the picture with `Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, buffer)`. `SteamTransport` checks `data.size() == size * size * 4` first |
+| `getLaunchCommandLine` | `getLaunchCommandLine() -> String` | `classes/apps.md` "getLaunchCommandLine" | For a `steam://run/<appid>//<command line>/` launch. "In order for rich presence joins to go through this and not be placed on the OS command line, you must enable 'Use launch command line' from the Installation > General page on your app." The game reads both |
+| `+connect_lobby <id>` (OS command line) | read with Godot's `OS.get_cmdline_args()` | `tutorials/lobbies.md` "From Invite Without Game Running"; `classes/matchmaking.md` "inviteUserToLobby" | "Steam will launch the game with an additional command line attached which will look something like: `+connect_lobby <Steam Lobby ID>`". Checked on 4.7.2: given before `--`, both words arrive in `OS.get_cmdline_args()`, not in `get_cmdline_user_args()`. The tutorial's own snippet is broken (it reads `these_arguments`, which it never sets), so `Session.parse_connect_lobby` scans the whole list instead |
+| signal `join_requested` | `join_requested(lobby_id: int, steam_id: int)` | `classes/friends.md` "join_requested" | "Called when the user tries to join a lobby from their friends list or after a user accepts an invite". `steam_id` "will be invalid if not directly via a friend" |
+| signal `lobby_created` | `lobby_created(connect: int, lobby_id: int)` | `classes/matchmaking.md` "lobby_created" | `connect` is enum Result: `RESULT_OK` 1, `RESULT_FAIL` 2, `RESULT_NO_CONNECTION` 3, `RESULT_TIMEOUT` 16, `RESULT_LIMIT_EXCEEDED` 25 (`classes/main.md` "Result"). `lobby` is 0 on failure |
+| signal `lobby_joined` | `lobby_joined(lobby: int, permissions: int, locked: bool, response: int)` | `classes/matchmaking.md` "lobby_joined"; `tutorials/lobbies.md` "Into The Lobby" | `response` is enum ChatRoomEnterResponse (`classes/main.md`): SUCCESS 1, DOESNT_EXIST 2 ("probably closed"), NOT_ALLOWED 3, FULL 4, ERROR 5, BANNED 6, LIMITED 7, CLAN_DISABLED 8, COMMUNITY_BAN 9, MEMBER_BLOCKED_YOU 10, YOU_BLOCKED_MEMBER 11, RATE_LIMIT_EXCEEDED 15 |
+| `setLobbyMemberData` / `getLobbyMemberData` | per `classes/matchmaking.md` | `classes/matchmaking.md`; `tutorials/lobbies.md` | Sourced but **not used**. Story 046 keeps "ready" in the Session, so LAN and Steam share one path |
+| `setLobbyData` / `getLobbyData` | `setLobbyData(steam_lobby_id: int, key: String, value: String) -> bool` / `getLobbyData(steam_lobby_id: int, key: String) -> String` | `classes/matchmaking.md` | Used for the key `last_dose_run` = `started`, set by the host at Start. A joiner reads it after `lobby_joined` and leaves (D2) |
+| `isOverlayEnabled`, `activateGameOverlayInviteDialog`, `createLobby`, `joinLobby`, `leaveLobby`, `getLobbyOwner`, `getSteamID` | as in the tables above; the build's lists match | (above) | `createLobby` returns `void`; the result comes only as `lobby_created` |
+
+Constants read from the build (`ClassDB.class_get_integer_constant("Steam", …)`):
+- `AVATAR_MEDIUM` 2
+- `LOBBY_TYPE_FRIENDS_ONLY` 1
+- `CHAT_ROOM_ENTER_RESPONSE_SUCCESS` 1, `CHAT_ROOM_ENTER_RESPONSE_DOESNT_EXIST` 2, `CHAT_ROOM_ENTER_RESPONSE_FULL` 4
+- `RESULT_OK` 1
+
+`SteamTransport` keeps these as its own named constants, so it needs no bare `Steam` identifier.
+
+**SteamMultiplayerPeer from GDScript without its class name:**
+- `ClassDB.class_exists(&"SteamMultiplayerPeer")`, then `ClassDB.instantiate(&"SteamMultiplayerPeer")`, then `call(&"host_with_lobby", id)` or `call(&"connect_to_lobby", id)`.
+- The build lists `host_with_lobby`, `connect_to_lobby` and `get_steam_id_for_peer_id`, each with 1 argument returning `int`.
+
+**Not sourceable, and not used:**
+- The `lobby_joined` response a joiner gets from a lobby set with `setLobbyJoinable(false)`. A lobby data key is used instead.
+- Whether SteamMultiplayerPeer raises `server_disconnected` or `peer_disconnected` promptly when the host's Steam client quits or leaves the lobby. The docs say only that Godot's MultiplayerAPI signals apply. The Session's lost-connection path relies on them; this is untested until two Steam accounts try it.

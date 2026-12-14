@@ -1,0 +1,8 @@
+68,70c68,70
+< PROBE PASS 6 picking: key 1 picks card 1 (strong_brew), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4)
+< PROBE PASS 6 picking: key 2 picks card 2 (bounty), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4)
+< PROBE PASS 6 picking: key 3 picks card 3 (bounty), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4)
+---
+> PROBE PASS 6 picking: key 1 picks card 1 (slow_burn), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4)
+> PROBE PASS 6 picking: key 2 picks card 2 (quick_recovery), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4)
+> PROBE PASS 6 picking: key 3 picks card 3 (strong_brew), its level +1, the tree is unpaused (mouse restore is NOTRUN headless, see section 4)

@@ -1,0 +1,12 @@
+== scenario solo run s049final2: PASS=8 FAIL=0 script-errors=0
+PROBE DONE solo checks=8 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game scene and its level are ready | 
+PROBE PASS solo: solo: no peer, this machine decides | 
+PROBE INFO solo: solo: the tutorial holds the first wave (today's solo behaviour); the probe releases it
+PROBE PASS solo: solo: no enemy stream exists (nothing can be sent) | 
+PROBE PASS solo: solo: wave 1 spawns enemies | 
+PROBE PASS solo: solo: enemies think, navigate and target the player as today | think 181
+PROBE PASS solo: solo: the spawner runs wave 1 | 
+PROBE PASS solo: solo: no stream id was given (no EnemySync) | 
+== errors.txt:

@@ -1,0 +1,1904 @@
+extends SceneTree
+## Story 053 probe: down, revive, bleed out, spectate, the shared run end and level travel online (LifeSync 0x4C) over
+## real ENet on localhost (the real Session autoload, the real game scene), one headless Godot per role, driven by
+## .scratch/probes/p053_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p053.gd -- <role> dir=<folder>
+## Roles: <down|revive|bleed|end|travel|hostleave>-host / -client, spectate3-host / -c1 / -c2, and solo.
+## Every check prints  PROBE PASS|FAIL|INCONCLUSIVE <role>: <check> | <detail> ; INFO lines are measurements.
+## Infrastructure (open, flags, _mark / _extra, the heart pin, _find_line, _fire_at, _shoot_test, _counters) copied
+## from p052.gd. Every heart is pinned at RATE_NORMAL (80) each physics frame unless a step pins it elsewhere; a heart
+## that fails is unpinned at once (the pin stops on has_ended), and re-pinned by the step after a stand-up.
+## The game's own data is used as shipped (bleed 30 s, hold 3 s, radius 2 m, stand-up 80 bpm, grace 0.5 s, fade-in hold
+## 5 s); the probe changes only debug knobs: LifeSyncData.log_events (on, every machine), and per step
+## PlayerSyncData.debug_incoming_delay_seconds (revive, out of reach), LifeSyncData.debug_incoming_delay_seconds
+## (spectate3, already reviving) and LevelRotation.META_DEBUG_LOAD_SECONDS (travel, GO timeout).
+##
+## PASS thresholds, fixed before the first run (never loosened afterwards). Times are wall clock (same machine) unless
+## said otherwise; "a row" is a LifeSync.life_changed emission on that machine.
+##   down: the client's heart is pinned at 5 bpm (LOW) until it passes out. The host's DOWN row for the client comes
+##     <= DOWN_MAX (0.5 s) after the client's HeartRate.failed. The client: DownState.is_down, input locked, crosshair
+##     hidden, PlayerController not targetable; the collapse reaches REST <= 4 s after the failure and stays at REST
+##     (no RISE) for REST_STAY (3 s). It moves < LOCK_MOVE_MAX (0.05 m) in 0.5 s of move_forward; fires 0 shots
+##     (INCONCLUSIVE when the mouse mode is not CAPTURED headless and nothing fired); a dose key held DOSE_HOLD (3.5 s,
+##     over coffee's 3.0 s per unit) consumes nothing; F held BUY_HOLD (1.5 s) at the crate it faced before (its
+##     Interactor's target then) buys nothing, refuses nothing, takes no points, and the Interactor is suppressed.
+##     Its overlay shows the DOWN title and an m:ss timer equal to ceil(its bleed left) (+-1 s for the rounding edge);
+##     its bleed left falls by 2.0 +- TIMER_TOL (0.15 s) in 2.0 s. Its bleed left and the host's at the same time differ
+##     by <= BLEED_TOL (0.3 s). The host: the client's name tag status is "DOWN m:ss" (data) with m:ss within 1 s of
+##     ceil(the host's bleed left), the name line is the client's display name and the tag is visible; the body's
+##     pose "down" reaches >= 0.99 <= 1.5 s after the DOWN row, and the drawn body is <= FELL_TOL (0.3 m, flat) from
+##     where the client stood when it failed. A melee enemy (AI on) spawned ~5 m from the client with the host >= 10 m
+##     away targets the client's body before the failure (<= 10 s); after the DOWN row it drops it <= TARGET_DROP
+##     (0.5 s) and the body is not among its target candidates. Then the host revives the client (as in revive), the
+##     client's heart is pinned at 200 bpm (HIGH) until it fails: the host's row has cause HEART_ATTACK, the client's
+##     reason is heart_attack, its collapse plays and its overlay shows DOWN; the host revives it again.
+##   revive: the host is down (passed out). Out of reach: the host's PlayerSyncData.debug_incoming_delay_seconds is
+##     1.0 s, so its newest snapshot of the client is the client standing 6 m away while the client, now 1.3 m from the
+##     body, holds F: the client's Revive hold is cancelled <= REFUSE_MAX (1.0 s) after it started, the host's
+##     revives_refused rises, the host stays DOWN with no reviver. Cancel: the client holds F 1.5 s: its progress at
+##     >= 1.5 s is elapsed / 3 +- PROGRESS_TOL (0.05); the host's reviver is the client and its own overlay shows the
+##     "<name> is reviving you" line; the host's bleed left moves <= PAUSE_TOL (0.05 s) over 1.2 s of the hold (paused);
+##     the client lets go: the host's reviver is 0 <= LIFE_MAX (0.5 s) later, the host is still DOWN, its bleed left
+##     falls >= 0.4 s in 0.5 s, the client's progress is 0. Complete: the client holds F until the host answers: the
+##     host's PLAYING row (REVIVED, other = the client) comes 3.0 s -0.1 / +0.4 after the client's hold started; the
+##     host's HeartRate.revived rate is 80 +- 0.01; its guns, balance, earned and substances equal those before it went
+##     down; "<client> revived <host>" (data, display names) is on both overlays <= 1.5 s after the row; the host's
+##     collapse is inactive and its input unlocked <= STAND_MAX (2.5 s) after the row, then it moves >= FREE_MOVE_MIN
+##     (0.3 m) in 0.5 s of move_forward (turned first toward a clear 2 m walk); 0.5 s after the revive the reviver's
+##     Revive has no target and its prompt is hidden. Then the client's heart attack, the host holds F with its own Revive (no
+##     packet): the client's PLAYING row (REVIVED, other = host) 3.0 s -0.1 / +0.4 after the host's hold started, the
+##     same 80 / kit / message / stand-up checks on the client.
+##   bleed: the client (6 m from its start, two guns, coffee lowered to 2 of start 7, cigarette raised to 5 over start 3) passes out and is
+##     not revived. The host's OUT row (BLED_OUT) comes 30.0 s -0.1 / +0.3 after its DOWN row; the host hides the body.
+##     The client's OUT row <= LIFE_MAX after the host's; it spectates the host (watched = host, camera <= SPEC_NEAR
+##     (4 m) from the host's drawn body) and its overlay reads "OUT — watching <host>" (data). The host starts the next
+##     wave: the host's PLAYING row (RETURNED) for the client in the same second as WaveSpawner.wave_started (<= 0.1 s);
+##     the client's row <= LIFE_MAX after: spectating ends (watched 0), revived at 80 +- 0.01, within START_TOL (0.5 m,
+##     flat) of its slot's start, both guns, the same balance and earned, coffee 7 (raised), cigarette 5 (kept), the
+##     camera back at its own eye (<= 0.3 m), input unlocked, no DOWN / OUT line. The host: the body visible again,
+##     <= 1.5 m from the client's start within 2 s, its placement count risen.
+##   spectate3: three processes. c1 passes out; the host and c2 stand 1.3 m from c1's body on opposite sides; c2's
+##     LifeSyncData.debug_incoming_delay_seconds is 1.0 s (it does not learn of the host's hold); the host holds F at
+##     T, c2 at T + 0.3 s: the host's revives_refused rises by >= 1 (the reason is in the host's LIFESYNC log), c2's
+##     Revive hold is cancelled before it fills (no hold_completed), and the host's hold revives c1 (other = host).
+##     Then c2 passes out and bleeds out while the host and c1 stand >= SPEC_APART (10 m) apart: c2 watches one of them
+##     (camera <= SPEC_NEAR of the watched body, >= SPEC_FAR (6 m) from the other); a click (fire) switches to the other
+##     <= SWITCH_MAX (0.5 s) and the camera is <= SPEC_NEAR of it <= 1.0 s after; the out line names it; a second
+##     click switches back.
+##   end: the client kills 1 still enemy, the host 2 (shots, ShotSync). One down (the client) and one up for 3 s: no
+##     RESULTS and no run end anywhere (results_sent / results 0, RunState not ended, RunFlow idle). The host's heart
+##     attack: every player down: on each machine exactly one run_ended (team_down) and the results shown
+##     <= RESULTS_MAX (15 s) after the host's last DOWN row, the title EVERYONE IS DOWN (data), the tree paused; the
+##     team rows (RunState.get_team_results) on both: 2 rows, the same time survived (|d| <= 0.01 s) and wave as the
+##     host, kills host 2 / client 1 and points = each machine's own earned (as each wrote at its down), reasons host
+##     heart_attack / client passed_out, nobody bled out; the panel's labels show them; the host sees Restart and Menu,
+##     the client "Waiting for the host" (data) and Leave; host results_sent 1, client results 1. Restart (the host's
+##     button after the guard): both load a new game scene <= 30 s; the host's all_players_loaded comes after the
+##     restart and its first wave starts no earlier; LifeSync is new and active, everyone PLAYING, the run not ended,
+##     the tree not paused, the heart beating. Second run: both pass out: results on both; the client's Leave: its
+##     session ends with "" and the menu loads <= MENU_MAX (6 s); the host gets player_left <= LEAVE_MAX (3 s) with its
+##     results still up; then the host's Menu ends its session ("") and loads the menu <= MENU_MAX.
+##   travel: the host opens the exit: both overlays show "0/2 at the exit" (<= 1 s). Both hearts pinned at RATE_HIGH
+##     (150), then free. The host steps in: both show "1/2 at the exit" <= 1 s, the host's still shows it 3 s later and
+##     nothing travels in those 3 s. The client
+##     steps in: the host's travel starts <= TRAVEL_MAX (1.0 s) later. After it: no HeartRate.revived on either machine
+##     and each heart > 100 bpm (not reset to 80); the fade-ins start <= GO_SAME (0.1 s) apart. Next: the client
+##     passes out; the host opens the exit: "0/1 at the exit" on the host; the host steps in: travel <= TRAVEL_MAX; the
+##     client: revived at 80 +- 0.01 after the travel started, PLAYING (TRAVEL), and once there: collapse inactive,
+##     input unlocked, crosshair shown, <= START_TOL of its start, no DOWN line; the host: its body PLAYING, not down;
+##     fade-ins <= GO_SAME apart. Timeout: the client loads SLOW_LOAD (7 s) late and the host travels directly: the
+##     host's fade-in starts 5.0 s -0.1 / +0.35 after its level_loaded (ReviveData.fade_in_hold_max_seconds) and its
+##     GO goes out after that; the client fades in <= 1.0 s after its own level_ready.
+##   hostleave: the client is down; the host leaves (Session.leave): the client's session ends with the D3 message
+##     (SessionData.text_host_left) <= LEAVE_MAX after and its menu loads <= MENU_MAX. Then a new session in the same
+##     processes: both pass out, results on both, the host's Menu: the same D3 checks on the client.
+##   solo: no LifeSync, DownState, Revive, SpectateCamera or CoopOverlay. The heart passes out: RunState ends
+##     (passed_out) once, RunFlow goes collapse, hold, fade, tip, results in that order, the tip shows, the results show
+##     <= 12 s after the failure with the solo title (not the online one) and no team panel, the tree paused. PLAY
+##     AGAIN (the button, after the guard): a new game scene <= 20 s, not paused, the heart beating.
+##   Not a threshold: when a walk-in does not travel within TRAVEL_MAX + 1 s the host logs it and travels directly
+##     (travel_to_next_level, ungated), so the later travel steps still run.
+## Shake-out (run 0 of every scenario, before run 1; no threshold loosened):
+##   _finish's side list was a typed-array ternary (script error); _move_test turns toward a clear 2 m walk first (the
+##     second revive in down walked into the crate); bleed: the client leaves its start before the down and the host
+##     waits for the placement count with the position (the client had never left its start); the game-scene wait
+##     compares instance ids (a freed scene captured in a lambda); travel: the host's 1/2 must still show after the
+##     3 s, exit-frame INFO lines and the direct-travel fallback were added, and the GO-timeout check now also needs
+##     the GO to go out, as its threshold says. Added before run 1: the reviver's prompt is gone 0.5 s after a revive.
+## After run 2 (re-run as run 3; no threshold changed): revive: the client's full-hold check no longer needs its own
+##     hold_completed; the host times the hold too and its REVIVED can reach the client in the frame the ring would
+##     have filled (LifeSync._answer_local_revive then calls finish() on the still-holding Revive). The check still
+##     needs the hold started, the loop ended by the revive, and the PLAYING row's reviver to be this client. end:
+##     the Restart check read the all-loaded times before the client had loaded; it now reads them after wave 1.
+##   packets: at the end of each scenario (before a session ends) every rejected / unknown / hash-mismatch counter of
+##     PlayerRoster, EnemySync, ShotSync, ZoneSync, PropSync, PlayerStateSync, PickupSync, EconomySync, SlotSync,
+##     CardSync and LifeSync (rejected, unknown) is 0. LifeSync's stale count is INFO.
+
+const LOCAL: String = "127.0.0.1"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const COFFEE: StringName = &"coffee"
+const CIG: StringName = &"cigarette"
+const LOAD_WAIT: float = 120.0
+const CHEST: float = 1.2
+const RANGE: float = 10.0
+const BEHIND: float = 2.5
+const ENEMY_MUZZLE: float = 0.9
+const PATH_MASK: int = 0xFFFFF & ~(2 | 1024)
+const RATE_NORMAL: float = 80.0
+const RATE_LOW: float = 5.0
+const RATE_HIGH_FAIL: float = 200.0
+const RATE_HIGH: float = 150.0
+const REVIVE_DIST: float = 1.3
+const DOWN_MAX: float = 0.5
+const LIFE_MAX: float = 0.5
+const REST_STAY: float = 3.0
+const LOCK_MOVE_MAX: float = 0.05
+const FREE_MOVE_MIN: float = 0.3
+const DOSE_HOLD: float = 3.5
+const BUY_HOLD: float = 1.5
+const TIMER_TOL: float = 0.15
+const BLEED_TOL: float = 0.3
+const FELL_TOL: float = 0.3
+const TARGET_DROP: float = 0.5
+const REFUSE_MAX: float = 1.0
+const PROGRESS_TOL: float = 0.05
+const PAUSE_TOL: float = 0.05
+const STAND_MAX: float = 2.5
+const RATE_TOL: float = 0.01
+const SPEC_NEAR: float = 4.0
+const SPEC_FAR: float = 6.0
+const SPEC_APART: float = 10.0
+const SWITCH_MAX: float = 0.5
+const START_TOL: float = 0.5
+const RESULTS_MAX: float = 15.0
+const MENU_MAX: float = 6.0
+const LEAVE_MAX: float = 3.0
+const TRAVEL_MAX: float = 1.0
+const GO_SAME: float = 0.1
+const SLOW_LOAD: float = 7.0
+
+var _role: String = ""
+var _scn: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _s: SessionService
+var _game: LevelRotation
+var _tick: Node
+var _life: LifeSync
+var _flow: RunFlow
+var _es: EnemySync
+var _pc: PlayerController
+var _head: Node3D
+var _camera: Camera3D
+var _interactor: Interactor
+var _inv: SubstanceInventory
+var _holder: WeaponHolder
+var _rs: RunState
+var _wallet: PointsWallet
+var _crate: AmmoCrate
+var _eye: float = 1.6
+var _me: int = 0
+var _pin_on: bool = false
+var _pin_rate: float = RATE_NORMAL
+## Rows recorded by signals: [peer, state, cause, other, t] / [rate, t] / [reason, t] / [reason, t, position] /
+## ["started"|"cancelled"|"completed", peer, t] / [t] / [wave, t] / [reason, t] / [peer, t].
+var _lives: Array[Array] = []
+var _revived: Array[Array] = []
+var _ended: Array[Array] = []
+var _failed: Array[Array] = []
+var _rv_events: Array[Array] = []
+var _kills: Array[float] = []
+var _waves: Array[Array] = []
+var _session_end: Array[Array] = []
+var _left: Array[Array] = []
+var _all_loaded: Array[float] = []
+var _travels: Array[float] = []
+var _events: Array[String] = []
+## Per visit: {"loaded", "ready", "released", "fade"} wall times.
+var _fades: Dictionary = {}
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	_scn = _role.split("-")[0]
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	_s.session_ended.connect(func(reason: String) -> void: _session_end.append([reason, _now()]))
+	_s.player_left.connect(func(p: SessionPlayer) -> void: _left.append([p.peer_id, _now()]))
+	_s.all_players_loaded.connect(func() -> void: _all_loaded.append(_now()))
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _physics_row
+	_tick.on_frame = _frame_row
+	if _role == "solo":
+		await _solo()
+	elif _side() == "host":
+		if await _host_open(3 if _scn == "spectate3" else 2):
+			await call("_%s_host" % _scn)
+			await _finish()
+	elif _side() in ["client", "c1", "c2"]:
+		if await _client_open(3 if _scn == "spectate3" else 2):
+			await call("_%s_%s" % [_scn, "client" if _side() == "client" else "c"])
+			await _finish()
+	else:
+		_ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers (p052) ------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _inconclusive(check: String, detail: String) -> void:
+	print("PROBE INCONCLUSIVE %s: %s | %s" % [_role, check, detail])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _sleep(seconds: float) -> void:
+	await _wait(func() -> bool: return false, seconds)
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _has_flag(name: String) -> bool:
+	return FileAccess.file_exists("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return _has_flag(name), seconds)
+
+
+func _mark(flag: String, extra: String, t: float = -1.0) -> void:
+	_write(flag, "%.6f\n%s" % [t if t >= 0.0 else _now(), extra])
+
+
+func _flag_t(flag: String) -> float:
+	return float(_read(flag).split("\n")[0])
+
+
+func _extra(flag: String) -> String:
+	var rows: PackedStringArray = _read(flag).split("\n")
+	return rows[1] if rows.size() > 1 else ""
+
+
+func _vec_text(v: Vector3) -> String:
+	return "%.6f %.6f %.6f" % [v.x, v.y, v.z]
+
+
+func _text_vec(s: String) -> Vector3:
+	var f: PackedStringArray = s.split(" ", false)
+	return Vector3(float(f[0]), float(f[1]), float(f[2]))
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _side() -> String:
+	return "solo" if _role == "solo" else _role.split("-")[1]
+
+
+func _player() -> CharacterBody3D:
+	return _game.player as CharacterBody3D
+
+
+func _pin_heart() -> void:
+	if is_instance_valid(_game) and _game.heart != null and not _game.heart.has_ended():
+		_game.heart.change_rate(_pin_rate - _game.heart.get_rate())
+
+
+func _place_local(p: Vector3) -> void:
+	_player().global_position = p + Vector3.UP * 0.05
+	_player().velocity = Vector3.ZERO
+
+
+func _face(from: Vector3, target: Vector3) -> void:
+	if not is_instance_valid(_pc) or not _pc.is_inside_tree():
+		return
+	_pc.global_position = from + Vector3.UP * 0.05
+	_pc.velocity = Vector3.ZERO
+	var dir: Vector3 = target - (from + Vector3(0.0, _eye, 0.0))
+	_pc.rotation.y = atan2(-dir.x, -dir.z)
+	_head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+
+
+func _nav(p: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(_player().get_world_3d().navigation_map, p)
+
+
+## A navmesh point about [param dist] m from [param center] (flat), at least [param min_dist] away; INF when none.
+func _spot_at(center: Vector3, dist: float, min_dist: float, first_dir: Vector3 = Vector3.RIGHT) -> Vector3:
+	var a0: float = atan2(first_dir.z, first_dir.x)
+	for k: int in 16:
+		var a: float = a0 + float(k) * TAU / 16.0
+		var want: Vector3 = center + Vector3(cos(a), 0.0, sin(a)) * dist
+		var p: Vector3 = _nav(want)
+		if _flat(p - want).length() <= 0.4 and _flat(p - center).length() >= min_dist and absf(p.y - center.y) < 1.5:
+			return p
+	return Vector3.INF
+
+
+func _far_spot(center: Vector3) -> Vector3:
+	for d: float in [22.0, 18.0, 14.0, 11.0]:
+		var p: Vector3 = _spot_at(center, d, 10.0)
+		if p != Vector3.INF:
+			return p
+	return _nav(center + Vector3(12.0, 0.0, 0.0))
+
+
+func _find_line(center: Vector3) -> Array:
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var line: Array = _find_line_at(_nav(center + Vector3(cos(ang), 0.0, sin(ang)) * r))
+			if not line.is_empty():
+				return line
+	return []
+
+
+func _find_line_at(center: Vector3) -> Array:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	for k: int in 32:
+		var a: float = float(k) * TAU / 32.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var shooter: Vector3 = _nav(center - d * RANGE)
+		var behind: Vector3 = _nav(center + d * (BEHIND + 1.0))
+		if shooter.distance_to(center - d * RANGE) > 0.4 or behind.distance_to(center + d * (BEHIND + 1.0)) > 0.4:
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(shooter + Vector3.UP * 1.5,
+				center + d * (BEHIND + 1.0) + Vector3.UP * CHEST, PATH_MASK)
+		q.exclude = [_player().get_rid()]
+		var low: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(center + Vector3.UP * ENEMY_MUZZLE,
+				shooter + Vector3.UP * ENEMY_MUZZLE, PATH_MASK)
+		low.exclude = q.exclude
+		if space.intersect_ray(q).is_empty() and space.intersect_ray(low).is_empty():
+			return [shooter, center, d]
+	return []
+
+
+func _spawn(kind: EnemyData.Kind, at: Vector3, d: Vector3, frozen: bool) -> EnemyBase:
+	for entry: WaveEnemyEntry in _game.spawner.data.entries:
+		if entry.enemy != null and entry.enemy.kind == kind:
+			var e: EnemyBase = _game.spawner.spawn_enemy(entry.enemy, at, 1)
+			e.debug_freeze_ai = frozen
+			e.global_rotation = Vector3(0.0, atan2(d.x, d.z), 0.0)
+			return e
+	return null
+
+
+func _net_id(e: EnemyBase) -> int:
+	return int(e.get_meta(EnemySync.META_NET_ID, 0)) if e != null else 0
+
+
+func _fire_at(target: Vector3) -> int:
+	var gun: Gun = _holder.get_current_gun()
+	var cam: Camera3D = _holder.camera
+	cam.look_at(target, Vector3.UP)
+	gun.spread_multiplier = 0.0
+	gun.tremor_degrees = Vector2.ZERO
+	var exclude: Array[RID] = [_player().get_rid()]
+	if not gun.try_fire(cam, exclude):
+		return 0
+	return maxi(int(_holder.get(&"_next_shot_id")), 1)
+
+
+func _fire_when_ready(target: Vector3) -> int:
+	var box: Array[int] = [0]
+	await _wait(func() -> bool:
+		box[0] = _fire_at(target)
+		return box[0] != 0, 10.0)
+	return box[0]
+
+
+## Shoots [param target] (a still enemy, or a puppet) until this machine's WeaponHolder reports a kill.
+func _shoot_dead(target: EnemyBase, max_shots: int) -> bool:
+	var k0: int = _kills.size()
+	for i: int in max_shots:
+		if _kills.size() > k0 or not is_instance_valid(target):
+			break
+		var gun: Gun = _holder.get_current_gun()
+		if gun.magazine <= 0:
+			gun.magazine = gun.get_magazine_size()
+		var n: int = _kills.size()
+		await _fire_when_ready(target.global_position + Vector3.UP * CHEST)
+		await _wait(func() -> bool: return _kills.size() > n or not is_instance_valid(target), 0.6)
+	await _sleep(0.4)
+	return _kills.size() > k0
+
+
+func _shoot_test() -> Dictionary:
+	var shots: Array[int] = [0]
+	var on_shot: Callable = func(_d: GunData) -> void: shots[0] += 1
+	_holder.shot_fired.connect(on_shot)
+	var gun: Gun = _holder.get_current_gun()
+	gun.magazine = gun.get_magazine_size()
+	var mode0: int = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await _sleep(0.15)
+	var mode: int = Input.mouse_mode
+	Input.action_press(&"fire")
+	await _sleep(0.3)
+	Input.action_release(&"fire")
+	await _sleep(0.1)
+	var path: String = "Input.action_press"
+	if shots[0] == 0:
+		path = "Input.action_press, then WeaponHolder.buffer_fire_press"
+		_holder.buffer_fire_press()
+		await _sleep(0.3)
+	_holder.shot_fired.disconnect(on_shot)
+	Input.mouse_mode = mode0 as Input.MouseMode
+	return {"shots": shots[0], "mode": mode, "path": path}
+
+
+func _act_event(action: StringName, pressed: bool) -> void:
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = action
+	ev.pressed = pressed
+	ev.strength = 1.0 if pressed else 0.0
+	Input.parse_input_event(ev)
+
+
+## Turns this player toward a clear 2 m walk (navmesh and rays at 0.3, 1.0 and 1.6 m), then 0.5 s of move_forward:
+## the metres moved (flat).
+func _move_test() -> float:
+	var from: Vector3 = _player().global_position
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	for k: int in 16:
+		var a: float = float(k) * TAU / 16.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var n: Vector3 = _nav(from + d * 2.0)
+		var clear: bool = _flat(n - (from + d * 2.0)).length() <= 0.3
+		for h: float in [0.3, 1.0, 1.6]:
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + Vector3.UP * h,
+					from + Vector3.UP * h + d * 2.5, PATH_MASK, [_player().get_rid()])
+			clear = clear and space.intersect_ray(q).is_empty()
+		if clear:
+			_pc.rotation.y = atan2(-d.x, -d.z)
+			break
+	await physics_frame
+	var a: Vector3 = _player().global_position
+	Input.action_press(&"move_forward")
+	await _sleep(0.5)
+	Input.action_release(&"move_forward")
+	await _sleep(0.1)
+	return _flat(_player().global_position - a).length()
+
+
+# ---- open, bind, finish ---------------------------------------------------------------------------------------
+
+func _host_open(n: int) -> bool:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_write("host_up", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == n, 60.0), "%d players join" % n, ""):
+		return false
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	if not await _enter_game(n):
+		return false
+	await _quiet_level()
+	await _sleep(1.0)
+	return true
+
+
+func _client_open(n: int) -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "%s: the host is up" % _side(), ""):
+		return false
+	_ok(_s.join(LOCAL) == OK, "%s: joins" % _side(), "")
+	return await _enter_game(n)
+
+
+## Waits for a (new) game scene, binds it, and waits for every teammate's body; writes peer_<side>.
+func _enter_game(n: int, old: Node = null) -> bool:
+	var old_id: int = old.get_instance_id() if old != null else 0
+	var ok: bool = await _wait(func() -> bool: return (current_scene is LevelRotation and current_scene.get_instance_id() != old_id
+			and (current_scene as LevelRotation).is_level_ready()), LOAD_WAIT)
+	if not _ok(ok, "%s: the game is ready" % _side(), "scene %s" % current_scene):
+		return false
+	_bind()
+	if _life != null and _s.is_online():
+		var roster: PlayerRoster = _roster()
+		await _wait(func() -> bool:
+			var list: Array[RemotePlayer] = roster.get_remote_players()
+			return list.size() == n - 1 and list.all(func(r: RemotePlayer) -> bool: return r.has_state()), 30.0)
+		_write("peer_%s" % _side(), str(_me))
+	return true
+
+
+func _bind() -> void:
+	_game = current_scene as LevelRotation
+	_pc = _game.player as PlayerController
+	_head = _pc.get_node("Head") as Node3D
+	_camera = _pc.get_node("Head/Camera3D") as Camera3D
+	_interactor = _pc.get_node("Head/Camera3D/Interactor") as Interactor
+	_inv = _pc.get_node("SubstanceInventory") as SubstanceInventory
+	_holder = _pc.weapon_holder
+	_rs = _game.run_state
+	_wallet = _rs.get_wallet()
+	_eye = _camera.global_position.y - _pc.global_position.y
+	_me = _s.get_local_peer_id()
+	_es = _game.spawner.get_net_sync() if _game.spawner != null else null
+	_flow = null
+	for n: Node in _game.find_children("*", "RunFlow", true, false):
+		_flow = n as RunFlow
+	_life = LifeSync.find_for(_game)
+	var crates: Array[Node] = _game.get_level().find_children("*", "AmmoCrate", true, false)
+	_crate = crates[0] as AmmoCrate if not crates.is_empty() else null
+	_pin_rate = RATE_NORMAL
+	_pin_on = true
+	_game.heart.revived.connect(func(rate: float) -> void: _revived.append([rate, _now()]))
+	_game.heart.failed.connect(func(reason: StringName) -> void:
+		_pin_on = false
+		_failed.append([reason, _now(), _player().global_position]))
+	_rs.run_ended.connect(func(reason: StringName) -> void: _ended.append([reason, _now()]))
+	_game.travel_started.connect(func(_id: StringName) -> void: _travels.append(_now()))
+	_game.level_loaded.connect(func(_id: StringName, visit: int) -> void: _fade_row(visit)["loaded"] = _now())
+	_game.level_ready.connect(func(_id: StringName, visit: int) -> void: _fade_row(visit)["ready"] = _now())
+	_game.fade_in_released.connect(func(visit: int) -> void: _fade_row(visit)["released"] = _now())
+	if _game.spawner != null:
+		_game.spawner.wave_started.connect(func(w: int) -> void: _waves.append([w, _now()]))
+	_holder.shot_hit.connect(func(_p: Vector3, _n: Vector3, _c: Object, dmg: bool, killed: bool, _d: Vector3) -> void:
+		if dmg and killed:
+			_kills.append(_now()))
+	_interactor.bought.connect(func(s: BuyStation) -> void: _events.append("bought %s" % s.name))
+	_interactor.refused.connect(func(s: BuyStation, r: BuyStation.Refusal) -> void:
+		_events.append("refused %s %s" % [s.name, BuyStation.Refusal.keys()[r]]))
+	_wallet.points_spent.connect(func(a: int) -> void: _events.append("spent %d" % a))
+	if _life != null:
+		_life.data.log_events = true
+		_life.life_changed.connect(func(peer: int, state: int, cause: int, other: int) -> void:
+			_lives.append([peer, state, cause, other, _now()]))
+		var rv: Revive = _revive()
+		rv.hold_started.connect(func(p: int) -> void: _rv_events.append(["started", p, _now()]))
+		rv.hold_cancelled.connect(func(p: int) -> void: _rv_events.append(["cancelled", p, _now()]))
+		rv.hold_completed.connect(func(p: int) -> void: _rv_events.append(["completed", p, _now()]))
+
+
+func _fade_row(visit: int) -> Dictionary:
+	if not _fades.has(visit):
+		_fades[visit] = {}
+	return _fades[visit]
+
+
+## Online travel: once the new visit's first wave has started (after `since`), stops the spawner and kills its enemies.
+func _quiet_visit(since: float) -> void:
+	await _wait(func() -> bool: return _waves.any(func(r: Array) -> bool: return float(r[1]) >= since), 40.0)
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+
+
+func _quiet_level() -> void:
+	var sp: WaveSpawner = _game.spawner
+	await _wait(func() -> bool: return sp.get_wave() >= 1, 60.0)
+	sp.stop()
+	_game.debug_kill_enemies()
+
+
+func _roster() -> PlayerRoster:
+	return _game.get_node("Players") as PlayerRoster
+
+
+func _remote_of(peer: int) -> RemotePlayer:
+	return _roster().get_remote_player(peer) if is_instance_valid(_game) else null
+
+
+func _peer_of(side: String) -> int:
+	if side == "host":
+		return SessionService.HOST_PEER_ID
+	if not await _wait_flag("peer_%s" % side, 60.0):
+		return 0
+	return int(_read("peer_%s" % side))
+
+
+func _down_state() -> DownState:
+	return _life.get(&"_down_state") as DownState
+
+
+func _revive() -> Revive:
+	return _life.get(&"_revive") as Revive
+
+
+func _spectate() -> SpectateCamera:
+	return _life.get(&"_spectate") as SpectateCamera
+
+
+func _overlay() -> CoopOverlay:
+	return _life.get(&"_overlay") as CoopOverlay
+
+
+func _lines() -> Array[String]:
+	var ov: CoopOverlay = _overlay() if _life != null else null
+	if ov == null:
+		var none: Array[String] = []
+		return none
+	return ov.get_visible_lines()
+
+
+func _collapse() -> DeathCollapse:
+	return _flow.collapse
+
+
+func _rse() -> RunEndScreen:
+	return _flow.run_end_screen
+
+
+func _life_of(peer: int) -> int:
+	return _life.get_life(peer)
+
+
+## The first life row for [param peer] in [param state] at or after [param since]; [] when none.
+func _row(peer: int, state: int, since: float) -> Array:
+	for r: Array in _lives:
+		if int(r[0]) == peer and int(r[1]) == state and float(r[4]) >= since - 0.0005:
+			return r
+	return []
+
+
+func _wait_row(peer: int, state: int, since: float, seconds: float) -> Array:
+	await _wait(func() -> bool: return not _row(peer, state, since).is_empty(), seconds)
+	return _row(peer, state, since)
+
+
+func _name(peer: int) -> String:
+	var p: SessionPlayer = _s.get_local_player() if peer == _me else _s.get_player(peer)
+	return p.display_name if p != null else "?"
+
+
+func _revived_text(reviver: int, target: int) -> String:
+	return _life.data.revived_message_text.format({"reviver": _name(reviver), "target": _name(target)})
+
+
+static func _clock(seconds: float) -> String:
+	var whole: int = ceili(maxf(seconds, 0.0))
+	return "%d:%02d" % [floori(whole / 60.0), whole % 60]
+
+
+## Seconds of an "m:ss" text, -1 when it is not one.
+static func _clock_seconds(text: String) -> int:
+	var re: RegEx = RegEx.create_from_string("^(\\d+):(\\d\\d)$")
+	var m: RegExMatch = re.search(text.strip_edges())
+	return int(m.get_string(1)) * 60 + int(m.get_string(2)) if m != null else -1
+
+
+func _timer_line() -> String:
+	for l: String in _lines():
+		if _clock_seconds(l) >= 0:
+			return l
+	return ""
+
+
+func _kit() -> Dictionary:
+	return {"guns": str(_holder.get_carried_ids()), "balance": _wallet.get_balance(), "earned": _wallet.get_earned(),
+		"coffee": _inv.get_count(COFFEE), "cigarette": _inv.get_count(CIG)}
+
+
+func _revived_since(t: float) -> Array:
+	for r: Array in _revived:
+		if float(r[1]) >= t - 0.0005:
+			return r
+	return []
+
+
+## Fails this machine's heart by pinning it at [param rate] (LOW passes out, HIGH has a heart attack); returns the
+## failure row [reason, t, position], [] if it did not fail.
+func _fail_heart(rate: float) -> Array:
+	var n: int = _failed.size()
+	_pin_rate = rate
+	_pin_on = true
+	var ok: bool = await _wait(func() -> bool: return _failed.size() > n, _game.heart.data.pass_out_seconds + 10.0)
+	_pin_on = false
+	return _failed[n] if ok else []
+
+
+func _repin() -> void:
+	_pin_rate = RATE_NORMAL
+	_pin_on = true
+
+
+func _finish() -> void:
+	if is_instance_valid(_game) and _game.is_inside_tree() and _s.is_online():
+		_check_counters()
+	var sides: Array[String] = ["host", "client"]
+	if _scn == "spectate3":
+		sides = ["host", "c1", "c2"]
+	_write("%s_end" % _side(), "1")
+	for other: String in sides:
+		if other != _side():
+			await _wait_flag("%s_end" % other, 120.0)
+	await _sleep(0.5)
+
+
+func _counters() -> Dictionary:
+	var out: Dictionary = {}
+	var roster: PlayerRoster = _game.get_node_or_null("Players") as PlayerRoster
+	out["roster_rejected"] = roster.get_rejected_packet_count() if roster != null else -1
+	_es = _game.spawner.get_net_sync() if _game.spawner != null else null
+	if _es != null:
+		out["enemy_rejected"] = int(_es.get(&"_rejected_packets"))
+		out["enemy_unknown"] = int(_es.get(&"_unknown_records"))
+	var shots: ShotSync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	if shots != null:
+		out["shot_rejected"] = int(shots.get_stats().get("rejected", 0))
+	var zs: ZoneSync = get_first_node_in_group(ZoneSync.GROUP) as ZoneSync
+	if zs != null:
+		out["zone_rejected"] = int(zs.get_stats().get("rejected", 0))
+	var ps: PropSync = get_first_node_in_group(PropSync.GROUP) as PropSync
+	if ps != null:
+		out["prop_rejected"] = int(ps.get(&"_rejected_packets"))
+		out["prop_unknown"] = int(ps.get(&"_unknown_records"))
+	var pss: PlayerStateSync = PlayerStateSync.find_for(_game)
+	if pss != null:
+		out["pss_rejected"] = int(pss.get_stats().get("rejected", 0))
+		out["pss_unknown_origin"] = int(pss.get_stats().get("unknown_origin", 0))
+	var pks: PickupSync = get_first_node_in_group(PickupSync.GROUP) as PickupSync
+	if pks != null:
+		out["pks_rejected"] = int(pks.get_stats().get("rejected", 0))
+		out["pks_removes_unknown"] = int(pks.get_stats().get("removes_unknown", 0))
+	var econ: EconomySync = get_first_node_in_group(EconomySync.GROUP) as EconomySync
+	if econ != null:
+		var st: Dictionary = econ.get_stats()
+		out["econ_rejected"] = int(st.get("rejected", 0))
+		out["econ_unknown"] = int(st.get("unknown", 0))
+		out["econ_hash_mismatches"] = int(st.get("hash_mismatches", 0))
+	var slot: SlotSync = get_first_node_in_group(SlotSync.GROUP) as SlotSync
+	if slot != null:
+		var st2: Dictionary = slot.get_stats()
+		out["slot_rejected"] = int(st2.get("rejected", 0))
+		out["slot_unknown"] = int(st2.get("unknown", 0))
+		out["slot_hash_mismatches"] = int(st2.get("hash_mismatches", 0))
+	var cards: CardSync = get_first_node_in_group(CardSync.GROUP) as CardSync
+	if cards != null:
+		out["card_rejected"] = cards.get_rejected_count()
+		out["card_unknown"] = cards.get_unknown_count()
+	var life: LifeSync = LifeSync.find_for(_game)
+	if life != null:
+		out["life_rejected"] = int(life.get_stats().get("rejected", 0))
+		out["life_unknown"] = int(life.get_stats().get("unknown", 0))
+	return out
+
+
+func _check_counters() -> void:
+	var c: Dictionary = _counters()
+	var bad: bool = c.values().any(func(v: Variant) -> bool: return int(v) != 0)
+	_ok(c.size() >= 21 and not bad, "%s: no stream rejected, failed to read or hash-mismatched a packet (11 streams)" % _side(),
+			"%s" % c)
+	var life: LifeSync = LifeSync.find_for(_game)
+	if life != null:
+		_info("life stats %s" % life.get_stats())
+
+
+# ---- per-frame watch -------------------------------------------------------------------------------------------
+
+func _physics_row() -> void:
+	if _pin_on:
+		_pin_heart()
+
+
+func _frame_row() -> void:
+	if not is_instance_valid(_game) or not _game.is_inside_tree() or _game.screen_fade == null:
+		return
+	var v: int = _game.get_visit_index()
+	if _fades.has(v):
+		var row: Dictionary = _fades[v]
+		if row.has("ready") and not row.has("fade") and _game.screen_fade.get_alpha() < 0.99:
+			row["fade"] = _now()
+
+
+# ---- revive holds ---------------------------------------------------------------------------------------------
+
+## Stands [param dist] m from [param peer]'s drawn body (direction index [param k] of 8 from the body to this player,
+## the first on the navmesh), facing it.
+func _stand_by(peer: int, dist: float, k: int = 0, toward: Vector3 = Vector3.INF) -> bool:
+	var body: RemotePlayer = _remote_of(peer)
+	if body == null:
+		return false
+	var c: Vector3 = body.global_position
+	var d0: Vector3 = _flat((_player().global_position if toward == Vector3.INF else toward) - c)
+	if d0.length() < 0.1:
+		d0 = Vector3.RIGHT
+	d0 = d0.normalized()
+	for j: int in 8:
+		var d: Vector3 = d0.rotated(Vector3.UP, float((k + j) % 8) * TAU / 8.0)
+		var want: Vector3 = c + d * dist
+		var p: Vector3 = _nav(want)
+		if _flat(p - want).length() <= 0.3:
+			_face(p, c + Vector3.UP * 0.4)
+			return true
+	_face(c + d0 * dist, c + Vector3.UP * 0.4)
+	return false
+
+
+## Holds F on [param peer] with the real Revive (Input.action_press). Lets go after [param release_after] s when > 0,
+## else when the hold is cancelled, the peer is PLAYING here, or [param max_seconds] pass. Returns {target, t_press,
+## t_start, t_end, how (release, cancel, finish, timeout), mid, mid_el, completed}.
+func _hold_revive(peer: int, release_after: float, max_seconds: float) -> Dictionary:
+	var rv: Revive = _revive()
+	Input.action_release(&"interact")
+	await _sleep(0.1)
+	var aimed: bool = await _wait(func() -> bool: return rv.get_target_peer() == peer, 2.0)
+	var out: Dictionary = {"target": aimed,
+		"mid": -1.0, "mid_el": 0.0, "completed": false, "how": "timeout", "t_start": -1.0}
+	var e0: int = _rv_events.size()
+	Input.action_press(&"interact")
+	out["t_press"] = _now()
+	var t_end: float = _now() + max_seconds
+	while _now() < t_end:
+		await process_frame
+		for i: int in range(e0, _rv_events.size()):
+			var ev: Array = _rv_events[i]
+			if ev[0] == "started" and float(out["t_start"]) < 0.0:
+				out["t_start"] = float(ev[2])
+			elif ev[0] == "completed":
+				out["completed"] = true
+		var t0: float = float(out["t_start"]) if float(out["t_start"]) > 0.0 else float(out["t_press"])
+		var el: float = _now() - t0
+		if float(out["mid"]) < 0.0 and el >= 1.5 and float(out["t_start"]) > 0.0:
+			out["mid"] = rv.get_progress()
+			out["mid_el"] = el
+		if release_after > 0.0 and el >= release_after:
+			out["how"] = "release"
+			break
+		if _rv_events.slice(e0).any(func(ev: Array) -> bool: return ev[0] == "cancelled"):
+			out["how"] = "cancel"
+			break
+		if _life_of(peer) == RunState.Life.PLAYING:
+			out["how"] = "finish"
+			break
+	Input.action_release(&"interact")
+	out["t_end"] = _now()
+	out["events"] = _rv_events.slice(e0).map(func(ev: Array) -> String: return "%s %d %.3f" % [ev[0], ev[1], float(ev[2]) - float(out["t_press"])])
+	return out
+
+
+## The revived player's own checks after [param row_t] (its PLAYING row): 80 bpm, kit kept, message, stand-up, moves.
+func _check_stood_up(tag: String, row_t: float, kit0: Dictionary, reviver: int) -> void:
+	var rv: Array = _revived_since(row_t - 0.2)
+	_ok(not rv.is_empty() and absf(float(rv[0]) - RATE_NORMAL) <= RATE_TOL,
+			"%s: revived (%s): the heart beats again at 80 bpm" % [_side(), tag], "revived %s" % [rv])
+	var up: bool = await _wait(func() -> bool: return (not _collapse().is_active() and not _pc.input_locked
+			and not _down_state().is_down()), STAND_MAX)
+	var t_up: float = _now() - row_t
+	_ok(up, "%s: revived (%s): the collapse stood up and input unlocked <= %.1f s" % [_side(), tag, STAND_MAX],
+			"%.2f s; collapse active %s phase %s; input locked %s; crosshair %s" % [t_up, _collapse().is_active(),
+			_collapse().get_phase_name(), _pc.input_locked, _flow.crosshair.visible if _flow.crosshair != null else "-"])
+	var kit: Dictionary = _kit()
+	_ok(str(kit) == str(kit0), "%s: revived (%s): guns, points and substances kept" % [_side(), tag], "before %s after %s" % [kit0, kit])
+	var msg: String = _revived_text(reviver, _me)
+	var seen: bool = await _wait(func() -> bool: return _lines().has(msg), 1.5)
+	_ok(seen, "%s: revived (%s): \"%s\" on this screen" % [_side(), tag, msg], "lines %s" % [_lines()])
+	_repin()
+	var moved: float = await _move_test()
+	_ok(moved >= FREE_MOVE_MIN, "%s: revived (%s): the player moves again" % [_side(), tag], "%.3f m in 0.5 s" % moved)
+
+
+# ---- down -------------------------------------------------------------------------------------------------------
+
+func _down_host() -> void:
+	var c: int = await _peer_of("client")
+	var remote: RemotePlayer = _remote_of(c)
+	await _wait_flag("c_at_crate", 60.0)
+	await _sleep(0.5)
+	var cpos: Vector3 = remote.get_latest_position()
+	_place_local(_far_spot(cpos))
+	var at: Vector3 = _spot_at(cpos, 5.0, 3.5)
+	var e: EnemyBase = _spawn(EnemyData.Kind.MELEE, at if at != Vector3.INF else _nav(cpos + Vector3(4.0, 0.0, 0.0)),
+			_flat(cpos - _player().global_position).normalized(), false)
+	var targeted: bool = await _wait(func() -> bool: return is_instance_valid(e) and e.get_target() == remote, 10.0)
+	_ok(targeted, "host: a melee enemy near the client targets the client's body before the down",
+			"enemy at %.1f m from the client, host %.1f m away" % [_flat(e.global_position - cpos).length() if is_instance_valid(e) else -1.0,
+			_flat(_player().global_position - cpos).length()])
+	var t0: float = _now()
+	_write("enemy_on", "1")
+	var down: Array = await _wait_row(c, RunState.Life.DOWN, t0, 30.0)
+	if not _ok(not down.is_empty(), "host: the client is DOWN here", ""):
+		_write("h_down_checked", "1")
+		return
+	var t_down: float = float(down[4])
+	var dropped: bool = await _wait(func() -> bool: return not is_instance_valid(e) or e.get_target() != remote, 2.0)
+	var drop_t: float = _now() - t_down
+	_ok(dropped and drop_t <= TARGET_DROP and is_instance_valid(e) and not e.get_target_candidates().has(remote),
+			"host: the enemy drops the downed client as a target <= %.1f s" % TARGET_DROP,
+			"%.3f s; now targets %s; candidates %s" % [drop_t, e.get_target() if is_instance_valid(e) else "-",
+			e.get_target_candidates() if is_instance_valid(e) else []])
+	await _wait_flag("c_failed", 20.0)
+	var lag: float = t_down - _flag_t("c_failed")
+	_ok(lag >= 0.0 and lag <= DOWN_MAX and int(down[2]) == LifeSync.Cause.PASSED_OUT,
+			"host: the client's pass-out sets it DOWN here <= %.1f s" % DOWN_MAX, "%.3f s; cause %s" % [lag, LifeSync.Cause.find_key(int(down[2]))])
+	var lay: bool = await _wait(func() -> bool: return float(remote.body.get_pose_state()["down"]) >= 0.99, 1.5)
+	var fell_at: Vector3 = _text_vec(_extra("c_failed"))
+	var off: float = _flat(remote.global_position - fell_at).length()
+	_ok(lay and off <= FELL_TOL and remote.is_visible_in_tree(), "host: the client's body lies down where it fell",
+			"pose down %.2f; %.3f m from where it failed; visible %s" % [float(remote.body.get_pose_state()["down"]), off, remote.is_visible_in_tree()])
+	var tag: PlayerNameTag = remote.name_label
+	var b1: float = _life.get_bleed_left(c)
+	var st1: String = tag.get_status()
+	var want1: String = _life.data.down_tag_text.format({"time": _clock(b1)})
+	var shown: int = _clock_seconds(st1.trim_prefix(want1.split(" ")[0]).strip_edges())
+	_ok(tag.visible and tag.text.begins_with(_name(c)) and st1.begins_with(want1.split(" ")[0]) and shown >= 0
+			and absi(shown - ceili(b1)) <= 1, "host: the client's name tag shows its name and the DOWN timer",
+			"text '%s' status '%s' want '%s' (bleed %.2f)" % [tag.text.replace("\n", "|"), st1, want1, b1])
+	await _sleep(2.0)
+	var b2: float = _life.get_bleed_left(c)
+	_ok(absf((b1 - b2) - 2.0) <= TIMER_TOL + 0.1 and tag.get_status() != st1, "host: the name tag's timer runs",
+			"bleed %.2f -> %.2f in 2 s; status '%s' -> '%s'" % [b1, b2, st1, tag.get_status()])
+	await _wait_flag("c_bleed", 30.0)
+	var tc: float = _flag_t("c_bleed")
+	var host_at: float = _life.get_bleed_left(c) + (_now() - tc)
+	var cb: float = float(_extra("c_bleed"))
+	_ok(absf(host_at - cb) <= BLEED_TOL, "host: the client's own bleed timer and the host's agree <= %.1f s" % BLEED_TOL,
+			"client %.3f host %.3f at the same time" % [cb, host_at])
+	if is_instance_valid(e):
+		e.take_hit(1000000.0, Vector3.ZERO)
+	_write("h_down_checked", "1")
+	# The host revives the client.
+	await _wait_flag("c_ready_revive", 30.0)
+	await _host_revives(c, "pass-out")
+	_write("h_revived", "1")
+	# The heart attack.
+	var t2: float = _now()
+	var down2: Array = await _wait_row(c, RunState.Life.DOWN, t2, 30.0)
+	_ok(not down2.is_empty() and int(down2[2]) == LifeSync.Cause.HEART_ATTACK,
+			"host: the client's heart attack sets it DOWN here (cause HEART_ATTACK)", "row %s" % [down2])
+	var lay2: bool = await _wait(func() -> bool: return float(remote.body.get_pose_state()["down"]) >= 0.99, 2.0)
+	_ok(lay2 and tag.get_status().begins_with(want1.split(" ")[0]), "host: the body is down again with the DOWN tag",
+			"status '%s'" % tag.get_status())
+	await _wait_flag("c_ha_checked", 30.0)
+	await _host_revives(c, "heart attack")
+	_write("h_revived2", "1")
+	await _wait_flag("c_down_done", 60.0)
+
+
+## The host stands by the downed [param c] and holds F with its own Revive until the host decides; checks the row.
+func _host_revives(c: int, tag: String) -> void:
+	var t0: float = _now()
+	_stand_by(c, REVIVE_DIST)
+	await _sleep(0.3)
+	var h: Dictionary = await _hold_revive(c, 0.0, 6.0)
+	var row: Array = _row(c, RunState.Life.PLAYING, t0)
+	var el: float = float(row[4]) - float(h["t_start"]) if not row.is_empty() and float(h["t_start"]) > 0.0 else -1.0
+	_ok(not row.is_empty() and int(row[2]) == LifeSync.Cause.REVIVED and int(row[3]) == _me and el >= 2.9 and el <= 3.4,
+			"host: its 3 s hold revives the client (%s)" % tag, "%.3f s after the hold started; row %s; hold %s" % [el, row, h])
+	var msg: String = _revived_text(_me, c)
+	_ok(await _wait(func() -> bool: return _lines().has(msg), 1.5), "host: \"%s\" on the host's screen (%s)" % [msg, tag],
+			"lines %s" % [_lines()])
+	await _sleep(0.5)
+	_ok(_revive().get_target_peer() == 0 and not _overlay().get(&"_revive_prompt").visible,
+			"host: 0.5 s after the revive the revive prompt is gone (%s)" % tag, "target %d; lines %s" % [_revive().get_target_peer(), _lines()])
+
+
+func _down_client() -> void:
+	_wallet.earn(1000)
+	var gun: Gun = _holder.get_current_gun()
+	gun.spare = 0
+	if _crate != null:
+		var from: Vector3 = _crate.to_global(Vector3(0.0, 0.0, -1.2))
+		from.y = _crate.global_position.y
+		_face(from, _crate.global_position + Vector3(0.0, 0.3, 0.0))
+	var aimed: bool = await _wait(func() -> bool: return _crate != null and _interactor.get_target() == _crate, 3.0)
+	_ok(aimed, "client: (precondition) the crate is the Interactor's target before the down", "target %s" % _interactor.get_target())
+	_write("c_at_crate", "1")
+	await _wait_flag("enemy_on", 30.0)
+	var kit0: Dictionary = _kit()
+	var w0: int = _wallet.get_balance()
+	var f: Array = await _fail_heart(RATE_LOW)
+	if not _ok(not f.is_empty() and f[0] == HeartRate.REASON_PASSED_OUT, "client: the heart passes out", "%s" % [f]):
+		_write("c_ready_revive", "1")
+		return
+	_mark("c_failed", _vec_text(f[2] as Vector3), float(f[1]))
+	var ds: DownState = _down_state()
+	_ok(ds.is_down() and _pc.input_locked and not _pc.is_targetable() and _flow.crosshair != null and not _flow.crosshair.visible
+			and _life_of(_me) == RunState.Life.DOWN,
+			"client: down here at once: DownState down, input locked, not targetable, crosshair hidden",
+			"down %s locked %s targetable %s crosshair %s life %s" % [ds.is_down(), _pc.input_locked, _pc.is_targetable(),
+			_flow.crosshair.visible if _flow.crosshair != null else "-", _life_of(_me)])
+	var col: DeathCollapse = _collapse()
+	var rest: bool = await _wait(func() -> bool: return col.get_phase() == DeathCollapse.Phase.REST, 4.0)
+	var t_rest: float = _now() - float(f[1])
+	var stayed: Array[bool] = [true]
+	await _wait(func() -> bool:
+		stayed[0] = stayed[0] and col.get_phase() == DeathCollapse.Phase.REST and not col.is_rising()
+		return false, REST_STAY)
+	_ok(rest and stayed[0] and col.is_active(), "client: the collapse plays and stays on the floor",
+			"REST %.2f s after the failure, stayed %.1f s: %s; phase %s" % [t_rest, REST_STAY, stayed[0], col.get_phase_name()])
+	var moved: float = await _move_test()
+	_ok(moved < LOCK_MOVE_MAX, "client: a downed player cannot move", "%.4f m in 0.5 s of move_forward" % moved)
+	var sh: Dictionary = await _shoot_test()
+	if int(sh["shots"]) == 0 and int(sh["mode"]) != Input.MOUSE_MODE_CAPTURED:
+		_inconclusive("client: a downed player cannot shoot", "%s; headless: the mouse mode reads back %d, and WeaponHolder fires only while it is captured" % [sh, int(sh["mode"])])
+	else:
+		_ok(int(sh["shots"]) == 0, "client: a downed player cannot shoot", "%s" % sh)
+	var c0: int = _inv.get_count(COFFEE)
+	var consumed: Array[bool] = [false]
+	Input.action_press(&"dose_coffee")
+	await _wait(func() -> bool:
+		consumed[0] = consumed[0] or _inv.is_consuming(COFFEE)
+		return false, DOSE_HOLD)
+	Input.action_release(&"dose_coffee")
+	_ok(_inv.get_count(COFFEE) == c0 and not consumed[0], "client: a downed player cannot consume",
+			"coffee %d -> %d over %.1f s held; consuming seen %s" % [c0, _inv.get_count(COFFEE), DOSE_HOLD, consumed[0]])
+	_events.clear()
+	var prog: Array[float] = [0.0]
+	Input.action_press(&"interact")
+	await _wait(func() -> bool:
+		prog[0] = maxf(prog[0], _interactor.get_hold_progress())
+		return false, BUY_HOLD)
+	Input.action_release(&"interact")
+	await _sleep(0.3)
+	_ok(_events.is_empty() and _wallet.get_balance() == w0 and prog[0] == 0.0 and _interactor.is_suppressed(),
+			"client: a downed player cannot buy", "events %s wallet %d -> %d max hold %.2f suppressed %s target %s" % [_events,
+			w0, _wallet.get_balance(), prog[0], _interactor.is_suppressed(), _interactor.get_target()])
+	var lines: Array[String] = _lines()
+	var tl: String = _timer_line()
+	var b1: float = _life.get_bleed_left(_me)
+	_ok(lines.has(_overlay().data.down_title) and tl != "" and absi(_clock_seconds(tl) - ceili(b1)) <= 1 and b1 > 0.0,
+			"client: its screen shows DOWN and the bleed-out timer", "lines %s; bleed %.2f" % [lines, b1])
+	await _sleep(2.0)
+	var b2: float = _life.get_bleed_left(_me)
+	_ok(absf((b1 - b2) - 2.0) <= TIMER_TOL and _timer_line() != tl, "client: the timer on its screen runs",
+			"bleed %.3f -> %.3f in 2 s; '%s' -> '%s'" % [b1, b2, tl, _timer_line()])
+	_mark("c_bleed", "%.4f" % _life.get_bleed_left(_me))
+	await _wait_flag("h_down_checked", 30.0)
+	_write("c_ready_revive", "1")
+	var t1: float = _now()
+	var up: Array = await _wait_row(_me, RunState.Life.PLAYING, t1, 20.0)
+	if _ok(not up.is_empty() and int(up[2]) == LifeSync.Cause.REVIVED and int(up[3]) == SessionService.HOST_PEER_ID,
+			"client: revived by the host", "row %s" % [up]):
+		await _check_stood_up("pass-out", float(up[4]), kit0, SessionService.HOST_PEER_ID)
+	await _wait_flag("h_revived", 30.0)
+	var kit1: Dictionary = _kit()
+	var f2: Array = await _fail_heart(RATE_HIGH_FAIL)
+	_ok(not f2.is_empty() and f2[0] == HeartRate.REASON_HEART_ATTACK, "client: the heart attack", "%s" % [f2])
+	var col2: bool = await _wait(func() -> bool: return col.is_active() and col.get_phase() >= DeathCollapse.Phase.FALL, 3.0)
+	_ok(col2 and _down_state().is_down() and _lines().has(_overlay().data.down_title),
+			"client: down again: the collapse plays and DOWN shows", "phase %s lines %s" % [col.get_phase_name(), _lines()])
+	_write("c_ha_checked", "1")
+	var t2: float = _now()
+	var up2: Array = await _wait_row(_me, RunState.Life.PLAYING, t2, 20.0)
+	if _ok(not up2.is_empty() and int(up2[3]) == SessionService.HOST_PEER_ID, "client: revived by the host after the heart attack", "row %s" % [up2]):
+		await _check_stood_up("heart attack", float(up2[4]), kit1, SessionService.HOST_PEER_ID)
+	_write("c_down_done", "1")
+
+
+# ---- revive -----------------------------------------------------------------------------------------------------
+
+func _revive_host() -> void:
+	var c: int = await _peer_of("client")
+	_wallet.earn(700)
+	var kit0: Dictionary = _kit()
+	var f: Array = await _fail_heart(RATE_LOW)
+	if not _ok(not f.is_empty(), "host: the host passes out", "%s" % [f]):
+		_write("h_down", "fail")
+		return
+	await _wait(func() -> bool: return _life_of(_me) == RunState.Life.DOWN, 2.0)
+	_write("h_down", "1")
+	# Out of reach: the host sees the client 1 s late.
+	var roster_data: PlayerSyncData = _roster().data
+	await _wait_flag("c_far", 30.0)
+	roster_data.debug_incoming_delay_seconds = 1.0
+	var r0: int = int(_life.get_stats()["revives_refused"])
+	_write("h_delay_on", "1")
+	await _wait_flag("c_far_done", 30.0)
+	_ok(int(_life.get_stats()["revives_refused"]) > r0 and _life_of(_me) == RunState.Life.DOWN and _life.get_reviver(_me) == 0,
+			"host: a hold from out of reach (the host's newest snapshot: 6 m) is refused",
+			"refused %d -> %d; life %d reviver %d; client: %s" % [r0, int(_life.get_stats()["revives_refused"]), _life_of(_me),
+			_life.get_reviver(_me), _extra("c_far_done")])
+	roster_data.debug_incoming_delay_seconds = 0.0
+	await _sleep(1.5)
+	_write("h_delay_off", "1")
+	# Cancel and the paused timer.
+	await _wait(func() -> bool: return _life.get_reviver(_me) == c, 30.0)
+	var b0: float = _life.get_bleed_left(_me)
+	await _sleep(1.2)
+	var b1: float = _life.get_bleed_left(_me)
+	var held_line: String = _overlay().data.reviver_text.format({"name": _name(c)})
+	_ok(absf(b1 - b0) <= PAUSE_TOL and _life.get_reviver(_me) == c and _lines().has(held_line) and _life.get_revive_progress(_me) > 0.0,
+			"host: while the client holds F the bleed timer pauses and \"%s\" shows" % held_line,
+			"bleed %.3f -> %.3f over 1.2 s; progress %.2f; lines %s" % [b0, b1, _life.get_revive_progress(_me), _lines()])
+	await _wait_flag("c_let_go", 30.0)
+	var tl: float = _flag_t("c_let_go")
+	var gone: bool = await _wait(func() -> bool: return _life.get_reviver(_me) == 0, 2.0)
+	var lag: float = _now() - tl
+	var b2: float = _life.get_bleed_left(_me)
+	await _sleep(0.5)
+	var b3: float = _life.get_bleed_left(_me)
+	_ok(gone and lag <= LIFE_MAX and _life_of(_me) == RunState.Life.DOWN and b2 - b3 >= 0.4,
+			"host: letting go cancels the revive; still DOWN, the timer runs again",
+			"reviver cleared %.3f s after the let-go; life %d; bleed %.3f -> %.3f in 0.5 s" % [lag, _life_of(_me), b2, b3])
+	_write("h_cancel_checked", "1")
+	# Complete.
+	var t_c: float = _now()
+	var up: Array = await _wait_row(_me, RunState.Life.PLAYING, t_c, 20.0)
+	await _wait_flag("c_hold3", 10.0)
+	var el: float = float(up[4]) - _flag_t("c_hold3") if not up.is_empty() else -1.0
+	if _ok(not up.is_empty() and int(up[2]) == LifeSync.Cause.REVIVED and int(up[3]) == c and el >= 2.9 and el <= 3.4,
+			"host: the client's full 3 s hold revives the host", "%.3f s after the client's hold started; row %s" % [el, up]):
+		await _check_stood_up("by the client", float(up[4]), kit0, c)
+	_write("h_up", "1")
+	# The host revives the client.
+	await _wait_flag("c_down", 30.0)
+	await _wait(func() -> bool: return _life_of(c) == RunState.Life.DOWN, 5.0)
+	await _sleep(1.0)
+	await _host_revives(c, "heart attack")
+	await _wait_flag("c_revive_done", 30.0)
+
+
+func _revive_client() -> void:
+	_wallet.earn(300)
+	await _wait_flag("h_down", 30.0)
+	var host: int = SessionService.HOST_PEER_ID
+	await _wait(func() -> bool: return _life_of(host) == RunState.Life.DOWN, 3.0)
+	# Out of reach: 6 m away until the host's delayed view has it, then 1.3 m and F at once.
+	var body: RemotePlayer = _remote_of(host)
+	var far: Vector3 = _spot_at(body.global_position, 6.0, 5.0)
+	_place_local(far if far != Vector3.INF else _nav(body.global_position + Vector3(6.0, 0.0, 0.0)))
+	await _sleep(0.5)
+	_write("c_far", "1")
+	await _wait_flag("h_delay_on", 30.0)
+	await _sleep(1.6)
+	_stand_by(host, REVIVE_DIST)
+	var h: Dictionary = await _hold_revive(host, 0.0, 2.5)
+	var cancel_el: float = -1.0
+	for ev: Array in _rv_events:
+		if ev[0] == "cancelled" and float(h["t_start"]) > 0.0 and float(ev[2]) >= float(h["t_start"]):
+			cancel_el = float(ev[2]) - float(h["t_start"])
+			break
+	_ok(bool(h["target"]) and float(h["t_start"]) > 0.0 and cancel_el >= 0.0 and cancel_el <= REFUSE_MAX and not bool(h["completed"]),
+			"client: the host's refusal (out of reach) cancels its hold", "cancelled %.3f s after it started; %s" % [cancel_el, h])
+	_mark("c_far_done", "cancel %.3f how %s" % [cancel_el, h["how"]])
+	await _wait_flag("h_delay_off", 30.0)
+	# Cancel.
+	_stand_by(host, REVIVE_DIST)
+	await _sleep(0.3)
+	var h2: Dictionary = await _hold_revive(host, 1.6, 3.0)
+	_mark("c_let_go", "", float(h2["t_end"]))
+	var mid_ok: bool = float(h2["mid"]) >= 0.0 and absf(float(h2["mid"]) - float(h2["mid_el"]) / 3.0) <= PROGRESS_TOL
+	await _sleep(0.2)
+	_ok(bool(h2["target"]) and h2["how"] == "release" and mid_ok and _revive().get_progress() == 0.0,
+			"client: the ring fills over 3 s and letting go early empties it", "progress %.3f at %.3f s; after %.2f; %s" % [
+			float(h2["mid"]), float(h2["mid_el"]), _revive().get_progress(), h2])
+	await _wait_flag("h_cancel_checked", 30.0)
+	# Complete.
+	_stand_by(host, REVIVE_DIST)
+	await _sleep(0.3)
+	var t_c: float = _now()
+	var h3: Dictionary = await _hold_revive(host, 0.0, 6.0)
+	_mark("c_hold3", "", float(h3["t_start"]) if float(h3["t_start"]) > 0.0 else float(h3["t_press"]))
+	var up: Array = _row(host, RunState.Life.PLAYING, t_c)
+	_ok(h3["how"] == "finish" and float(h3["t_start"]) > 0.0 and not up.is_empty() and int(up[3]) == _me,
+			"client: its full hold revives the host here", "hold %s; row %s" % [h3, up])
+	var msg: String = _revived_text(_me, host)
+	_ok(await _wait(func() -> bool: return _lines().has(msg), 1.5), "client: \"%s\" on the client's screen" % msg, "lines %s" % [_lines()])
+	await _sleep(0.5)
+	_ok(_revive().get_target_peer() == 0 and not _overlay().get(&"_revive_prompt").visible,
+			"client: 0.5 s after the revive the revive prompt is gone", "target %d; lines %s" % [_revive().get_target_peer(), _lines()])
+	await _wait_flag("h_up", 30.0)
+	# The host revives the client.
+	var kit1: Dictionary = _kit()
+	var f: Array = await _fail_heart(RATE_HIGH_FAIL)
+	_write("c_down", "1")
+	if not _ok(not f.is_empty() and f[0] == HeartRate.REASON_HEART_ATTACK, "client: the heart attack", "%s" % [f]):
+		_write("c_revive_done", "1")
+		return
+	var up2: Array = await _wait_row(_me, RunState.Life.PLAYING, float(f[1]), 25.0)
+	if _ok(not up2.is_empty() and int(up2[2]) == LifeSync.Cause.REVIVED and int(up2[3]) == host,
+			"client: revived by the host's hold", "row %s" % [up2]):
+		await _check_stood_up("by the host", float(up2[4]), kit1, host)
+	_write("c_revive_done", "1")
+
+
+# ---- bleed ------------------------------------------------------------------------------------------------------
+
+func _bleed_host() -> void:
+	var c: int = await _peer_of("client")
+	var remote: RemotePlayer = _remote_of(c)
+	var t0: float = _now()
+	var down: Array = await _wait_row(c, RunState.Life.DOWN, t0, 40.0)
+	var out: Array = await _wait_row(c, RunState.Life.OUT, t0, 45.0)
+	var span: float = float(out[4]) - float(down[4]) if not down.is_empty() and not out.is_empty() else -1.0
+	_ok(span >= 29.9 and span <= 30.3 and int(out[2]) == LifeSync.Cause.BLED_OUT and not remote.visible,
+			"host: 30 s after the down the client is OUT (bled out) and its body is hidden",
+			"%.3f s; row %s; body visible %s; bled_out stat %d" % [span, out, remote.visible, int(_life.get_stats()["bled_out"])])
+	await _wait_flag("c_out_checked", 30.0)
+	var slot: int = _s.get_player(c).slot if _s.get_player(c) != null else 2
+	var start: Vector3 = _game.get_level().get_player_start_transform(slot).origin
+	var pc0: int = remote.get_placement_count()
+	var w0: int = _waves.size()
+	_game.spawner.start_delay = 0.0
+	_game.spawner.start(_rs.wave + 1)
+	var started: bool = await _wait(func() -> bool: return _waves.size() > w0, 5.0)
+	var tw: float = float(_waves[w0][1]) if started else _now()
+	_mark("h_wave", "", tw)
+	var back: Array = _row(c, RunState.Life.PLAYING, tw - 0.05)
+	_ok(started and not back.is_empty() and int(back[2]) == LifeSync.Cause.RETURNED and float(back[4]) - tw <= 0.1,
+			"host: the next wave start returns the OUT client", "row %s %.3f s after wave_started" % [back,
+			float(back[4]) - tw if not back.is_empty() else -1.0])
+	var near: bool = await _wait(func() -> bool: return (remote.visible and _flat(remote.global_position - start).length() <= 1.5
+			and remote.get_placement_count() > pc0), 2.0)
+	_ok(near and remote.get_placement_count() > pc0, "host: the returned client's body shows at its start (placed, not glided)",
+			"visible %s, %.2f m from slot %d's start; placements %d -> %d" % [remote.visible, _flat(remote.global_position - start).length(),
+			slot, pc0, remote.get_placement_count()])
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _wait_flag("c_bleed_done", 30.0)
+
+
+func _bleed_client() -> void:
+	var host: int = SessionService.HOST_PEER_ID
+	_holder.give_gun(load(SMG) as GunData)
+	_wallet.earn(400)
+	await _sleep(0.5)
+	var st: Vector3 = _game.get_level().get_player_start_transform(_s.get_local_player().slot).origin
+	var away: Vector3 = _spot_at(st, 6.0, 4.0)
+	if away != Vector3.INF:
+		_place_local(away)
+	await _sleep(0.5)
+	(_inv.get(&"_counts") as Dictionary)[COFFEE] = 2
+	_inv.add_substance(CIG, 2)
+	var kit0: Dictionary = _kit()
+	_info("kit before the down %s (coffee start %d, cigarette start %d)" % [kit0, _inv.get_substance_data(COFFEE).start_count,
+			_inv.get_substance_data(CIG).start_count])
+	var f: Array = await _fail_heart(RATE_LOW)
+	if not _ok(not f.is_empty(), "client: the heart passes out", ""):
+		_write("c_out_checked", "1")
+		return
+	var out: Array = await _wait_row(_me, RunState.Life.OUT, float(f[1]), 40.0)
+	_ok(not out.is_empty() and int(out[2]) == LifeSync.Cause.BLED_OUT, "client: OUT after the bleed-out",
+			"%.3f s after the failure; row %s" % [float(out[4]) - float(f[1]) if not out.is_empty() else -1.0, out])
+	await _sleep(0.5)
+	var sp: SpectateCamera = _spectate()
+	var hb: RemotePlayer = _remote_of(host)
+	var dist: float = _camera.global_position.distance_to(hb.global_position + Vector3.UP * 1.6)
+	var want: String = _overlay().data.out_text.format({"name": _name(host)})
+	_ok(sp.is_active() and sp.get_watched_peer() == host and dist <= SPEC_NEAR and _lines().has(want),
+			"client: its camera follows the living host and the screen says \"%s\"" % want,
+			"active %s watched %d camera %.2f m from the host's body; lines %s" % [sp.is_active(), sp.get_watched_peer(), dist, _lines()])
+	_write("c_out_checked", "1")
+	await _wait_flag("h_wave", 30.0)
+	var tw: float = _flag_t("h_wave")
+	var back: Array = await _wait_row(_me, RunState.Life.PLAYING, tw - 0.05, 5.0)
+	var lag: float = float(back[4]) - tw if not back.is_empty() else -1.0
+	_ok(not back.is_empty() and int(back[2]) == LifeSync.Cause.RETURNED and lag <= LIFE_MAX,
+			"client: back at the wave start (RETURNED) <= %.1f s" % LIFE_MAX, "%.3f s; row %s" % [lag, back])
+	await _sleep(0.3)
+	var rv: Array = _revived_since(tw - 0.05)
+	var start: Vector3 = _game.get_level().get_player_start_transform(_s.get_local_player().slot).origin
+	var off: float = _flat(_player().global_position - start).length()
+	var kit: Dictionary = _kit()
+	var eye_off: float = _camera.global_position.distance_to(_pc.global_position + Vector3.UP * _eye)
+	_ok(not rv.is_empty() and absf(float(rv[0]) - RATE_NORMAL) <= RATE_TOL, "client: returned at 80 bpm", "revived %s" % [rv])
+	_ok(off <= START_TOL, "client: returned at its start point", "%.3f m from slot %d's start" % [off, _s.get_local_player().slot])
+	_ok(kit["guns"] == kit0["guns"] and kit["balance"] == kit0["balance"] and kit["earned"] == kit0["earned"],
+			"client: returned with its guns and points", "before %s after %s" % [kit0, kit])
+	_ok(int(kit["coffee"]) == _inv.get_substance_data(COFFEE).start_count and int(kit["cigarette"]) == int(kit0["cigarette"]),
+			"client: substances raised to the run's start counts, none lowered", "coffee %d -> %d, cigarette %d -> %d" % [
+			int(kit0["coffee"]), int(kit["coffee"]), int(kit0["cigarette"]), int(kit["cigarette"])])
+	_ok(not _spectate().is_active() and _spectate().get_watched_peer() == 0 and eye_off <= 0.3 and not _pc.input_locked
+			and not _lines().has(_overlay().data.down_title) and not _lines().any(func(l: String) -> bool: return l.begins_with("OUT")),
+			"client: spectating ended, the camera is its own again, input unlocked, no DOWN / OUT line",
+			"spectate %s watched %d; camera %.3f m from its eye; locked %s; lines %s" % [_spectate().is_active(),
+			_spectate().get_watched_peer(), eye_off, _pc.input_locked, _lines()])
+	_repin()
+	_write("c_bleed_done", "1")
+
+
+# ---- spectate3 --------------------------------------------------------------------------------------------------
+
+func _spectate3_host() -> void:
+	var c1: int = await _peer_of("c1")
+	var c2: int = await _peer_of("c2")
+	_info("names: host %s, c1 %s, c2 %s" % [_name(_me), _name(c1), _name(c2)])
+	# Already reviving.
+	await _wait(func() -> bool: return _life_of(c1) == RunState.Life.DOWN, 40.0)
+	_stand_by(c1, REVIVE_DIST, 0)
+	await _sleep(0.3)
+	_write("h_by_c1", "1")
+	await _wait_flag("c2_ready", 30.0)
+	var r0: int = int(_life.get_stats()["revives_refused"])
+	var t_go: float = _now() + 0.5
+	_mark("rv_go", "", t_go)
+	await _wait(func() -> bool: return _now() >= t_go, 2.0)
+	var h: Dictionary = await _hold_revive(c1, 0.0, 6.0)
+	var row: Array = _row(c1, RunState.Life.PLAYING, t_go)
+	_ok(int(_life.get_stats()["revives_refused"]) > r0, "host: a second reviver on the same player is refused (already reviving)",
+			"refused %d -> %d" % [r0, int(_life.get_stats()["revives_refused"])])
+	_ok(not row.is_empty() and int(row[3]) == _me, "host: the first reviver's hold revives c1", "row %s hold %s" % [row, h])
+	_write("rv_done", "1")
+	# Spectate: the host and c1 stand apart.
+	var a: Vector3 = _player().global_position
+	var b: Vector3 = _far_spot(a)
+	_mark("spots", "%s;%s" % [_vec_text(a), _vec_text(b)])
+	_place_local(a)
+	await _wait_flag("c2_spec_done", 120.0)
+
+
+func _spectate3_c() -> void:
+	var host: int = SessionService.HOST_PEER_ID
+	var c1: int = await _peer_of("c1")
+	var c2: int = await _peer_of("c2")
+	if _side() == "c1":
+		var f: Array = await _fail_heart(RATE_LOW)
+		_ok(not f.is_empty(), "c1: the heart passes out", "")
+		var up: Array = await _wait_row(_me, RunState.Life.PLAYING, _now(), 30.0)
+		_ok(not up.is_empty() and int(up[3]) == host, "c1: revived by the host", "row %s" % [up])
+		_repin()
+		await _wait_flag("spots", 60.0)
+		_place_local(_text_vec(_extra("spots").split(";")[1]))
+		await _wait_flag("c2_spec_done", 120.0)
+		return
+	# c2: the second reviver, a LIFE delay so it does not learn of the host's hold.
+	await _wait(func() -> bool: return _life_of(c1) == RunState.Life.DOWN, 40.0)
+	await _wait_flag("h_by_c1", 30.0)
+	await _sleep(0.5)
+	var cb: Vector3 = _remote_of(c1).global_position
+	_stand_by(c1, REVIVE_DIST, 0, cb + (cb - _remote_of(host).global_position))
+	await _sleep(0.3)
+	_life.data.debug_incoming_delay_seconds = 1.0
+	_write("c2_ready", "1")
+	await _wait_flag("rv_go", 30.0)
+	var t_go: float = _flag_t("rv_go") + 0.3
+	await _wait(func() -> bool: return _now() >= t_go, 3.0)
+	var h: Dictionary = await _hold_revive(c1, 0.0, 3.5)
+	_ok(bool(h["target"]) and float(h["t_start"]) > 0.0 and h["how"] in ["cancel", "finish"] and not bool(h["completed"]),
+			"c2: its hold on a player the host is already reviving is stopped before it fills", "%s" % h)
+	_life.data.debug_incoming_delay_seconds = 0.0
+	await _wait_flag("rv_done", 30.0)
+	await _sleep(2.0)
+	# c2 bleeds out and watches.
+	var f2: Array = await _fail_heart(RATE_LOW)
+	_ok(not f2.is_empty(), "c2: the heart passes out", "")
+	var out: Array = await _wait_row(_me, RunState.Life.OUT, float(f2[1]) if not f2.is_empty() else _now(), 40.0)
+	if not _ok(not out.is_empty(), "c2: OUT after the bleed-out", ""):
+		_write("c2_spec_done", "1")
+		return
+	await _sleep(1.0)
+	var sp: SpectateCamera = _spectate()
+	var w0: int = sp.get_watched_peer()
+	var other: int = c1 if w0 == host else host
+	var apart: float = _flat(_remote_of(host).global_position - _remote_of(c1).global_position).length()
+	var d_w: float = _cam_to(w0)
+	var d_o: float = _cam_to(other)
+	_ok(w0 in [host, c1] and d_w <= SPEC_NEAR and d_o >= SPEC_FAR and apart >= SPEC_APART,
+			"c2: out, its camera follows one living teammate", "watched %d (%s); camera %.2f m from it, %.2f m from the other; apart %.1f m"
+			% [w0, _name(w0), d_w, d_o, apart])
+	for k: int in 2:
+		var want: int = other if k == 0 else w0
+		var t_click: float = _now()
+		_act_event(&"fire", true)
+		await process_frame
+		await process_frame
+		_act_event(&"fire", false)
+		var sw: bool = await _wait(func() -> bool: return sp.get_watched_peer() == want, 2.0)
+		var lag: float = _now() - t_click
+		var near: bool = await _wait(func() -> bool: return _cam_to(want) <= SPEC_NEAR, 1.0)
+		var line: String = _overlay().data.out_text.format({"name": _name(want)})
+		_ok(sw and lag <= SWITCH_MAX and near and _lines().has(line), "c2: click %d switches the camera to %s" % [k + 1, _name(want)],
+				"%.3f s; camera %.2f m from it; lines %s" % [lag, _cam_to(want), _lines()])
+	_write("c2_spec_done", "1")
+
+
+func _cam_to(peer: int) -> float:
+	var b: RemotePlayer = _remote_of(peer)
+	return _camera.global_position.distance_to(b.global_position + Vector3.UP * 1.6) if b != null else INF
+
+
+# ---- end --------------------------------------------------------------------------------------------------------
+
+func _end_host() -> void:
+	var c: int = await _peer_of("client")
+	var line: Array = _find_line(_player().global_position)
+	if not _ok(not line.is_empty(), "host: a clear 10 m firing line", ""):
+		_write("line", "none")
+		return
+	var shooter: Vector3 = line[0]
+	var center: Vector3 = line[1]
+	var d: Vector3 = line[2]
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	_write("line", "%s\n%s\n%s" % [_vec_text(shooter), _vec_text(center), _vec_text(d)])
+	_place_local(_nav(center - d * 5.0 + side * 6.0))
+	await _wait_flag("c_placed", 60.0)
+	var e1: EnemyBase = _spawn(EnemyData.Kind.MELEE, center, -d, true)
+	await _sleep(0.5)
+	_write("e1", str(_net_id(e1)))
+	await _wait_flag("c_killed", 60.0)
+	_place_local(shooter)
+	var k: int = 0
+	for i: int in 2:
+		var e: EnemyBase = _spawn(EnemyData.Kind.MELEE, center, -d, true)
+		await _sleep(0.6)
+		if await _shoot_dead(e, 25):
+			k += 1
+	_ok(k == 2 and int(_life.get_stats()["kills"]) == 2, "host: the host killed 2 enemies", "kills %d, LifeSync %d" % [k, int(_life.get_stats()["kills"])])
+	_place_local(_nav(center - d * 5.0 + side * 6.0))
+	_write("h_killed", "1")
+	# One down, one up.
+	var t0: float = _now()
+	var down: Array = await _wait_row(c, RunState.Life.DOWN, t0, 30.0)
+	await _sleep(3.0)
+	_ok(not down.is_empty() and int(_life.get_stats()["results_sent"]) == 0 and not _rs.has_ended() and _flow.get_stage() == RunFlow.STAGE_IDLE
+			and _ended.is_empty(), "host: one player down and one up does not end the run",
+			"results_sent %d ended %s stage %s" % [int(_life.get_stats()["results_sent"]), _rs.has_ended(), _flow.get_stage()])
+	_write("h_one_down", "1")
+	_check_counters()
+	var f: Array = await _fail_heart(RATE_HIGH_FAIL)
+	_write("h_stats", "%d %d %s" % [int(_life.get_stats()["kills"]), _rs.get_points_earned(), f[0] if not f.is_empty() else "-"])
+	var last: Array = await _wait_row(_me, RunState.Life.DOWN, t0, 5.0)
+	await _check_results(float(last[4]) if not last.is_empty() else _now(), true, c)
+	_mark("h_results", "%.6f %d" % [_rs.get_time_survived(), _rs.get_wave()])
+	# Restart.
+	await _wait_flag("c_results_checked", 30.0)
+	var old: Node = current_scene
+	await _wait(func() -> bool: return _rse().is_shown(), 5.0)
+	await _sleep(_rse().data.restart_input_guard + 0.3)
+	var panel: RunEndTeamPanel = _rse().get(&"_team_panel") as RunEndTeamPanel
+	var t_r: float = _now()
+	(panel.get(&"_restart_button") as Button).pressed.emit()
+	_mark("h_restart", "", t_r)
+	if not await _enter_game(2, old):
+		return
+	await _wait(func() -> bool: return _game.spawner.get_wave() >= 1, 60.0)
+	var all_t: Array = _all_loaded.filter(func(t: float) -> bool: return t >= t_r)
+	var wave_t: float = float(_waves[-1][1]) if not _waves.is_empty() else -1.0
+	_ok(all_t.size() >= 1 and wave_t >= float(all_t[0]), "host: Restart reloads the game, and the first wave waits for every player",
+			"all loaded %.3f s after the restart, wave 1 %.3f s after that" % [float(all_t[0]) - t_r if not all_t.is_empty() else -1.0,
+			wave_t - (float(all_t[0]) if not all_t.is_empty() else 0.0)])
+	_check_new_run()
+	await _quiet_level()
+	_write("h_run2", "1")
+	# Second run: both down, then the client's Leave and the host's Menu.
+	await _wait_flag("c_run2", 60.0)
+	var t2: float = _now()
+	var f2: Array = await _fail_heart(RATE_LOW)
+	await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 15.0)
+	_ok(_rse().is_shown() and _ended.size() >= 1, "host: second run: the results show", "")
+	_check_counters()
+	_write("h_results2", "1")
+	var left: bool = await _wait(func() -> bool: return _left.any(func(r: Array) -> bool: return int(r[0]) == c), 30.0)
+	await _wait_flag("c_leave", 5.0)
+	var lag: float = (float(_left[-1][1]) - _flag_t("c_leave")) if left else -1.0
+	await _sleep(0.5)
+	_ok(left and lag <= LEAVE_MAX and _rse().is_shown(), "host: the client's Leave reaches the host; the host's results stay up",
+			"player_left %.3f s after the press; shown %s" % [lag, _rse().is_shown()])
+	var t_m: float = _now()
+	var n_end: int = _session_end.size()
+	(panel_of().get(&"_menu_button") as Button).pressed.emit()
+	var menu: bool = await _wait(func() -> bool: return _session_end.size() > n_end and _in_menu(), MENU_MAX)
+	_ok(menu and _session_end[-1][0] == "", "host: Menu ends the host's session and loads the menu",
+			"%.2f s; ended %s" % [_now() - t_m, _session_end.slice(n_end)])
+	_write("end_host_menu", "1")
+	_info("t2 %.3f f2 %s" % [t2, f2])
+
+
+func panel_of() -> RunEndTeamPanel:
+	return _rse().get(&"_team_panel") as RunEndTeamPanel
+
+
+func _in_menu() -> bool:
+	return current_scene != null and current_scene.scene_file_path == _s.data.menu_scene
+
+
+func _end_client() -> void:
+	if not await _wait_flag("line", 60.0) or _read("line") == "none":
+		_ok(false, "client: a firing line from the host", "")
+		return
+	var rows: PackedStringArray = _read("line").split("\n")
+	var shooter: Vector3 = _text_vec(rows[0])
+	var center: Vector3 = _text_vec(rows[1])
+	var d: Vector3 = _text_vec(rows[2])
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	_place_local(shooter)
+	_write("c_placed", "1")
+	await _wait_flag("e1", 30.0)
+	var box: Array = [null]
+	await _wait(func() -> bool:
+		box[0] = _es.find_enemy(int(_read("e1"))) if _es != null else null
+		return box[0] != null, 8.0)
+	var puppet: EnemyBase = box[0] as EnemyBase
+	var killed: bool = puppet != null and await _shoot_dead(puppet, 25)
+	await _sleep(0.5)
+	_ok(killed and int(_life.get_stats()["kills"]) == 1, "client: the client killed 1 enemy (a puppet, through ShotSync)",
+			"puppet %s; LifeSync kills %d" % [puppet != null, int(_life.get_stats()["kills"])])
+	_place_local(_nav(center - d * 5.0 - side * 6.0))
+	_write("c_killed", "1")
+	await _wait_flag("h_killed", 60.0)
+	var f: Array = await _fail_heart(RATE_LOW)
+	_write("c_stats", "%d %d %s" % [int(_life.get_stats()["kills"]), _rs.get_points_earned(), f[0] if not f.is_empty() else "-"])
+	await _wait_flag("h_one_down", 30.0)
+	_ok(int(_life.get_stats()["results"]) == 0 and not _rs.has_ended() and _flow.get_stage() == RunFlow.STAGE_IDLE and _ended.is_empty()
+			and _life_of(_me) == RunState.Life.DOWN, "client: one player down and one up does not end the run",
+			"results %d ended %s stage %s" % [int(_life.get_stats()["results"]), _rs.has_ended(), _flow.get_stage()])
+	_check_counters()
+	var t0: float = _now()
+	var hdown: Array = await _wait_row(SessionService.HOST_PEER_ID, RunState.Life.DOWN, t0 - 10.0, 30.0)
+	await _check_results(float(hdown[4]) if not hdown.is_empty() else _now(), false, SessionService.HOST_PEER_ID)
+	await _wait_flag("h_results", 30.0)
+	var hr: PackedStringArray = _extra("h_results").split(" ")
+	_ok(absf(_rs.get_time_survived() - float(hr[0])) <= 0.01 and _rs.get_wave() == int(hr[1]),
+			"client: time survived and wave equal the host's", "client %.4f s wave %d; host %s s wave %s" % [_rs.get_time_survived(),
+			_rs.get_wave(), hr[0], hr[1]])
+	_write("c_results_checked", "1")
+	var old: Node = current_scene
+	await _wait_flag("h_restart", 60.0)
+	if not await _enter_game(2, old):
+		return
+	_check_new_run()
+	await _wait_flag("h_run2", 60.0)
+	_write("c_run2", "1")
+	var f2: Array = await _fail_heart(RATE_LOW)
+	await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 15.0)
+	_ok(_rse().is_shown(), "client: second run: the results show", "%s" % [f2])
+	_check_counters()
+	await _wait_flag("h_results2", 30.0)
+	await _sleep(_rse().data.restart_input_guard + 0.3)
+	var n_end: int = _session_end.size()
+	var t_l: float = _now()
+	_mark("c_leave", "", t_l)
+	(panel_of().get(&"_leave_button") as Button).pressed.emit()
+	var menu: bool = await _wait(func() -> bool: return _session_end.size() > n_end and _in_menu(), MENU_MAX)
+	_ok(menu and _session_end[-1][0] == "", "client: Leave ends the client's session and loads the menu",
+			"%.2f s; ended %s" % [_now() - t_l, _session_end.slice(n_end)])
+
+
+## The shared results on this machine: one run_ended, shown, title, rows, panel.
+func _check_results(t_last: float, host: bool, mate: int) -> void:
+	var shown: bool = await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 2.0)
+	var t_shown: float = _now() - t_last
+	await _sleep(0.3)
+	var title: Label = _rse().get(&"_title_label") as Label
+	_ok(shown and t_shown <= RESULTS_MAX and _ended.size() == 1 and _ended[0][0] == RunState.REASON_TEAM_DOWN and paused
+			and title.text == _rse().data.online_title, "%s: every player down: one shared run end and the results" % _side(),
+			"shown %.2f s after the last DOWN; run_ended %s; paused %s; title '%s'" % [t_shown, _ended, paused, title.text])
+	await _wait_flag("h_stats", 30.0)
+	await _wait_flag("c_stats", 30.0)
+	var hs: PackedStringArray = _read("h_stats").split(" ")
+	var cs: PackedStringArray = _read("c_stats").split(" ")
+	var want: Dictionary = {SessionService.HOST_PEER_ID: hs, (_me if not host else mate): cs}
+	var rows: Array[Dictionary] = _rs.get_team_results()
+	var bad: Array[String] = []
+	for r: Dictionary in rows:
+		var w: PackedStringArray = want.get(int(r["peer_id"]), PackedStringArray()) as PackedStringArray
+		if w.size() < 3 or int(r["kills"]) != int(w[0]) or int(r["points"]) != int(w[1]) or String(r["reason"]) != w[2] \
+				or bool(r["bled_out"]) or bool(r["is_local"]) != (int(r["peer_id"]) == _me):
+			bad.append("%s want %s" % [r, w])
+	_ok(rows.size() == 2 and bad.is_empty() and int(hs[0]) == 2 and int(cs[0]) == 1,
+			"%s: the team rows: kills, points and how each went down" % _side(), "rows %s; bad %s" % [rows, bad])
+	var panel: RunEndTeamPanel = panel_of()
+	var items: Array[Node] = []
+	if panel != null:
+		items = (panel.get(&"_rows") as Node).get_children()
+	var texts: Array[String] = []
+	for it: Node in items:
+		texts.append("%s/%s/%s/%s" % [(it.get(&"_name_label") as Label).text, (it.get(&"_kills_label") as Label).text,
+			(it.get(&"_points_label") as Label).text, (it.get(&"_went_down_label") as Label).text])
+	var host_ui: bool = (panel.get(&"_host_choices") as Control).visible and (panel.get(&"_restart_button") as Control).is_visible_in_tree() \
+			and (panel.get(&"_menu_button") as Control).is_visible_in_tree()
+	var client_ui: bool = (panel.get(&"_client_choices") as Control).visible and (panel.get(&"_leave_button") as Control).is_visible_in_tree() \
+			and (panel.get(&"_waiting_label") as Label).text == _rse().data.waiting_for_host_text \
+			and (panel.get(&"_waiting_label") as Control).is_visible_in_tree()
+	var want_ui: bool = (host_ui and not (panel.get(&"_client_choices") as Control).visible) if host \
+			else (client_ui and not (panel.get(&"_host_choices") as Control).visible)
+	var labels_ok: bool = texts.size() == 2
+	for r: Dictionary in rows:
+		labels_ok = labels_ok and texts.any(func(t: String) -> bool: return t.begins_with("%s/%d/%d/" % [r["name"], int(r["kills"]), int(r["points"])]))
+	_ok(want_ui and labels_ok, "%s: the panel shows the rows and the %s's choices" % [_side(), "host" if host else "client"],
+			"rows %s; host choices %s, client choices %s" % [texts, host_ui, client_ui])
+	var st: Dictionary = _life.get_stats()
+	_ok(int(st["results_sent"] if host else st["results"]) == 1, "%s: exactly one RESULTS" % _side(), "%s" % st)
+
+
+func _check_new_run() -> void:
+	_ok(_life != null and _life.is_active() and _life_of(_me) == RunState.Life.PLAYING and not _rs.has_ended() and not paused
+			and not _game.heart.has_ended() and not _collapse().is_active() and _flow.get_stage() == RunFlow.STAGE_IDLE,
+			"%s: the restarted run is a fresh one (LifeSync new, everyone PLAYING, not paused, heart beating)" % _side(),
+			"life %s ended %s paused %s heart %.1f collapse %s stage %s" % [_life_of(_me) if _life != null else -1, _rs.has_ended(),
+			paused, _game.heart.get_rate(), _collapse().is_active(), _flow.get_stage()])
+
+
+# ---- travel -----------------------------------------------------------------------------------------------------
+
+func _exit_line(at: int, needed: int) -> String:
+	return _overlay().data.exit_count_text.format({"at": at, "needed": needed})
+
+
+func _travel_host() -> void:
+	var c: int = await _peer_of("client")
+	var exit: LevelExit = _game.get_level().get_exit()
+	_game.debug_force_visit_cleared()
+	_ok(await _wait(func() -> bool: return _lines().has(_exit_line(0, 2)) and _life.get_exit_count() == Vector2i(0, 2), 1.0),
+			"host: the exit opens and shows \"%s\"" % _exit_line(0, 2), "lines %s count %s" % [_lines(), _life.get_exit_count()])
+	_write("h_exit", "1")
+	_pin_rate = RATE_HIGH
+	await _wait_flag("c_exit_seen", 20.0)
+	await _sleep(1.0)
+	_pin_on = false
+	var n_rv: int = _revived.size()
+	_place_local(exit.global_position + Vector3(0.0, 0.05, 0.0))
+	_mark("h_in", "")
+	var one: bool = await _wait(func() -> bool: return _lines().has(_exit_line(1, 2)), 1.0)
+	await _sleep(0.5)
+	_info("exit: the host's feet in the exit's frame %s (box: |x|,|z| <= 1.5, 0 <= y <= 3), contains_point %s, on floor %s, exit y %.3f"
+			% [exit.to_local(_player().global_position), exit.contains_point(_player().global_position), _player().is_on_floor(),
+			exit.global_position.y])
+	var stayed: bool = not await _wait(func() -> bool: return _game.is_traveling() or _game.get_visit_index() != 0, 2.5)
+	_ok(one and stayed and _lines().has(_exit_line(1, 2)), "host: one of two in the exit: \"%s\" shows and stays, no travel for 3 s"
+			% _exit_line(1, 2), "seen %s; lines now %s; count %s" % [one, _lines(), _life.get_exit_count()])
+	_write("h_waited", "1")
+	await _wait_flag("c_in", 20.0)
+	var n_tr: int = _travels.size()
+	var went: bool = await _wait(func() -> bool: return _travels.size() > n_tr, TRAVEL_MAX + 1.0)
+	var lag: float = float(_travels[n_tr]) - _flag_t("c_in") if went else -1.0
+	_ok(went and lag <= TRAVEL_MAX, "host: both in the exit: the travel starts <= %.1f s" % TRAVEL_MAX, "%.3f s; count %s; lines %s"
+			% [lag, _life.get_exit_count(), _lines()])
+	if not went:
+		_info("fallback: no walk-in travel; the host travels directly (ungated) so the later steps run")
+		_game.travel_to_next_level()
+	await _arrive(1)
+	_ok(_revived.size() == n_rv and _game.heart.get_rate() > 100.0, "host: a PLAYING player's heart is not reset at the travel",
+			"rate %.2f; revived rows since %s" % [_game.heart.get_rate(), _revived.slice(n_rv)])
+	_repin()
+	await _fade_pair(1)
+	# A down player comes along.
+	await _quiet_visit(float(_travels[-1]) if not _travels.is_empty() else 0.0)
+	_write("h_t2", "1")
+	var down: Array = await _wait_row(c, RunState.Life.DOWN, _now() - 1.0, 30.0)
+	_ok(not down.is_empty(), "host: the client is down before the second travel", "")
+	_game.debug_force_visit_cleared()
+	_ok(await _wait(func() -> bool: return _lines().has(_exit_line(0, 1)), 1.0), "host: with the client down the count is \"%s\""
+			% _exit_line(0, 1), "lines %s" % [_lines()])
+	var n2: int = _travels.size()
+	var t_in: float = _now()
+	_place_local(_game.get_level().get_exit().global_position + Vector3(0.0, 0.05, 0.0))
+	var went2: bool = await _wait(func() -> bool: return _travels.size() > n2, TRAVEL_MAX + 1.0)
+	var ex2: LevelExit = _game.get_level().get_exit()
+	_ok(went2 and float(_travels[n2]) - t_in <= TRAVEL_MAX, "host: the only living player in the exit travels",
+			"%.3f s; feet in the exit's frame %s; count %s" % [float(_travels[n2]) - t_in if went2 else -1.0,
+			ex2.to_local(_player().global_position), _life.get_exit_count()])
+	if not went2:
+		_info("fallback: no walk-in travel; the host travels directly (ungated) so the later steps run")
+		_game.travel_to_next_level()
+	var row: Array = _row(c, RunState.Life.PLAYING, t_in)
+	_ok(not row.is_empty() and int(row[2]) == LifeSync.Cause.TRAVEL, "host: the downed client is PLAYING (TRAVEL) at the travel", "row %s" % [row])
+	await _arrive(2)
+	var remote: RemotePlayer = _remote_of(c)
+	_ok(remote != null and remote.get_life() == RemotePlayer.LIFE_PLAYING and not remote.body.is_down() and remote.visible,
+			"host: the client's body stands in the next level", "life %d down %s visible %s" % [remote.get_life(), remote.body.is_down(), remote.visible])
+	await _fade_pair(2)
+	# GO timeout: the client loads late; the host travels directly.
+	await _quiet_visit(float(_travels[-1]) if not _travels.is_empty() else 0.0)
+	await _wait_flag("c_slow", 30.0)
+	var g0: int = int(_life.get_stats()["gos_sent"])
+	_game.travel_to_next_level()
+	await _arrive(3)
+	var r3: Dictionary = _fade_row(3)
+	var hold: float = float(r3.get("fade", 0.0)) - float(r3.get("loaded", 0.0))
+	await _wait(func() -> bool: return int(_life.get_stats()["gos_sent"]) > g0, 20.0)
+	_ok(hold >= 4.9 and hold <= 5.35 and int(_life.get_stats()["gos_sent"]) > g0,
+			"host: with the client still loading, the fade-in starts at the 5 s limit, and the GO goes out once the client has loaded",
+			"fade-in %.3f s after level_loaded; released %.3f s; GO sent later: %s" % [hold, float(r3.get("released", 0.0)) - float(r3.get("loaded", 0.0)),
+			int(_life.get_stats()["gos_sent"]) > g0])
+	await _wait_flag("c_t3", 60.0)
+
+
+## Waits until this machine is at [param visit], ready and done travelling; writes fade_<side>_<visit>.
+func _arrive(visit: int) -> void:
+	await _wait(func() -> bool: return _game.get_visit_index() == visit and _game.is_level_ready() and not _game.is_traveling(), 60.0)
+	await _sleep(0.2)
+	var r: Dictionary = _fade_row(visit)
+	_write("fade_%s_%d" % [_side(), visit], "%.6f %.6f %.6f %.6f" % [float(r.get("loaded", 0.0)), float(r.get("ready", 0.0)),
+			float(r.get("released", 0.0)), float(r.get("fade", 0.0))])
+
+
+func _fade_pair(visit: int) -> void:
+	var other: String = "client" if _side() == "host" else "host"
+	await _wait_flag("fade_%s_%d" % [other, visit], 30.0)
+	var mine: PackedStringArray = _read("fade_%s_%d" % [_side(), visit]).split(" ")
+	var theirs: PackedStringArray = _read("fade_%s_%d" % [other, visit]).split(" ")
+	var gap: float = absf(float(mine[3]) - float(theirs[3]))
+	_ok(float(mine[3]) > 0.0 and float(theirs[3]) > 0.0 and gap <= GO_SAME, "%s: visit %d: the fade-ins start together (GO)" % [_side(), visit],
+			"%.3f s apart; here loaded->fade %.3f s, released->fade %.3f s" % [gap, float(mine[3]) - float(mine[0]), float(mine[3]) - float(mine[2])])
+
+
+func _travel_client() -> void:
+	await _wait(func() -> bool: return _game.is_exit_open(), 30.0)
+	_ok(await _wait(func() -> bool: return _lines().has(_exit_line(0, 2)), 1.0), "client: the exit count \"%s\" shows here" % _exit_line(0, 2),
+			"lines %s" % [_lines()])
+	_pin_rate = RATE_HIGH
+	await _sleep(0.5)
+	_write("c_exit_seen", "1")
+	await _sleep(0.5)
+	_pin_on = false
+	var n_rv: int = _revived.size()
+	await _wait_flag("h_in", 20.0)
+	_ok(await _wait(func() -> bool: return _lines().has(_exit_line(1, 2)), 1.0), "client: \"%s\" shows here" % _exit_line(1, 2),
+			"lines %s count %s" % [_lines(), _life.get_exit_count()])
+	await _wait_flag("h_waited", 20.0)
+	_place_local(_game.get_level().get_exit().global_position + Vector3(0.0, 0.05, 0.0))
+	_mark("c_in", "")
+	await _sleep(0.5)
+	var ex: LevelExit = _game.get_level().get_exit()
+	if _game.get_visit_index() == 0:
+		_info("exit: the client's feet in the exit's frame %s, contains_point %s, on floor %s" % [ex.to_local(_player().global_position),
+				ex.contains_point(_player().global_position), _player().is_on_floor()])
+	await _arrive(1)
+	_ok(_revived.size() == n_rv and _game.heart.get_rate() > 100.0, "client: a PLAYING player's heart is not reset at the travel",
+			"rate %.2f; revived rows since %s" % [_game.heart.get_rate(), _revived.slice(n_rv)])
+	_repin()
+	await _fade_pair(1)
+	await _wait_flag("h_t2", 60.0)
+	var f: Array = await _fail_heart(RATE_LOW)
+	_ok(not f.is_empty(), "client: the heart passes out before the second travel", "")
+	var n2: int = _travels.size()
+	await _wait(func() -> bool: return _travels.size() > n2, 30.0)
+	var t_tr: float = float(_travels[n2]) if _travels.size() > n2 else _now()
+	var rv: Array = _revived_since(t_tr - 0.05)
+	var row: Array = _row(_me, RunState.Life.PLAYING, t_tr - 0.05)
+	_ok(not rv.is_empty() and absf(float(rv[0]) - RATE_NORMAL) <= RATE_TOL and not row.is_empty() and int(row[2]) == LifeSync.Cause.TRAVEL,
+			"client: the downed player comes along: up at 80 bpm (TRAVEL)", "revived %s row %s" % [rv, row])
+	await _arrive(2)
+	await _sleep(0.8)
+	var start: Vector3 = _game.get_level().get_player_start_transform(_s.get_local_player().slot).origin
+	var off: float = _flat(_player().global_position - start).length()
+	_ok(not _collapse().is_active() and not _pc.input_locked and _flow.crosshair.visible and off <= START_TOL
+			and _life_of(_me) == RunState.Life.PLAYING and not _lines().has(_overlay().data.down_title),
+			"client: it starts the next level up", "collapse %s locked %s crosshair %s; %.3f m from its start; lines %s" % [
+			_collapse().is_active(), _pc.input_locked, _flow.crosshair.visible, off, _lines()])
+	_repin()
+	await _fade_pair(2)
+	_game.set_meta(LevelRotation.META_DEBUG_LOAD_SECONDS, SLOW_LOAD)
+	_write("c_slow", "1")
+	await _arrive(3)
+	var r3: Dictionary = _fade_row(3)
+	var gap: float = float(r3.get("fade", 0.0)) - float(r3.get("ready", 0.0))
+	_ok(float(r3.get("fade", 0.0)) > 0.0 and gap <= 1.0, "client: loading late, it fades in once loaded (the GO came on its LEVEL_READY)",
+			"fade-in %.3f s after its level_ready; released %.3f s after" % [gap, float(r3.get("released", 0.0)) - float(r3.get("ready", 0.0))])
+	_game.remove_meta(LevelRotation.META_DEBUG_LOAD_SECONDS)
+	_write("c_t3", "1")
+
+
+# ---- hostleave --------------------------------------------------------------------------------------------------
+
+func _hostleave_host() -> void:
+	var c: int = await _peer_of("client")
+	await _wait(func() -> bool: return _life_of(c) == RunState.Life.DOWN, 40.0)
+	await _sleep(1.0)
+	_check_counters()
+	_mark("h_leave", "")
+	_s.leave()
+	await _wait(func() -> bool: return _in_menu() and not _s.is_online(), MENU_MAX + 4.0)
+	await _wait_flag("c_menu1", 30.0)
+	await _sleep(1.0)
+	# A new session: the host leaves at the results.
+	_ok(_s.host() == OK, "host: hosts a second session", "")
+	_write("host_up2", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2, 60.0), "host: the client joins again", ""):
+		return
+	_ok(_s.start_run() == OK, "host: starts the second run", "")
+	if not await _enter_game(2):
+		return
+	await _quiet_level()
+	_write("h_run2", "1")
+	await _fail_heart(RATE_LOW)
+	await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 15.0)
+	_ok(_rse().is_shown(), "host: second session: the results show", "")
+	_check_counters()
+	await _wait_flag("c_results2", 30.0)
+	await _sleep(_rse().data.restart_input_guard + 0.3)
+	_mark("h_menu", "")
+	(panel_of().get(&"_menu_button") as Button).pressed.emit()
+	await _wait(func() -> bool: return _in_menu(), MENU_MAX)
+	await _wait_flag("c_menu2", 30.0)
+
+
+func _hostleave_client() -> void:
+	await _fail_heart(RATE_LOW)
+	var n: int = _session_end.size()
+	await _wait_flag("h_leave", 60.0)
+	await _d3_check("the host leaves while the client is down", n)
+	_write("c_menu1", "1")
+	await _wait_flag("host_up2", 60.0)
+	await _sleep(0.5)
+	_ok(_s.join(LOCAL) == OK, "client: joins the second session", "")
+	if not await _enter_game(2):
+		return
+	await _wait_flag("h_run2", 60.0)
+	await _fail_heart(RATE_LOW)
+	await _wait(func() -> bool: return _rse().is_shown(), RESULTS_MAX + 15.0)
+	_ok(_rse().is_shown(), "client: second session: the results show", "")
+	_check_counters()
+	var n2: int = _session_end.size()
+	_write("c_results2", "1")
+	await _wait_flag("h_menu", 60.0)
+	await _d3_check("the host's Menu at the results", n2)
+	_write("c_menu2", "1")
+
+
+func _d3_check(what: String, n: int) -> void:
+	var t0: float = _flag_t("h_leave") if what.contains("down") else _flag_t("h_menu")
+	var ended: bool = await _wait(func() -> bool: return _session_end.size() > n, LEAVE_MAX + 5.0)
+	var lag: float = float(_session_end[n][1]) - t0 if ended else -1.0
+	var menu: bool = await _wait(func() -> bool: return _in_menu(), MENU_MAX)
+	_ok(ended and lag <= LEAVE_MAX and _session_end[n][0] == _s.data.text_host_left and menu and not _s.is_online(),
+			"client: %s: the D3 message and the menu" % what, "%.3f s; reason '%s'; menu %s" % [lag,
+			_session_end[n][0] if ended else "-", menu])
+
+
+# ---- solo -------------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	if not await _enter_game(1):
+		return
+	if _game.is_wave_held():
+		_game.set_wave_hold(false)
+	await _quiet_level()
+	var extra: Array[String] = []
+	for type_name: String in ["LifeSync", "DownState", "Revive", "SpectateCamera", "CoopOverlay"]:
+		if not root.find_children("*", type_name, true, false).is_empty():
+			extra.append(type_name)
+	_ok(_life == null and extra.is_empty(), "solo: no LifeSync, DownState, Revive, SpectateCamera or CoopOverlay", "found %s" % [extra])
+	var stages: Array[String] = []
+	_flow.stage_changed.connect(func(st: StringName, _p: StringName) -> void: stages.append(String(st)))
+	var tip_seen: Array[bool] = [false]
+	_flow.tip.tip_shown.connect(func(_t: String) -> void: tip_seen[0] = true)
+	var f: Array = await _fail_heart(RATE_LOW)
+	var shown: bool = await _wait(func() -> bool: return _rse().is_shown(), 15.0)
+	var t: float = _now() - (float(f[1]) if not f.is_empty() else _now())
+	var title: Label = _rse().get(&"_title_label") as Label
+	_ok(not f.is_empty() and _ended.size() == 1 and _ended[0][0] == HeartRate.REASON_PASSED_OUT, "solo: the pass-out ends the run once",
+			"%s; ended %s" % [f, _ended])
+	_ok(",".join(stages) == "collapse,hold,fade,tip,results" and tip_seen[0], "solo: collapse, hold, fade, tip, results as story 018",
+			"stages %s tip shown %s" % [stages, tip_seen[0]])
+	_ok(shown and t <= 12.0 and paused and title.text != _rse().data.online_title and _rse().get(&"_team_panel") == null,
+			"solo: the solo results show, the tree paused", "%.2f s after the failure; title '%s'; team panel %s" % [t, title.text,
+			_rse().get(&"_team_panel")])
+	await _sleep(_rse().data.restart_input_guard + 0.3)
+	var old_id: int = current_scene.get_instance_id()
+	(_rse().get(&"_button") as Button).pressed.emit()
+	var again: bool = await _wait(func() -> bool: return (current_scene is LevelRotation and current_scene.get_instance_id() != old_id
+			and (current_scene as LevelRotation).is_level_ready()), 20.0)
+	if again:
+		_bind()
+	_ok(again and not paused and not _game.heart.has_ended() and not _rs.has_ended(), "solo: PLAY AGAIN starts a new run",
+			"new scene %s paused %s heart %.1f" % [again, paused, _game.heart.get_rate() if again else -1.0])

@@ -70,6 +70,29 @@ layout_mode = 2
 [node name="PlaceholderCard3" parent="Root/Center/Column/CardRow" instance=ExtResource("4_card")]
 layout_mode = 2
 
+[node name="Waiting" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+editor_description = "Online only (story 052 part C). Outside Root, because Root hides at the local pick and this line stays up until the round ends. Anchored to the screen centre, as the centred card column is: the column's title starts 210 px above the centre (title 55 + gap 22 + cards 340 = 420 px tall), so this box sits 30 px above the title at any window size, and grows upward."
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -480.0
+offset_top = -276.0
+offset_right = 480.0
+offset_bottom = -240.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("1_theme")
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+text = "Waiting for 1 player: Player 2 (14 s)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="DealPlayer" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 max_polyphony = 3

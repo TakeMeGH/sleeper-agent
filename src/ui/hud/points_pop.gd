@@ -42,7 +42,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if hud != null and hud.data != null:
-		anchor_bottom = 1.0 - hud.data.bar_height_ratio
+		anchor_bottom = 1.0 - hud.get_bar_height_ratio()
 	offset_bottom = 0.0
 	if feel == null:
 		push_error("PointsPop needs feel data.")

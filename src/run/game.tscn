@@ -42,6 +42,9 @@
 [ext_resource type="Script" path="res://src/upgrades/run_upgrades.gd" id="60_runup"]
 [ext_resource type="Resource" path="res://assets/data/upgrades/upgrade_pool.tres" id="61_pool"]
 [ext_resource type="PackedScene" path="res://src/ui/upgrade_cards/upgrade_offer.tscn" id="62_offer"]
+[ext_resource type="Script" path="res://src/run/player_roster.gd" id="80_roster"]
+[ext_resource type="Resource" path="res://assets/data/net/player_sync.tres" id="81_sync"]
+[ext_resource type="PackedScene" path="res://src/player/remote_player.tscn" id="82_remote"]
 
 [node name="Game" type="Node3D" node_paths=PackedStringArray("spawner", "player", "run_state", "heart", "level_holder", "screen_fade", "gate") groups=["game"]]
 script = ExtResource("1_rot")
@@ -239,3 +242,10 @@ run_state = NodePath("../RunState")
 run_upgrades = NodePath("../RunUpgrades")
 substances = NodePath("../Player/SubstanceInventory")
 interactor = NodePath("../Player/Head/Camera3D/Interactor")
+
+[node name="Players" type="Node3D" parent="." node_paths=PackedStringArray("local_player", "level_rotation")]
+script = ExtResource("80_roster")
+data = ExtResource("81_sync")
+local_player = NodePath("../Player")
+level_rotation = NodePath("..")
+remote_player_scene = ExtResource("82_remote")

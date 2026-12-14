@@ -1,0 +1,52 @@
+== scenario props run s053final: PASS=35 FAIL=0 script-errors=0
+PROBE DONE props-client checks=19 fails=0
+PROBE PASS props-client: client: the host is up | 
+PROBE PASS props-client: client: joins | 
+PROBE PASS props-client: client: the game is ready | 
+PROBE PASS props-client: client: every prop is a copy driven by PropSync | { &"bytes": 0, &"records": 0, &"rest_records": 0, &"unknown_records": 0, &"rejected": 0, &"rider_events": 0, &"riders_applied": 0, &"copies": 16, &"moving": 0, &"stale": 0, &"ready_visit": 0, &"level_ready_sends": 1, &"ready_confirmed": false }
+PROBE PASS props-client: client: every level prop is a copy (no simulation here) | 
+PROBE PASS props-client: client: the host's props are at rest | 
+PROBE PASS props-client: client: nothing received over 3.0 s of every prop at rest | records 115 -> 115, rest records 2 -> 2
+PROBE PASS props-client: client: a free spot 1.3 m off the resting copy C | 
+PROBE INFO props-client: walk: 0.949 m in 2.0 s along (-0.0, 0.0, -1.0) (input_locked was false)
+PROBE PASS props-client: client: its player walked into the resting copy C and was stopped by it | footprint 1.300 m -> 0.351 m from the player's centre; copy moved 0.0000 m
+PROBE INFO props-client: client: copy D's footprint is 0.351 m from this player's centre after the host's push
+PROBE PASS props-client: client: travelled to the plaza | 
+PROBE PASS props-client: client: the host blasted the railings | 
+PROBE PASS props-client: client: the railing's copy fell off the balcony and lies where the host's lies | copy fell 8.383 m (lowest drawn y 0.002; host lowest -0.058, started 8.385); rest y 0.0489 here, 0.0489 on the host
+PROBE INFO props-client: walk: 0.298 m in 2.0 s along (0.0, 0.0, 1.0) (input_locked was false)
+PROBE PASS props-client: client: its player walking out through the gap is stopped by the balcony wall | -0.302 m out of the railing's line (wall centre plane 0.199 m), y 8.399 -> 8.398
+PROBE INFO props-client: client prop stats { &"bytes": 19308, &"records": 425, &"rest_records": 7, &"unknown_records": 0, &"rejected": 0, &"rider_events": 1, &"riders_applied": 1, &"copies": 37, &"moving": 0, &"stale": 0, &"ready_visit": 1, &"level_ready_sends": 1, &"ready_confirmed": true }, records received 425
+PROBE PASS props-client: client: the riders dropped here when they dropped on the host | host 1 rider events, client 1 received / 1 applied
+PROBE INFO props-client: prop pose rows: 877 moving, 6092 at rest, 137 outside the host's record; worst 0.1113 m at prop 1016 stamp 263508 (moving)
+PROBE INFO props-client: rest rows over 0.005 m: 0; first []
+PROBE INFO props-client: prop moving: position mean 0.0008 max 0.1113 m; rotation mean 0.040 max 10.419 deg; collider mean 0.0006 max 0.0469 m (877 rows)
+PROBE PASS props-client: client: moving props' drawn position against the host's (mean <= 0.05, max <= 0.25 m) | mean 0.0008 max 0.1113 m over 877 rows
+PROBE PASS props-client: client: moving props' drawn rotation against the host's (mean <= 3, max <= 20 deg) | mean 0.040 max 10.419 deg
+PROBE PASS props-client: client: moving copies' colliders sit at the drawn pose (against the host's collider) | mean 0.0006 max 0.0469 m
+PROBE INFO props-client: prop rest: position mean 0.0000 max 0.0001 m; rotation mean 0.000 max 0.000 deg; collider mean 0.0000 max 0.0001 m (6092 rows)
+PROBE PASS props-client: client: props at rest are drawn at the host's pose (<= 0.005 m, <= 0.5 deg), collider too | position max 0.00006 m, rotation max 0.000 deg, collider max 0.00006 m over 6092 rows
+PROBE PASS props-client: client: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0 }
+PROBE DONE props-host checks=16 fails=0
+PROBE PASS props-host: host opens a session | 
+PROBE PASS props-host: a client joins | 
+PROBE PASS props-host: the host starts the run | 
+PROBE PASS props-host: host: the game is ready | 
+PROBE PASS props-host: host: a PropSync sends this level's props and keeps one teammate body | { &"state_packets": 0, &"records": 0, &"rest_records": 0, &"rider_events": 0, &"catch_ups": 1, &"tracked": 16, &"moving": 0, &"hash_mismatches": 0, &"teammates": 1 }
+PROBE PASS props-host: host: four props to use | 16 props
+PROBE INFO props-host: props A Prop0 [1, 2, 3, 4], B Prop1, C Prop10, D Prop11 (tables first; 16 props)
+PROBE PASS props-host: host: table A tumbles after blast_throw | thrown true tumbling true
+PROBE PASS props-host: host: table A comes to rest | lying true tilt 93
+PROBE INFO props-host: B pushed 1.309 m
+PROBE PASS props-host: host: nothing sent over 3.5 s of every prop at rest | records 115 -> 115, state packets 115 -> 115
+PROBE PASS props-host: host: the client's teammate body is on layer 1024 only, mask 0, at its RemotePlayer | layer 1024 mask 0, 0.000 m from the RemotePlayer
+PROBE PASS props-host: host: enemies, the local player and bullets do not see the teammate body | enemy mask 259, player mask 769, shot masks [4294965487]
+PROBE INFO props-host: host: C moved 0.0000 m while the client walked into its copy
+PROBE PASS props-host: host: a free spot 1.2 m off table D | 
+PROBE PASS props-host: host: table D pushed at the client's teammate body stops at it | client there true; D moved 0.849 m toward it, footprint 0.351 m from the body's centre
+PROBE PASS props-host: host: travelled to the plaza | 
+PROBE INFO props-host: railing Prop26 blasted: fell 8.44 m (lowest y -0.058), rest y 0.000
+PROBE PASS props-host: host: a railing blasted at the balcony edge fell >= 3 m | 
+PROBE INFO props-host: host prop stats { &"state_packets": 322, &"records": 425, &"rest_records": 7, &"rider_events": 1, &"catch_ups": 2, &"tracked": 37, &"moving": 0, &"hash_mismatches": 0, &"teammates": 1 }, records sent 425
+PROBE PASS props-host: host: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "prop_hash_mismatches": 0 }
+== errors.txt:

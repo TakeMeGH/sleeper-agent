@@ -1,0 +1,266 @@
+extends SceneTree
+## Story 047 part B, retake (run 3) of shots 02 (diving) and 03 (drinking). ENet on localhost; nothing in the level or
+## any scene is changed: only the two players are moved.
+## client (headless) picks a lit spot S near one of the level's lights (OmniLight3D/SpotLight3D, strongest first):
+##   S on the floor and clear; the host's place H 3.5 m (3.0/4.0) from S along u, on the same floor, clear; a dive lane
+##   across the host's view (d perpendicular to u) from A = S - 2 m d, 6 m clear; and clear rays from the host's eye
+##   to the chest and head at S, and to the chest at A, S + 1.5 d and S + 3 d. It writes spot.txt, stands at A, then
+##   dives across twice (walk 0.25 s, dive), then stands at S facing the host and drinks coffee 3.5 s.
+## host (xvfb, --write-movie) stands at H, turns its view to the teammate's chest every frame and logs one STATE line a
+##   frame, including los (a ray from its camera to the teammate's chest: clear or blocked).
+const LOCAL: String = "127.0.0.1"
+const HEART_PIN: float = 80.0
+const HOST_DISTANCES: Array[float] = [3.5, 3.0, 4.0]
+var _role: String = ""
+var _dir: String = ""
+var _s: SessionService
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "host"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_run.call_deferred()
+
+func _run() -> void:
+	_s = root.get_node("Session") as SessionService
+	if _role == "host":
+		await _host()
+	else:
+		Engine.max_fps = 60
+		await _client()
+	quit()
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+func _has(name: String) -> bool:
+	return FileAccess.file_exists("%s/%s" % [_dir, name])
+
+func _enter_game() -> LevelRotation:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, 120.0):
+		return null
+	var game: LevelRotation = current_scene as LevelRotation
+	game.debug_keep_heart_rate = HEART_PIN
+	game.spawner.wave_started.connect(func(_n: int) -> void:
+		if is_instance_valid(game):
+			game.spawner.stop()
+			game.debug_kill_enemies())
+	await _wait(func() -> bool: return game.is_level_ready(), 60.0)
+	return game
+
+# ---- host ----------------------------------------------------------------------------------------------------------
+
+func _host() -> void:
+	print("SHOT host opens: %s" % error_string(_s.host()))
+	_write("host_up", "1")
+	await _wait(func() -> bool: return _s.get_player_count() == 2, 90.0)
+	_s.start_run()
+	var game: LevelRotation = await _enter_game()
+	await _wait(func() -> bool: return _s.are_all_loaded(), 120.0)
+	var roster: PlayerRoster = game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return roster.get_remote_players().size() == 1 and roster.get_remote_players()[0].has_state(), 30.0)
+	var remote: RemotePlayer = roster.get_remote_players()[0]
+	var tag: PlayerNameTag = remote.name_label as PlayerNameTag
+	var p: PlayerController = game.player
+	if not await _wait(func() -> bool: return _has("spot.txt"), 60.0):
+		print("SHOT host: no spot from the client")
+		return
+	var v: PackedFloat64Array = PackedFloat64Array(Array(FileAccess.get_file_as_string("%s/spot.txt" % _dir).split(" ")).slice(0, 10).map(func(x: String) -> float: return x.to_float()))
+	var spot: Vector3 = Vector3(v[0], v[1], v[2])
+	var host_at: Vector3 = Vector3(v[7], v[8], v[9])
+	p.global_position = host_at + Vector3(0, 0.05, 0)
+	p.velocity = Vector3.ZERO
+	print("SHOT host stands at %s, %.2f m from the spot %s" % [host_at, host_at.distance_to(spot), spot])
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	var placed_frames: int = 0
+	var drank_frames: int = -1
+	var deadline: int = Time.get_ticks_msec() + 90000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		game.heart.change_rate(HEART_PIN - game.heart.get_rate())
+		var chest: Vector3 = remote.global_position + Vector3(0, 1.0, 0)
+		var cam: Camera3D = p.get_viewport().get_camera_3d()
+		var eye: Vector3 = cam.global_position if cam != null else p.global_position + Vector3(0, 1.6, 0)
+		var flat: Vector3 = chest - eye
+		p.rotation.y = atan2(-flat.x, -flat.z)
+		p.head.rotation.x = clampf(atan2(chest.y - 0.1 - eye.y, Vector2(flat.x, flat.z).length()), -0.6, 0.3)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, chest, p.collision_mask, [p.get_rid()])
+		var los: bool = space.intersect_ray(q).is_empty()
+		var body: PlayerBody = remote.body
+		print("STATE pf=%d drawn=%d walking=%s speed=%.2f diving=%s phase=%d item=%s gun=%s pose=%s los=%s alpha=%.2f occluded=%s dist=%.2f" % [
+				Engine.get_process_frames(), Engine.get_frames_drawn(), remote.is_walking(), remote.get_speed(), remote.is_diving(),
+				remote.get_dive_phase(), remote.get_consuming_item(), remote.get_gun_id(), body.get_pose_state(),
+				"clear" if los else "blocked", tag.get_alpha(), tag.is_occluded(), eye.distance_to(chest)])
+		placed_frames += 1
+		if placed_frames == 15:
+			_write("host_placed", "1")
+		if drank_frames < 0 and _has("client_drank"):
+			drank_frames = 0
+		if drank_frames >= 0:
+			drank_frames += 1
+			if drank_frames > 10:
+				break
+	_write("host_done", "1")
+	print("SHOT host done")
+	await _wait(func() -> bool: return false, 1.0)
+
+# ---- client --------------------------------------------------------------------------------------------------------
+
+var _space: PhysicsDirectSpaceState3D
+var _p: PlayerController
+
+func _floor(top: Vector3, depth: float) -> Variant:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(top, top - Vector3(0, depth, 0), _p.collision_mask, [_p.get_rid()])
+	var hit: Dictionary = _space.intersect_ray(q)
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.8:
+		return null
+	return hit.position
+
+func _capsule(center: Vector3, motion: Vector3 = Vector3.ZERO) -> PhysicsShapeQueryParameters3D:
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = 0.4
+	shape.height = 1.8
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = _p.collision_mask
+	q.exclude = [_p.get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, center)
+	q.motion = motion
+	return q
+
+func _clear_at(feet: Vector3) -> bool:
+	return _space.intersect_shape(_capsule(feet + Vector3(0, 1.0, 0)), 1).is_empty()
+
+func _lane(feet: Vector3, d: Vector3, length: float) -> float:
+	return _space.cast_motion(_capsule(feet + Vector3(0, 1.0, 0), d * length))[0] * length
+
+func _sees(from: Vector3, to: Vector3) -> bool:
+	return _space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _p.collision_mask, [_p.get_rid()])).is_empty()
+
+func _near_floor(at: Vector3, level_y: float) -> Variant:
+	var f: Variant = _floor(at + Vector3(0, 1.5, 0), 3.0)
+	if f == null or absf((f as Vector3).y - level_y) > 0.3:
+		return null
+	return f
+
+func _find_spot(game: LevelRotation) -> Array:
+	var lights: Array[Light3D] = []
+	for node: Node in game.get_level().find_children("*", "Light3D", true, false):
+		var light: Light3D = node as Light3D
+		if (light is OmniLight3D or light is SpotLight3D) and light.is_visible_in_tree() and light.light_energy > 0.0:
+			lights.append(light)
+	lights.sort_custom(func(a: Light3D, b: Light3D) -> bool: return a.light_energy > b.light_energy)
+	print("SHOT client: %d omni/spot lights in the level" % lights.size())
+	for light: Light3D in lights:
+		var base: Variant = _floor(light.global_position, 12.0)
+		if base == null:
+			continue
+		var f: Vector3 = base
+		for r: float in [1.2, 2.2, 3.0]:
+			for k: int in 8:
+				var a: float = TAU * k / 8.0
+				var s_any: Variant = _near_floor(f + Vector3(sin(a), 0, cos(a)) * r, f.y)
+				if s_any == null or not _clear_at(s_any):
+					continue
+				var s: Vector3 = s_any
+				for dist: float in HOST_DISTANCES:
+					for j: int in 8:
+						var b: float = TAU * j / 8.0
+						var u: Vector3 = Vector3(sin(b), 0, cos(b))
+						var h_any: Variant = _near_floor(s + u * dist, s.y)
+						if h_any == null or not _clear_at(h_any):
+							continue
+						var h: Vector3 = h_any
+						var eye: Vector3 = h + Vector3(0, 1.6, 0)
+						if not (_sees(eye, s + Vector3(0, 1.0, 0)) and _sees(eye, s + Vector3(0, 1.6, 0))):
+							continue
+						for sgn: float in [1.0, -1.0]:
+							var d: Vector3 = Vector3(-u.z, 0, u.x) * sgn
+							var a_any: Variant = _near_floor(s - d * 2.0, s.y)
+							if a_any == null or not _clear_at(a_any):
+								continue
+							var start: Vector3 = a_any
+							if _lane(start, d, 6.0) < 5.9:
+								continue
+							var ok: bool = true
+							for along: Vector3 in [start, s + d * 1.5, s + d * 3.0]:
+								ok = ok and _sees(eye, along + Vector3(0, 1.0, 0)) and _sees(eye, along + Vector3(0, 0.3, 0))
+							if ok:
+								print("SHOT client: spot near light %s (energy %.2f, at %s): S %s, host %.1f m away at %s, dive lane %s from %s"
+										% [light.name, light.light_energy, light.global_position, s, dist, h, d, start])
+								return [s, u, d, h, start]
+	return []
+
+func _teleport(at: Vector3, facing: Vector3) -> void:
+	_p.global_position = at + Vector3(0, 0.05, 0)
+	_p.velocity = Vector3.ZERO
+	_p.rotation.y = atan2(-facing.x, -facing.z)
+
+func _walk(game: LevelRotation, seconds: float, until_dive_ends: bool = false) -> void:
+	var end: float = Time.get_ticks_msec() / 1000.0 + seconds
+	while Time.get_ticks_msec() / 1000.0 < end or (until_dive_ends and _p.dive_state.is_diving()):
+		await physics_frame
+		game.heart.change_rate(HEART_PIN - game.heart.get_rate())
+		if Time.get_ticks_msec() / 1000.0 > end + 4.0:
+			break
+
+func _client() -> void:
+	await _wait(func() -> bool: return _has("host_up"), 120.0)
+	print("SHOT client joins: %s" % error_string(_s.join(LOCAL)))
+	var game: LevelRotation = await _enter_game()
+	await _wait(func() -> bool: return _s.are_all_loaded(), 120.0)
+	var roster: PlayerRoster = game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return roster.get_remote_player(1) != null and roster.get_remote_player(1).has_state(), 30.0)
+	_p = game.player
+	await physics_frame
+	_space = _p.get_world_3d().direct_space_state
+	var found: Array = _find_spot(game)
+	if found.is_empty():
+		print("SHOT client: no spot found")
+		_write("spot.txt", "none")
+		return
+	var s: Vector3 = found[0]
+	var u: Vector3 = found[1]
+	var d: Vector3 = found[2]
+	var h: Vector3 = found[3]
+	var start: Vector3 = found[4]
+	_write("spot.txt", "%f %f %f %f %f %f %f %f %f %f" % [s.x, s.y, s.z, u.x, u.z, d.x, d.z, h.x, h.y, h.z])
+	_teleport(start, d)
+	await _wait(func() -> bool: return _has("host_placed"), 60.0)
+	for attempt: int in 2:
+		_teleport(start, d)
+		_p.head.rotation.x = 0.0
+		await _walk(game, 1.0)
+		Input.action_press(&"move_forward")
+		await _walk(game, 0.25)
+		print("SHOT client dive %d: %s at %s" % [attempt + 1, _p.dive_state.try_start(Vector2.ZERO, 1.0), _p.global_position])
+		await _walk(game, 0.1, true)
+		Input.action_release(&"move_forward")
+		print("SHOT client dive %d ended at %s (%.1f m from the start)" % [attempt + 1, _p.global_position, _p.global_position.distance_to(start)])
+		await _walk(game, 0.8)
+	_teleport(s, u)
+	_p.head.rotation.x = deg_to_rad(-5.0)
+	await _walk(game, 1.0)
+	var inv: SubstanceInventory = _p.get_node("SubstanceInventory") as SubstanceInventory
+	inv.add_substance(&"coffee", 3)
+	var action: StringName = inv.get_substance_data(&"coffee").input_action
+	Input.action_press(action)
+	print("SHOT client drinks (%s) at %s facing the host" % [action, _p.global_position])
+	await _walk(game, 3.5)
+	_write("client_drank", "1")
+	Input.action_release(action)
+	await _wait(func() -> bool: return _has("host_done"), 60.0)
+	_s.leave()
+	await _wait(func() -> bool: return false, 0.5)

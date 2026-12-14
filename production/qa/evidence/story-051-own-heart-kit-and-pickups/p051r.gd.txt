@@ -1,0 +1,933 @@
+extends SceneTree
+## Story 051 solo stand-in probe (p051r). Stands in for the lost solo probes p002 (heart rate, zones, drift, danger
+## countdown, passing out / heart attack), p003 (coffee and cigarette counts, hold-to-consume ramps and limits), p006
+## (Shift: slow motion, now a zone owned by the player since story 037; superspeed; cooldown), p007 (dive phases and
+## cooldown), p008 (enemy drops, pickup by radius, the ammo share) and p034 (Max Ammo: one chance per wave, fill of
+## every non-pistol gun, the banner), plus an upgrade card changing the player (story 038). Real game.tscn, canteen,
+## waves held, solo (no Session peer).
+##   godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p051r.gd
+## Deterministic: --fixed-fps 60, fixed rng seeds (drop rolls), no wall clock. The Shift and TimeZones count real
+## seconds through RealClock (wall time); while they are measured their _process is off and the probe ticks them by
+## 1/60 s per physics frame. Values that depend on load time (tremor phase, positions) are not printed.
+## Lines: PROBE PASS|FAIL <id> <check> | <measured values>; PROBE INFO <values>; PROBE TOTAL. Exit code 1 on any FAIL.
+
+const GAME: String = "res://src/run/game.tscn"
+const MELEE: String = "res://assets/data/enemies/melee.tres"
+const BOSS: String = "res://assets/data/enemies/boss.tres"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const SHOTGUN: String = "res://assets/data/weapons/shotgun.tres"
+const CARD_POCKETS: String = "res://assets/data/upgrades/deep_pockets.tres"
+const CARD_BURN: String = "res://assets/data/upgrades/slow_burn.tres"
+const DT: float = 1.0 / 60.0
+const TOL: float = 0.011
+const COFFEE: StringName = &"coffee"
+const CIG: StringName = &"cigarette"
+const BOSS_SEED: int = 1
+## Story 003's logged ramp points (held seconds -> bpm/s) and per-second coffee gains; today's data must give the same.
+const RAMP_AT: Array[float] = [0.0, 0.5, 1.0, 2.0, 3.0, 5.0]
+const RAMP_COFFEE_003: Array[float] = [3.0, 6.5, 10.0, 35.0, 60.0, 60.0]
+const RAMP_CIG_003: Array[float] = [-2.0, -5.0, -8.0, -19.0, -30.0, -30.0]
+const COFFEE_SECONDS_003: Array[float] = [6.44, 22.29, 47.29]
+
+var _checks: int = 0
+var _passes: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _heart: HeartRate
+var _player: PlayerController
+var _inv: SubstanceInventory
+var _shift: ShiftAbility
+var _dive: DiveState
+var _zones: TimeZones
+var _holder: WeaponHolder
+var _drop_data: DropData
+var _start: Transform3D
+var _spot: Vector3 = Vector3.INF
+var _snap: Dictionary = {}
+var _rec: bool = false
+var _events: Array[String] = []
+var _frame: int = 0
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	await _boot()
+	_start_state("B1")
+	_data_line()
+	await _heart_rules()
+	await _substance_rules()
+	await _shift_rules()
+	await _dive_rules()
+	await _drop_rules()
+	await _max_ammo_rules()
+	await _upgrade_rules()
+	await _pass_out_rules()
+	await _reboot()
+	_start_state("B2")
+	await _heart_attack_rules()
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if ok:
+		_passes += 1
+	else:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _log(text: String) -> void:
+	if _rec:
+		_events.append(text)
+
+
+func _frames(count: int) -> void:
+	for i: int in count:
+		await physics_frame
+
+
+func _zone_name(zone: int) -> String:
+	return str(HeartRate.Zone.keys()[zone])
+
+
+# ------------------------------------------------------------------------------------------------ boot
+
+func _boot() -> void:
+	await process_frame
+	paused = false
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", &"canteen")
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	_heart = g.heart
+	_player = g.player as PlayerController
+	_inv = _player.get_node("SubstanceInventory") as SubstanceInventory
+	_shift = _player.shift_ability
+	_dive = _player.dive_state
+	_holder = _player.weapon_holder
+	# The run's first state, read before any physics frame (the heart drifts while the level loads).
+	var ru: RunUpgrades = RunUpgrades.find_for(_player)
+	var levels: int = 0
+	if ru != null:
+		for card: UpgradeCardData in ru.pool.cards:
+			levels += ru.get_level(card.id)
+	_snap = {
+		"rate": _heart.get_rate(), "zone": _heart.get_zone(), "countdown": _heart.get_countdown_left(),
+		"ended": _heart.has_ended() or g.run_state.has_ended(),
+		"coffee": _inv.get_count(COFFEE), "cig": _inv.get_count(CIG),
+		"coffee_max": _inv.get_max_count(COFFEE), "cig_max": _inv.get_max_count(CIG),
+		"shift_cd": _shift.get_cooldown_left(), "shift_active": _shift.is_active(),
+		"dive_phase": _dive.get_phase(), "dive_cd": _dive.get_cooldown_left(), "levels": levels,
+	}
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	_heart.set_frozen(true)
+	_zones = TimeZones.find_for(g)
+	_drop_data = g.spawner.drop_data
+	await _frames(2)
+	_start = _player.global_transform
+	_snap["carried"] = _holder.get_carried_ids()
+
+
+func _reboot() -> void:
+	var old: LevelRotation = _game
+	if old != null and is_instance_valid(old):
+		old.queue_free()
+	await _frames(5)
+	paused = false
+	await _boot()
+	_check("B2-0", "a new run after the end: tree running, Engine.time_scale 1", not paused
+		and is_equal_approx(Engine.time_scale, 1.0), "paused %s time_scale %.3f" % [paused, Engine.time_scale])
+
+
+func _start_state(tag: String) -> void:
+	var hd: HeartRateData = _heart.data
+	var cd: SubstanceData = _inv.get_substance_data(COFFEE)
+	var gd: SubstanceData = _inv.get_substance_data(CIG)
+	_check(tag + "-1", "the run starts at the resting rate, NORMAL zone, no countdown, not ended",
+		absf(float(_snap["rate"]) - hd.resting_rate) < TOL and int(_snap["zone"]) == HeartRate.Zone.NORMAL
+		and float(_snap["countdown"]) == 0.0 and not bool(_snap["ended"]),
+		"rate %.2f (data %.1f) zone %s countdown %.2f ended %s" % [_snap["rate"], hd.resting_rate,
+			_zone_name(int(_snap["zone"])), _snap["countdown"], _snap["ended"]])
+	_check(tag + "-2", "start counts and caps from the substance data",
+		int(_snap["coffee"]) == cd.start_count and int(_snap["cig"]) == gd.start_count
+		and int(_snap["coffee_max"]) == cd.max_count and int(_snap["cig_max"]) == gd.max_count,
+		"coffee %d/%d cigarette %d/%d (data start %d/%d max %d/%d)" % [_snap["coffee"], _snap["coffee_max"],
+			_snap["cig"], _snap["cig_max"], cd.start_count, gd.start_count, cd.max_count, gd.max_count])
+	var carried: Array = _snap["carried"]
+	_check(tag + "-3", "Shift and dive ready, the pistol only, no upgrade levels",
+		float(_snap["shift_cd"]) == 0.0 and not bool(_snap["shift_active"]) and int(_snap["dive_phase"]) == DiveState.Phase.IDLE
+		and float(_snap["dive_cd"]) == 0.0 and carried.size() == 1 and int(_snap["levels"]) == 0,
+		"shift cooldown %.2f active %s dive %s cooldown %.2f carried %s upgrade levels %d" % [_snap["shift_cd"],
+			_snap["shift_active"], DiveState.Phase.keys()[int(_snap["dive_phase"])], _snap["dive_cd"], carried,
+			_snap["levels"]])
+
+
+func _data_line() -> void:
+	var hd: HeartRateData = _heart.data
+	var sd: ShiftAbilityData = _shift.data
+	_info("data heart start %.0f fall %.1f thresholds %.0f/%.0f/%.0f/%.0f secs %.0f/%.0f hit %.2f spread %.2f speed %.2f"
+		% [hd.resting_rate, hd.drop_per_second, hd.slow_from, hd.normal_from, hd.fast_from, hd.heart_attack_above,
+			hd.pass_out_seconds, hd.heart_attack_seconds, hd.bpm_per_damage, hd.slow_zone_spread_scale,
+			hd.fast_zone_speed_multiplier])
+	_info("data shift slow %.1f s superspeed x%.2f %.1f s cooldown %.1f s zone scale %.2f radius %.1f; dive cooldown %.2f s"
+		% [sd.slow_seconds, sd.superspeed_multiplier, sd.superspeed_seconds, sd.cooldown_seconds,
+			_shift.zone_data.time_scale_inside, _shift.zone_data.radius, _dive.data.cooldown_seconds])
+	_info("data drops radius %.2f height %.2f hover %.2f dose %d lifetime %.0f max-ammo lifetime %.0f banner '%s' %.1f+%.1f s"
+		% [_drop_data.pickup_radius, _drop_data.pickup_height_tolerance, _drop_data.hover_height, _drop_data.dose_amount,
+			_drop_data.pickup_lifetime, _drop_data.max_ammo_lifetime, _drop_data.max_ammo_banner_text,
+			_drop_data.max_ammo_banner_seconds, _drop_data.max_ammo_banner_fade_seconds])
+
+
+## Sets the heart rate to value (through change_rate, unfreezing for the call) and restores the frozen flag.
+func _rate_to(value: float) -> void:
+	var was: bool = _heart.is_frozen()
+	_heart.set_frozen(false)
+	_heart.change_rate(value - _heart.get_rate())
+	_heart.set_frozen(was)
+
+
+# ------------------------------------------------------------------------------------------------ heart (p002)
+
+func _heart_rules() -> void:
+	var hd: HeartRateData = _heart.data
+	var froms: Array[float] = [8.0, 30.0, 80.0, 100.0, 200.0]
+	for i: int in froms.size():
+		_rate_to(froms[i])
+		var zone_name: String = _zone_name(_heart.get_zone())
+		_heart.set_frozen(false)
+		await _frames(60)
+		_heart.set_frozen(true)
+		var got: float = _heart.get_rate()
+		var want: float = maxf(froms[i] - hd.drop_per_second, hd.min_rate)
+		_check("H1-%d" % i, "drift over 1 s from %.0f (%s)" % [froms[i], zone_name], absf(got - want) < TOL,
+			"rate %.2f (expect %.2f)" % [got, want])
+		_rate_to(hd.resting_rate)
+	_check("H1-5", "back in NORMAL the danger countdown is cleared", _heart.get_countdown_left() == 0.0
+		and not _heart.has_ended(), "countdown %.2f ended %s" % [_heart.get_countdown_left(), _heart.has_ended()])
+	var rates: Array[float] = [hd.slow_from - 0.1, hd.slow_from, hd.normal_from - 0.1, hd.normal_from,
+		hd.fast_from - 0.1, hd.fast_from, hd.heart_attack_above, hd.heart_attack_above + 0.1]
+	var wants: Array[int] = [HeartRate.Zone.LOW, HeartRate.Zone.SLOW, HeartRate.Zone.SLOW, HeartRate.Zone.NORMAL,
+		HeartRate.Zone.NORMAL, HeartRate.Zone.FAST, HeartRate.Zone.FAST, HeartRate.Zone.HIGH]
+	for i: int in rates.size():
+		_rate_to(rates[i])
+		var z: int = _heart.get_zone()
+		var spread: float = _heart.get_aim_spread_multiplier()
+		var speed: float = _heart.get_speed_multiplier()
+		var slow: bool = _heart.is_slow_motion_available()
+		var fast: bool = _heart.is_superspeed_available()
+		var ok: bool = z == wants[i] and is_equal_approx(spread, hd.slow_zone_spread_scale if z == HeartRate.Zone.SLOW
+			else 1.0) and is_equal_approx(speed, hd.fast_zone_speed_multiplier if z == HeartRate.Zone.FAST else 1.0) \
+			and slow == (z == HeartRate.Zone.SLOW) and fast == (z == HeartRate.Zone.FAST)
+		_check("H2-%d" % i, "rate %.1f is %s" % [rates[i], _zone_name(wants[i])], ok,
+			"zone %s spread %.2f speed %.2f slow_motion %s superspeed %s" % [_zone_name(z), spread, speed, slow, fast])
+	_rate_to(150.0)
+	await _frames(1)
+	var tremor_fast: Vector2 = _heart.get_aim_tremor()
+	_rate_to(hd.resting_rate)
+	var tremor_normal: Vector2 = _heart.get_aim_tremor()
+	_check("H2-8", "aim tremor only in FAST", tremor_fast.length() > 0.001 and tremor_normal == Vector2.ZERO,
+		"FAST nonzero %s NORMAL zero %s" % [tremor_fast.length() > 0.001, tremor_normal == Vector2.ZERO])
+	# Hits and the clamp.
+	_rate_to(hd.resting_rate)
+	_heart.set_frozen(false)
+	_player.take_hit(25.0, Vector3.FORWARD)
+	_heart.set_frozen(true)
+	var hit_want: float = hd.resting_rate - 25.0 * hd.bpm_per_damage
+	_check("H3", "player take_hit(25) lowers the heart by damage x bpm_per_damage", absf(_heart.get_rate() - hit_want) < TOL,
+		"%.0f -> %.2f (expect %.2f)" % [hd.resting_rate, _heart.get_rate(), hit_want])
+	_rate_to(hd.resting_rate)
+	_heart.set_frozen(false)
+	_heart.change_rate(500.0)
+	var top: float = _heart.get_rate()
+	_heart.change_rate(-1000.0)
+	var bottom: float = _heart.get_rate()
+	_heart.set_frozen(true)
+	_rate_to(hd.resting_rate)
+	_check("H4", "the rate clamps to the data range", is_equal_approx(top, hd.max_rate) and is_equal_approx(bottom, hd.min_rate),
+		"+500 -> %.1f, -1000 -> %.1f (data %.1f..%.1f)" % [top, bottom, hd.min_rate, hd.max_rate])
+	# Danger countdowns, partly run and then left (the full runs end the run at the end of the probe).
+	_rate_to(5.0)
+	_heart.set_frozen(false)
+	await _frames(240)
+	var low_left: float = _heart.get_countdown_left()
+	var low_ended: bool = _heart.has_ended()
+	_heart.change_rate(hd.slow_from + 9.9 - _heart.get_rate())
+	var low_cleared: float = _heart.get_countdown_left()
+	_heart.set_frozen(true)
+	_check("H5", "4 s in LOW: pass-out countdown at 1 s, not ended; leaving LOW clears it",
+		absf(low_left - (hd.pass_out_seconds - 4.0)) < TOL and not low_ended and low_cleared == 0.0,
+		"left %.2f ended %s, after leaving %.2f" % [low_left, low_ended, low_cleared])
+	_rate_to(215.0)
+	_heart.set_frozen(false)
+	await _frames(240)
+	var high_left: float = _heart.get_countdown_left()
+	var high_rate: float = _heart.get_rate()
+	var high_ended: bool = _heart.has_ended()
+	_heart.change_rate(150.0 - _heart.get_rate())
+	var high_cleared: float = _heart.get_countdown_left()
+	_heart.set_frozen(true)
+	_rate_to(hd.resting_rate)
+	_check("H6", "4 s in HIGH: heart-attack countdown at 1 s, not ended; leaving HIGH clears it",
+		absf(high_left - (hd.heart_attack_seconds - 4.0)) < TOL and not high_ended and high_cleared == 0.0,
+		"rate %.2f left %.2f ended %s, after leaving %.2f" % [high_rate, high_left, high_ended, high_cleared])
+
+
+# ------------------------------------------------------------------------------------------------ substances (p003)
+
+func _substance_rules() -> void:
+	var hd: HeartRateData = _heart.data
+	var cd: SubstanceData = _inv.get_substance_data(COFFEE)
+	var gd: SubstanceData = _inv.get_substance_data(CIG)
+	_inv.count_changed.connect(func(k: StringName, c: int) -> void: _log("count_changed(%s,%d)" % [k, c]))
+	_inv.consume_started.connect(func(k: StringName) -> void: _log("consume_started(%s)" % k))
+	_inv.consume_ended.connect(func(k: StringName) -> void: _log("consume_ended(%s)" % k))
+	_rate_to(hd.resting_rate)
+	_heart.set_frozen(false)
+	_heart.set_physics_process(false)
+	_inv.set_physics_process(false)
+	var ramp_ok: bool = true
+	var ramp_text: Array[String] = []
+	for i: int in RAMP_AT.size():
+		var c: float = cd.bpm_per_second(RAMP_AT[i])
+		var g: float = gd.bpm_per_second(RAMP_AT[i])
+		ramp_ok = ramp_ok and is_equal_approx(c, RAMP_COFFEE_003[i]) and is_equal_approx(g, RAMP_CIG_003[i])
+		ramp_text.append("%.1fs %+.2f/%+.2f" % [RAMP_AT[i], c, g])
+	_check("S1", "ramp points (coffee/cigarette bpm/s) as story 003 logged", ramp_ok, ", ".join(ramp_text))
+	# Coffee held 3 s from the resting rate, by hand at 1/60 s.
+	var c0: int = _inv.get_count(COFFEE)
+	var last: float = _heart.get_rate()
+	var gains: Array[String] = []
+	var gains_ok: bool = true
+	for f: int in 180:
+		_inv.tick(DT, true, false)
+		if (f + 1) % 60 == 0:
+			var gain: float = _heart.get_rate() - last
+			gains_ok = gains_ok and absf(gain - COFFEE_SECONDS_003[f / 60]) < TOL
+			gains.append("%+.2f" % gain)
+			last = _heart.get_rate()
+	_check("S2", "coffee held seconds 1-3 add the ramp (story 003: +6.44 +22.29 +47.29)", gains_ok,
+		"%s rate %.2f" % [" ".join(gains), _heart.get_rate()])
+	var at180: String = "count %d progress %.2f consuming %s" % [_inv.get_count(COFFEE), _inv.get_hold_progress(COFFEE),
+		_inv.is_consuming(COFFEE)]
+	_inv.tick(DT, true, false)
+	_check("S3", "one coffee is used per seconds_per_item held", _inv.get_count(COFFEE) == c0 - 1 and _inv.is_consuming(COFFEE),
+		"frame 180: %s; frame 181: count %d (start %d, %.1f s per item)" % [at180, _inv.get_count(COFFEE), c0,
+			cd.seconds_per_item])
+	for f: int in 29:
+		_inv.tick(DT, true, false)
+	var r1: float = _heart.get_rate()
+	_inv.tick(DT, true, false)
+	var top_step: float = _heart.get_rate() - r1
+	_check("S4", "past the last ramp point the ramp holds (one frame = 60 x dt)", absf(top_step - 1.0) < 0.002,
+		"+%.3f bpm" % top_step)
+	_inv.tick(DT, false, false)
+	var kept: float = _inv.get_hold_progress(COFFEE)
+	var released: bool = not _inv.is_consuming(COFFEE)
+	r1 = _heart.get_rate()
+	_inv.tick(DT, true, false)
+	var first_step: float = _heart.get_rate() - r1
+	_inv.tick(DT, false, false)
+	_check("S5", "release stops, keeps the progress; a new press restarts the ramp", released and kept > 0.15
+		and kept < 0.19 and absf(first_step - cd.bpm_per_second(0.0) * DT) < 0.001,
+		"released %s progress kept %.2f, re-press first frame +%.3f" % [released, kept, first_step])
+	_rate_to(hd.resting_rate)
+	var p_before: float = _inv.get_hold_progress(COFFEE)
+	for hold: int in 2:
+		for f: int in 60:
+			_inv.tick(DT, true, false)
+		_inv.tick(DT, false, false)
+	var p_after: float = _inv.get_hold_progress(COFFEE)
+	_check("S6", "two 1 s holds add up", absf(p_after - p_before - 120.0 * DT / cd.seconds_per_item) < 0.002,
+		"count %d progress %.3f -> %.3f" % [_inv.get_count(COFFEE), p_before, p_after])
+	# Cigarettes: the ramp down, running out, the empty hold.
+	_rate_to(150.0)
+	_events.clear()
+	_rec = true
+	r1 = _heart.get_rate()
+	for f: int in 60:
+		_inv.tick(DT, false, true)
+	var cig_second: float = _heart.get_rate() - r1
+	for f: int in 660:
+		_inv.tick(DT, false, true)
+	var drained: Array[String] = _events.duplicate()
+	_check("S7", "cigarette held: -4.95 in the first second; held 12 s it runs out and stops",
+		absf(cig_second + 4.95) < TOL and _inv.get_count(CIG) == 0 and not _inv.is_consuming(CIG),
+		"first second %+.2f, count %d consuming %s signals %s" % [cig_second, _inv.get_count(CIG),
+			_inv.is_consuming(CIG), drained])
+	_events.clear()
+	_rate_to(150.0)
+	r1 = _heart.get_rate()
+	for f: int in 120:
+		_inv.tick(DT, false, true)
+	_check("S8", "count 0: holding does nothing", is_equal_approx(_heart.get_rate(), r1) and _events.is_empty()
+		and not _inv.is_consuming(CIG), "rate change %.3f signals %s" % [_heart.get_rate() - r1, _events])
+	_events.clear()
+	var a1: int = _inv.add_substance(CIG, 2)
+	var a2: int = _inv.add_substance(CIG, 10)
+	var a3: int = _inv.add_substance(CIG, 1)
+	var a4: int = _inv.add_substance(&"beer", 1)
+	var a5: int = _inv.add_substance(COFFEE, 0)
+	_check("S9", "add_substance caps at the max and refuses unknown kinds and zero",
+		a1 == 2 and a2 == gd.max_count - 2 and a3 == 0 and a4 == 0 and a5 == 0 and _inv.get_count(CIG) == gd.max_count,
+		"+2 -> %d, +10 -> %d, full +1 -> %d, beer -> %d, coffee 0 -> %d, count %d (cap %d) signals %s"
+		% [a1, a2, a3, a4, a5, _inv.get_count(CIG), gd.max_count, _events])
+	_inv.tick(DT, false, true)
+	var cig_again: bool = _inv.is_consuming(CIG)
+	_inv.tick(DT, false, false)
+	_inv.tick(DT, true, true)
+	var both: String = "coffee %s cigarette %s" % [_inv.is_consuming(COFFEE), _inv.is_consuming(CIG)]
+	var both_ok: bool = _inv.is_consuming(COFFEE) and not _inv.is_consuming(CIG)
+	_inv.tick(DT, false, false)
+	_check("S10", "after the add the cigarette is consumable; both held takes coffee first", cig_again and both_ok,
+		"cigarette consuming %s; both held: %s" % [cig_again, both])
+	_rec = false
+	# The real input path: the coffee action held 60 physics frames.
+	_rate_to(hd.resting_rate)
+	_inv.set_physics_process(true)
+	var p0: float = _inv.get_hold_progress(COFFEE)
+	var n0: int = _inv.get_count(COFFEE)
+	r1 = _heart.get_rate()
+	Input.action_press(cd.input_action)
+	await _frames(60)
+	var live_on: bool = _inv.is_consuming(COFFEE)
+	var live_gain: float = _heart.get_rate() - r1
+	# Units used: whole coffees plus the progress change (the progress wraps when a coffee is used).
+	var live_progress: float = float(n0 - _inv.get_count(COFFEE)) + _inv.get_hold_progress(COFFEE) - p0
+	Input.action_release(cd.input_action)
+	await _frames(2)
+	_check("S11", "holding the coffee action consumes on the player's time", live_on and not _inv.is_consuming(COFFEE)
+		and absf(live_gain - COFFEE_SECONDS_003[0]) < 0.05 and absf(live_progress - 60.0 * DT / cd.seconds_per_item) < 0.01,
+		"action '%s': consuming %s, +%.2f bpm, progress +%.3f; released -> consuming %s" % [cd.input_action, live_on,
+			live_gain, live_progress, _inv.is_consuming(COFFEE)])
+	_heart.set_physics_process(true)
+	_heart.set_frozen(true)
+	_rate_to(hd.resting_rate)
+
+
+# ------------------------------------------------------------------------------------------------ Shift (p006, p037)
+
+func _shift_step(count: int) -> void:
+	for i: int in count:
+		await physics_frame
+		_shift.tick(DT)
+		_zones.advance(DT)
+
+
+func _shift_rules() -> void:
+	var sd: ShiftAbilityData = _shift.data
+	var hd: HeartRateData = _heart.data
+	_shift.set_process(false)
+	_zones.set_process(false)
+	_shift.ability_started.connect(func(k: StringName) -> void: _log("started:%s" % k))
+	_shift.ability_ended.connect(func(k: StringName) -> void: _log("ended:%s" % k))
+	_events.clear()
+	_rec = true
+	_rate_to(45.0)
+	var count0: int = _zones.get_zone_count()
+	var placed: bool = _shift.try_activate()
+	var zone_id: int = _shift.get_zone_id()
+	var zone: TimeZones.Zone = _zones.get_zone(zone_id)
+	var ok: bool = placed and _shift.get_active_kind() == ShiftAbility.KIND_SLOW_MOTION and zone != null
+	var info: String = "placed %s kind %s" % [placed, _shift.get_active_kind()]
+	if zone != null:
+		ok = ok and zone.owner == _player and zone.center.distance_to(_player.global_position) < 0.01 \
+			and is_equal_approx(zone.time_scale, _shift.zone_data.time_scale_inside) \
+			and is_equal_approx(_zones.time_scale_at(zone.center, _player), 1.0) \
+			and is_equal_approx(_zones.time_scale_at(zone.center), zone.time_scale)
+		info += " zones %d->%d owner player %s at feet %s scale %.2f radius %.1f, owner sees %.2f, others %.2f" % [count0,
+			_zones.get_zone_count(), zone.owner == _player, zone.center.distance_to(_player.global_position) < 0.01,
+			zone.time_scale, zone.radius, _zones.time_scale_at(zone.center, _player), _zones.time_scale_at(zone.center)]
+	ok = ok and is_equal_approx(Engine.time_scale, 1.0) and is_equal_approx(_shift.get_effect_left(), sd.slow_seconds)
+	_check("F1", "Shift in SLOW places a slow zone at the player's feet, owned by the player", ok,
+		info + " time_scale %.2f effect %.2f s" % [Engine.time_scale, _shift.get_effect_left()])
+	_check("F2", "Shift again during the effect does nothing", not _shift.try_activate() and _zones.get_zone_count() == count0 + 1,
+		"zones %d" % _zones.get_zone_count())
+	await _shift_step(180)
+	_rate_to(5.0)
+	var left3: float = _shift.get_effect_left()
+	var active3: bool = _shift.is_active()
+	_rate_to(hd.resting_rate)
+	_check("F3", "leaving SLOW does not stop the effect (3 s in: 4 s left)", active3 and absf(left3 - (sd.slow_seconds - 3.0)) < TOL,
+		"active %s effect left %.2f" % [active3, left3])
+	await _shift_step(238)
+	var active418: bool = _shift.is_active()
+	await _shift_step(4)
+	var cd422: float = _shift.get_cooldown_left()
+	_check("F4", "slow motion lasts slow_seconds, then the cooldown starts and the zone is gone",
+		active418 and not _shift.is_active() and cd422 > sd.cooldown_seconds - 0.1 and cd422 <= sd.cooldown_seconds
+		and _zones.get_zone(zone_id) == null and _zones.get_zone_count() == count0 and is_equal_approx(Engine.time_scale, 1.0),
+		"active at 6.97 s %s, at 7.03 s %s cooldown %.2f zones %d time_scale %.2f" % [active418, _shift.is_active(), cd422,
+			_zones.get_zone_count(), Engine.time_scale])
+	_rate_to(45.0)
+	var during_cd: bool = _shift.try_activate()
+	var ticks: int = 0
+	var late_refused: bool = true
+	while _shift.get_cooldown_left() > 0.0 and ticks < 900:
+		if _shift.get_cooldown_left() < 0.1:
+			late_refused = late_refused and not _shift.try_activate()
+		await _shift_step(1)
+		ticks += 1
+	_check("F5", "the cooldown refuses the Shift until it runs out", not during_cd and late_refused
+		and _shift.get_cooldown_left() == 0.0 and absf((ticks + 2) * DT - sd.cooldown_seconds) < 0.05,
+		"refused during %s, refused in the last 0.1 s %s, ran out after %.2f s of ticks" % [not during_cd, late_refused,
+			(ticks + 2) * DT])
+	_rate_to(150.0)
+	count0 = _zones.get_zone_count()
+	var fast: bool = _shift.try_activate()
+	_check("F6", "Shift in FAST starts superspeed: no zone, Engine.time_scale 1",
+		fast and _shift.get_active_kind() == ShiftAbility.KIND_SUPERSPEED and is_equal_approx(_shift.get_speed_multiplier(),
+		sd.superspeed_multiplier) and _zones.get_zone_count() == count0 and is_equal_approx(Engine.time_scale, 1.0)
+		and is_equal_approx(_shift.get_effect_left(), sd.superspeed_seconds),
+		"kind %s speed x%.2f (heart x%.2f) zones %d->%d time_scale %.2f effect %.2f s" % [_shift.get_active_kind(),
+			_shift.get_speed_multiplier(), _heart.get_speed_multiplier(), count0, _zones.get_zone_count(),
+			Engine.time_scale, _shift.get_effect_left()])
+	_rate_to(hd.resting_rate)
+	await _shift_step(478)
+	var ss_on: bool = _shift.is_active()
+	await _shift_step(4)
+	_check("F7", "superspeed lasts superspeed_seconds, then x1 and the cooldown", ss_on and not _shift.is_active()
+		and is_equal_approx(_shift.get_speed_multiplier(), 1.0) and _shift.get_cooldown_left() > sd.cooldown_seconds - 0.1,
+		"active at 7.97 s %s, at 8.03 s %s speed x%.2f cooldown %.2f" % [ss_on, _shift.is_active(),
+			_shift.get_speed_multiplier(), _shift.get_cooldown_left()])
+	ticks = 0
+	while _shift.get_cooldown_left() > 0.0 and ticks < 900:
+		await _shift_step(1)
+		ticks += 1
+	var refused: Array[String] = []
+	for r: float in [5.0, hd.resting_rate, 200.0]:
+		_rate_to(r)
+		refused.append("%s %s" % [_zone_name(_heart.get_zone()), "refused" if not _shift.try_activate() else "STARTED"])
+	_rate_to(hd.resting_rate)
+	_check("F8", "no Shift in LOW, NORMAL or HIGH", refused == ["LOW refused", "NORMAL refused", "HIGH refused"]
+		and not _shift.is_active(), ", ".join(refused))
+	_rec = false
+	_check("F9", "ability signals in order", _events == ["started:slow_motion", "ended:slow_motion", "started:superspeed",
+		"ended:superspeed"], "%s" % [_events])
+	_shift.set_process(true)
+	_zones.set_process(true)
+
+
+# ------------------------------------------------------------------------------------------------ dive (p007)
+
+func _dive_rules() -> void:
+	var dd: DiveData = _dive.data
+	_player.global_transform = _start
+	_player.velocity = Vector3.ZERO
+	await _frames(30)
+	var phases: Array[String] = []
+	_dive.phase_changed.connect(func(p: int, _prev: int) -> void: phases.append("%s@%d" % [DiveState.Phase.keys()[p], _frame]))
+	_frame = 0
+	var p0: Vector3 = _player.global_position
+	var started: bool = _dive.try_start(Vector2.ZERO, 1.0)
+	var during: int = 0
+	while _dive.is_diving() and _frame < 400:
+		await physics_frame
+		_frame += 1
+		if _frame == 5 and _dive.try_start(Vector2.ZERO, 1.0):
+			during += 1
+	var p1: Vector3 = _player.global_position
+	var names: Array[String] = []
+	var at: Array[int] = []
+	for s: String in phases:
+		names.append(s.get_slice("@", 0))
+		at.append(int(s.get_slice("@", 1)))
+	var order_ok: bool = names == ["DIVE_LAUNCH", "AIRBORNE", "SLIDE", "GET_UP", "IDLE"]
+	var slide_frames: int = at[3] - at[2] if order_ok else -1
+	var up_frames: int = at[4] - at[3] if order_ok else -1
+	_check("D1", "a dive on the flat runs launch, airborne, slide, get-up, idle", started and order_ok and during == 0
+		and absi(slide_frames - roundi(dd.lying_seconds * 60.0)) <= 2 and absi(up_frames - roundi(dd.stand_seconds * 60.0)) <= 2,
+		"%s; slide %d frames (data %.2f s) get-up %d frames (data %.2f s); try_start during the dive succeeded %d times; moved %.1f m"
+		% [" -> ".join(phases), slide_frames, dd.lying_seconds, up_frames, dd.stand_seconds, during,
+			Vector2(p1.x - p0.x, p1.z - p0.z).length()])
+	var cd0: float = _dive.get_cooldown_left()
+	var refused: bool = not _dive.try_start(Vector2.ZERO, 1.0)
+	var waited: int = 0
+	while _dive.get_cooldown_left() > 0.0 and waited < 300:
+		await physics_frame
+		waited += 1
+	await _frames(1)
+	var again: bool = _dive.try_start(Vector2.ZERO, 1.0)
+	_check("D2", "after the get-up the dive cooldown refuses a dive until it runs out", cd0 > dd.cooldown_seconds - 0.05
+		and cd0 <= dd.cooldown_seconds and refused and absi(waited - roundi(cd0 * 60.0)) <= 1 and again,
+		"cooldown %.2f (data %.2f), refused %s, ran out after %d frames, dive again %s" % [cd0, dd.cooldown_seconds,
+			refused, waited, again])
+	var guard: int = 0
+	while _dive.is_diving() and guard < 400:
+		await physics_frame
+		guard += 1
+	_player.global_transform = _start
+	_player.velocity = Vector3.ZERO
+	await _frames(10)
+
+
+# ------------------------------------------------------------------------------------------------ drops (p008, p034)
+
+func _nav_point(near: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(_game.get_level().get_world_3d().navigation_map, near)
+
+
+func _find_spot() -> Vector3:
+	var c: Vector3 = _start.origin
+	for i: int in 16:
+		var dir: Vector3 = Vector3(cos(TAU * i / 16.0), 0.0, sin(TAU * i / 16.0))
+		var p: Vector3 = _nav_point(c + dir * 7.0)
+		var flat: float = Vector2(p.x - c.x, p.z - c.z).length()
+		if flat >= 5.0 and flat <= 9.0 and absf(p.y - c.y) < 0.5:
+			return p
+	return Vector3.INF
+
+
+func _pickups() -> Array[DropPickup]:
+	var out: Array[DropPickup] = []
+	for g: StringName in [DropPickup.GROUP_AMMO, DropPickup.GROUP_DOSE, DropPickup.GROUP_MAX_AMMO]:
+		for n: Node in get_nodes_in_group(g):
+			if n is DropPickup and not n.is_queued_for_deletion() and not out.has(n):
+				out.append(n as DropPickup)
+	return out
+
+
+func _sorted(kinds: Array[StringName]) -> Array[String]:
+	var out: Array[String] = []
+	for k: StringName in kinds:
+		out.append(String(k))
+	out.sort()
+	return out
+
+
+func _expect(data: EnemyData, seed_value: int, allowed: bool, slot_free: bool) -> Array[String]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return _sorted(DropRoller.roll_drops_rng(data, rng, allowed, slot_free))
+
+
+## Spawns an enemy at the drop spot, seeds its drop rng, kills it and returns the kinds it dropped (then frees them).
+func _kill_for_drops(data: EnemyData, seed_value: int) -> Array[String]:
+	var before: Array[DropPickup] = _pickups()
+	var e: EnemyBase = _game.spawner.spawn_enemy(data, _spot, 1)
+	await _frames(2)
+	e.drop_rng.seed = seed_value
+	for i: int in 3:
+		if is_instance_valid(e) and not e.is_dead():
+			e.take_hit(1000000.0, Vector3.ZERO)
+	await _frames(10)
+	var kinds: Array[StringName] = []
+	for p: DropPickup in _pickups():
+		if not before.has(p):
+			kinds.append(p.kind)
+			p.queue_free()
+	await _frames(2)
+	return _sorted(kinds)
+
+
+## Holds the player dist metres (flat) from the pickup, toward the level start, for frames physics frames.
+func _approach(p: DropPickup, dist: float, frames: int) -> float:
+	var at: Vector3 = p.global_position
+	var dir: Vector3 = Vector3(_start.origin.x - at.x, 0.0, _start.origin.z - at.z).normalized()
+	var target: Vector3 = Vector3(at.x, at.y - _drop_data.hover_height, at.z) + dir * dist
+	var flat: float = -1.0
+	for i: int in frames:
+		_player.global_position = target
+		_player.velocity = Vector3.ZERO
+		flat = Vector2(target.x - at.x, target.z - at.z).length()
+		await physics_frame
+	return flat
+
+
+## True once the pickup is freed or queued for it (untyped: the argument may be a freed object).
+func _gone(p: Variant) -> bool:
+	return not is_instance_valid(p) or (p as Node).is_queued_for_deletion()
+
+
+func _drop_rules() -> void:
+	var md: EnemyData = load(MELEE) as EnemyData
+	var bd: EnemyData = load(BOSS) as EnemyData
+	_spot = _find_spot()
+	_check("P0", "an open nav point 5-9 m from the start for the kills and pickups", _spot != Vector3.INF,
+		"found %s" % [_spot != Vector3.INF])
+	if _spot == Vector3.INF:
+		_spot = _start.origin + Vector3(0.0, 0.0, -6.0)
+	# The roller (pure).
+	var dose_in: Array[String] = _sorted(DropRoller.roll_drops(md, 0.0, 0.0, 0.0, 0.0, true, 1.0, true))
+	var dose_out: Array[String] = _sorted(DropRoller.roll_drops(md, 0.0, 0.0, md.dose_drop_chance, 0.0, true, 1.0, true))
+	var below: float = md.max_ammo_drop_chance - 0.0001
+	var max_in: Array[String] = _sorted(DropRoller.roll_drops(md, 0.0, 0.0, 0.99, 0.0, true, below, true))
+	var max_at: Array[String] = _sorted(DropRoller.roll_drops(md, 0.0, 0.0, 0.99, 0.0, true, md.max_ammo_drop_chance, true))
+	var max_pistol: Array[String] = _sorted(DropRoller.roll_drops(md, 0.0, 0.0, 0.99, 0.0, false, below, true))
+	var max_taken: Array[String] = _sorted(DropRoller.roll_drops(md, 0.0, 0.0, 0.99, 0.0, true, below, false))
+	var boss_taken: Array[String] = _sorted(DropRoller.roll_drops(bd, 0.99, 0.5, 0.99, 0.5, true, 1.0, false))
+	var boss_pistol: Array[String] = _sorted(DropRoller.roll_drops(bd, 0.99, 0.5, 0.99, 0.5, false, 1.0, false))
+	_check("P1", "dose roll: one dose under dose_drop_chance, none at it", dose_in.size() == 1 and dose_out.is_empty(),
+		"roll 0 -> %s, roll %.2f -> %s" % [dose_in, md.dose_drop_chance, dose_out])
+	_check("P2", "Max Ammo: under its chance with a free wave slot and a non-pistol gun only",
+		max_in == ["max_ammo"] and max_at.is_empty() and max_pistol.is_empty() and max_taken.is_empty(),
+		"chance %.3f: under %s, at %s, pistol only %s, slot taken %s" % [md.max_ammo_drop_chance, max_in, max_at,
+			max_pistol, max_taken])
+	var no_ammo: bool = true
+	for list: Array[String] in [dose_in, dose_out, max_in, max_at, max_pistol, max_taken, boss_taken, boss_pistol]:
+		no_ammo = no_ammo and not list.has("ammo")
+	_check("P3", "boss: guaranteed Max Ammo even with the slot taken (not while pistol only), doses always; no roll gives ammo",
+		boss_taken.count("max_ammo") == 1 and not boss_pistol.has("max_ammo") and boss_pistol.size() == boss_taken.size() - 1
+		and no_ammo, "slot taken %s, pistol only %s" % [boss_taken, boss_pistol])
+	# Seeds for the death path, found the same way every run.
+	var s_max: int = 0
+	var s_dose: int = 0
+	for s: int in range(1, 100000):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = s
+		var k: Array[StringName] = DropRoller.roll_drops_rng(md, rng, true, true)
+		if s_max == 0 and k.has(DropRoller.MAX_AMMO_KIND):
+			s_max = s
+		if s_dose == 0 and not k.has(DropRoller.MAX_AMMO_KIND) and (k.has(COFFEE) or k.has(CIG)):
+			s_dose = s
+		if s_max != 0 and s_dose != 0:
+			break
+	_info("drop seeds: max ammo %d (%s), dose %d (%s)" % [s_max, _expect(md, s_max, true, true), s_dose,
+		_expect(md, s_dose, true, true)])
+	# The death path.
+	var pistol_only: bool = not _holder.has_non_pistol()
+	var k1: Array[String] = await _kill_for_drops(md, s_max)
+	var w1: Array[String] = _expect(md, s_max, false, true)
+	_check("P4", "pistol only: a Max Ammo roll drops no Max Ammo", pistol_only and k1 == w1 and not k1.has("max_ammo"),
+		"pistol only %s dropped %s (expect %s)" % [pistol_only, k1, w1])
+	var smg_slot: int = _holder.give_gun(load(SMG) as GunData, false)
+	var shotgun_slot: int = _holder.give_gun(load(SHOTGUN) as GunData, false)
+	var free0: bool = _game.spawner.can_drop_max_ammo()
+	var k2: Array[String] = await _kill_for_drops(md, s_max)
+	var w2: Array[String] = _expect(md, s_max, true, true)
+	var free1: bool = _game.spawner.can_drop_max_ammo()
+	_check("P5", "with an smg and a shotgun the same roll drops Max Ammo and uses the wave's one",
+		_holder.has_non_pistol() and free0 and k2 == w2 and k2.has("max_ammo") and not free1,
+		"slots smg %d shotgun %d, wave slot free %s -> %s, dropped %s (expect %s)" % [smg_slot, shotgun_slot, free0,
+			free1, k2, w2])
+	var k3: Array[String] = await _kill_for_drops(md, s_max)
+	var w3: Array[String] = _expect(md, s_max, true, false)
+	_check("P6", "a second Max Ammo roll in the same wave drops none", k3 == w3 and not k3.has("max_ammo"),
+		"dropped %s (expect %s)" % [k3, w3])
+	var k4: Array[String] = await _kill_for_drops(md, s_dose)
+	var w4: Array[String] = _expect(md, s_dose, true, false)
+	_check("P7", "a dose roll drops its dose at the death", k4 == w4 and (k4.has("coffee") or k4.has("cigarette")),
+		"dropped %s (expect %s)" % [k4, w4])
+	var k5: Array[String] = await _kill_for_drops(bd, BOSS_SEED)
+	var w5: Array[String] = _expect(bd, BOSS_SEED, true, false)
+	_check("P8", "the boss drops its doses and its own Max Ammo with the wave's one used", k5 == w5 and k5.has("max_ammo"),
+		"dropped %s (expect %s)" % [k5, w5])
+	# Pickup by radius.
+	var got: Array[String] = []
+	var c0: int = _inv.get_count(COFFEE)
+	var coffee: DropPickup = DropPickup.spawn(_game.get_level(), COFFEE, _spot, _drop_data)
+	coffee.collected.connect(func(k: StringName) -> void: got.append(String(k)))
+	var out_d: float = await _approach(coffee, _drop_data.pickup_radius + 0.1, 5)
+	var out_kept: bool = not _gone(coffee) and _inv.get_count(COFFEE) == c0
+	var in_d: float = await _approach(coffee, _drop_data.pickup_radius - 0.1, 3)
+	_check("P9", "a coffee drop is taken inside the pickup radius only", out_kept and _gone(coffee) and got == ["coffee"]
+		and _inv.get_count(COFFEE) == c0 + _drop_data.dose_amount,
+		"at %.2f m kept %s; at %.2f m collected %s, coffee %d -> %d" % [out_d, out_kept, in_d, got, c0,
+			_inv.get_count(COFFEE)])
+	got.clear()
+	var cig: DropPickup = DropPickup.spawn(_game.get_level(), CIG, _spot, _drop_data)
+	cig.collected.connect(func(k: StringName) -> void: got.append(String(k)))
+	await _approach(cig, 0.5, 5)
+	_check("P10", "a cigarette drop stays on the ground while the cigarettes are full", not _gone(cig) and got.is_empty()
+		and _inv.get_count(CIG) == _inv.get_max_count(CIG), "kept %s count %d/%d" % [not _gone(cig), _inv.get_count(CIG),
+			_inv.get_max_count(CIG)])
+	if not _gone(cig):
+		cig.queue_free()
+	# The ammo share.
+	var share: float = _holder.slots_data.ammo_share
+	var pistol_spare: int = _holder.guns[0].spare
+	var want: Array[int] = []
+	for slot: int in range(1, _holder.guns.size()):
+		var gun: Gun = _holder.guns[slot]
+		if gun != null:
+			gun.spare = 0
+			want.append(maxi(1, roundi(gun.get_max_spare() * share)))
+	var ammo: DropPickup = DropPickup.spawn(_game.get_level(), DropRoller.AMMO_KIND, _spot, _drop_data)
+	await _approach(ammo, 0.5, 3)
+	var have: Array[int] = []
+	var maxes: Array[int] = []
+	for slot: int in range(1, _holder.guns.size()):
+		var gun: Gun = _holder.guns[slot]
+		if gun != null:
+			have.append(gun.spare)
+			maxes.append(gun.get_max_spare())
+	_check("P11", "the ammo pickup adds ammo_share of max spare to every non-pistol gun", _gone(ammo) and have == want
+		and want.size() == 2 and _holder.guns[0].spare == pistol_spare,
+		"share %.2f: spares %s of max %s (expect %s), pistol %d -> %d" % [share, have, maxes, want, pistol_spare,
+			_holder.guns[0].spare])
+	_player.global_transform = _start
+	_player.velocity = Vector3.ZERO
+	await _frames(5)
+
+
+# ------------------------------------------------------------------------------------------------ Max Ammo (p034)
+
+func _banners() -> Array[CanvasLayer]:
+	var out: Array[CanvasLayer] = []
+	for n: Node in _game.get_level().get_children():
+		if n is CanvasLayer and String(n.name).begins_with("MaxAmmoBanner") and not n.is_queued_for_deletion():
+			out.append(n as CanvasLayer)
+	return out
+
+
+func _max_ammo_rules() -> void:
+	var spares: Array[int] = [5, 1]
+	var mags: Array[int] = []
+	var before: Array[int] = []
+	var maxes: Array[int] = []
+	var i: int = 0
+	for slot: int in range(1, _holder.guns.size()):
+		var gun: Gun = _holder.guns[slot]
+		if gun != null:
+			gun.spare = spares[mini(i, 1)]
+			i += 1
+			before.append(gun.spare)
+			mags.append(gun.magazine)
+			maxes.append(gun.get_max_spare())
+	var pistol_spare: int = _holder.guns[0].spare
+	var filled: Array[Dictionary] = []
+	var p: DropPickup = DropPickup.spawn(_game.get_level(), DropRoller.MAX_AMMO_KIND, _spot, _drop_data)
+	p.max_ammo_collected.connect(func(f: Dictionary) -> void: filled.append(f))
+	var life: float = p.get_time_left()
+	var banners0: int = _banners().size()
+	await _approach(p, 0.5, 3)
+	var after: Array[int] = []
+	var mags_after: Array[int] = []
+	for slot: int in range(1, _holder.guns.size()):
+		var gun: Gun = _holder.guns[slot]
+		if gun != null:
+			after.append(gun.spare)
+			mags_after.append(gun.magazine)
+	var want_fill: Dictionary = {}
+	for j: int in before.size():
+		want_fill[j + 1] = maxes[j] - before[j]
+	_check("M1", "Max Ammo walked over fills every non-pistol gun's spare to its max", _gone(p) and after == maxes
+		and mags_after == mags and _holder.guns[0].spare == pistol_spare and filled.size() == 1 and filled[0] == want_fill,
+		"lifetime %.1f s; spares %s -> %s (max %s), magazines %s -> %s, pistol %d, filled %s" % [life, before, after, maxes,
+			mags, mags_after, _holder.guns[0].spare, filled])
+	var b: Array[CanvasLayer] = _banners()
+	var text: String = ""
+	if b.size() == 1 and b[0].get_child_count() > 0 and b[0].get_child(0) is Label:
+		text = (b[0].get_child(0) as Label).text
+	_check("M2", "the MAX AMMO banner shows once", banners0 == 0 and b.size() == 1 and text == _drop_data.max_ammo_banner_text,
+		"banners %d -> %d text '%s'" % [banners0, b.size(), text])
+	await _frames(roundi((_drop_data.max_ammo_banner_seconds + _drop_data.max_ammo_banner_fade_seconds) * 60.0) + 30)
+	_check("M3", "the banner is gone after its time", _banners().is_empty(), "banners %d after %.1f s" % [_banners().size(),
+		_drop_data.max_ammo_banner_seconds + _drop_data.max_ammo_banner_fade_seconds + 0.5])
+	_player.global_transform = _start
+	await _frames(3)
+	var p2: DropPickup = DropPickup.spawn(_game.get_level(), DropRoller.MAX_AMMO_KIND, _spot, _drop_data)
+	await _approach(p2, 0.5, 3)
+	_check("M4", "with every gun full a Max Ammo stays on the ground", not _gone(p2) and _banners().is_empty(),
+		"kept %s banners %d" % [not _gone(p2), _banners().size()])
+	if not _gone(p2):
+		p2.queue_free()
+	_player.global_transform = _start
+	_player.velocity = Vector3.ZERO
+	await _frames(5)
+
+
+# ------------------------------------------------------------------------------------------------ upgrades (p038)
+
+func _upgrade_rules() -> void:
+	var ru: RunUpgrades = RunUpgrades.find_for(_player)
+	var pockets: UpgradeCardData = load(CARD_POCKETS) as UpgradeCardData
+	var burn: UpgradeCardData = load(CARD_BURN) as UpgradeCardData
+	var c_max0: int = _inv.get_max_count(COFFEE)
+	var g_max0: int = _inv.get_max_count(CIG)
+	var level: int = ru.pick(pockets)
+	var c_want: int = c_max0
+	var g_want: int = g_max0
+	for e: UpgradeEffect in pockets.effects:
+		if e.stat == &"coffee.max_count":
+			c_want = roundi(e.apply(float(c_max0), level))
+		elif e.stat == &"cigarette.max_count":
+			g_want = roundi(e.apply(float(g_max0), level))
+	_inv.add_substance(COFFEE, 99)
+	_check("U1", "Deep Pockets raises the player's coffee and cigarette caps", level == 1 and _inv.get_max_count(COFFEE) == c_want
+		and _inv.get_max_count(CIG) == g_want and c_want > c_max0 and _inv.get_count(COFFEE) == c_want,
+		"level %d caps %d/%d -> %d/%d (expect %d/%d), coffee filled to %d" % [level, c_max0, g_max0,
+			_inv.get_max_count(COFFEE), _inv.get_max_count(CIG), c_want, g_want, _inv.get_count(COFFEE)])
+	var hd: HeartRateData = _heart.data
+	var drop_level: int = ru.pick(burn)
+	var drop_want: float = hd.drop_per_second
+	for e: UpgradeEffect in burn.effects:
+		if e.stat == &"heart.drop_per_second":
+			drop_want = e.apply(hd.drop_per_second, drop_level)
+	_rate_to(100.0)
+	_heart.set_frozen(false)
+	await _frames(60)
+	_heart.set_frozen(true)
+	var got: float = 100.0 - _heart.get_rate()
+	_check("U2", "Slow Burn slows the player's heart drift", absf(got - drop_want) < TOL and drop_want < hd.drop_per_second,
+		"level %d drift over 1 s %.2f (data %.2f, expect %.2f)" % [drop_level, got, hd.drop_per_second, drop_want])
+	_rate_to(hd.resting_rate)
+
+
+# ------------------------------------------------------------------------------------------------ run end (p002)
+
+func _pass_out_rules() -> void:
+	var hd: HeartRateData = _heart.data
+	var rs: RunState = _game.run_state
+	_rate_to(5.0)
+	_heart.set_frozen(false)
+	await _frames(294)
+	var early: bool = _heart.has_ended() or rs.has_ended()
+	await _frames(12)
+	_check("E1", "5 s in LOW passes out and ends the run (RunState)", not early and _heart.has_ended() and rs.has_ended()
+		and rs.get_end_reason() == HeartRate.REASON_PASSED_OUT and not rs.counting,
+		"4.9 s ended %s; 5.1 s heart ended %s run ended %s reason %s (data %.1f s)" % [early, _heart.has_ended(),
+			rs.has_ended(), rs.get_end_reason(), hd.pass_out_seconds])
+	var r0: float = _heart.get_rate()
+	_heart.change_rate(50.0)
+	_heart.apply_hit(10.0)
+	await _frames(60)
+	var r1: float = _heart.get_rate()
+	var shift: bool = _shift.try_activate()
+	var c0: int = _inv.get_count(COFFEE)
+	_inv.tick(DT, true, false)
+	var consuming: bool = _inv.is_consuming(COFFEE)
+	var gun: Gun = _holder.guns[1] if _holder.guns.size() > 1 else null
+	if gun != null:
+		gun.spare = 0
+	var p: DropPickup = DropPickup.spawn(_game.get_level(), DropRoller.AMMO_KIND, _spot, _drop_data)
+	await _approach(p, 0.5, 3)
+	var kept: bool = not _gone(p)
+	_check("E2", "after the end nothing moves the heart, no Shift, no consuming, no pickups",
+		is_equal_approx(r0, r1) and not shift and not consuming and _inv.get_count(COFFEE) == c0 and kept,
+		"rate %.2f -> %.2f, Shift %s, consuming %s, pickup kept %s (tree paused %s)" % [r0, r1, shift, consuming, kept,
+			paused])
+
+
+func _heart_attack_rules() -> void:
+	var hd: HeartRateData = _heart.data
+	var rs: RunState = _game.run_state
+	_rate_to(215.0)
+	_heart.set_frozen(false)
+	await _frames(294)
+	var early: bool = _heart.has_ended() or rs.has_ended()
+	var rate49: float = _heart.get_rate()
+	await _frames(12)
+	_check("E3", "5 s over heart_attack_above ends the run with a heart attack (RunState)", not early and _heart.has_ended()
+		and rs.has_ended() and rs.get_end_reason() == HeartRate.REASON_HEART_ATTACK,
+		"4.9 s rate %.2f ended %s; 5.1 s heart ended %s run ended %s reason %s (data %.1f s)" % [rate49, early,
+			_heart.has_ended(), rs.has_ended(), rs.get_end_reason(), hd.heart_attack_seconds])

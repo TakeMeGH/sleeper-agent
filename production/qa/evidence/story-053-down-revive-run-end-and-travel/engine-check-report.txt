@@ -1,0 +1,152 @@
+Story 053 engine check (godot-gdscript-specialist, report only), two passes, 2026-12-14.
+
+===== Pass 1 =====
+Story 053 engine and GDScript check. Report only: I edited nothing and ran no ENet probe.
+
+**Verdict: no must-fix found in the files I read. Several risks and style items are below. The check is incomplete (see the last section).**
+
+I found no Godot 4.7 API problems in the code I read. The 4.7 changes in `breaking-changes.md` and `deprecated-apis.md` don't touch it. There is no `yield`, no string `connect`, no input `device == 0`, and no typed-return override that lacks a `return`. Typed Dictionaries, `create_timer(t, true, false, true)` (real time), `send_bytes` and `peer_packet` are all used correctly.
+
+## Must fix
+None found.
+
+## Risk
+1. **`life_sync.gd:1126` and `:1004`: `visit & 0xFFFF` is masked correctly, but GO is not.** `:1019` passes the raw u16 to `release_fade_in`, which compares it with the unmasked `_visit_index`. This only matters past 65535 visits, so it is harmless in practice. Fix: mask both sides, or leave it.
+2. **`life_sync.gd:662-668, 696-699` with `down_state.gd:84-89` and `card_sync.gd:755-764`: the card round can open or close during the 1 s rise.** `unlock_input` is decided when the stand-up is called.
+   - If the cards open during the rise, `DownState` still unlocks input at the end of the rise. The player is then free while the cards are up.
+   - If the cards close during the rise, CardSync unlocks input early, before the rise ends.
+   - Fix: have `DownState._finish_stand_up` ask a Callable (or `CardSync.is_blocking_input()`) when the rise ends, instead of using a flag fixed at the call.
+3. **`life_sync.gd:316-326` and `:762-771`: a heart that fails after `travel_started` has already set everyone PLAYING.** The host marks that player DOWN during the fade or load. After the load the player stays down until a revive, a wave-start return (only if OUT) or the next travel. It is not permanent, because the bleed-out timer moves them to OUT and the next wave returns them, but it is unpleasant. Fix: ignore heart failures while `_rotation.is_traveling()`. Also call `clear_failure` and a heart revive when the new level loads.
+4. **`life_sync.gd:786-788`: a teammate leaves while this machine's Revive is holding on them.**
+   - `_revive.cancel()` emits `hold_cancelled`, which sends a REVIVE_HOLD "off" for a peer that is no longer in the session. On the host this goes through `_stop_revive` and `_publish`, which re-creates table entries and sends a LIFE about a missing peer. The host's own tables are erased afterwards at `:796`, and clients drop that LIFE as "unknown".
+   - The result is only anomaly-log noise. Fix: run the table erase before the cancel, or return early in `_on_revive_hold_cancelled` when `_session.get_player(peer)` is null.
+5. **`life_sync.gd:1042` and `:1038`: a stale LIFE about this machine's own player.** A late LIFE PLAYING (REVIVED) is harmless because `_apply_local` checks `is_down`. A late LIFE DOWN or OUT after a TRAVEL stand-up could put the player down again. This is a risk only if reliable ordering is ever lost. The packets are reliable on one channel, so I accept it.
+6. **Plan, report and code disagree on the heart rate at a travel.**
+   - Report A says every machine sets a PLAYING player's heart to 80 on `travel_started`. The code doesn't do that: `heart_rate.revive` is called only from `DownState.stand_up`, so only DOWN and OUT players are reset. The LifeSync header (`:36-37`) says a PLAYING player keeps their heart rate.
+   - The code matches solo, so I treat it as correct. The report is wrong, and the p053 probe should not expect 80.
+7. **`level_exit.gd:104`: `has_method(&"travel_from_exit")`.** Any node in group `game` that has only `travel_to_next_level` (a probe stub or an older scene) will now silently not travel. `LevelRotation` has both methods, so the game itself is fine. Fix: fall back to `travel_to_next_level`.
+8. **`life_sync.gd:466`: the results timer is set up correctly (real time), but it is not cancelled by `_release`.** `_send_results` guards with `_active`, so it is safe.
+9. **`run_end_screen.gd:76`: online Enter or A relies on button focus.** `_input` ignores `restart_run` once the team panel exists. `focus_first_choice` is called after `visible = true`, and `get_tree().paused = true` is set first, so the focus should land. Verify with a screenshot and a key press (the qa-tester's job).
+10. **`session.gd:306-346`: `restart_run` is guarded and repeats are ignored (ERR_BUSY until `report_loaded` clears `_restarting`).**
+    - The all-loaded wait runs again because `_begin_restart` resets `_all_loaded` and every player's `loaded`.
+    - A client that leaves mid-reload is handled by `_on_peer_disconnected`, which calls `_check_all_loaded`.
+    - A client slower than the host: `_rpc_loaded` is only accepted when `_run_started`, and it comes after the client's own reload, so no stale LOADED can arrive. The host does not call `_broadcast_players` in `_begin_restart`, so clients may briefly show the old loaded flags in the waiting overlay. That is cosmetic.
+    - Online, the unpause and `WorldTimeScale.set_scale(1.0)` are correct (online only 1.0 is ever written).
+
+## Style
+- `run_state.gd` (`get_player_life`): `Dictionary.get` returns a Variant and is returned as `int`. It works, but add `as int` or `int()` if unsafe-call warnings are on.
+- `life_sync.gd:796`: `for table: Dictionary in [...]` iterates typed Dictionaries as plain `Dictionary`. This is fine.
+- LifeSync connects to the rotation, run-end screen and player signals but disconnects only from `peer_packet`, `session_ended` and `player_left`. All the others are in the same scene tree, so freeing cleans them. Add disconnects if LifeSync can ever outlive the scene.
+- `life_sync.gd:1126`: the `@warning_ignore("integer_division")` is good.
+
+## Checked and found correct
+- **Host decisions:**
+  - Down requires PLAYING (`:319`).
+  - Revive checks reviver PLAYING, target DOWN, not already held, horizontal distance plus tolerance, and not ending or traveling (`:375-389`). It re-checks every tick (`:426-433`). One hold per reviver (`:366`).
+  - Refusals reach the reviver alone (FLAG_REFUSED), and a reviver whose ring is full is cancelled by `_answer_local_revive` (`:719`) when the state changes. A reviver who goes down, or a target who leaves, also cancels it. I found no ring that waits forever.
+  - The bleed pause is applied on every machine through `_tick_timers`, and an OUT at zero bleed cancels any hold.
+  - OUT players return only at `wave_started` and never during `_ending`. `_check_run_end` runs on a down and on `player_left`. On the host `_players.erase` happens before `player_left`, so a leaver is not counted.
+  - No path leaves a player stuck. A bleed-out becomes OUT, and a travel or the next wave frees them.
+- **Down and stand-up:**
+  - `DeathCollapse.start` after a stand-up works. `_end_rise` resets every field, and `stand_up` frees the gun and restores the arms.
+  - A `go_down` during a rise finishes the rise and DownState ignores that stood_up (`down_state.gd:103`).
+  - A zero-length rise emits stood_up synchronously and still finishes correctly.
+  - `HeartRate.revive` clears every failure flag.
+  - Return order is correct: spectate end, stand-up at zero seconds, place at the start, then restore substances.
+  - Process priority 61 for SpectateCamera sits between the collapse at 60 and the mirrors at 100.
+- **Travel:**
+  - `travel_started` is emitted before the first await, so repeated host polls cannot double-start.
+  - The fade-in hold is bounded by a real-time timer, so black-for-ever cannot happen from a missing GO. A GO that arrives before the hold is handled by the `visit <= _fade_released_visit` check (`:318-319`). `_run_over` is re-checked after the wait.
+  - `level_loaded` fires before `level_ready`, so the hold is in place before the release can come.
+  - `LevelExit.contains_point` matches the collision box (y from 0 to the box height).
+  - A down or out player is carried along at the travel.
+  - Solo: `exit_gate` is empty, so it travels at once. The solo path through `place_local_player_at_start` is identical to the old inline code.
+- **RunFlow and solo's death flow:**
+  - The new gate only differs when the collapse is already active, which happens online only.
+  - `_on_collapse_finished` ignores any stage but COLLAPSE.
+  - `DeathCollapse.start` keeps the old `_active` check. The only added work in solo is capturing the camera pose and clearing the suspension.
+  - `HeartRateAudio`, `Interactor` and `HeartRate` are unchanged in solo: `ends_run_on_failure` is true, `_suppressed` is false and `_was_held` evaluates the same.
+- **Results screen:**
+  - `_input` handles `restart_run` only while `_team_panel == null`, so solo is untouched.
+  - The online button signals are bound with `Signal` arguments correctly.
+  - The solo-only controls are hidden by `_solo_only`.
+  - The same-frame guard and the 0.75 s guard apply to the online buttons.
+- **Packets:**
+  - Sizes are checked exactly. u16 and u32 writes are clamped. The visit and clock are masked. Count and flags are validated. The sender is checked per role. A stale visit is counted, not applied.
+  - `:577` compares correctly because `&` binds tighter than `!=` in GDScript.
+  - The `shot_hit` handler has six parameters, matching `weapon_holder.gd:40`.
+- `revive.tres` and `revive_data.gd` are consistent. The session protocol version is 3 in `session.tres`.
+
+## Files read
+- **In full:** `src/net/life_sync.gd`, `src/player/down_state.gd`, `src/player/revive.gd`, `src/player/spectate_camera.gd` (all but the last ~25 lines, cut off in the output), `assets/data/net/revive.tres`.
+- **As diffs against `base053`:**
+  - `session.gd`, `level_rotation.gd`, `run_state.gd`, `run_flow.gd`, `level_exit.gd`, `card_sync.gd`, `player_roster.gd`, `death_flow_data.gd`.
+  - `death_collapse.gd`, `player_controller.gd`, `interactor.gd`, `heart_rate.gd`, `substance_inventory.gd`, `heart_rate_audio.gd`.
+  - `remote_player.gd`.
+  - `run_end_screen.gd` (the middle of its diff was truncated in the tool output and I read most of it).
+
+## Not reached
+- `player_body.gd` and `player_body_data.gd`, `player_name_tag.gd`.
+- `life_sync_data.gd`, `revive_data.gd` (only the `.tres` values), `life_sync.tres`, `spectate_camera_data.gd`, `spectate_camera.tres`.
+- `src/ui/coop/*`.
+- `run_end_team_panel.*`, `run_end_player_row.*`, and the `.tscn` and `run_end_data.gd` changes.
+- `session.tres` beyond the protocol version, `player_body.tres`, `run_end.tres`.
+- The rest of `spectate_camera.gd` (`_clip` and its end).
+- Whether `EnemySync.are_clients_ready` and `clients_ready` also fire when a client leaves mid-load. The 5 s cap bounds any stall, so I did not chase it.
+
+===== Pass 2 =====
+Story 053 engine and GDScript check, second pass (report only: no edits, no ENet runs). This covers the files I had not reached. I did not re-read life_sync.gd, down_state.gd, card_sync.gd, level_exit.gd or run_state.gd.
+
+**Verdict: no must-fix in these files. One Risk (a typed-array assignment in spectate_camera.gd) and a few Style notes. Nothing here changes the first report's verdict.**
+
+## Must fix
+None.
+
+## Risk
+1. **`src/player/spectate_camera.gd:~134` (`_clip`):** `_query.exclude = [local_player.get_rid()] if local_player != null else []`.
+   - `exclude` is an `Array[RID]` property. A bare array literal assigned to it works (the project already does this at `table.gd:775` and `enemy_base.gd:765`). A ternary returns a plain untyped `Array`.
+   - Assigning a plain `Array` to a typed engine array property can be rejected at runtime ("Trying to assign an array of type Array to Array[RID]"). If it is, the spectate camera errors every frame while out.
+   - The first-pass headless load would not have hit this, because `_clip` only runs while a player is out.
+   - Fix: declare `var skip: Array[RID] = []`, append the RID when the local player exists, then assign `_query.exclude = skip`. Better still, have the p053 probe exercise one OUT player with the camera active.
+
+## Style / minor
+- **`coop_overlay.gd:99,108`:** `show_message` and `show_revive_prompt` dereference `data` with no null check. `_ready` already push_errors and returns early, so a missing `data` crashes later at the first call. This is harmless because LifeSync always loads the scene with its `.tres`.
+- **`coop_overlay.gd:59`:** `InputMap.action_get_events(data.revive_action)` errors if the action is missing. `interact` exists, so it is fine.
+- **`coop_overlay.gd:116-118`:** `_process` is enabled only while a message is showing (`set_process(false)` in `_ready`). Messages use `RealClock`, so they run in real time, and the node is ALWAYS-mode in the `.tscn` (`process_mode = 3`). A message still on screen at the results fades on its own, which is as documented.
+- **`player_name_tag.gd`:** `set_status` and `set_display_name` both go through `_compose`, which is the only place that writes `text`. `RemotePlayer._apply_look` now calls `set_display_name`, so nothing else writes `.text` and there is no overwrite race. When a status is showing, the centred two-line label moves the name up by half a line (cosmetic, noted in report B).
+- **`player_body.gd:~208`:** `_down_amount` moves by the body's real-time `delta`, so it is correct under hitstop. While the teammate is OUT the node is hidden. If `RemotePlayer.set_life(PLAYING)` clears `_down` while hidden, the rise runs on the next visible frame. That is fine because the body is invisible during OUT.
+- **`player_body.gd:420-426`:** `_shown_tilt()` blends the dive tilt toward `down_tilt_degrees` by `smoothstep(_down_amount)`, so a dive and a down do not double-count. The gun prop (`:392`) and the reload pose (`:188`) are hidden while down.
+- **`run_end_team_panel.gd`:** `row_scene` is assigned in the `.tscn` (line 99), and the screen's `team_panel_scene` is set in `run_end_screen.tscn`. A missing assignment would crash `.instantiate()`, but both are set.
+- **`run_end_player_row.gd`:** `show_player` is called after `add_child`, so the `@onready` nodes are valid.
+- **`run_end_team_panel.gd:34`:** `_clear_rows` uses `remove_child` then `queue_free`, which is safe.
+- **`run_end_team_panel.gd:34` and `:43`:** `_restart_button.pressed.connect(restart_pressed.emit)` is fine. The buttons stay enabled, so each press re-emits. The screen's guard and `Session.restart_run`/`leave` ignore repeats, as the first report found.
+
+## Checked and found correct
+- **`spectate_camera.gd` (rest):**
+  - `_wanted_pose` builds a yaw-then-pitch basis from `RemotePlayer.get_yaw` and `get_pitch`, and the pitch is clamped.
+  - The `cast_motion` result is used correctly: `result[0]` is the safe fraction, and an empty result means no clip.
+  - The smoothing factor `1 - exp(-dt/tau)` is frame-rate independent, and `smoothing_seconds <= 0` falls through to a snap, so there is no division by zero.
+  - A removed watched teammate moves the view to the first one left. With nobody left the camera holds still, as documented.
+  - `begin` and `end` toggle `set_process`, and the click is polled with `is_action_just_pressed`.
+- **Data classes:**
+  - `spectate_camera.tres` loads as `SpectateCameraData`. Its values are sane: `switch_action = &"fire"`, pivot 1.6, distance 2.2, mask 1.
+  - `revive_data.gd` exports and `revive.tres` agree: bleed 30, pause while reviving, hold 3, radius 2, cone 90, tolerance 1, stand-up 80 bpm, grace 0.5, fade-in hold 5.
+  - `life_sync_data.gd` defaults are consistent with how LifeSync uses them: poll rate 10 Hz, the tag and message templates, and the debug delay at 0.
+  - I read `life_sync_data.gd`, `revive_data.gd` and `revive.tres` only as export lists and values, and did not open `life_sync.tres` itself.
+- **Overlay and results UI:**
+  - `ReviveRing` is `@tool`, clamps `progress`, and redraws from setters. It has no per-frame cost.
+  - The overlay uses `mouse_filter = 2` (ignore) on its controls, so it cannot swallow clicks, which the spectate click depends on. It is on layer 8, below fade 20, tip 25 and results 30, and above the HUD at 3.
+  - `RunEndData` only adds exports in an "Online" group with defaults, so solo reads are unchanged.
+  - `run_end_screen.tscn` only adds one `PackedScene` external resource and the export assignment. There is no format change and no duplicate id. The 12 added lines in `run_end.tres` are text keys only.
+  - `RunEndTeamPanel` takes its words from `RunEndData`, picks "Bled out" over the heart's reason, and falls back to "Passed out" for an unknown reason.
+
+## Files read
+- **In full:** `coop_overlay.gd`, `revive_ring.gd`, `run_end_team_panel.gd`, `run_end_player_row.gd`, `spectate_camera.tres`, `revive.tres`, and the end of `spectate_camera.gd`.
+- **As diffs against `base053`:** `player_body.gd`, `player_body_data.gd`, `player_name_tag.gd`, `run_end_data.gd`, `run_end_screen.tscn`.
+- **Only by targeted search:** `player_body.gd` (the `_down` lines) and `coop_overlay.tscn`.
+
+## Not opened
+- `coop_overlay_data.gd`, `coop_overlay.tres`, `spectate_camera_data.gd` (the `.tres` exports match the field names I saw in the report), and `life_sync.tres`.
+- The full `.tscn` layouts of `coop_overlay`, `run_end_team_panel` and `run_end_player_row`. That includes the built-in Theme and the `RunEndRow`/`RunEndRowLocal` type variations. The layout measurements are from report C and are unverified on screen.
+- `player_body.gd` lines ~385-430 beyond the grep hits.
+

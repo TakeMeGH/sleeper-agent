@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CoopMenuData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/coop_menu/coop_menu_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+title_text = "MENU"
+running_note_text = "The game keeps running."
+host_note_text = "Leaving ends the run for everyone."
+client_note_text = "You cannot rejoin this run."
+resume_text = "Resume"
+leave_text = "Leave run"
+leaving_text = "Leaving..."
+toggle_action = &"ui_cancel"
+blocked_actions = Array[StringName]([&"shift_ability", &"dose_cigarette", &"dose_coffee", &"fire"])
