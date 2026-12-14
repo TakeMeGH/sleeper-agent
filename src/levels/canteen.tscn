@@ -1,21 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b26b1320lb3c8"]
 
-[ext_resource type="Script" path="res://src/levels/level_base.gd" id="1_lvl"]
-[ext_resource type="Script" path="res://src/levels/level_exit.gd" id="2_exit"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_main.fbx" id="3_main"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_dynamic_table.fbx" id="4_prop"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_fixed_benches.fbx" id="5_prop"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_door_enemy_a.fbx" id="20_art_canteen_door_enemy_a"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_door_enemy_b.fbx" id="21_art_canteen_door_enemy_b"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_dynamic_bottle.fbx" id="22_art_canteen_dynamic_bottle"]
-[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_dynamic_bowl.fbx" id="23_art_canteen_dynamic_bowl"]
-[ext_resource type="Script" path="res://src/levels/spawn_door.gd" id="24_spawn_door"]
+[ext_resource type="Script" uid="uid://ddhuchxt8fq72" path="res://src/levels/level_base.gd" id="1_lvl"]
+[ext_resource type="Script" uid="uid://4h6ynb556ecp" path="res://src/levels/level_exit.gd" id="2_exit"]
+[ext_resource type="PackedScene" uid="uid://bpuhxbf3q3s60" path="res://assets/art/levels/canteen/canteen_main.fbx" id="3_main"]
+[ext_resource type="PackedScene" uid="uid://dn703diff4ik2" path="res://assets/art/levels/canteen/canteen_dynamic_table.fbx" id="4_prop"]
+[ext_resource type="PackedScene" uid="uid://5k5vvtcwqfha" path="res://assets/art/levels/canteen/canteen_fixed_benches.fbx" id="5_prop"]
+[ext_resource type="PackedScene" uid="uid://budrrb06rm8ep" path="res://assets/art/levels/canteen/canteen_door_enemy_a.fbx" id="20_art_canteen_door_enemy_a"]
+[ext_resource type="PackedScene" uid="uid://djpw8n7ytdp7b" path="res://assets/art/levels/canteen/canteen_door_enemy_b.fbx" id="21_art_canteen_door_enemy_b"]
+[ext_resource type="PackedScene" uid="uid://cgfgkwyaskpp" path="res://assets/art/levels/canteen/canteen_dynamic_bottle.fbx" id="22_art_canteen_dynamic_bottle"]
+[ext_resource type="PackedScene" uid="uid://cst6cjf8xcc4r" path="res://assets/art/levels/canteen/canteen_dynamic_bowl.fbx" id="23_art_canteen_dynamic_bowl"]
+[ext_resource type="Script" uid="uid://c5jvy184sdruw" path="res://src/levels/spawn_door.gd" id="24_spawn_door"]
 [ext_resource type="Resource" path="res://assets/data/levels/spawn_door.tres" id="25_spawn_door_data"]
 [ext_resource type="PackedScene" path="res://src/economy/ammo_crate.tscn" id="95_crate"]
 [ext_resource type="PackedScene" path="res://src/economy/vending_machine.tscn" id="96_vend"]
 [ext_resource type="PackedScene" path="res://src/economy/weapon_box.tscn" id="97_box"]
-[ext_resource type="Script" path="res://src/levels/door_area.gd" id="98_area"]
-[ext_resource type="Resource" path="res://assets/data/levels/buy_door.tres" id="99_door"]
+[ext_resource type="Script" uid="uid://dobn14f66x7qw" path="res://src/levels/door_area.gd" id="98_area"]
+[ext_resource type="Resource" uid="uid://dec48xxuh2knk" path="res://assets/data/levels/buy_door.tres" id="99_door"]
 [ext_resource type="Material" path="res://assets/art/materials/envi.tres" id="100_envi"]
 
 [sub_resource type="Environment" id="Env_1"]
@@ -23,348 +23,336 @@ background_mode = 1
 background_color = Color(0.0809, 0.1637, 0.2956, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.1591, 0.2193, 0.3396, 1)
-ambient_light_energy = 1.0
-tonemap_mode = 0
 adjustment_enabled = true
 adjustment_saturation = 0.85
 
 [sub_resource type="NavigationMesh" id="NavMesh_1"]
 geometry_parsed_geometry_type = 1
-cell_size = 0.25
-cell_height = 0.25
 agent_height = 1.75
-agent_radius = 0.5
-agent_max_climb = 0.25
 filter_ledge_spans = true
 
-[node name="Canteen" type="Node3D" node_paths=PackedStringArray("nav_region", "player_start", "level_exit")]
+[node name="Canteen" type="Node3D" unique_id=689248896 node_paths=PackedStringArray("nav_region", "player_start", "level_exit")]
 script = ExtResource("1_lvl")
 level_id = &"canteen"
 nav_region = NodePath("NavigationRegion3D")
 player_start = NodePath("PlayerStart")
 level_exit = NodePath("LevelExit")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1938839896]
 environment = SubResource("Env_1")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.0509, 0.3289, -0.9430, -0.0000, 0.9442, 0.3293, 0.9987, -0.0168, 0.0481, 0, 20, 0)
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2028751]
+transform = Transform3D(-0.043929942, 0.19001168, 0.98079765, -0.025501862, -0.98164034, 0.18903379, 0.9987091, -0.016708627, 0.047970347, 0, 20, 0)
 light_color = Color(0.5377, 0.7442, 1, 1)
-light_energy = 1.0
 shadow_enabled = true
 shadow_bias = 0.05
 shadow_normal_bias = 0.4
 shadow_blur = 1.5
 directional_shadow_max_distance = 40.0
 
-[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=916321895]
 navigation_mesh = SubResource("NavMesh_1")
 
-[node name="Model" parent="NavigationRegion3D" groups=["generated_collision"] instance=ExtResource("3_main")]
+[node name="Model" parent="NavigationRegion3D" unique_id=23862128 groups=["generated_collision"] instance=ExtResource("3_main")]
 
-[node name="Props" type="Node3D" parent="NavigationRegion3D" groups=["generated_collision"]]
+[node name="Props" type="Node3D" parent="NavigationRegion3D" unique_id=246557506 groups=["generated_collision"]]
 
-[node name="Prop0" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop0" parent="NavigationRegion3D/Props" unique_id=1900185052 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.13, 0.1, -13.2)
 
-[node name="Prop1" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop1" parent="NavigationRegion3D/Props" unique_id=1398165776 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.13, 0.1, -4.59)
 
-[node name="Prop2" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop2" parent="NavigationRegion3D/Props" unique_id=1111979113 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.13, 0.1, 4.3)
 
-[node name="Prop3" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop3" parent="NavigationRegion3D/Props" unique_id=2143912894 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.13, 0.1, 13.07)
 
-[node name="Prop4" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop4" parent="NavigationRegion3D/Props" unique_id=977578410 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.71, 0.1, -13.2)
 
-[node name="Prop5" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop5" parent="NavigationRegion3D/Props" unique_id=1361405098 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.71, 0.1, -4.59)
 
-[node name="Prop6" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop6" parent="NavigationRegion3D/Props" unique_id=1431813950 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.71, 0.1, 4.3)
 
-[node name="Prop7" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop7" parent="NavigationRegion3D/Props" unique_id=839369593 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.71, 0.1, 13.07)
 
-[node name="Prop8" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop8" parent="NavigationRegion3D/Props" unique_id=1385878300 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.14, 0.1, -13.2)
 
-[node name="Prop9" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop9" parent="NavigationRegion3D/Props" unique_id=1624610452 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.14, 0.1, -4.59)
 
-[node name="Prop10" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop10" parent="NavigationRegion3D/Props" unique_id=1353789305 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.14, 0.1, 4.3)
 
-[node name="Prop11" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop11" parent="NavigationRegion3D/Props" unique_id=1908866065 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.14, 0.1, 13.07)
 
-[node name="Prop12" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop12" parent="NavigationRegion3D/Props" unique_id=1379347527 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.23, 0.1, -13.2)
 
-[node name="Prop13" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop13" parent="NavigationRegion3D/Props" unique_id=620557744 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.23, 0.1, -4.59)
 
-[node name="Prop14" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop14" parent="NavigationRegion3D/Props" unique_id=417565575 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.23, 0.1, 4.3)
 
-[node name="Prop15" parent="NavigationRegion3D/Props" instance=ExtResource("4_prop")]
+[node name="Prop15" parent="NavigationRegion3D/Props" unique_id=1829626968 instance=ExtResource("4_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.23, 0.1, 13.07)
 
-[node name="Prop16" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop16" parent="NavigationRegion3D/Props" unique_id=1740817041 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.43, 0, -13.45)
 
-[node name="Prop17" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop17" parent="NavigationRegion3D/Props" unique_id=555664689 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.43, 0, -4.67)
 
-[node name="Prop18" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop18" parent="NavigationRegion3D/Props" unique_id=254096603 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.43, 0, 4.34)
 
-[node name="Prop19" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop19" parent="NavigationRegion3D/Props" unique_id=672918635 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.43, 0, 12.93)
 
-[node name="Prop20" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop20" parent="NavigationRegion3D/Props" unique_id=1954452855 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0, -13.45)
 
-[node name="Prop21" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop21" parent="NavigationRegion3D/Props" unique_id=1908824849 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0, -4.67)
 
-[node name="Prop22" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop22" parent="NavigationRegion3D/Props" unique_id=1637421275 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0, 4.34)
 
-[node name="Prop23" parent="NavigationRegion3D/Props" instance=ExtResource("5_prop")]
+[node name="Prop23" parent="NavigationRegion3D/Props" unique_id=1586722251 instance=ExtResource("5_prop")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0, 12.93)
 
-[node name="Decor" type="Node3D" parent="NavigationRegion3D"]
+[node name="Decor" type="Node3D" parent="NavigationRegion3D" unique_id=1697464399]
 
-[node name="canteen_door_enemy_a_1" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-0.0002, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0002, -9.9967, 0.0000, -9.1129)
+[node name="canteen_door_enemy_a_1" parent="NavigationRegion3D/Decor" unique_id=1091989284 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(-0.0002, 0, 1, 0, 1, 0, -1, 0, -0.0002, -9.9967, 0, -9.1129)
 
-[node name="canteen_door_enemy_a_2" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-0.0002, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0002, -9.9967, 0.0000, 9.0500)
+[node name="canteen_door_enemy_a_2" parent="NavigationRegion3D/Decor" unique_id=251595208 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(-0.0002, 0, 1, 0, 1, 0, -1, 0, -0.0002, -9.9967, 0, 9.05)
 
-[node name="canteen_door_enemy_a_3" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-1.0000, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1.0000, -5.9667, 1.2792, 26.9571)
+[node name="canteen_door_enemy_a_3" parent="NavigationRegion3D/Decor" unique_id=577075379 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(-1, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1, -5.9667, 1.2792, 26.9571)
 
-[node name="canteen_door_enemy_a_4" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(1.0000, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1.0000, -5.9667, 1.2792, -27.0429)
+[node name="canteen_door_enemy_a_4" parent="NavigationRegion3D/Decor" unique_id=2110100092 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(1, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1, -5.9667, 1.2792, -27.0429)
 
-[node name="canteen_door_enemy_a_5" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(-1.0000, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1.0000, 6.0333, 1.2792, 26.9571)
+[node name="canteen_door_enemy_a_5" parent="NavigationRegion3D/Decor" unique_id=1309330214 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(-1, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1, 6.0333, 1.2792, 26.9571)
 
-[node name="canteen_door_enemy_a_6" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(1.0000, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1.0000, 6.0333, 1.2792, -27.0429)
+[node name="canteen_door_enemy_a_6" parent="NavigationRegion3D/Decor" unique_id=109686409 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(1, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1, 6.0333, 1.2792, -27.0429)
 
-[node name="canteen_door_enemy_a_7" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(0.0002, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0002, 10.0033, 0.0000, -9.1129)
+[node name="canteen_door_enemy_a_7" parent="NavigationRegion3D/Decor" unique_id=1627589398 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(0.0002, 0, -1, 0, 1, 0, 1, 0, 0.0002, 10.0033, 0, -9.1129)
 
-[node name="canteen_door_enemy_a_8" parent="NavigationRegion3D/Decor" instance=ExtResource("20_art_canteen_door_enemy_a")]
-transform = Transform3D(0.0002, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0002, 10.0033, 0.0000, 9.0500)
+[node name="canteen_door_enemy_a_8" parent="NavigationRegion3D/Decor" unique_id=119407197 instance=ExtResource("20_art_canteen_door_enemy_a")]
+transform = Transform3D(0.0002, 0, -1, 0, 1, 0, 1, 0, 0.0002, 10.0033, 0, 9.05)
 
-[node name="canteen_door_enemy_b_1" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-0.0002, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0002, -9.9967, 0.0000, -9.1129)
+[node name="canteen_door_enemy_b_1" parent="NavigationRegion3D/Decor" unique_id=1846619377 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(-0.0002, 0, 1, 0, 1, 0, -1, 0, -0.0002, -9.9967, 0, -9.1129)
 
-[node name="canteen_door_enemy_b_2" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-0.0002, 0, 1.0000, 0, 1, 0, -1.0000, 0, -0.0002, -9.9967, 0.0000, 9.0500)
+[node name="canteen_door_enemy_b_2" parent="NavigationRegion3D/Decor" unique_id=2033115533 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(-0.0002, 0, 1, 0, 1, 0, -1, 0, -0.0002, -9.9967, 0, 9.05)
 
-[node name="canteen_door_enemy_b_3" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(1.0000, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1.0000, -5.9667, 1.2792, -27.0429)
+[node name="canteen_door_enemy_b_3" parent="NavigationRegion3D/Decor" unique_id=1602370702 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(1, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1, -5.9667, 1.2792, -27.0429)
 
-[node name="canteen_door_enemy_b_4" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-1.0000, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1.0000, -5.9667, 1.2792, 26.9571)
+[node name="canteen_door_enemy_b_4" parent="NavigationRegion3D/Decor" unique_id=19360623 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(-1, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1, -5.9667, 1.2792, 26.9571)
 
-[node name="canteen_door_enemy_b_5" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(1.0000, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1.0000, 6.0333, 1.2792, -27.0429)
+[node name="canteen_door_enemy_b_5" parent="NavigationRegion3D/Decor" unique_id=149168941 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(1, 0, 0.0002, 0, 1, 0, -0.0002, 0, 1, 6.0333, 1.2792, -27.0429)
 
-[node name="canteen_door_enemy_b_6" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(-1.0000, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1.0000, 6.0333, 1.2792, 26.9571)
+[node name="canteen_door_enemy_b_6" parent="NavigationRegion3D/Decor" unique_id=812412123 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(-1, 0, -0.0002, 0, 1, 0, 0.0002, 0, -1, 6.0333, 1.2792, 26.9571)
 
-[node name="canteen_door_enemy_b_7" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(0.0002, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0002, 10.0033, 0.0000, -9.1129)
+[node name="canteen_door_enemy_b_7" parent="NavigationRegion3D/Decor" unique_id=1477604376 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(0.0002, 0, -1, 0, 1, 0, 1, 0, 0.0002, 10.0033, 0, -9.1129)
 
-[node name="canteen_door_enemy_b_8" parent="NavigationRegion3D/Decor" instance=ExtResource("21_art_canteen_door_enemy_b")]
-transform = Transform3D(0.0002, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0002, 10.0033, 0.0000, 9.0500)
+[node name="canteen_door_enemy_b_8" parent="NavigationRegion3D/Decor" unique_id=1301812849 instance=ExtResource("21_art_canteen_door_enemy_b")]
+transform = Transform3D(0.0002, 0, -1, 0, 1, 0, 1, 0, 0.0002, 10.0033, 0, 9.05)
 
-[node name="canteen_dynamic_bottle_1" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -5.0670, 0.9560, -13.4160)
+[node name="canteen_dynamic_bottle_1" parent="NavigationRegion3D/Decor" unique_id=1773779426 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -5.067, 0.956, -13.416)
 
-[node name="canteen_dynamic_bottle_2" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -5.0670, 0.9560, -4.8420)
+[node name="canteen_dynamic_bottle_2" parent="NavigationRegion3D/Decor" unique_id=887950392 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -5.067, 0.956, -4.842)
 
-[node name="canteen_dynamic_bottle_3" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -5.0670, 0.9560, 4.0230)
+[node name="canteen_dynamic_bottle_3" parent="NavigationRegion3D/Decor" unique_id=2042718495 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -5.067, 0.956, 4.023)
 
-[node name="canteen_dynamic_bottle_4" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -5.0670, 0.9560, 13.0180)
+[node name="canteen_dynamic_bottle_4" parent="NavigationRegion3D/Decor" unique_id=108320637 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -5.067, 0.956, 13.018)
 
-[node name="canteen_dynamic_bottle_5" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -1.7700, 0.9560, -13.5240)
+[node name="canteen_dynamic_bottle_5" parent="NavigationRegion3D/Decor" unique_id=1537083160 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -1.77, 0.956, -13.524)
 
-[node name="canteen_dynamic_bottle_6" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -1.7700, 0.9560, -4.9500)
+[node name="canteen_dynamic_bottle_6" parent="NavigationRegion3D/Decor" unique_id=1516701585 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -1.77, 0.956, -4.95)
 
-[node name="canteen_dynamic_bottle_7" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -1.7700, 0.9560, 3.9150)
+[node name="canteen_dynamic_bottle_7" parent="NavigationRegion3D/Decor" unique_id=67071159 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -1.77, 0.956, 3.915)
 
-[node name="canteen_dynamic_bottle_8" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, -1.7700, 0.9560, 12.9100)
+[node name="canteen_dynamic_bottle_8" parent="NavigationRegion3D/Decor" unique_id=1543243704 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, -1.77, 0.956, 12.91)
 
-[node name="canteen_dynamic_bottle_9" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 1.9600, 0.9560, -12.4640)
+[node name="canteen_dynamic_bottle_9" parent="NavigationRegion3D/Decor" unique_id=939576649 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 1.96, 0.956, -12.464)
 
-[node name="canteen_dynamic_bottle_10" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 1.9600, 0.9560, -3.8900)
+[node name="canteen_dynamic_bottle_10" parent="NavigationRegion3D/Decor" unique_id=1857477952 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 1.96, 0.956, -3.89)
 
-[node name="canteen_dynamic_bottle_11" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 1.9600, 0.9560, 4.9750)
+[node name="canteen_dynamic_bottle_11" parent="NavigationRegion3D/Decor" unique_id=1501845292 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 1.96, 0.956, 4.975)
 
-[node name="canteen_dynamic_bottle_12" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 1.9600, 0.9560, 13.9700)
+[node name="canteen_dynamic_bottle_12" parent="NavigationRegion3D/Decor" unique_id=147802958 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 1.96, 0.956, 13.97)
 
-[node name="canteen_dynamic_bottle_13" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 4.9730, 0.9560, -13.4760)
+[node name="canteen_dynamic_bottle_13" parent="NavigationRegion3D/Decor" unique_id=1428774589 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 4.973, 0.956, -13.476)
 
-[node name="canteen_dynamic_bottle_14" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 4.9730, 0.9560, -4.9020)
+[node name="canteen_dynamic_bottle_14" parent="NavigationRegion3D/Decor" unique_id=1921497134 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 4.973, 0.956, -4.902)
 
-[node name="canteen_dynamic_bottle_15" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 4.9730, 0.9560, 3.9630)
+[node name="canteen_dynamic_bottle_15" parent="NavigationRegion3D/Decor" unique_id=763595516 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 4.973, 0.956, 3.963)
 
-[node name="canteen_dynamic_bottle_16" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
-transform = Transform3D(0.4247, 0.0000, 0.9053, -0.0000, 1.0000, 0.0000, -0.9053, -0.0000, 0.4247, 4.9730, 0.9560, 12.9580)
+[node name="canteen_dynamic_bottle_16" parent="NavigationRegion3D/Decor" unique_id=639120817 groups=["table_decor"] instance=ExtResource("22_art_canteen_dynamic_bottle")]
+transform = Transform3D(0.4247, 0, 0.9053, 0, 1, 0, -0.9053, 0, 0.4247, 4.973, 0.956, 12.958)
 
-[node name="canteen_dynamic_bowl_1" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -4.8600, 0.9560, -13.9240)
+[node name="canteen_dynamic_bowl_1" parent="NavigationRegion3D/Decor" unique_id=799485544 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -4.86, 0.956, -13.924)
 
-[node name="canteen_dynamic_bowl_2" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -4.8600, 0.9560, -5.3500)
+[node name="canteen_dynamic_bowl_2" parent="NavigationRegion3D/Decor" unique_id=2008694757 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -4.86, 0.956, -5.35)
 
-[node name="canteen_dynamic_bowl_3" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -4.8600, 0.9560, 3.5150)
+[node name="canteen_dynamic_bowl_3" parent="NavigationRegion3D/Decor" unique_id=1362879251 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -4.86, 0.956, 3.515)
 
-[node name="canteen_dynamic_bowl_4" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -4.8600, 0.9560, 12.5100)
+[node name="canteen_dynamic_bowl_4" parent="NavigationRegion3D/Decor" unique_id=294591313 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -4.86, 0.956, 12.51)
 
-[node name="canteen_dynamic_bowl_5" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -1.5630, 0.9560, -14.0320)
+[node name="canteen_dynamic_bowl_5" parent="NavigationRegion3D/Decor" unique_id=2056075827 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -1.563, 0.956, -14.032)
 
-[node name="canteen_dynamic_bowl_6" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -1.5630, 0.9560, -5.4580)
+[node name="canteen_dynamic_bowl_6" parent="NavigationRegion3D/Decor" unique_id=402787342 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -1.563, 0.956, -5.458)
 
-[node name="canteen_dynamic_bowl_7" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -1.5630, 0.9560, 3.4070)
+[node name="canteen_dynamic_bowl_7" parent="NavigationRegion3D/Decor" unique_id=1415093353 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -1.563, 0.956, 3.407)
 
-[node name="canteen_dynamic_bowl_8" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, -1.5630, 0.9560, 12.4020)
+[node name="canteen_dynamic_bowl_8" parent="NavigationRegion3D/Decor" unique_id=1737188377 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, -1.563, 0.956, 12.402)
 
-[node name="canteen_dynamic_bowl_9" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 2.1670, 0.9560, -12.9720)
+[node name="canteen_dynamic_bowl_9" parent="NavigationRegion3D/Decor" unique_id=1731079136 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 2.167, 0.956, -12.972)
 
-[node name="canteen_dynamic_bowl_10" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 2.1670, 0.9560, -4.3980)
+[node name="canteen_dynamic_bowl_10" parent="NavigationRegion3D/Decor" unique_id=1707117559 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 2.167, 0.956, -4.398)
 
-[node name="canteen_dynamic_bowl_11" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 2.1670, 0.9560, 4.4670)
+[node name="canteen_dynamic_bowl_11" parent="NavigationRegion3D/Decor" unique_id=279201433 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 2.167, 0.956, 4.467)
 
-[node name="canteen_dynamic_bowl_12" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 2.1670, 0.9560, 13.4620)
+[node name="canteen_dynamic_bowl_12" parent="NavigationRegion3D/Decor" unique_id=300262189 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 2.167, 0.956, 13.462)
 
-[node name="canteen_dynamic_bowl_13" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 5.1800, 0.9560, -13.9840)
+[node name="canteen_dynamic_bowl_13" parent="NavigationRegion3D/Decor" unique_id=191896393 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 5.18, 0.956, -13.984)
 
-[node name="canteen_dynamic_bowl_14" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 5.1800, 0.9560, -5.4100)
+[node name="canteen_dynamic_bowl_14" parent="NavigationRegion3D/Decor" unique_id=1477031900 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 5.18, 0.956, -5.41)
 
-[node name="canteen_dynamic_bowl_15" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 5.1800, 0.9560, 3.4550)
+[node name="canteen_dynamic_bowl_15" parent="NavigationRegion3D/Decor" unique_id=1839535106 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 5.18, 0.956, 3.455)
 
-[node name="canteen_dynamic_bowl_16" parent="NavigationRegion3D/Decor" groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
-transform = Transform3D(0.9074, 0.0000, -0.4202, 0.0000, 1.0000, 0.0000, 0.4202, 0.0000, 0.9074, 5.1800, 0.9560, 12.4500)
+[node name="canteen_dynamic_bowl_16" parent="NavigationRegion3D/Decor" unique_id=1389083616 groups=["table_decor"] instance=ExtResource("23_art_canteen_dynamic_bowl")]
+transform = Transform3D(0.9074, 0, -0.4202, 0, 1, 0, 0.4202, 0, 0.9074, 5.18, 0.956, 12.45)
 
-[node name="PlayerStart" type="Marker3D" parent="."]
-transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 0.000, 0.000, -8.160)
+[node name="AmmoCrate" parent="NavigationRegion3D" unique_id=888146927 instance=ExtResource("95_crate")]
+transform = Transform3D(-3.6199901e-06, 0, 1, 0, 1, 0, -1, 0, -3.6199901e-06, 7.55, 0, 4)
 
-[node name="SpawnPoints" type="Node3D" parent="."]
+[node name="VendingMachine" parent="NavigationRegion3D" unique_id=1152844841 instance=ExtResource("96_vend")]
+transform = Transform3D(-3.6199901e-06, 0, -1, 0, 1, 0, 1, 0, -3.6199901e-06, -7.5, 0, -3)
 
-[node name="SpawnNW" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -8.710, 0.000, -9.070)
+[node name="WeaponBox" parent="NavigationRegion3D" unique_id=1441742406 instance=ExtResource("97_box")]
+transform = Transform3D(-3.6199901e-06, 0, 1, 0, 1, 0, -1, 0, -3.6199901e-06, 7.5, 0, -5)
 
-[node name="SpawnNE" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 9.360, 0.000, 9.000)
+[node name="DoorAreaA" type="Node3D" parent="NavigationRegion3D" unique_id=1216641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -19)
+script = ExtResource("98_area")
+door_data = ExtResource("99_door")
+level_material = ExtResource("100_envi")
 
-[node name="SpawnSE" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 9.860, 0.410, -9.120)
+[node name="PlayerStart" type="Marker3D" parent="." unique_id=1151223045]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -8.16)
 
-[node name="SpawnSW" type="Marker3D" parent="SpawnPoints" groups=["spawn_point"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.430, 0.000, 9.070)
+[node name="SpawnPoints" type="Node3D" parent="." unique_id=1316748588]
 
-[node name="SpawnDoors" type="Node3D" parent="."]
+[node name="SpawnNW" type="Marker3D" parent="SpawnPoints" unique_id=205931220 groups=["spawn_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.71, 0, -9.07)
 
-[node name="DoorNW" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="SpawnNE" type="Marker3D" parent="SpawnPoints" unique_id=254829854 groups=["spawn_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.36, 0, 9)
+
+[node name="SpawnSE" type="Marker3D" parent="SpawnPoints" unique_id=979200491 groups=["spawn_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.86, 0.41, -9.12)
+
+[node name="SpawnSW" type="Marker3D" parent="SpawnPoints" unique_id=1503389515 groups=["spawn_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.43, 0, 9.07)
+
+[node name="SpawnDoors" type="Node3D" parent="." unique_id=1990528536]
+
+[node name="DoorNW" type="Node3D" parent="SpawnDoors" unique_id=1023512869 node_paths=PackedStringArray("spawn_point", "doors")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnNW")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_1"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_1")]
 
-[node name="DoorNE" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="DoorNE" type="Node3D" parent="SpawnDoors" unique_id=668541438 node_paths=PackedStringArray("spawn_point", "doors")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnNE")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_8"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_8")]
 
-[node name="DoorSE" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="DoorSE" type="Node3D" parent="SpawnDoors" unique_id=885995467 node_paths=PackedStringArray("spawn_point", "doors")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnSE")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_7"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_7")]
 
-[node name="DoorSW" type="Node3D" parent="SpawnDoors" node_paths=PackedStringArray("spawn_point", "doors")]
+[node name="DoorSW" type="Node3D" parent="SpawnDoors" unique_id=1443134861 node_paths=PackedStringArray("spawn_point", "doors")]
 script = ExtResource("24_spawn_door")
 data = ExtResource("25_spawn_door_data")
 spawn_point = NodePath("../../SpawnPoints/SpawnSW")
 doors = [NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_a_2"), NodePath("../../NavigationRegion3D/Decor/canteen_door_enemy_b_2")]
 
-[node name="FiringSpots" type="Node3D" parent="."]
+[node name="FiringSpots" type="Node3D" parent="." unique_id=1460936422]
 
-[node name="SpotA" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 5.970, 1.000, 22.260)
+[node name="SpotA" type="Marker3D" parent="FiringSpots" unique_id=1411491700 groups=["firing_spot"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.97, 1, 22.26)
 
-[node name="SpotB" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -5.660, 1.000, 22.260)
+[node name="SpotB" type="Marker3D" parent="FiringSpots" unique_id=820761768 groups=["firing_spot"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.66, 1, 22.26)
 
-[node name="SpotC" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 5.970, 1.000, -23.000)
+[node name="SpotC" type="Marker3D" parent="FiringSpots" unique_id=254318197 groups=["firing_spot"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.97, 1, -23)
 
-[node name="SpotD" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -5.660, 1.000, -23.000)
+[node name="SpotD" type="Marker3D" parent="FiringSpots" unique_id=1188319249 groups=["firing_spot"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.66, 1, -23)
 
-[node name="SpotE" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -8.000, 0.000, 0.000)
+[node name="SpotE" type="Marker3D" parent="FiringSpots" unique_id=850657675 groups=["firing_spot"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 0)
 
-[node name="SpotF" type="Marker3D" parent="FiringSpots" groups=["firing_spot"]]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 8.000, 0.000, 0.000)
+[node name="SpotF" type="Marker3D" parent="FiringSpots" unique_id=118882339 groups=["firing_spot"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0)
 
-[node name="LevelExit" type="Area3D" parent="."]
-transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 0.069, 7.5)
+[node name="LevelExit" type="Area3D" parent="." unique_id=1473003380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.069, 7.5)
 script = ExtResource("2_exit")
-
-[node name="AmmoCrate" parent="NavigationRegion3D" instance=ExtResource("95_crate")]
-position = Vector3(7.55, 0, 4)
-rotation = Vector3(0, 1.5708, 0)
-
-[node name="VendingMachine" parent="NavigationRegion3D" instance=ExtResource("96_vend")]
-position = Vector3(-7.5, 0, -3)
-rotation = Vector3(0, -1.5708, 0)
-
-[node name="WeaponBox" parent="NavigationRegion3D" instance=ExtResource("97_box")]
-position = Vector3(7.5, 0, -5)
-rotation = Vector3(0, 1.5708, 0)
-
-[node name="DoorAreaA" type="Node3D" parent="NavigationRegion3D"]
-position = Vector3(0, 0, -19)
-script = ExtResource("98_area")
-door_data = ExtResource("99_door")
-door_id = &"door_a"
-size = Vector2(4, 3.5)
-level_material = ExtResource("100_envi")
