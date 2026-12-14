@@ -44,7 +44,7 @@ theme_type_variation = &"MenuStack"
 [node name="Title" type="Label" parent="Center/Panel/Column"]
 layout_mode = 2
 theme_type_variation = &"MenuTitle"
-text = "LAST DOSE"
+text = "SLEEPER AGENT"
 horizontal_alignment = 1
 
 [node name="MainPage" type="VBoxContainer" parent="Center/Panel/Column"]

@@ -1,4 +1,4 @@
-# Game Brief: Last Dose
+# Game Brief: Sleeper Agent
 
 **One-sentence pitch:** A first-person shooter against waves of armed humans where your heart is the clock: coffee drives your heart rate up and cigarettes drag it down, each zone gives you an edge (slow motion when calm, superspeed when racing), and the run lasts until you pass out or have a heart attack.
 
