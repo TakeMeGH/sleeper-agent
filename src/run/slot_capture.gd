@@ -21,6 +21,8 @@ var _hud_gun: StringName = &""
 @export var want_grade: int = 0
 ## Smallest tier of the pulled gun the seed search accepts.
 @export var min_tier: int = 0
+## Gun the seed search must land (story 035 captures). Empty = any gun.
+@export var want_gun: StringName = &""
 
 
 func _ready() -> void:
@@ -97,13 +99,15 @@ func _physics_process(_delta: float) -> void:
 	box._process(1.0)
 
 
-## Seeds the box with the first seed whose pull has the grade, a tier of at least min_tier and not skip_id; returns that pull.
+## Seeds the box with the first seed whose pull has the grade, a tier of at least min_tier, is want_gun when set and is
+## not skip_id; returns that pull.
 func _find(box: WeaponBox, grade: int, tier_min: int, skip_id: StringName) -> SlotResult:
 	for seed_try: int in range(1, 5000):
 		var probe_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 		probe_rng.seed = seed_try
 		var r: SlotResult = SlotPull.new(box.box_data, probe_rng).pull()
-		if r != null and int(r.grade) == grade and r.tier >= tier_min and r.entry.gun.gun_id != skip_id:
+		if r != null and int(r.grade) == grade and r.tier >= tier_min and r.entry.gun.gun_id != skip_id \
+				and (want_gun == &"" or r.entry.gun.gun_id == want_gun):
 			var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 			rng.seed = seed_try
 			box.set_rng(rng)

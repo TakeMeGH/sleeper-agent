@@ -14,6 +14,16 @@ const PUSH_DATA_PATHS: Array[String] = [
 ]
 ## Visual-only props (bottles, bowls) in this group ride on the nearest PushableProp table once the level is built.
 const GROUP_TABLE_DECOR: StringName = &"table_decor"
+## Physics layer 9 ("people_barrier", project.godot): the invisible walls along the plaza's balcony edges (story 039).
+## The player and living enemies collide with it; props, tumble bodies, fallen bottles, corpses, grenades, blasts and
+## bullet rays leave it out, and the navigation bake does not parse it.
+const LAYER_PEOPLE_BARRIER: int = 256
+## Physics layer 10 ("player_barrier", project.godot): the invisible walls across the enemy doorways (SpawnDoorway,
+## story 040). Only the player's mask includes it: enemies, props, tumble bodies, corpses, grenades, blasts and bullet
+## rays leave it out, and the navigation bake does not parse it.
+const LAYER_PLAYER_BARRIER: int = 512
+## Group of the level loaded in the game (story 043). EnemyBase finds its level, and the level's lowest floor, through it.
+const GROUP: StringName = &"level"
 
 ## Id used by LevelRotation (matches `level_ids` in levels.tres).
 @export var level_id: StringName = &""
@@ -25,9 +35,11 @@ const GROUP_TABLE_DECOR: StringName = &"table_decor"
 ## shadows; casting double-sided shadows from every level mesh fixes it on all renderers.
 @export var double_sided_shadows: bool = true
 @export_group("Navigation around props")
-## Seconds a pushed prop (one whose data carves the navigation mesh) must have been still before the re-bake.
+## Seconds a pushed or blasted prop (one whose data carves the navigation mesh) must have been still before the re-bake.
+## Every carving prop must be at rest (none pushed or tumbling), so one blast throwing several railings re-bakes once.
 @export var nav_rebake_delay: float = 1.0
-## Metres a carving prop's footprint corner must have moved since the last bake for a re-bake to run.
+## Metres a carving prop's footprint corner must have moved since the last bake for a re-bake to run (in 3D, so a
+## railing that fell straight off a balcony to the floor below counts).
 @export var nav_rebake_min_move: float = 0.3
 
 ## Carving prop -> its NavigationObstacle3D (under nav_region), and the footprint outline it was last baked with.
@@ -36,6 +48,8 @@ var _baked_outlines: Dictionary = {}
 var _rebake_wait: float = -1.0
 var _baking: bool = false
 var _rebake_pending: bool = false
+## World y of the lowest navigation mesh vertex, read once after the load bake (story 043). -INF = no polygons.
+var _lowest_floor_y: float = -INF
 
 
 func _ready() -> void:
@@ -60,6 +74,8 @@ func _ready() -> void:
 	_sync_prop_obstacles()
 	nav_region.bake_navigation_mesh(false)
 	_record_baked_outlines()
+	_lowest_floor_y = _navmesh_lowest_y()
+	add_to_group(GROUP)
 	nav_region.bake_finished.connect(_on_bake_finished)
 	set_physics_process(false)
 	var polygons: int = nav_region.navigation_mesh.get_polygon_count()
@@ -86,6 +102,42 @@ func rebake_navigation() -> void:
 	_sync_prop_obstacles()
 	nav_region.bake_navigation_mesh(false)
 	_record_baked_outlines()
+
+
+## Lowest floor of the level, in world y (story 043). Navmesh-derived: the lowest vertex of the navigation mesh baked at
+## load, so it is the lowest floor anything walks on (the baked mesh rests on the floor's surface, from a few centimetres
+## up to about one cell_height above it). Re-bakes after props move are not re-read: they never change the floors. -INF
+## when the bake produced no polygons (no limit). EnemyBase puts a living enemy back on the mesh, and removes a dead
+## body, once it is EnemyData.fall_rescue_depth below this.
+func get_lowest_floor_y() -> float:
+	return _lowest_floor_y
+
+
+## The level loaded in the game (story 043): a LevelBase in GROUP that is in the tree and not queued for deletion (during
+## a level change the old one can still be listed), preferring one whose navigation region is on `map`. Null when none.
+static func find_current(tree: SceneTree, map: RID = RID()) -> LevelBase:
+	var fallback: LevelBase = null
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var level: LevelBase = node as LevelBase
+		if level == null or not level.is_inside_tree() or level.is_queued_for_deletion():
+			continue
+		if not map.is_valid() or (level.nav_region != null and level.nav_region.get_navigation_map() == map):
+			return level
+		if fallback == null:
+			fallback = level
+	return fallback
+
+
+## World y of the lowest vertex of the baked navigation mesh, -INF when it has no polygons.
+func _navmesh_lowest_y() -> float:
+	var mesh: NavigationMesh = nav_region.navigation_mesh
+	if mesh == null or mesh.get_polygon_count() == 0:
+		return -INF
+	var xf: Transform3D = nav_region.global_transform
+	var lowest: float = INF
+	for vertex: Vector3 in mesh.get_vertices():
+		lowest = minf(lowest, (xf * vertex).y)
+	return lowest
 
 
 ## True while a background navigation re-bake (after a prop was pushed) is running.
@@ -124,6 +176,8 @@ func _sync_prop_obstacles() -> void:
 		var outline: PackedVector3Array = _footprint_outline(prop)
 		var origin: Vector3 = prop.global_position
 		obstacle.global_transform = Transform3D(Basis.IDENTITY, origin)
+		# A tumbled prop lies lower or higher than it stood (story 039).
+		obstacle.height = prop.get_box_aabb_world().end.y - origin.y
 		var local: PackedVector3Array = PackedVector3Array()
 		for p: Vector3 in outline:
 			local.append(Vector3(p.x - origin.x, 0.0, p.z - origin.z))
@@ -152,7 +206,7 @@ func _props_moved_since_bake() -> bool:
 		var now: PackedVector3Array = _footprint_outline(prop)
 		var then: PackedVector3Array = _baked_outlines[prop]
 		for i: int in now.size():
-			if Vector2(now[i].x - then[i].x, now[i].z - then[i].z).length() >= nav_rebake_min_move:
+			if now[i].distance_to(then[i]) >= nav_rebake_min_move:
 				return true
 	return false
 
@@ -278,8 +332,9 @@ func _launch_in_game() -> void:
 	queue_free()
 
 
-## Reparents every `table_decor` node (bottles, bowls: visual only, no collider) under the PushableProp
-## nearest to it on the floor plane, keeping its world transform, so it moves with the table.
+## Hands every `table_decor` node (bottles, bowls: visual only, no collider) to the PushableProp nearest to it on the
+## floor plane as a rider (PushableProp.add_rider, keeping its world transform): it moves with the table, and falls off
+## to the floor when a blast tips the table over (story 039).
 func _attach_table_decor() -> void:
 	var tables: Array[PushableProp] = get_pushable_props()
 	if tables.is_empty():
@@ -296,4 +351,4 @@ func _attach_table_decor() -> void:
 			if distance < best_distance:
 				best_distance = distance
 				best = table
-		decor.reparent(best, true)
+		best.add_rider(decor)

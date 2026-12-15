@@ -16,6 +16,11 @@ var _drops: Array[Dictionary] = []
 var _presses: Array[Dictionary] = []
 
 
+## Story 037: on normal time; a slow-motion zone never re-pitches its sounds.
+func _init() -> void:
+	add_to_group(TimeZones.EXEMPT_GROUP)
+
+
 func _ready() -> void:
 	if machine_data == null:
 		return

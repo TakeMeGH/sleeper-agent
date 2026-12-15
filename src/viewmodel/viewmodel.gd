@@ -15,6 +15,9 @@ extends Node3D
 ## drawn by a second camera in a transparent SubViewport on top of the 3D scene, so walls can
 ## never hide the gun. The viewport shares the main World3D (so lights still apply) and the
 ## second camera copies the main camera's transform every frame.
+## Sway (story 041): this root's own transform carries the sway (turn lag, strafe roll, walk bob) on top of its base
+## pose and the death drop, so the gun, the grip hand and the free hand (both pivots) move together while the world
+## camera, the view camera (under the CanvasLayer, outside this 3D chain) and the shots stay where they are.
 
 enum Phase { IDLE, RELOAD, FINISH }
 enum Swap { NONE, LOWER, RAISE }
@@ -37,6 +40,11 @@ const SMOKE_TEXTURE: String = "res://assets/third_party/kenney_particle_pack/smo
 @export var substances: SubstanceInventory
 ## The player's camera this viewmodel is attached to.
 @export var camera: Camera3D
+## The player's body: its velocity and floor contact drive the strafe roll and the walk bob, and its input lock
+## (PlayerController.input_locked, set by the death collapse) fades the sway out (story 041). Null = no roll or bob.
+@export var body: CharacterBody3D
+## The player's dive: no walk bob and no strafe roll while a dive runs (story 041).
+@export var dive_state: DiveState
 
 
 ## A free-hand pose: wrist position, hand-frame rotation, finger curl and held prop.
@@ -89,6 +97,29 @@ var _base_position: Vector3 = Vector3.ZERO
 var _player_time: PlayerTime
 var _camera_base_fov: float = 75.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _base_basis: Basis = Basis.IDENTITY
+## Metres the death collapse drops the viewmodel (story 018), composed with the sway.
+var _death_drop: float = 0.0
+
+# Sway (story 041).
+## Spring state: lag and roll in degrees (x pitch, y yaw, z roll) and their rates.
+var _sway_angles: Vector3 = Vector3.ZERO
+var _sway_velocity: Vector3 = Vector3.ZERO
+## Look heading and elevation (radians) last frame, and the process frame they were read on (-1 = none yet).
+var _sway_yaw: float = 0.0
+var _sway_pitch: float = 0.0
+var _sway_frame: int = -1
+## Engine.time_scale seen last frame: this frame's delta was scaled by it (the kill hitstop can start in the physics
+## step after the delta was computed), so delta / it is the real seconds the turn took.
+var _sway_last_scale: float = 1.0
+## Walk bob: phase (radians of the up-and-down cycle, wrapped at two cycles) and how far it has eased in (0-1).
+var _bob_phase: float = 0.0
+var _bob_weight: float = 0.0
+## 1 while the player lives, fading to 0 after death.
+var _sway_alive: float = 1.0
+## What was applied to the root this frame (degrees; metres).
+var _sway_applied_degrees: Vector3 = Vector3.ZERO
+var _sway_applied_offset: Vector3 = Vector3.ZERO
 
 # Gun pose.
 var _kick_elapsed: float = 1e9
@@ -103,6 +134,10 @@ var _dip_seconds: float = 0.0
 var _dip_depth: float = 0.0
 var _dip_degrees: float = 0.0
 var _dip_elapsed: float = 1e9
+## How far the gun has leaned into its reload pose, 0-1 (story 035).
+var _reload_lean: float = 0.0
+## The arms root's transform in the gun pivot, before the lean moves it back (story 035).
+var _arms_rest: Transform3D = Transform3D.IDENTITY
 
 # Arms rig.
 var _arms_root: Node3D
@@ -145,8 +180,21 @@ var _reload_gun: Gun
 
 
 ## Drops the whole viewmodel (arms, gun, prop) this many metres down in camera space (death, story 018).
+## The drop composes with the sway (story 041) rather than replacing it.
 func set_death_drop(meters: float) -> void:
-	position = _base_position + Vector3(0.0, -meters, 0.0)
+	_death_drop = meters
+	_apply_root_transform()
+
+
+## Sway rotation applied this frame in degrees (x pitch, y yaw, z roll), after the death fade (story 041).
+func get_sway_degrees() -> Vector3:
+	return _sway_applied_degrees
+
+
+## Sway position offset (the walk bob) applied this frame, after the death fade (story 041): metres in the viewmodel's
+## own frame, added on top of its base pose and the death drop (not camera space when the base pose is moved).
+func get_sway_offset() -> Vector3:
+	return _sway_applied_offset
 
 
 ## The Node3D of the gun currently held (null if none).
@@ -171,6 +219,11 @@ func set_gun_hidden(hidden: bool) -> void:
 ## The pivot the gun model hangs on (moves with recoil and the raise); effects attach here.
 func get_gun_pivot() -> Node3D:
 	return _gun_pivot
+
+
+## The camera that draws the viewmodel layer in its SubViewport (story 042: the muzzle's screen point).
+func get_view_camera() -> Camera3D:
+	return _view_camera
 
 
 ## 1-based visual layer all viewmodel geometry is on.
@@ -219,6 +272,7 @@ func sync_camera() -> void:
 
 func _ready() -> void:
 	_base_position = position
+	_base_basis = basis
 	_rng.randomize()
 	add_to_group(HeartRateScreen.CAMERA_MIRROR_GROUP)
 	if data == null or camera == null:
@@ -266,6 +320,7 @@ func _process(delta: float) -> void:
 	sync_camera()
 	# Gun and arm animation run on player time (story 016).
 	delta *= _current_multiplier()
+	_update_sway(delta)
 	var reloading: bool = _poll_reload()
 	_update_gun_pose(delta)
 	_update_hand_layer(delta, reloading)
@@ -519,13 +574,15 @@ func _show_gun(gun_id: StringName) -> void:
 	for id: StringName in _gun_models:
 		(_gun_models[id] as Node3D).visible = (id == gun_id)
 	_active_gun = _gun_entries.get(gun_id) as ViewmodelGunData
+	_reload_lean = 0.0
 	if _active_gun == null:
 		return
 	if _arms_root != null:
-		_arms_root.transform = Transform3D(
+		_arms_rest = Transform3D(
 				Basis.from_euler(_to_radians(_active_gun.arms_root_rotation_degrees)) * _fbx_basis()
 				* Basis.from_scale(Vector3.ONE * _active_gun.arms_scale),
 				_active_gun.arms_root_position)
+		_arms_root.transform = _arms_rest
 		_set_curl_axes(_grip, _active_gun)
 		_set_curl_axes(_free, _active_gun)
 	(_magazine.mesh as BoxMesh).size = _active_gun.magazine_size
@@ -558,17 +615,28 @@ func _update_gun_pose(delta: float) -> void:
 	if _active_gun.settle_seconds > 0.0:
 		kick = 1.0 - smoothstep(0.0, 1.0, _kick_elapsed / _active_gun.settle_seconds)
 	var raise: float = 0.0
-	var raise_seconds: float = _active_gun.raise_seconds * _raise_time_scale
+	var raise_seconds: float = _active_gun.raise_seconds * _raise_time_scale / _handling_scale()
 	if raise_seconds > 0.0 and _raise_elapsed < raise_seconds:
 		raise = 1.0 - smoothstep(0.0, 1.0, _raise_elapsed / raise_seconds)
-	_gun_pivot.position = _active_gun.hold_position + Vector3(
+	var lean_target: float = 1.0 if _phase == Phase.RELOAD \
+			or (_phase == Phase.FINISH and _progress < _active_gun.reload_pose_release_at) else 0.0
+	_reload_lean = move_toward(_reload_lean, lean_target, delta / maxf(_active_gun.reload_pose_seconds, 0.001))
+	var lean: float = _ease(_reload_lean)
+	var pose_position: Vector3 = _active_gun.hold_position + Vector3(
 			_kick_side * _active_gun.kick_side * kick,
 			-_active_gun.raise_dip_depth * _raise_depth_scale * raise - _dip_depth * dip,
 			_active_gun.kick_back * kick)
-	_gun_pivot.basis = Basis.from_euler(_to_radians(Vector3(
+	var pose_degrees: Vector3 = Vector3(
 			_active_gun.kick_pitch_degrees * kick - _active_gun.raise_dip_degrees * raise + _dip_degrees * dip,
 			0.0,
-			-_kick_side * _active_gun.kick_roll_degrees * kick)))
+			-_kick_side * _active_gun.kick_roll_degrees * kick)
+	_gun_pivot.position = pose_position + _active_gun.reload_pose_offset * lean
+	_gun_pivot.basis = Basis.from_euler(_to_radians(pose_degrees + _active_gun.reload_pose_degrees * lean))
+	if _arms_root != null:
+		# The shoulders do not lean with the gun: the arms root keeps its unleaned place, and the hands follow the gun
+		# through their targets. Without this, a rolled gun swings the free upper arm into view.
+		var unleaned: Transform3D = Transform3D(Basis.from_euler(_to_radians(pose_degrees)), pose_position)
+		_arms_root.transform = _gun_pivot.transform.affine_inverse() * unleaned * _arms_rest if lean > 0.0 else _arms_rest
 
 
 ## A gun was just given: the next switch raises it slower and deeper (GunSlotsData scales).
@@ -593,6 +661,107 @@ func _on_shot_fired(_gun_data: GunData) -> void:
 
 func _on_reloaded(_gun_id: StringName) -> void:
 	_begin(Phase.FINISH)
+
+
+# --- Sway (story 041) -----------------------------------------------------------------------------
+
+## Turn lag, strafe and turn roll on a damped spring, and the walk bob, from the player's look and body. The turn is
+## read from the input-driven look only (the body's yaw and the head's pitch, which mouse look writes), not from the
+## camera node: the shot kick (GunFeel) and the dive's film pitch and roll (DiveState) rotate the camera, and the
+## viewmodel, its child, already rides them. The spring is stepped with its exact solution for a target held over the
+## frame, so the same turn, strafe or walk gives the same motion at any frame rate.
+func _update_sway(delta: float) -> void:
+	var sway: ViewmodelSwayData = data.sway
+	if sway == null or not sway.enabled:
+		_sway_angles = Vector3.ZERO
+		_sway_velocity = Vector3.ZERO
+		_bob_weight = 0.0
+		_sway_frame = -1
+		_apply_root_transform()
+		return
+	var weight: float = maxf(_active_gun.sway_weight if _active_gun != null else 1.0, 0.01)
+	var player: PlayerController = body as PlayerController
+	var alive: bool = not (player != null and player.input_locked)
+	_sway_alive = move_toward(_sway_alive, 1.0 if alive else 0.0, delta / maxf(sway.death_fade_seconds, 0.001))
+	# Turn rate (degrees per real second) from the look's heading and elevation change since last frame. After a gap
+	# (the tree was paused, the first frame) the look is re-read without a turn, so nothing jumps. Without a
+	# PlayerController the camera's own heading is used.
+	var forward: Vector3 = -(player.global_basis.z if player != null else camera.global_basis.z)
+	var yaw: float = atan2(-forward.x, -forward.z)
+	var pitch: float = player.head.rotation.x if player != null else asin(clampf(forward.y, -1.0, 1.0))
+	var frame: int = Engine.get_process_frames()
+	var real_delta: float = delta / maxf(_sway_last_scale, EPSILON)
+	_sway_last_scale = Engine.time_scale
+	var turn: Vector2 = Vector2.ZERO
+	if alive and real_delta > 0.0 and _sway_frame >= 0 and frame == _sway_frame + 1:
+		turn = Vector2(rad_to_deg(pitch - _sway_pitch), rad_to_deg(wrapf(yaw - _sway_yaw, -PI, PI))) / real_delta
+		turn = turn.limit_length(maxf(sway.max_turn_rate_degrees, 0.0))
+	_sway_yaw = yaw
+	_sway_pitch = pitch
+	_sway_frame = frame
+	if delta <= 0.0:
+		_apply_root_transform()
+		return
+	var side_speed: float = 0.0
+	var ground_speed: float = 0.0
+	var diving: bool = dive_state != null and dive_state.is_diving()
+	if body != null and alive and not diving:
+		var flat: Vector3 = Vector3(body.velocity.x, 0.0, body.velocity.z)
+		side_speed = flat.dot(body.global_basis.x.normalized())
+		if body.is_on_floor():
+			ground_speed = flat.length()
+	var lag: float = sway.lag_per_degree_per_second * weight
+	var cap: float = maxf(sway.lag_cap_degrees, 0.0) * weight
+	var turn_share: float = clampf(turn.y * sway.lag_per_degree_per_second / maxf(sway.lag_cap_degrees, 0.001), -1.0, 1.0)
+	# Lag against the turn (look up: muzzle down; turn left: gun right); roll into a strafe and into a turn
+	# (positive z rolls left).
+	var target: Vector3 = Vector3(-lag * turn.x, -lag * turn.y,
+			-sway.strafe_roll_degrees * clampf(side_speed / maxf(sway.full_roll_speed, 0.001), -1.0, 1.0)
+			+ sway.turn_roll_degrees * turn_share)
+	var omega: float = sqrt(maxf(sway.spring_stiffness, EPSILON) / weight)
+	var zeta: float = clampf(sway.spring_damping_ratio, 0.01, 1.0)
+	var offset: Vector3 = _sway_angles - target
+	var decay: float = exp(-zeta * omega * delta)
+	if zeta >= 1.0 - EPSILON:
+		var c: Vector3 = _sway_velocity + offset * omega
+		_sway_angles = target + (offset + c * delta) * decay
+		_sway_velocity = (_sway_velocity - c * (omega * delta)) * decay
+	else:
+		var damped: float = omega * sqrt(1.0 - zeta * zeta)
+		var cosine: float = cos(damped * delta)
+		var sine: float = sin(damped * delta) / damped
+		var v0: Vector3 = _sway_velocity
+		_sway_angles = target + (offset * cosine + (v0 + offset * (zeta * omega)) * sine) * decay
+		_sway_velocity = (v0 * cosine - (v0 * (zeta * omega) + offset * (omega * omega)) * sine) * decay
+	for axis: int in 2:
+		if absf(_sway_angles[axis]) > cap:
+			_sway_angles[axis] = signf(_sway_angles[axis]) * cap
+			if _sway_velocity[axis] * _sway_angles[axis] > 0.0:
+				_sway_velocity[axis] = 0.0
+	# Walk bob: the phase advances with ground speed, the size eases in on the ground and out when standing, in the air
+	# or in a dive.
+	var walking: bool = ground_speed > sway.bob_min_speed
+	var ease_seconds: float = sway.bob_ease_in_seconds if walking else sway.bob_ease_out_seconds
+	_bob_weight = move_toward(_bob_weight, 1.0 if walking else 0.0, delta / maxf(ease_seconds, 0.001))
+	_bob_phase = fmod(_bob_phase + TAU * sway.bob_rate_per_speed * ground_speed * delta, 2.0 * TAU)
+	_apply_root_transform()
+
+
+## Writes this root's transform: its base pose, the death drop, then the sway (rotation about the sway pivot, plus the
+## bob), each faded by the death fade.
+func _apply_root_transform() -> void:
+	_sway_applied_degrees = Vector3.ZERO
+	_sway_applied_offset = Vector3.ZERO
+	var sway_transform: Transform3D = Transform3D.IDENTITY
+	var sway: ViewmodelSwayData = data.sway if data != null else null
+	if sway != null and sway.enabled:
+		var fade: float = _ease(_sway_alive)
+		_sway_applied_degrees = _sway_angles * fade
+		_sway_applied_offset = Vector3(sway.bob_side * sin(_bob_phase * 0.5), sway.bob_up * sin(_bob_phase), 0.0) \
+				* (_ease(_bob_weight) * fade)
+		var turn: Basis = Basis.from_euler(_to_radians(_sway_applied_degrees))
+		sway_transform = Transform3D(turn, sway.pivot - turn * sway.pivot + _sway_applied_offset)
+	transform = Transform3D(_base_basis, _base_position + Vector3(0.0, -_death_drop, 0.0)) * sway_transform
 
 
 # --- Free hand: substance layer -------------------------------------------------------------------
@@ -923,3 +1092,8 @@ func _place_props(prop: int, wrist: Vector3, frame: Basis) -> void:
 		var extra: CPUParticles3D = fx[1]
 		idle.emitting = data.fx_enabled and visible_now
 		extra.emitting = data.fx_enabled and visible_now and _raise >= entry.fx_raised_threshold
+
+
+## The run's gun handling speed factor (1.0 without upgrades); times are divided by it.
+func _handling_scale() -> float:
+	return maxf(RunUpgrades.apply_to(self, &"gun.handling_speed", 1.0), 0.01)

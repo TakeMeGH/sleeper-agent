@@ -1,0 +1,150 @@
+extends SceneTree
+## Story 042 follow-up: does a bullet in flight freeze when the player gets a new weapon? Real game.tscn (canteen),
+## the real player, holder and guns. Each case fires the gun in hand through Gun.try_fire with the holder's camera (as
+## WeaponHolder does), then changes the weapon a few ticks later, and tracks every bullet that was in flight: it must
+## keep moving every physics tick until it ends, and the streaks drawn must follow it.
+##   godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p042w.gd
+## Lines: PROBE PASS|FAIL|INFO ..., PROBE TOTAL.
+
+const GAME: String = "res://src/run/game.tscn"
+const W: String = "res://assets/data/weapons/"
+
+var _checks: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _holder: WeaponHolder
+var _bullets: Bullets
+var _player: Node3D
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", StringName(OS.get_environment("LEVEL") if OS.get_environment("LEVEL") != "" else "plaza"))
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.set_frozen(true)
+	_player = g.player
+	_player.set_process_unhandled_input(false)
+	_holder = g.player.weapon_holder
+	_bullets = Bullets.find_for(g)
+	await _ticks(10)
+	# Aim along the level's long axis (-z, toward the north end), a little up, so bullets fly a while.
+	_holder.camera.global_rotation = Vector3(deg_to_rad(float(OS.get_environment("PITCH")) if OS.get_environment("PITCH") != "" else 2.0), 0.0, 0.0)
+	if OS.get_environment("ZONE") == "1":
+		var zones: TimeZones = TimeZones.find_for(g)
+		var zdata: TimeZoneData = (load("res://assets/data/player/time_zone.tres") as TimeZoneData).duplicate() as TimeZoneData
+		zones.add_zone(_player.global_position + Vector3.UP, zdata, 600.0, _player)
+		print("PROBE INFO the player's own zone is on: scale at the camera %.2f" % zones.time_scale_at(_holder.camera.global_position))
+	await _ticks(2)
+	print("PROBE INFO holder slots %s, in hand %s, camera at %s looking %s" % [_holder.get_carried_ids(),
+		_holder.get_current_gun().data.gun_id, _holder.camera.global_position, -_holder.camera.global_basis.z])
+
+	await _case("A.new_slot", "pistol fired, then an SMG is won into an empty slot (switches to it)", func() -> void:
+		_holder.give_gun(load(W + "smg.tres") as GunData, true))
+	await _case("B.switch", "SMG fired, then the player switches to the pistol", func() -> void:
+		_holder.switch_to(0), 1)
+	# Fill slot 3 so the next win replaces the gun in hand.
+	_holder.give_gun(load(W + "shotgun.tres") as GunData, true)
+	await _ticks(30)
+	await _case("C.replace_in_hand", "shotgun fired, then a rifle is won and replaces the shotgun in hand (old gun freed)",
+		func() -> void: _holder.give_gun(load(W + "assault_rifle.tres") as GunData, true))
+	await _case("D.upgrade", "rifle fired, then the same rifle is won again (upgrade_gun)", func() -> void:
+		_holder.upgrade_gun(&"assault_rifle", Gun.Grade.PAIR))
+	await _case("E.replace_other", "rifle fired, then switch to SMG's slot and win an LMG over it, then back", func() -> void:
+		_holder.give_gun(load(W + "lmg.tres") as GunData, true))
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _checks - _fails, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _ticks(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if not ok:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+## Fires the gun in hand (slot switch_first first, when >= 0), waits `after` ticks, runs change, and tracks the bullets.
+func _case(id: String, what: String, change: Callable, switch_first: int = -1, after: int = 3) -> void:
+	if switch_first >= 0:
+		_holder.switch_to(switch_first)
+	await _ticks(40)
+	var gun: Gun = _holder.get_current_gun()
+	gun.set(&"_cooldown", 0.0)
+	gun.set(&"_reloading", false)
+	gun.magazine = gun.get_magazine_size()
+	var ex: Array[RID] = []
+	if _holder.exclude_body != null:
+		ex.append(_holder.exclude_body.get_rid())
+	var fired_id: StringName = gun.data.gun_id
+	var ok: bool = gun.try_fire(_holder.camera, ex)
+	var live: Array = (_bullets.get(&"_live") as Array).duplicate()
+	var tracked: Array[Bullets.Bullet] = []
+	for b: Bullets.Bullet in live:
+		if not b.done:
+			tracked.append(b)
+	await _ticks(after)
+	change.call()
+	var stalls: Array[String] = []
+	var last: Dictionary = {}
+	for b: Bullets.Bullet in tracked:
+		last[b] = b.travelled
+	var ticks: int = 0
+	var drawn_moves: int = 0
+	var drawn_frames: int = 0
+	var last_drawn: Vector3 = Vector3.INF
+	while ticks < 600:
+		await physics_frame
+		await process_frame
+		ticks += 1
+		var any_live: bool = false
+		for b: Bullets.Bullet in tracked:
+			if b.done or b.shot == null:
+				continue
+			any_live = true
+			if b.travelled <= float(last[b]) + 0.0001:
+				stalls.append("tick %d travelled %.2f" % [ticks, b.travelled])
+			last[b] = b.travelled
+		var mm: MultiMesh = _bullets.get(&"_multimesh")
+		if mm != null and mm.visible_instance_count > 0:
+			drawn_frames += 1
+			var p: Vector3 = mm.get_instance_transform(0).origin
+			if last_drawn != Vector3.INF and p.distance_to(last_drawn) > 0.01:
+				drawn_moves += 1
+			last_drawn = p
+		if not any_live:
+			break
+	var ended: int = 0
+	for b: Bullets.Bullet in tracked:
+		if b.done or b.shot == null:
+			ended += 1
+	_check(id, what + ": every bullet keeps moving every tick and ends", ok and not tracked.is_empty() and stalls.is_empty()
+		and ended == tracked.size(), "fired %s ok=%s, %d bullets, all ended after %d ticks: %s; live now %d; in hand %s; stalls %s; drawn frames %d (moved %d)"
+		% [fired_id, ok, tracked.size(), ticks, ended == tracked.size(), _bullets.get_live_count(),
+		_holder.get_current_gun().data.gun_id if _holder.get_current_gun() != null else &"none",
+		stalls.slice(0, 5), drawn_frames, drawn_moves])
+	await _ticks(10)
+	var mm2: MultiMesh = _bullets.get(&"_multimesh")
+	_check(id + ".drawn", "no streak left on screen after every bullet ended", mm2 == null or mm2.visible_instance_count == 0
+		or _bullets.get_live_count() > 0, "visible streaks %d, live %d" % [mm2.visible_instance_count if mm2 != null else -1,
+		_bullets.get_live_count()])

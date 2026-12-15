@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	var speed_multiplier: float = heart_rate.get_speed_multiplier()
 	if shift_ability != null:
 		speed_multiplier *= shift_ability.get_speed_multiplier()
-	var speed: float = move_speed * speed_multiplier
+	var speed: float = RunUpgrades.apply_to(self, &"player.move_speed", move_speed) * speed_multiplier
 	var input_dir: Vector2 = Vector2.ZERO
 	if not input_locked:
 		input_dir = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")

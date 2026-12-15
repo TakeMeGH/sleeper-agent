@@ -121,6 +121,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var real: float = _clock.step(delta)
+	# Runs while the tree is paused (PROCESS_MODE_ALWAYS); hint timers and the skip hold wait for play to resume.
+	if get_tree().paused:
+		return
 	if not _active:
 		return
 	if not is_instance_valid(_game) or not is_instance_valid(_heart) or not is_instance_valid(_player) or not _player.is_inside_tree() or not _game.is_inside_tree():

@@ -30,4 +30,4 @@ Captured: 2026-11-26, Godot 4.7.2, windowed Movie Maker, 1280x720. Probe lines: 
 - In 03-dead the boss falls toward the camera and its body overlaps the player view at close range.
 
 ## Sign-off
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

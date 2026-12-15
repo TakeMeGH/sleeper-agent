@@ -2,7 +2,8 @@ class_name WaveSpawner
 extends Node
 ## Runs waves of melee/ranged enemies (and a boss every few waves) at Marker3D spawn points
 ## (group `spawn_point`). Feeds the HUD's RunState with wave and enemies left. A spawn point with a SpawnDoor
-## (canteen) has its door started burst_time seconds before each group's first member and closed after the last.
+## (canteen) has its door started burst_time seconds before each group's first member and, after the last, closed once
+## its doorway is empty (SpawnDoor.close_when_clear, story 040).
 
 signal wave_started(wave: int)
 signal wave_cleared(wave: int)
@@ -34,6 +35,9 @@ const GROUP_SPAWN: StringName = &"spawn_point"
 ## Radius (metres, horizontal) of the ring a group's later members are placed on around the spawn point,
 ## so a group does not stack. Deterministic: member k sits at angle k x golden angle (member 0 on the marker).
 @export var spawn_jitter: float = 1.0
+## Optional gate (story 038: the upgrade offer). After a cleared wave the spawner waits while gate.is_holding(),
+## then runs delay_between_waves. Empty = no wait (test arenas and capture scenes).
+@export var gate: UpgradeOffer
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -80,7 +84,8 @@ func start(first_wave: int = -1, wave_limit: int = 0) -> void:
 	_run(_run_id)
 
 
-## Stops spawning; living enemies stay.
+## Stops spawning; living enemies stay. Every open door closes as soon as its doorway holds no living enemy (story 040:
+## never on an enemy; SpawnDoor.close_when_clear keeps a two-tick minimum, so an enemy spawned this frame is seen).
 func stop() -> void:
 	_running = false
 	_run_id += 1
@@ -89,7 +94,7 @@ func stop() -> void:
 	_publish()
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(SpawnDoor.GROUP):
-			(node as SpawnDoor).close()
+			(node as SpawnDoor).close_when_clear(0.0)
 
 
 ## Adds the spawn points of an opened area (story 029) to the rotation: appended after the level's own points
@@ -252,6 +257,10 @@ func _run(id: int) -> void:
 		if _wave_limit > 0 and _waves_done >= _wave_limit:
 			_running = false
 			return
+		if gate != null and gate.is_holding():
+			await gate.released
+			if not _is_current(id):
+				return
 		await get_tree().create_timer(data.delay_between_waves, false).timeout
 
 
@@ -307,7 +316,7 @@ func _run_wave(id: int) -> void:
 			continue
 		_spawn_next(point_index, int(event[&"member"]))
 		if door != null and bool(event[&"last_member"]):
-			door.close_after_delay()
+			door.close_when_clear()
 	while true:
 		if not _is_current(id):
 			return
@@ -315,6 +324,9 @@ func _run_wave(id: int) -> void:
 		if _alive.is_empty():
 			break
 		await get_tree().process_frame
+	if gate != null:
+		# Before any wave_cleared listener runs, so gate.is_holding() is already true for all of them.
+		gate.start_offer()
 	wave_cleared.emit(_wave)
 
 

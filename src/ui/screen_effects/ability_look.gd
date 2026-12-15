@@ -9,6 +9,9 @@ extends CanvasLayer
 ## FOV: additive offset, same remove-and-re-add pattern as GunFeel. GunFeel runs at process_priority 50,
 ## this node at 55, the HUD mirror cameras at 100; other writers just add or subtract their own part.
 ## Each kind has a progress 0..1 (moved in REAL seconds by the ease times) and weight = smoothstep(progress).
+## Story 037: the slow-motion look shows while the player stands inside their own slow-motion zone (ShiftAbility
+## .is_caster_in_own_zone, asked every tick) and eases off as they step out; the start and end flashes stay on the
+## ability's start and end.
 ## Output = neutral + sum over kinds of weight x (profile - neutral). Cutoffs blend in log space.
 
 const KIND_SLOW_MOTION: StringName = &"slow_motion"
@@ -123,6 +126,8 @@ func on_run_ended(_reason: StringName) -> void:
 func tick(real_delta: float) -> void:
 	if data == null:
 		return
+	if shift_ability != null:
+		_targets[KIND_SLOW_MOTION] = shift_ability.is_caster_in_own_zone()
 	for kind: StringName in _progress:
 		var profile: AbilityLookProfile = _profile(kind)
 		var p: float = _progress[kind]

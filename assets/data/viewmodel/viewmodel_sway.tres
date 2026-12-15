@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ViewmodelSwayData" format=3]
+
+[ext_resource type="Script" path="res://src/viewmodel/viewmodel_sway_data.gd" id="1_sway"]
+
+[resource]
+script = ExtResource("1_sway")
+enabled = true
+pivot = Vector3(0, 0, 0)
+lag_per_degree_per_second = 0.015
+lag_cap_degrees = 5.0
+max_turn_rate_degrees = 1080.0
+spring_stiffness = 150.0
+spring_damping_ratio = 0.8
+strafe_roll_degrees = 3.0
+full_roll_speed = 5.0
+turn_roll_degrees = 2.0
+bob_side = 0.012
+bob_up = 0.008
+bob_rate_per_speed = 0.36
+bob_min_speed = 0.3
+bob_ease_in_seconds = 0.3
+bob_ease_out_seconds = 0.2
+death_fade_seconds = 0.25

@@ -44,13 +44,13 @@ func _physics_process(delta: float) -> void:
 	_tremor_phase += TAU * _tremor_frequency() * delta
 	if _frozen:
 		return
-	_set_rate(_rate - data.drop_per_second * delta)
+	_set_rate(_rate - RunUpgrades.apply_to(self, &"heart.drop_per_second", data.drop_per_second) * delta)
 	_tick_countdown(delta)
 
 
 ## Lowers the rate by damage * bpm_per_damage.
 func apply_hit(damage: float) -> void:
-	change_rate(-damage * data.bpm_per_damage)
+	change_rate(-damage * RunUpgrades.apply_to(self, &"heart.bpm_per_damage", data.bpm_per_damage))
 
 
 ## Raises (positive) or lowers (negative) the rate by delta bpm. Ignored after the run ended.
@@ -192,7 +192,9 @@ func _tremor_frequency() -> float:
 
 
 func _countdown_total() -> float:
-	return data.pass_out_seconds if _countdown_reason == REASON_PASSED_OUT else data.heart_attack_seconds
+	if _countdown_reason == REASON_PASSED_OUT:
+		return RunUpgrades.apply_to(self, &"heart.pass_out_seconds", data.pass_out_seconds)
+	return RunUpgrades.apply_to(self, &"heart.heart_attack_seconds", data.heart_attack_seconds)
 
 
 func _tick_countdown(delta: float) -> void:

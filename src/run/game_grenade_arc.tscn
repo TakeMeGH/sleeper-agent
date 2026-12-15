@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/grenade_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"plaza"
+metadata/tutorial_step = "none"
+
+[node name="GrenadeCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"arc"
+pause_frames = 14
+aim_pitch_degrees = 6.0

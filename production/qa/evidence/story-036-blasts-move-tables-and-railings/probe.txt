@@ -1,0 +1,230 @@
+# Story 036 probe (2026-12-12): .scratch/probes/p036.gd, real PushableProps, real Blast and Grenade, Godot 4.7.2, Jolt.
+# Run: godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p036.gd   (--fixed-fps 60 runs the ticks back to back, which the frame-time check needs)
+# Phase 1 builds arenas (floor, wall, thin wall, bench, pillar, balcony). Phase 2 loads the real canteen and plaza and sweeps blasts over the real props.
+PROBE story 036 probe: tables 7.5, railings 8.5, bins 9.0 m/s shove, cap 12.0, spin 300 deg/s
+PROBE PASS table d=0.3 starts at shove x falloff | v0=7.50 expected=7.50
+PROBE PASS table slide does not grow with distance | d=0.3 slide=2.86 previous=inf
+PROBE PASS table d=0.3 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS table d=0.3 comes to rest | ticks=55
+PROBE PASS table d=1.0 starts at shove x falloff | v0=7.50 expected=7.50
+PROBE PASS table slide does not grow with distance | d=1.0 slide=2.86 previous=2.86
+PROBE PASS table d=1.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS table d=1.0 comes to rest | ticks=55
+PROBE PASS table d=2.0 starts at shove x falloff | v0=6.09 expected=6.09
+PROBE PASS table slide does not grow with distance | d=2.0 slide=2.07 previous=2.86
+PROBE PASS table d=2.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS table d=2.0 comes to rest | ticks=48
+PROBE PASS table d=3.0 starts at shove x falloff | v0=4.69 expected=4.69
+PROBE PASS table slide does not grow with distance | d=3.0 slide=1.35 previous=2.07
+PROBE PASS table d=3.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS table d=3.0 comes to rest | ticks=40
+PROBE PASS table d=4.0 starts at shove x falloff | v0=3.28 expected=3.28
+PROBE PASS table slide does not grow with distance | d=4.0 slide=0.74 previous=1.35
+PROBE PASS table d=4.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS table d=4.0 comes to rest | ticks=31
+PROBE PASS table d=4.9 starts at shove x falloff | v0=2.02 expected=2.02
+PROBE PASS table slide does not grow with distance | d=4.9 slide=0.31 previous=0.74
+PROBE PASS table d=4.9 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS table d=4.9 comes to rest | ticks=21
+PROBE INFO slide table d=0.3:2.86m(55t) d=1.0:2.86m(55t) d=2.0:2.07m(48t) d=3.0:1.35m(40t) d=4.0:0.74m(31t) d=4.9:0.31m(21t)
+PROBE PASS table slides a few metres at the centre | 2.86 m (want 2.0-4.0)
+PROBE PASS table still moves visibly at the edge of the blast | 0.31 m
+PROBE PASS railing d=0.3 starts at shove x falloff | v0=8.50 expected=8.50
+PROBE PASS railing slide does not grow with distance | d=0.3 slide=3.47 previous=inf
+PROBE PASS railing d=0.3 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS railing d=0.3 comes to rest | ticks=60
+PROBE PASS railing d=1.0 starts at shove x falloff | v0=8.50 expected=8.50
+PROBE PASS railing slide does not grow with distance | d=1.0 slide=3.47 previous=3.47
+PROBE PASS railing d=1.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS railing d=1.0 comes to rest | ticks=60
+PROBE PASS railing d=2.0 starts at shove x falloff | v0=6.91 expected=6.91
+PROBE PASS railing slide does not grow with distance | d=2.0 slide=2.52 previous=3.47
+PROBE PASS railing d=2.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS railing d=2.0 comes to rest | ticks=52
+PROBE PASS railing d=3.0 starts at shove x falloff | v0=5.31 expected=5.31
+PROBE PASS railing slide does not grow with distance | d=3.0 slide=1.66 previous=2.52
+PROBE PASS railing d=3.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS railing d=3.0 comes to rest | ticks=44
+PROBE PASS railing d=4.0 starts at shove x falloff | v0=3.72 expected=3.72
+PROBE PASS railing slide does not grow with distance | d=4.0 slide=0.91 previous=1.66
+PROBE PASS railing d=4.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS railing d=4.0 comes to rest | ticks=34
+PROBE PASS railing d=4.9 starts at shove x falloff | v0=2.28 expected=2.28
+PROBE PASS railing slide does not grow with distance | d=4.9 slide=0.39 previous=0.91
+PROBE PASS railing d=4.9 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS railing d=4.9 comes to rest | ticks=23
+PROBE INFO slide railing d=0.3:3.47m(60t) d=1.0:3.47m(60t) d=2.0:2.52m(52t) d=3.0:1.66m(44t) d=4.0:0.91m(34t) d=4.9:0.39m(23t)
+PROBE PASS railing slides a few metres at the centre | 3.47 m (want 2.5-4.5)
+PROBE PASS railing still moves visibly at the edge of the blast | 0.39 m
+PROBE PASS bin d=0.3 starts at shove x falloff | v0=9.00 expected=9.00
+PROBE PASS bin slide does not grow with distance | d=0.3 slide=3.99 previous=inf
+PROBE PASS bin d=0.3 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS bin d=0.3 comes to rest | ticks=66
+PROBE PASS bin d=1.0 starts at shove x falloff | v0=9.00 expected=9.00
+PROBE PASS bin slide does not grow with distance | d=1.0 slide=3.99 previous=3.99
+PROBE PASS bin d=1.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS bin d=1.0 comes to rest | ticks=66
+PROBE PASS bin d=2.0 starts at shove x falloff | v0=7.31 expected=7.31
+PROBE PASS bin slide does not grow with distance | d=2.0 slide=2.92 previous=3.99
+PROBE PASS bin d=2.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS bin d=2.0 comes to rest | ticks=58
+PROBE PASS bin d=3.0 starts at shove x falloff | v0=5.62 expected=5.62
+PROBE PASS bin slide does not grow with distance | d=3.0 slide=1.94 previous=2.92
+PROBE PASS bin d=3.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS bin d=3.0 comes to rest | ticks=49
+PROBE PASS bin d=4.0 starts at shove x falloff | v0=3.94 expected=3.94
+PROBE PASS bin slide does not grow with distance | d=4.0 slide=1.08 previous=1.94
+PROBE PASS bin d=4.0 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS bin d=4.0 comes to rest | ticks=38
+PROBE PASS bin d=4.9 starts at shove x falloff | v0=2.42 expected=2.42
+PROBE PASS bin slide does not grow with distance | d=4.9 slide=0.47 previous=1.08
+PROBE PASS bin d=4.9 stays on the floor and upright | dy=0.000000 tilt=0.000000
+PROBE PASS bin d=4.9 comes to rest | ticks=26
+PROBE INFO slide bin d=0.3:3.99m(66t) d=1.0:3.99m(66t) d=2.0:2.92m(58t) d=3.0:1.94m(49t) d=4.0:1.08m(38t) d=4.9:0.47m(26t)
+PROBE PASS bin slides a few metres at the centre | 3.99 m (want 3.0-5.0)
+PROBE PASS bin still moves visibly at the edge of the blast | 0.47 m
+PROBE PASS spin follows the side of the blast centre | +z side 135.4 deg/s, -z side -135.4 deg/s
+PROBE PASS an off-centre blast spins more than a centred one | centre -90.0, off 135.4
+PROBE PASS a dead-centre blast still spins (seeded sign) | -90.0 deg/s
+PROBE PASS spin is capped by the data
+PROBE PASS dead-centre spin is the centre share of the spin x falloff | -90.0 deg/s
+PROBE PASS a second blast on a sliding prop adds, under the cap | 6.31 -> 12.00 (cap 12.0)
+PROBE PASS a weaker second blast adds exactly its own shove to the velocity | gain 3.325 expected 3.325 (falloff 0.443)
+PROBE PASS two blasts slide the prop further than one | two 4.87 m, one 2.86 m
+PROBE PASS the knock cooldown is on after a knock
+PROBE PASS a blast shoves a prop that is in its knock cooldown | 7.57 -> 12.00
+PROBE PASS table vs wall: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS table vs wall: stopped at the face | reach=5.857 limit=5.850 tolerance=0.019
+PROBE PASS table vs wall: it did move toward it | net 5.26 m toward it
+PROBE PASS table vs wall: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS table vs wall: speed never above the cap | peak 7.55
+PROBE PASS table vs thin_wall: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS table vs thin_wall: stopped at the face | reach=5.979 limit=5.975 tolerance=0.019
+PROBE PASS table vs thin_wall: it did move toward it | net 5.39 m toward it
+PROBE PASS table vs thin_wall: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS table vs thin_wall: speed never above the cap | peak 8.12
+PROBE PASS table vs bench: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS table vs bench: stopped at the face | reach=3.759 limit=3.750 tolerance=0.019
+PROBE PASS table vs bench: it did move toward it | net 3.16 m toward it
+PROBE PASS table vs bench: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS table vs bench: speed never above the cap | peak 6.84
+PROBE PASS table vs pillar: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS table vs pillar: it did move toward it | net 14.34 m toward it
+PROBE PASS table vs pillar: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS table vs pillar: speed never above the cap | peak 7.48
+PROBE PASS railing vs wall: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS railing vs wall: stopped at the face | reach=5.854 limit=5.850 tolerance=0.024
+PROBE PASS railing vs wall: it did move toward it | net 5.80 m toward it
+PROBE PASS railing vs wall: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS railing vs wall: speed never above the cap | peak 8.27
+PROBE PASS railing vs thin_wall: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS railing vs thin_wall: stopped at the face | reach=5.988 limit=5.975 tolerance=0.024
+PROBE PASS railing vs thin_wall: it did move toward it | net 5.92 m toward it
+PROBE PASS railing vs thin_wall: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS railing vs thin_wall: speed never above the cap | peak 6.92
+PROBE PASS railing vs bench: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS railing vs bench: stopped at the face | reach=3.753 limit=3.750 tolerance=0.024
+PROBE PASS railing vs bench: it did move toward it | net 3.70 m toward it
+PROBE PASS railing vs bench: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS railing vs bench: speed never above the cap | peak 8.15
+PROBE PASS railing vs pillar: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS railing vs pillar: it did move toward it | net 14.67 m toward it
+PROBE PASS railing vs pillar: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS railing vs pillar: speed never above the cap | peak 9.69
+PROBE PASS bin vs wall: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS bin vs wall: stopped at the face | reach=5.858 limit=5.850 tolerance=0.024
+PROBE PASS bin vs wall: it did move toward it | net 5.44 m toward it
+PROBE PASS bin vs wall: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS bin vs wall: speed never above the cap | peak 9.17
+PROBE PASS bin vs thin_wall: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS bin vs thin_wall: stopped at the face | reach=5.982 limit=5.975 tolerance=0.024
+PROBE PASS bin vs thin_wall: it did move toward it | net 5.60 m toward it
+PROBE PASS bin vs thin_wall: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS bin vs thin_wall: speed never above the cap | peak 9.35
+PROBE PASS bin vs bench: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS bin vs bench: stopped at the face | reach=3.759 limit=3.750 tolerance=0.024
+PROBE PASS bin vs bench: it did move toward it | net 3.42 m toward it
+PROBE PASS bin vs bench: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS bin vs bench: speed never above the cap | peak 8.78
+PROBE PASS bin vs pillar: never inside geometry after 14 blasts | overlap ticks=0 worst=
+PROBE PASS bin vs pillar: it did move toward it | net 14.72 m toward it
+PROBE PASS bin vs pillar: on the floor, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS bin vs pillar: speed never above the cap | peak 11.58
+PROBE PASS ledge_table_0: no corner past the balcony edge in 14 blasts | worst corner -0.0379 m beyond the edge
+PROBE PASS ledge_table_0: footprint on ground at rest
+PROBE PASS ledge_table_0: never moved vertically, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS ledge_table_0: not inside geometry
+PROBE PASS ledge_railing_0: no corner past the balcony edge in 14 blasts | worst corner -0.0308 m beyond the edge
+PROBE PASS ledge_railing_0: footprint on ground at rest
+PROBE PASS ledge_railing_0: never moved vertically, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS ledge_railing_0: not inside geometry
+PROBE PASS ledge_bin_0: no corner past the balcony edge in 14 blasts | worst corner -0.0302 m beyond the edge
+PROBE PASS ledge_bin_0: footprint on ground at rest
+PROBE PASS ledge_bin_0: never moved vertically, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS ledge_bin_0: not inside geometry
+PROBE PASS ledge_railing_90: no corner past the balcony edge in 14 blasts | worst corner -0.0309 m beyond the edge
+PROBE PASS ledge_railing_90: footprint on ground at rest
+PROBE PASS ledge_railing_90: never moved vertically, upright, at rest | dy=0.000000 tilt=0.000000 rested=true
+PROBE PASS ledge_railing_90: not inside geometry
+PROBE PASS table shoved straight at the edge stops at it, not short, not over | gap 0.035 m, moved 1.43 m, yaw 10.7 deg
+PROBE PASS railing shoved straight at the edge stops at it, not short, not over | gap 0.034 m, moved 0.67 m, yaw -7.3 deg
+PROBE PASS bin shoved straight at the edge stops at it, not short, not over | gap 0.032 m, moved 0.70 m, yaw 3.0 deg
+PROBE PASS three railings side by side at the edge, 14 blasts: no corner past the edge, all on ground | worst corner -0.0301 m beyond the edge, 14.0 m moved in all
+PROBE PASS a shove at a shallow angle slides along the edge, not off it | along 2.21 m, worst corner -0.0346 m
+PROBE PASS table pushed at walking speed toward the edge stops at it | moved 0.51 m, worst corner -0.0302 m
+PROBE PASS railing pushed at walking speed toward the edge stops at it | moved 1.92 m, worst corner -0.0302 m
+PROBE PASS control: with nothing in between the prop is shoved | 1.77 m
+PROBE PASS a wall between the blast and the prop: it does not move | moved 0.0000 m, listed=false
+PROBE PASS a bench between the blast and the prop: it does not move | moved 0.0000 m, listed=false
+PROBE PASS a pillar between the blast and the prop: it does not move | moved 0.0000 m, listed=false
+PROBE PASS prop 4.8 m from the blast, radius 5.00: shoved | moved 0.348 m
+PROBE PASS prop 5.3 m from the blast, radius 5.00: left alone | moved 0.000 m
+PROBE PASS prop 5.8 m from the blast, radius 5.00: left alone | moved 0.000 m
+PROBE PASS prop 5.8 m from the blast, radius 6.50: shoved | moved 0.499 m
+PROBE PASS prop 7.4 m from the blast, radius 6.50: left alone | moved 0.000 m
+PROBE INFO world time: scale 1.0 -> 55 ticks, 2.86 m, delta 0.0167; scale 0.5 -> 110 ticks, 2.91 m, delta 0.0083
+PROBE PASS the shove speed does not depend on the time scale | 7.500 vs 7.500
+PROBE PASS at half speed the slide takes twice the physics ticks | ratio 2.00
+PROBE PASS at half speed the slide goes the same distance | 2.91 vs 2.86 m
+PROBE INFO canteen: 16 pushable props, level ready after 1 ticks
+PROBE PASS canteen has pushable props | 16
+PROBE PASS canteen: every prop stands on ground at the start (the ledge check never freezes one) | 0 without
+PROBE INFO canteen first blast at (-3.53383, 1.2802, 3.58773) shoved 2 props (nearest 1.06 m)
+PROBE INFO canteen sweep: 24 blasts, 12 props moved more than 0.2 m, peak speed 7.29 m/s, 65 pushed signals
+PROBE PASS canteen: the blasts moved props | 12 props
+PROBE PASS canteen: no prop ended up inside static geometry in 24 blasts | 0 overlap ticks
+PROBE PASS canteen: props never sank into each other | 0 overlap ticks
+PROBE PASS canteen: nothing moved vertically or tilted | dy=0.000000 tilt=0.000000
+PROBE PASS canteen: every prop stayed inside the level bounds | 0 corners out, bounds [P: (-10.68867, -27.83256, -34.12889), S: (30.61663, 40.53256, 72.6543)]
+PROBE INFO canteen: 0 props rest with a support point inside the 0.03 m margin (the footprint itself is on ground)
+PROBE PASS canteen: every prop ends with its whole footprint on ground (none hangs over a ledge) | 0 without
+PROBE PASS canteen: speed never above the cap | 7.29
+PROBE PASS canteen: every prop comes to rest
+PROBE PASS canteen: bottles and bowls ride on their moved tables | 32 decor nodes, 24 on a table that moved
+PROBE INFO canteen whole-tick wall ms (physics step, all nodes and this probe's own checks; read with --fixed-fps 60): props moving avg=1.363 max=4.185; all resting avg=0.967 max=1.989
+PROBE PASS canteen: no frame drop while props slide (whole-tick wall time, 10 ms limit) | props moving: avg 1.36 ms, max 4.18 ms; all resting: avg 0.97 ms, max 1.99 ms
+PROBE INFO plaza: 37 pushable props, level ready after 1 ticks
+PROBE PASS plaza has pushable props | 37
+PROBE PASS plaza: every prop stands on ground at the start (the ledge check never freezes one) | 0 without
+PROBE INFO plaza first blast at (-0.882421, 8.397902, 10.63565) shoved 2 props (nearest 1.63 m)
+PROBE INFO plaza sweep: 16 blasts, 18 props moved more than 0.2 m, peak speed 8.28 m/s, 35 pushed signals
+PROBE PASS plaza: the blasts moved props | 18 props
+PROBE PASS plaza: no prop ended up inside static geometry in 16 blasts | 0 overlap ticks
+PROBE PASS plaza: props never sank into each other | 0 overlap ticks
+PROBE PASS plaza: nothing moved vertically or tilted | dy=0.000000 tilt=0.000000
+PROBE PASS plaza: every prop stayed inside the level bounds | 0 corners out, bounds [P: (-44.16262, -0.277526, -41.30285), S: (88.25998, 78.80879, 78.16099)]
+PROBE INFO plaza: 1 props rest with a support point inside the 0.03 m margin (the footprint itself is on ground)
+PROBE PASS plaza: every prop ends with its whole footprint on ground (none hangs over a ledge) | 0 without
+PROBE PASS plaza: speed never above the cap | 8.28
+PROBE PASS plaza: every prop comes to rest
+PROBE INFO plaza navigation: 31 carving props; the sweep's 16 blasts made 1 bakes (35 pushed signals)
+PROBE INFO plaza group 1: blast at (3.367851, 16.803, -28.47007) reached 3 railings, 3 moved 0.3 m or more, 3 pushed signals, 1 re-bakes
+PROBE PASS plaza group 1: the blast moved several railings at once | 3 moved
+PROBE PASS plaza group 1: one navigation re-bake for the settled group, not one per railing | 1 re-bakes for 3 railings
+PROBE PASS plaza group 1: the re-bake has finished
+PROBE INFO plaza group 2: blast at (-1.691714, 16.797, -28.86411) reached 2 railings, 2 moved 0.3 m or more, 2 pushed signals, 1 re-bakes
+PROBE PASS plaza group 2: one navigation re-bake for the settled group, not one per railing | 1 re-bakes for 2 railings
+PROBE PASS plaza group 2: the re-bake has finished
+PROBE INFO plaza whole-tick wall ms (physics step, all nodes and this probe's own checks; read with --fixed-fps 60): props moving avg=1.437 max=5.335; all resting avg=1.075 max=2.316
+PROBE PASS plaza: no frame drop while props slide (whole-tick wall time, 10 ms limit) | props moving: avg 1.44 ms, max 5.33 ms; all resting: avg 1.07 ms, max 2.32 ms
+PROBE TOTAL checks=208 pass=208 fail=0

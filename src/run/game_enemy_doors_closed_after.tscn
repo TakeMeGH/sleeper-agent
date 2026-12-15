@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/enemy_doors_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"canteen"
+metadata/tutorial_step = "none"
+
+[node name="EnemyDoorsCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"closed_after"
+door_name = &"DoorNW"
+view_out = 3.5
+view_across = 2.0
+hold_depth = -0.3
+release_after = 210
+lure_across = -4.0
+refreeze_depth = 2.2

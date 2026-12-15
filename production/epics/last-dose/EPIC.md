@@ -11,11 +11,13 @@ A first-person shooter against waves of armed humans where your heart is the clo
 
 ## Scope
 
-The brief's MVP list, in its Build order. Out of scope is the brief's own list: multiplayer, more than 2 substances, more than 2 levels / 3 enemy types / 7 guns, permanent upgrades, unlocks and save files, crafting, story and a full settings menu.
+The brief's MVP list, in its Build order. Out of scope is the brief's own list: multiplayer, more than 2 substances, more than 2 levels / 3 enemy types / 8 guns, permanent upgrades, unlocks and save files, crafting, story and a full settings menu.
 
 Stories 011–023 cover the port-parity items (brief MVP features 12–24), added 2026-11-25 from the Unity version's later stories. The brief's *Art & audio direction* is covered by stories 012–014.
 
 Stories 024–029 cover the in-run economy (brief MVP features 25–30), added 2026-11-29: points with a heart bonus, three gun slots, buy stations, the weapon box, four new guns and doors to new areas. Each story carries its own feel criteria.
+
+Stories 041–043, added 2026-12-13: gun sway, projectile bullets (brief MVP features 41 and 42), and a bug story for the plaza floor fall. Online co-op (brief MVP feature 43) moved into scope the same day and is its own epic, `production/epics/multiplayer/`.
 
 This is a Godot port of a game already built in Unity. The Unity version is a reference for behaviour, not code to translate.
 
@@ -26,25 +28,25 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 001 | Weapons pass: first-person view, pistol, SMG, shotgun | Logic | Complete | N/A |
 | 002 | Heart rate, five zones, passing out and heart attack | Logic | Complete | N/A |
 | 003 | Coffee and cigarette, held to consume | Logic | Complete | N/A |
-| 004 | Two-handed viewmodel and consuming in first person | Visual/Feel | Ready | N/A |
+| 004 | Two-handed viewmodel and consuming in first person | Visual/Feel | Complete | N/A |
 | 005 | Status-bar HUD | UI | Complete | N/A |
 | 006 | Shift: slow motion and superspeed | Logic | Complete | N/A |
-| 007 | Dive | Visual/Feel | In Progress | N/A |
+| 007 | Dive | Visual/Feel | Complete | N/A |
 | 008 | Human enemies and the wave mix | Logic | Complete | N/A |
 | 009 | Canteen and plaza levels, waves, exit and rotation | Integration | Complete | N/A |
 | 010 | Run-end screen and restart | UI | Complete | N/A |
-| 011 | Shooting feel: recoil, flash, impacts, blood, hit feedback, arms | Visual/Feel | Ready | N/A |
-| 012 | Audio: guns, impacts, substances, heart rate, footsteps, music | Visual/Feel | Ready | N/A |
-| 013 | Ability screen feel: slow-motion and superspeed look | Visual/Feel | Ready | N/A |
-| 014 | Heart-rate vignette and field of view | Visual/Feel | In Progress | N/A |
+| 011 | Shooting feel: recoil, flash, impacts, blood, hit feedback, arms | Visual/Feel | Complete | N/A |
+| 012 | Audio: guns, impacts, substances, heart rate, footsteps, music | Visual/Feel | Complete | N/A |
+| 013 | Ability screen feel: slow-motion and superspeed look | Visual/Feel | Complete | N/A |
+| 014 | Heart-rate vignette and field of view | Visual/Feel | Complete | N/A |
 | 015 | Hit direction arcs and danger countdown on the crosshair | UI | Complete | N/A |
 | 016 | Slow-motion player edge | Integration | Complete | N/A |
-| 017 | The dive clears obstacles | Visual/Feel | Ready | N/A |
-| 018 | Death and loading flow: collapse, fades, tip | Visual/Feel | In Progress | N/A |
+| 017 | The dive clears obstacles | Visual/Feel | Complete | N/A |
+| 018 | Death and loading flow: collapse, fades, tip | Visual/Feel | Complete | N/A |
 | 019 | Enemy variety: group spawns and ranged gun variants | Logic | Complete | N/A |
-| 020 | Human enemy models and animations | Visual/Feel | Ready | N/A |
+| 020 | Human enemy models and animations | Visual/Feel | Complete | N/A |
 | 021 | Enemies push tables aside | Integration | Complete | N/A |
-| 022 | Canteen and plaza art, asset port and shaders | Visual/Feel | Ready | N/A |
+| 022 | Canteen and plaza art, asset port and shaders | Visual/Feel | Complete | N/A |
 | 023 | Tutorial in the gameplay | Integration | Complete | N/A |
 | 024 | Points: earning, the heart bonus and the points feel | Logic | Complete | N/A |
 | 025 | Three gun slots: the fixed pistol and two free slots | Logic | Complete | N/A |
@@ -57,3 +59,12 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 032 | Overdose: the rare jackpot that upgrades the gun | Integration | Complete | N/A |
 | 033 | Slot machine upgrades: Tier Luck and Line Luck | Integration | Complete | N/A |
 | 034 | Max Ammo: a rare power-up replaces enemy ammo drops | Integration | Complete | N/A |
+| 035 | Grenade launcher: a Legendary gun whose grenades explode on impact | Integration | Complete | N/A |
+| 036 | Grenade blasts shove canteen tables and plaza railings | Integration | Complete | N/A |
+| 037 | Slow motion as a zone: a bubble of slow time instead of slowing the whole game | Integration | Complete | N/A |
+| 038 | Upgrade cards between waves: pick one of three | Integration | Complete | N/A |
+| 039 | Blasted props tumble with real physics, and railings can fall off the balcony | Integration | Complete | N/A |
+| 040 | Enemy doors stay open until their enemies are out, and the player never goes through | Integration | Complete | N/A |
+| 041 | Gun sway: the gun lags behind a turn, tilts into a strafe and bobs while walking | Visual/Feel | Complete | N/A |
+| 042 | Projectile bullets: every bullet flies, can be seen, and slows inside a slow-motion zone | Integration | Complete | N/A |
+| 043 | Bug: an enemy spawned at the plaza's north end can fall through the floor | Integration | Complete | N/A |

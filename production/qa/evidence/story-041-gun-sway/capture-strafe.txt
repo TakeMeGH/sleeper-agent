@@ -1,0 +1,66 @@
+CAPTURE mode strafe, level ready at process frame 0, movie frame 0; motion starts 45 frames later; sway on
+CAPTURE waves stopped, mouse look off at process frame 1
+CAPTURE strafe start (the rest pose) at movie frame 45, process frame 45
+CAPTURE t=0.033 movie frame 45 process frame 45: sway pitch 0.000 yaw 0.000 roll 0.000 deg, offset (0.0000, 0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=0.067 movie frame 46 process frame 46: sway pitch 0.000 yaw 0.000 roll -0.201 deg, offset (0.0001, 0.0001, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.100 movie frame 47 process frame 47: sway pitch 0.000 yaw 0.000 roll -0.643 deg, offset (0.0006, 0.0007, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.133 movie frame 48 process frame 48: sway pitch 0.000 yaw 0.000 roll -1.158 deg, offset (0.0017, 0.0019, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.167 movie frame 49 process frame 49: sway pitch 0.000 yaw 0.000 roll -1.648 deg, offset (0.0034, 0.0033, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.200 movie frame 50 process frame 50: sway pitch 0.000 yaw 0.000 roll -2.066 deg, offset (0.0057, 0.0044, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.233 movie frame 51 process frame 51: sway pitch 0.000 yaw 0.000 roll -2.397 deg, offset (0.0080, 0.0046, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.267 movie frame 52 process frame 52: sway pitch 0.000 yaw 0.000 roll -2.641 deg, offset (0.0102, 0.0034, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.300 movie frame 53 process frame 53: sway pitch 0.000 yaw 0.000 roll -2.812 deg, offset (0.0116, 0.0010, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.333 movie frame 54 process frame 54: sway pitch 0.000 yaw 0.000 roll -2.923 deg, offset (0.0119, -0.0020, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.367 movie frame 55 process frame 55: sway pitch 0.000 yaw 0.000 roll -2.991 deg, offset (0.0114, -0.0047, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.400 movie frame 56 process frame 56: sway pitch 0.000 yaw 0.000 roll -3.027 deg, offset (0.0105, -0.0068, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.433 movie frame 57 process frame 57: sway pitch 0.000 yaw 0.000 roll -3.042 deg, offset (0.0092, -0.0079, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.467 movie frame 58 process frame 58: sway pitch 0.000 yaw 0.000 roll -3.045 deg, offset (0.0076, -0.0079, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.500 movie frame 59 process frame 59: sway pitch 0.000 yaw 0.000 roll -3.041 deg, offset (0.0058, -0.0068, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.533 movie frame 60 process frame 60: sway pitch 0.000 yaw 0.000 roll -3.034 deg, offset (0.0037, -0.0047, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.567 movie frame 61 process frame 61: sway pitch 0.000 yaw 0.000 roll -3.027 deg, offset (0.0015, -0.0020, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.600 movie frame 62 process frame 62: sway pitch 0.000 yaw 0.000 roll -3.019 deg, offset (-0.0008, 0.0010, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.633 movie frame 63 process frame 63: sway pitch 0.000 yaw 0.000 roll -3.013 deg, offset (-0.0030, 0.0039, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.667 movie frame 64 process frame 64: sway pitch 0.000 yaw 0.000 roll -3.008 deg, offset (-0.0051, 0.0062, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.700 movie frame 65 process frame 65: sway pitch 0.000 yaw 0.000 roll -3.005 deg, offset (-0.0071, 0.0076, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.733 movie frame 66 process frame 66: sway pitch 0.000 yaw 0.000 roll -3.002 deg, offset (-0.0087, 0.0080, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.767 movie frame 67 process frame 67: sway pitch 0.000 yaw 0.000 roll -3.001 deg, offset (-0.0101, 0.0072, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.800 movie frame 68 process frame 68: sway pitch 0.000 yaw 0.000 roll -3.000 deg, offset (-0.0112, 0.0055, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.833 movie frame 69 process frame 69: sway pitch 0.000 yaw 0.000 roll -3.000 deg, offset (-0.0118, 0.0029, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.867 movie frame 70 process frame 70: sway pitch 0.000 yaw 0.000 roll -2.999 deg, offset (-0.0120, 0.0000, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.900 movie frame 71 process frame 71: sway pitch 0.000 yaw 0.000 roll -2.999 deg, offset (-0.0118, -0.0029, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.933 movie frame 72 process frame 72: sway pitch 0.000 yaw 0.000 roll -2.999 deg, offset (-0.0112, -0.0055, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=0.967 movie frame 73 process frame 73: sway pitch 0.000 yaw 0.000 roll -2.999 deg, offset (-0.0101, -0.0072, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=1.000 movie frame 74 process frame 74: sway pitch 0.000 yaw 0.000 roll -3.000 deg, offset (-0.0087, -0.0080, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=1.033 movie frame 75 process frame 75: sway pitch 0.000 yaw 0.000 roll -3.000 deg, offset (-0.0071, -0.0076, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=1.067 movie frame 76 process frame 76: sway pitch 0.000 yaw 0.000 roll -3.000 deg, offset (-0.0051, -0.0062, 0.0000) m, ground speed 5.00 m/s on floor true
+CAPTURE t=1.100 movie frame 77 process frame 77: sway pitch 0.000 yaw 0.000 roll -2.799 deg, offset (-0.0047, -0.0057, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.133 movie frame 78 process frame 78: sway pitch 0.000 yaw 0.000 roll -2.357 deg, offset (-0.0038, -0.0046, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.167 movie frame 79 process frame 79: sway pitch 0.000 yaw 0.000 roll -1.842 deg, offset (-0.0026, -0.0031, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.200 movie frame 80 process frame 80: sway pitch 0.000 yaw 0.000 roll -1.352 deg, offset (-0.0013, -0.0016, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.233 movie frame 81 process frame 81: sway pitch 0.000 yaw 0.000 roll -0.934 deg, offset (-0.0004, -0.0005, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.267 movie frame 82 process frame 82: sway pitch 0.000 yaw 0.000 roll -0.603 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.300 movie frame 83 process frame 83: sway pitch 0.000 yaw 0.000 roll -0.359 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.333 movie frame 84 process frame 84: sway pitch 0.000 yaw 0.000 roll -0.188 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.367 movie frame 85 process frame 85: sway pitch 0.000 yaw 0.000 roll -0.077 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.400 movie frame 86 process frame 86: sway pitch 0.000 yaw 0.000 roll -0.009 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.433 movie frame 87 process frame 87: sway pitch 0.000 yaw 0.000 roll 0.027 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.467 movie frame 88 process frame 88: sway pitch 0.000 yaw 0.000 roll 0.042 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.500 movie frame 89 process frame 89: sway pitch 0.000 yaw 0.000 roll 0.045 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.533 movie frame 90 process frame 90: sway pitch 0.000 yaw 0.000 roll 0.041 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.567 movie frame 91 process frame 91: sway pitch 0.000 yaw 0.000 roll 0.034 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.600 movie frame 92 process frame 92: sway pitch 0.000 yaw 0.000 roll 0.027 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.633 movie frame 93 process frame 93: sway pitch 0.000 yaw 0.000 roll 0.019 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.667 movie frame 94 process frame 94: sway pitch 0.000 yaw 0.000 roll 0.013 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.700 movie frame 95 process frame 95: sway pitch 0.000 yaw 0.000 roll 0.008 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.733 movie frame 96 process frame 96: sway pitch 0.000 yaw 0.000 roll 0.005 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.767 movie frame 97 process frame 97: sway pitch 0.000 yaw 0.000 roll 0.002 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.800 movie frame 98 process frame 98: sway pitch 0.000 yaw 0.000 roll 0.001 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.833 movie frame 99 process frame 99: sway pitch 0.000 yaw 0.000 roll 0.000 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.867 movie frame 100 process frame 100: sway pitch 0.000 yaw 0.000 roll -0.000 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.900 movie frame 101 process frame 101: sway pitch 0.000 yaw 0.000 roll -0.001 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.933 movie frame 102 process frame 102: sway pitch 0.000 yaw 0.000 roll -0.001 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=1.967 movie frame 103 process frame 103: sway pitch 0.000 yaw 0.000 roll -0.001 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE t=2.000 movie frame 104 process frame 104: sway pitch 0.000 yaw 0.000 roll -0.001 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true
+CAPTURE SHOT strafe roll at 0.50 s: -3.0344 deg at movie frame 60 (process frame 60)
+CAPTURE strafe done at movie frame 105 (quit after this)
+CAPTURE t=2.033 movie frame 105 process frame 105: sway pitch 0.000 yaw 0.000 roll -0.000 deg, offset (-0.0000, -0.0000, 0.0000) m, ground speed 0.00 m/s on floor true

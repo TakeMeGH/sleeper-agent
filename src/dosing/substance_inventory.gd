@@ -6,6 +6,11 @@ extends Node
 const KIND_COFFEE: StringName = &"coffee"
 const KIND_CIGARETTE: StringName = &"cigarette"
 const KINDS: Array[StringName] = [KIND_COFFEE, KIND_CIGARETTE]
+## Upgrade stat keys are the substance kind plus one of these suffixes (e.g. coffee.max_count).
+const STAT_RAMP_SUFFIX: String = ".ramp_bpm_per_second"
+const STAT_MAX_COUNT_SUFFIX: String = ".max_count"
+## Card id whose pick grants one unit of every kind (story 038).
+const CARD_DEEP_POCKETS: StringName = &"deep_pockets"
 
 ## Emitted when a count changes (use, add, cap).
 signal count_changed(kind: StringName, count: int)
@@ -32,6 +37,9 @@ func _ready() -> void:
 		_data[s.kind] = s
 		_counts[s.kind] = s.start_count
 		_progress[s.kind] = 0.0
+	var run_upgrades: RunUpgrades = RunUpgrades.find_for(self)
+	if run_upgrades != null:
+		run_upgrades.upgrade_picked.connect(_on_upgrade_picked)
 
 
 func _physics_process(delta: float) -> void:
@@ -63,7 +71,9 @@ func tick(delta: float, coffee_held: bool, cigarette_held: bool) -> void:
 		return
 	var d: SubstanceData = _data[_active]
 	if heart_rate != null:
-		heart_rate.change_rate(d.bpm_per_second(_held_time) * delta)
+		var ramp_key: StringName = StringName(String(_active) + STAT_RAMP_SUFFIX)
+		var rate: float = RunUpgrades.apply_to(self, ramp_key, d.bpm_per_second(_held_time))
+		heart_rate.change_rate(rate * delta)
 	_held_time += delta
 	_progress[_active] += delta
 	if _progress[_active] >= d.seconds_per_item:
@@ -81,16 +91,31 @@ func add_substance(kind: StringName, amount: int) -> int:
 	if not _data.has(kind) or amount <= 0:
 		return 0
 	var before: int = _counts[kind]
-	_counts[kind] = mini(before + amount, _data[kind].max_count)
+	_counts[kind] = mini(before + amount, get_max_count(kind))
 	var added: int = _counts[kind] - before
 	if added > 0:
 		count_changed.emit(kind, _counts[kind])
 	return added
 
 
+## Ends a hold in progress exactly as letting go does: consume_ended is emitted, nothing is spent and
+## nothing is lost (hold progress toward the next unit is kept). Does nothing when not consuming.
+func stop_consuming() -> void:
+	_stop()
+
+
 ## Units left of kind (0 for unknown kind).
 func get_count(kind: StringName) -> int:
 	return _counts.get(kind, 0)
+
+
+## Cap on the count of kind with the run's upgrades applied (the data's max_count when there are none).
+## 0 for unknown kind.
+func get_max_count(kind: StringName) -> int:
+	if not _data.has(kind):
+		return 0
+	var key: StringName = StringName(String(kind) + STAT_MAX_COUNT_SUFFIX)
+	return roundi(RunUpgrades.apply_to(self, key, float(_data[kind].max_count)))
 
 
 ## Progress 0-1 toward using up the current unit of kind.
@@ -127,3 +152,10 @@ func _stop() -> void:
 	_active = &""
 	_held_time = 0.0
 	consume_ended.emit(kind)
+
+
+func _on_upgrade_picked(card: UpgradeCardData, _level: int) -> void:
+	if card.id != CARD_DEEP_POCKETS:
+		return
+	for kind: StringName in KINDS:
+		add_substance(kind, 1)

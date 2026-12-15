@@ -24,4 +24,4 @@ Story 011 replaces the placeholder arms with real arm motion.
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

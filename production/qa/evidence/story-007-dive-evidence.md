@@ -1,7 +1,7 @@
 # Story 007: Dive — Visual/Feel evidence
 
 > **Story**: `production/epics/last-dose/story-007-dive.md`
-> **Status**: waiting on sign-off (story stays In Progress)
+> **Status**: signed off by Abdul on 2026-12-13, after playing the game on Windows.
 > **Captured**: 2026-11-26, Godot 4.7.2, windowed Movie Maker 1280x720 @ 60 fps
 > **Capture scenes**: `src/player/test_range_dive_{launch,airborne,slide}.tscn`. Each dives at physics frame 10 with input (1,-1) (right-forward), holds the SMG trigger through the dive, and runs for 18 / 30 / 46 frames.
 
@@ -55,5 +55,7 @@ Extra: with the head at -89° pitch, the minimum of head plus camera pitch durin
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
-- [ ] Approved — dive state machine plays without stuck states (name, date)
+Story 037 later changed the dive's slow-motion hang: it now applies while the player is inside their own slow-motion zone. This sign-off is for the dive as it plays now.
+
+- [x] Approved — art/feel (Abdul, 2026-12-13)
+- [x] Approved — dive state machine plays without stuck states (Abdul, 2026-12-13)

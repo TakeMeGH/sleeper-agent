@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Body (receiver, drum rings, sights)"
+albedo_color = Color(0.6, 0.6, 0.58, 1)
+roughness = 1.0

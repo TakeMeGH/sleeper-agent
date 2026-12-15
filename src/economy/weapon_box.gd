@@ -4,7 +4,8 @@ extends BuyStation
 ## grade and a grid that shows them), the reels spin and stop on the grid, the decided gun rises above the cabinet
 ## in its tier colour with a label and is offered.
 ## States: IDLE -> ROLLING -> OFFERING -> CLOSING -> IDLE. Hold interact again during the offer to take the gun.
-## Runs on world time (_process delta is already scaled by Engine.time_scale; the box never writes it).
+## Runs on world time (_process delta is already scaled by Engine.time_scale; the box never writes it). Story 037: that
+## scale is now only the kill hitstop; slow-motion zones do not slow the box (normal time, like every buy station).
 
 enum State { IDLE, ROLLING, OFFERING, CLOSING }
 

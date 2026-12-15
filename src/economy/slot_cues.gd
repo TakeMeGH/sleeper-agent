@@ -27,7 +27,9 @@ var _idle_base_db: float = 0.0
 var _voices: Array[AudioStreamPlayer3D] = []
 var _voice_next: int = 0
 var _loop_voice: AudioStreamPlayer3D
-## Base pitch (before Engine.time_scale) of each voice, so a running sound follows slow motion starting or ending.
+## Base pitch (before Engine.time_scale) of each voice, so a running sound follows a hitstop starting or ending. Story 037:
+## slow motion no longer sets Engine.time_scale (it is a zone), and the box is exempt from zones (BuyStation), so
+## only the kill hitstop still bends these voices.
 var _base_pitch: Dictionary[AudioStreamPlayer3D, float] = {}
 var _last_time_scale: float = 1.0
 var _loop_fade_t: float = -1.0

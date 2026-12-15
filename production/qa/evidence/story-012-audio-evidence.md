@@ -3,7 +3,7 @@
 > **Story**: `production/epics/last-dose/story-012-audio.md`
 > **Type**: Visual/Feel
 > **Date**: 2026-11-26
-> **Status**: waiting on sign-off. Nothing has been listened to yet; every check below is a probe log of which stream played, not a hearing test.
+> **Status**: signed off by Abdul on 2026-12-13, after playing the game on Windows. The checks below were heard in play.
 
 ## Evidence files
 
@@ -34,17 +34,17 @@ Known minor issues from the engine check, left as they are:
 
 ## Listening checklist (the person's)
 
-- [ ] Pistol, SMG and shotgun shots each distinct; SMG auto fire not obviously repetitive
-- [ ] Shotgun low thump audible
-- [ ] Dry click on an empty gun with no spare ammo
-- [ ] Reload: magazine out, magazine in, rack land on the motion
-- [ ] Flesh hit comes from the enemy's position; kill is heavier; one blast = one flesh/kill
-- [ ] Surface impacts on walls and floor, with variety
-- [ ] Coffee and cigarette loops while held, short fade on release, used-up blip
-- [ ] Heart loops: silent at a normal rate, growing toward 10 and 190, fade at run end
-- [ ] Footsteps while walking, stop cleanly; one landing thud after a dive or a long fall
-- [ ] Combat music; boss music crossfades in and back out after the boss dies; no pops
+- [x] Pistol, SMG and shotgun shots each distinct; SMG auto fire not obviously repetitive
+- [x] Shotgun low thump audible
+- [x] Dry click on an empty gun with no spare ammo
+- [x] Reload: magazine out, magazine in, rack land on the motion
+- [x] Flesh hit comes from the enemy's position; kill is heavier; one blast = one flesh/kill
+- [x] Surface impacts on walls and floor, with variety
+- [x] Coffee and cigarette loops while held, short fade on release, used-up blip
+- [x] Heart loops: silent at a normal rate, growing toward 10 and 190, fade at run end
+- [x] Footsteps while walking, stop cleanly; one landing thud after a dive or a long fall
+- [x] Combat music; boss music crossfades in and back out after the boss dies; no pops
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

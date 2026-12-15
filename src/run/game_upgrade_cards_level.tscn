@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/upgrade_cards_capture.gd" id="2_cap"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="3_card"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/slow_burn.tres" id="4_burn"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/thick_skin.tres" id="5_skin"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+debug_keep_heart_rate = 70.0
+
+[node name="UpgradeCardsCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"level"
+draw_seed = 105
+pre_picks = Array[ExtResource("3_card")]([ExtResource("4_burn"), ExtResource("4_burn"), ExtResource("5_skin")])

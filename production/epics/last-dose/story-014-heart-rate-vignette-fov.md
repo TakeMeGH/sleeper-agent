@@ -1,12 +1,12 @@
 # Story 014: Heart-rate vignette and field of view
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -77,7 +77,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/` from the same spot at low, normal, high (190) and high with superspeed + sign-off in `production/qa/evidence/story-014-heart-rate-screen-evidence.md`
 
-**Status**: [x] Created — `production/qa/evidence/story-014-heart-rate-screen-evidence.md` (screenshots + probe), sign-off pending
+**Status**: [x] Created — `production/qa/evidence/story-014-heart-rate-screen-evidence.md` (screenshots + probe), signed off by Abdul 2026-12-13
 
 ---
 
@@ -88,4 +88,19 @@
 
 ## Calls beyond the design
 
-- Low (black) side drawn with Unity URP's Vignette formula (intensity x 3, smoothness x 5, not rounded), the white side with Unity's stretched radial overlay (1.0 = edge middle, inner 0.5, outer 1.05), and the pulse strengthening the effect (1 + depth x (0.5 - 0.5 cos)), all as `HeartRateLook.cs` in the Unity project; the first port used a round alpha overlay with its own low radii and a dimming pulse, which read as missing in play (`heart_rate_vignette.gdshader`, `heart_rate_screen.gd`, `heart_rate_screen_data.gd` `low_style`) · proposed 2026-11-30, waiting on sign-off
+- Low (black) side drawn with Unity URP's Vignette formula (intensity x 3, smoothness x 5, not rounded), the white side with Unity's stretched radial overlay (1.0 = edge middle, inner 0.5, outer 1.05), and the pulse strengthening the effect (1 + depth x (0.5 - 0.5 cos)), all as `HeartRateLook.cs` in the Unity project; the first port used a round alpha overlay with its own low radii and a dimming pulse, which read as missing in play (`heart_rate_vignette.gdshader`, `heart_rate_screen.gd`, `heart_rate_screen_data.gd` `low_style`) · kept 2026-12-13
+- The normal band is 60-100 bpm (`assets/data/ui/heart_rate_screen.tres`, `rest_low_rate` / `rest_high_rate`) · kept 2026-12-13
+- Pulses at 1/s normally and 2/s in the countdown, depth 0.5 and 0.7 (`heart_rate_screen.tres`) · kept 2026-12-13
+- The FOV change is an additive offset at priority 56, on CanvasLayer 2 (above the ability look, below the HUD), stack mode BLEND (`heart_rate_screen.gd`) · kept 2026-12-13
+- The camera-motion scale applies only to this story's FOV change, not to gun punch or superspeed FOV (`heart_rate_screen.gd`) · kept 2026-12-13
+- Data that fails validation is refused and the screen goes neutral, with a logged error (`heart_rate_screen.gd`) · kept 2026-12-13
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 8/8 passing (feel by Abdul's sign-off; criterion 7's slow-motion case is moot since story 037, the RealClock still undoes the hitstop)
+**Deviations** (advisory):
+- Dive-offset stacking, the LARGER stack mode, and shotgun/SMG near-plane clipping at the widest FOV were not captured.
+- The evidence probe numbers predate the 2026-11-30 Unity-matched vignette; the screenshots were re-captured after it.
+- The evidence stamp shows `game.tscn`, `hud.gd` and `viewmodel.gd` changed by later stories; the screen's own files are unchanged.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-014-heart-rate-screen/`; sign-off in `production/qa/evidence/story-014-heart-rate-screen-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)

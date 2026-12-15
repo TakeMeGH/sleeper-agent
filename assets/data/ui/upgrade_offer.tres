@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="UpgradeOfferData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/upgrade_cards/upgrade_offer_data.gd" id="1_data"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/upgrade_deal.wav" id="2_deal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/upgrade_hover.wav" id="3_hover"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/upgrade_pick.wav" id="4_pick"]
+
+[resource]
+script = ExtResource("1_data")
+beat_seconds = 0.8
+deal_gap_seconds = 0.12
+pick_guard_seconds = 0.35
+pick_hold_seconds = 0.55
+resume_physics_frames = 2
+dim_color = Color(0, 0, 0, 1)
+dim_opacity = 0.65
+dim_fade_in_seconds = 0.25
+dim_fade_out_seconds = 0.2
+deal_from_below_pixels = 90.0
+deal_start_scale = 0.85
+deal_seconds = 0.32
+hover_lift_pixels = 10.0
+hover_scale = 1.06
+hover_modulate = Color(1.25, 1.2, 1.1, 1)
+hover_seconds = 0.12
+pick_pulse_scale = 1.14
+pick_flash_color = Color(1.6, 1.45, 1.1, 1)
+pick_pulse_seconds = 0.24
+dismiss_fall_pixels = 160.0
+dismiss_tilt_degrees = 6.0
+dismiss_seconds = 0.3
+header_text = "CHOOSE ONE"
+pick_keycodes = PackedInt32Array(49, 50, 51)
+pip_owned_color = Color(0.78, 0.78, 0.75, 1)
+pip_new_color = Color(1, 0.84, 0.4, 1)
+pip_empty_color = Color(0.3, 0.3, 0.33, 1)
+sound_bus = &"SFX"
+deal_volume_db = -8.0
+hover_volume_db = -14.0
+pick_volume_db = -6.0
+deal_sound = ExtResource("2_deal")
+hover_sound = ExtResource("3_hover")
+pick_sound = ExtResource("4_pick")

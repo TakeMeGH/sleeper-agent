@@ -1,0 +1,29 @@
+CAPTURE mode enemy, level ready at physics frame 1, movie frame 0
+CAPTURE waves stopped (spawner.stop) at physics frame 2
+CAPTURE zone placed via ShiftAbility at (0.2, 0.001, 9.5) radius 8.0 scale 0.30 for 7.0 s, physics frame 21, movie frame 10
+CAPTURE enemy ranged_pistol spawned at (0.2, 0.267401, -4.5), 14.0 m from the player (physics frame 23)
+CAPTURE enemy shot from (0.283496, 0.841724, -1.800529) along (-0.014605, 0.04776, 0.998752) at 60.0 m/s at physics frame 71, movie frame 35
+CAPTURE enemy fire_once launched 1 at physics frame 71, movie frame 35
+CAPTURE bullets at physics frame 71, movie frame 35: live 1: E (0.3, 0.8, -1.8) 60.0 m/s x1.00
+CAPTURE bullets at physics frame 72, movie frame 36: live 1: E (0.3, 0.9, -0.8) 60.0 m/s x1.00
+CAPTURE player stepped 2.5 m aside to (-2.299733, 0.267401, 9.463446), looking at the path 4.5 m out (physics frame 73, movie frame 36)
+CAPTURE bullets at physics frame 73, movie frame 36: live 1: E (0.3, 0.9, 0.2) 60.0 m/s x1.00
+CAPTURE bullets at physics frame 74, movie frame 37: live 1: E (0.2, 1.0, 1.2) 60.0 m/s x1.00
+CAPTURE bullets at physics frame 75, movie frame 37: live 1: E (0.2, 1.0, 2.2) 60.0 m/s x1.00
+CAPTURE enemy bullet entered the zone at (0.220694, 1.04709, 2.494105) (x0.30) at physics frame 76, movie frame 38
+CAPTURE bullets at physics frame 76, movie frame 38: live 1: E (0.2, 1.0, 2.5) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 77, movie frame 38: live 1: E (0.2, 1.1, 2.8) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 78, movie frame 39: live 1: E (0.2, 1.1, 3.1) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 79, movie frame 39: live 1: E (0.2, 1.1, 3.4) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 80, movie frame 40: live 1: E (0.2, 1.1, 3.7) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 81, movie frame 40: live 1: E (0.2, 1.1, 4.0) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 82, movie frame 41: live 1: E (0.2, 1.1, 4.3) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 83, movie frame 41: live 1: E (0.2, 1.1, 4.6) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 84, movie frame 42: live 1: E (0.2, 1.2, 4.9) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 85, movie frame 42: live 1: E (0.2, 1.2, 5.2) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 86, movie frame 43: live 1: E (0.2, 1.2, 5.5) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 87, movie frame 43: live 1: E (0.2, 1.2, 5.8) 18.0 m/s x0.30
+CAPTURE pausing at physics frame 88 (movie frame 44), live 1
+CAPTURE bullets at physics frame 88, movie frame 44: live 1: E (0.2, 1.2, 6.1) 18.0 m/s x0.30
+CAPTURE bullets at physics frame 89, movie frame 44: live 1: E (0.2, 1.2, 6.4) 18.0 m/s x0.30
+CAPTURE paused after the streaks were drawn, movie frame 44

@@ -8,6 +8,8 @@ extends Node3D
 ## last blink_time seconds. Ammo is the drop_ammo model tinted per gun; coffee and cigarette are their own
 ## models with an additive glow quad facing the camera. Every look value comes from DropData.
 ## Node layout: DropPickup (resting point) > Visual (bob) > Spin (turn) > model; Visual > Glow.
+## Story 037: inside a slow-motion zone its bob, spin, blink and lifetime run at the zone's time (TimeZones, asked once
+## per physics frame); collecting it is never slowed (the player is).
 
 signal collected(kind: StringName)
 ## Emitted when a Max Ammo is collected: filled maps slot (int) to the rounds added there (int).
@@ -20,6 +22,8 @@ const GROUP_DOSE: StringName = &"drop_dose"
 ## Story 034: group of Max Ammo power-ups on the ground.
 const GROUP_MAX_AMMO: StringName = &"drop_max_ammo"
 
+## Story 037: the zone authority (found by group).
+var _time_zones: TimeZones
 var kind: StringName = &"ammo"
 var _data: DropData
 var _age: float = 0.0
@@ -82,7 +86,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_age += delta
+	if _time_zones == null or not is_instance_valid(_time_zones):
+		_time_zones = TimeZones.find_for(self)
+	_age += delta * (1.0 if _time_zones == null else _time_zones.time_scale_at(global_position))
 	if _age >= _data.get_lifetime(kind):
 		set_physics_process(false)
 		if is_max_ammo():

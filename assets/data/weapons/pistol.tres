@@ -19,3 +19,6 @@ starting_spare = 0
 max_spare = 0
 infinite_spare = true
 reload_time = 1.5
+bullet_speed = 120.0
+bullet_color = Color(1, 0.9, 0.6, 1)
+bullet_width = 0.025

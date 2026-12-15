@@ -1,12 +1,12 @@
 # Story 018: Death and loading flow: collapse, fades, tip
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Visual/Feel
 > **Estimate**: L
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-26
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -74,7 +74,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/`: mid-buckle, mid-fall, at rest, the tip on black, the black screen during a load + sign-off in `production/qa/evidence/story-018-death-and-loading-flow-evidence.md`
 
-**Status**: [x] Created — `production/qa/evidence/story-018-death-and-loading-flow-evidence.md` (5 screenshots + probe; sign-off pending)
+**Status**: [x] Created — `production/qa/evidence/story-018-death-and-loading-flow-evidence.md` (5 screenshots + probe; signed off by Abdul 2026-12-13)
 
 Run result: OBSERVED — buckle (level view, arms gone), mid-fall (rolled view, gun in the air), at rest (view on its side, pistol on the floor), tip centred on black over the HUD, solid black during a held load (`production/qa/evidence/story-018-death-and-loading-flow/01..05.png`)
 
@@ -84,3 +84,22 @@ Run result: OBSERVED — buckle (level view, arms gone), mid-fall (rolled view, 
 
 - Depends on: `story-004-viewmodel-and-consuming.md`, `story-009-levels-and-rotation.md`, `story-010-run-end-and-restart.md`, `story-011-shooting-feel.md` (same folder)
 - Unlocks: None
+
+## Completion Notes
+**Completed**: 2026-12-13 (closed with /story-done after Abdul's sign-off on 2026-12-13; verdict COMPLETE WITH NOTES)
+**Criteria**: 9/9 passing (feel by Abdul's sign-off)
+**Deviations** (advisory):
+- The collapse against a wall and a real hit just before death were checked by probe, not seen on screen; hitstop during the collapse was not probed.
+- Several-tip rotation cannot be seen (one tip in data); only the pistol drop was captured.
+- The screenshots show the HUD before its 2026-12-10 rebuild. The evidence stamp shows files changed by stories 024-038, with no change to the fade, collapse or tip logic.
+**Test Evidence**: Visual/Feel, tests waived at qa.level minimal; retained evidence in `production/qa/evidence/story-018-death-and-loading-flow/`; sign-off in `production/qa/evidence/story-018-death-and-loading-flow-evidence.md` (Abdul, 2026-12-13)
+**Reviewed by**: self, no independent review (solo mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped)
+
+## Calls beyond the design
+- Falls to the right by default; a recent hit or a wall overrides it (`assets/data/run/death_flow.tres`, `death_collapse.gd`) · kept 2026-12-13
+- Buckle 0.25 s, collapse 0.9 s, bounce 0.2 s, rest height 0.3 m, roll up to 65° and pitch up to 30° (`DeathFlowData`) · kept 2026-12-13
+- The gun is let go at about 0.085 s and lands about 0.7 m away (`DeathFlowData` gun values) · kept 2026-12-13
+- Hold 1.2 s, fade 0.5 s, tip 0.6 + 4.0 + 0.5 s (`DeathFlowData`) · kept 2026-12-13
+- One tip ("Keep your heart rate between 10 and 190…"), with the HUD covered while it shows (`tips.tres`) · kept 2026-12-13
+- Level fade-in 0.4 s, restart fade-out 0.2 s, travel 0.6 / 0.5 s (`DeathFlowData`, `LevelRotationData`) · kept 2026-12-13
+- Enter or a click skips the tip to the results; it does not restart (`death_tip.gd`) · kept 2026-12-13

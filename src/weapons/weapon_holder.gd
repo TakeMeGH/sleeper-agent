@@ -7,6 +7,9 @@ extends Node3D
 ## is_pistol_in_hand, fill_spare_in_hand, add_general_ammo, fill_all_spare, has_non_pistol, get_slot_data, get_slot_grade.
 ## A gun won at the slot machine (story 030) has a grade: the boost lives on that carried Gun instance.
 
+## Card id whose pick tops up every carried gun's spare by the growth of its max (story 038).
+const CARD_BANDOLIER: StringName = &"bandolier"
+
 ## Emitted when the magazine or spare ammo of a gun changes. spare is -1 for infinite.
 signal ammo_changed(gun_id: StringName, magazine: int, spare: int)
 ## Emitted when the active gun changes (also once at start).
@@ -15,7 +18,7 @@ signal gun_switched(data: GunData)
 signal reloaded(gun_id: StringName)
 ## Emitted for each shell a shell-by-shell reload loads (the shotgun).
 signal shell_loaded(gun_id: StringName)
-## Emitted when the active gun fires a shot.
+## Emitted when the active gun fires a shot, at the trigger pull (its bullets land later, story 042).
 signal shot_fired(data: GunData)
 ## Emitted when the trigger is pulled on an empty gun that cannot reload (dry click hook).
 signal dry_fired(data: GunData)
@@ -30,20 +33,34 @@ signal ammo_gained(gun_id: StringName, slot: int, amount: int)
 ## Emitted when the gun in a slot gets a grade: a gun was given with one (after slots_changed), or a carried
 ## gun was upgraded to a higher one. The HUD reads get_slot_grade(slot).
 signal grade_changed(slot: int, grade: Gun.Grade)
-## Relays Gun.shot_hit for every ray that hit something (see Gun for the arguments).
+## Relays Gun.shot_hit at impact for every hit of a player bullet (see Gun for the arguments; story 042: after
+## shot_fired, and also for a bullet whose gun was tossed in flight), and every target a grenade blast reached
+## (relay_blast_hit, story 035). While it is emitted, get_hit_gun_data, get_hit_pushback, get_hit_shot_id and
+## is_hit_overdose_pierce answer for that bullet or blast.
 signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool, direction: Vector3)
+## Emitted when a grenade's blast went off, after its hits were relayed through shot_hit. It closes the blast the way
+## shot_landed closes a shot: points pay it, impact sounds release its caps. data is the launcher's data; while it is
+## emitted, get_hit_shot_id() is the blast's id (the id its hits carried).
+signal blast_landed(data: GunData, position: Vector3)
+## Emitted once per trigger pull of a bullet gun, after every bullet of it has ended: stopped on a hit, ran out of
+## range, or was removed by the live cap or a clear (story 042). Points pay the shot, impact sounds release its caps.
+## data is the gun's data, shot_id the pull's id (get_hit_shot_id() of its hits).
+signal shot_landed(data: GunData, shot_id: int)
 
 ## Slot 1 gun first (the pistol); any further entries fill slots 2 and 3 silently at the start (test scenes).
 @export var gun_definitions: Array[GunData] = []
 ## Slot rules and tuning; defaults are used when null.
 @export var slots_data: GunSlotsData
 @export var camera: Camera3D
-## Body excluded from hitscan rays (the player).
+## Body excluded from the player's bullets (the player).
 @export var exclude_body: CollisionObject3D
 ## Real seconds a fire press waits for a shot to become possible (hitstop cap 0.12 s plus a margin).
 @export var fire_buffer_seconds: float = 0.25
 ## Player time source handed to every gun (optional; guns find the scene's PlayerTime when null).
 @export var player_time: PlayerTime
+## Where launched grenades are added (null = the current scene). Grenades outlive the gun that fired them; a level
+## change frees them through Grenade.GROUP.
+@export var grenade_parent: Node
 
 ## One entry per slot; null for an empty slot.
 var guns: Array[Gun] = []
@@ -61,6 +78,21 @@ var _skip_fire: bool = false
 ## a shot fires or fire_buffer_seconds of real time pass.
 var _fire_buffered: int = 0
 var _fire_buffer_expiry_usec: int = 0
+## Set by GunFeel: returns where the held gun's muzzle shows for a GunData, in world space as the main camera sees it
+## (story 042: the player's bullet streaks start there). Unset: the camera position (get_muzzle_point).
+var muzzle_locator: Callable
+
+# While a bullet's or a blast's hit is relayed through shot_hit (and while blast_landed is emitted): that hit's gun,
+# push, shot id and whether it is an Overdosed pierce. Outside, the getters fall back to the gun in hand.
+var _hit_context: bool = false
+var _relaying_blast: bool = false
+var _hit_gun: GunData
+var _hit_pushback: float = 0.0
+var _hit_shot_id: int = 0
+var _hit_overdose_pierce: bool = false
+var _next_shot_id: int = 0
+# The id of the blast whose hits are being relayed (0 until its first hit; reset when it closes).
+var _blast_shot_id: int = 0
 
 
 func _ready() -> void:
@@ -68,6 +100,9 @@ func _ready() -> void:
 		slots_data = GunSlotsData.new()
 	for problem: String in slots_data.validate():
 		push_warning("GunSlotsData: %s" % problem)
+	var run_upgrades: RunUpgrades = RunUpgrades.find_for(self)
+	if run_upgrades != null:
+		run_upgrades.upgrade_picked.connect(_on_upgrade_picked)
 	if gun_definitions.is_empty():
 		return
 	_slots = GunSlots.new(slots_data.slot_count, gun_definitions[0].gun_id)
@@ -312,6 +347,121 @@ func _add_ammo_to_slot(slot: int, amount: int) -> int:
 	return added
 
 
+## The node launched grenades are added to: grenade_parent, else the current scene, else the tree root.
+func get_grenade_parent() -> Node:
+	if grenade_parent != null and is_instance_valid(grenade_parent):
+		return grenade_parent
+	if not is_inside_tree():
+		return null
+	return get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+
+
+## A new trigger pull id (Gun takes one at each pull of a bullet gun; blasts take one too). Never 0.
+func new_shot_id() -> int:
+	_next_shot_id += 1
+	return _next_shot_id
+
+
+## Where the held gun's muzzle shows for gun_data, in world space as the main camera sees it (muzzle_locator, set by
+## GunFeel): the player's bullet streaks start there. The camera position when no locator is set.
+func get_muzzle_point(gun_data: GunData) -> Vector3:
+	if muzzle_locator.is_valid():
+		var point: Vector3 = muzzle_locator.call(gun_data)
+		return point
+	return camera.global_position if camera != null else global_position
+
+
+## Relays one hit of a player bullet as shot_hit (Bullets calls it at impact): through the bullet's Gun.shot_hit while
+## that gun is still here, else straight from the holder (the gun was tossed in flight). While it is emitted, the hit
+## getters answer for the bullet's gun and trigger pull, not the gun in hand. pierces: the bullet goes on through.
+func relay_bullet_hit(shot: Bullets.Shot, pierces: bool, position: Vector3, normal: Vector3, collider: Object,
+		damageable: bool, killed: bool, direction: Vector3) -> void:
+	_set_hit_context(false, shot.gun_data, shot.pushback, shot.shot_id, pierces and shot.overdosed)
+	if is_instance_valid(shot.gun) and shot.gun.get_parent() == self:
+		shot.gun.shot_hit.emit(position, normal, collider, damageable, killed, direction)
+	else:
+		shot_hit.emit(position, normal, collider, damageable, killed, direction)
+	_clear_hit_context()
+
+
+## Closes a trigger pull once every bullet of it has ended (Bullets calls it): emits shot_landed.
+func land_shot(gun_data: GunData, shot_id: int) -> void:
+	shot_landed.emit(gun_data, shot_id)
+
+
+## Relays one target a grenade blast reached as shot_hit, so points, hit markers, blood and impact sounds treat it like
+## a bullet's hit. While it is relayed, the hit getters answer for the blast, not the gun in hand; every hit of one blast
+## shares one shot id.
+func relay_blast_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool,
+		direction: Vector3, pushback: float, gun_data: GunData) -> void:
+	if _blast_shot_id == 0:
+		_blast_shot_id = new_shot_id()
+	_set_hit_context(true, gun_data, pushback, _blast_shot_id, false)
+	shot_hit.emit(position, normal, collider, damageable, killed, direction)
+	_clear_hit_context()
+
+
+## Closes a grenade blast after its relayed hits: emits blast_landed, with get_hit_shot_id() giving the blast's id.
+func close_blast(gun_data: GunData, position: Vector3) -> void:
+	if _blast_shot_id == 0:
+		_blast_shot_id = new_shot_id()
+	_set_hit_context(false, gun_data, 0.0, _blast_shot_id, false)
+	_blast_shot_id = 0
+	blast_landed.emit(gun_data, position)
+	_clear_hit_context()
+
+
+## True while a grenade blast's hit is being relayed through shot_hit.
+func is_relaying_blast() -> bool:
+	return _relaying_blast
+
+
+## The gun behind the shot_hit being emitted: the bullet's own gun (even when another is in hand now) or the blast's
+## launcher; outside an emission, the gun in hand.
+func get_hit_gun_data() -> GunData:
+	if _hit_context:
+		return _hit_gun
+	var gun: Gun = get_current_gun()
+	return gun.data if gun != null else null
+
+
+## Push strength behind the shot_hit being emitted: the bullet gun's pushback at its pull, or the blast's push at that
+## target; outside an emission, the pushback of the gun in hand (1 when there is none).
+func get_hit_pushback() -> float:
+	if _hit_context:
+		return _hit_pushback
+	var gun: Gun = get_current_gun()
+	return gun.data.pushback if gun != null else 1.0
+
+
+## The trigger pull (or grenade blast) the shot_hit being emitted belongs to, and the blast's id while blast_landed is
+## emitted. 0 outside an emission.
+func get_hit_shot_id() -> int:
+	return _hit_shot_id if _hit_context else 0
+
+
+## True while the shot_hit being emitted is an Overdosed bullet going on through its target (story 032's far-side
+## impact).
+func is_hit_overdose_pierce() -> bool:
+	return _hit_context and _hit_overdose_pierce
+
+
+func _set_hit_context(blast: bool, gun_data: GunData, pushback: float, shot_id: int, overdose_pierce: bool) -> void:
+	_hit_context = true
+	_relaying_blast = blast
+	_hit_gun = gun_data
+	_hit_pushback = pushback
+	_hit_shot_id = shot_id
+	_hit_overdose_pierce = overdose_pierce
+
+
+func _clear_hit_context() -> void:
+	_hit_context = false
+	_relaying_blast = false
+	_hit_gun = null
+	_hit_overdose_pierce = false
+
+
 func _make_gun(gun_data: GunData, grade: Gun.Grade = Gun.Grade.PLAIN) -> Gun:
 	var gun: Gun = Gun.new()
 	gun.name = String(gun_data.gun_id)
@@ -350,3 +500,15 @@ func _on_gun_dry_fired(gun: Gun) -> void:
 func _on_gun_shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool,
 		killed: bool, direction: Vector3) -> void:
 	shot_hit.emit(position, normal, collider, damageable, killed, direction)
+
+
+## Bandolier: every carried gun with limited spare gets the spare its max just grew by.
+func _on_upgrade_picked(card: UpgradeCardData, _level: int) -> void:
+	if card.id != CARD_BANDOLIER:
+		return
+	for gun: Gun in guns:
+		if gun == null:
+			continue
+		var grown: int = gun.collect_max_spare_growth()
+		if grown > 0 and not gun.data.infinite_spare:
+			_add_ammo_to_slot(guns.find(gun), grown)

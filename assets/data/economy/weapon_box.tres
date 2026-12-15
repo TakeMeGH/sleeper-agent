@@ -1,54 +1,45 @@
-[gd_resource type="Resource" script_class="WeaponBoxData" format=3 uid="uid://debddiwsmgao4"]
+[gd_resource type="Resource" script_class="WeaponBoxData" format=3]
 
-[ext_resource type="Script" uid="uid://baynqtvnebjhk" path="res://src/economy/station_sound_data.gd" id="1_3bd1f"]
-[ext_resource type="Script" uid="uid://dq87aqdohrfh" path="res://src/economy/weapon_box_data.gd" id="1_data"]
-[ext_resource type="Script" uid="uid://x3fqahl84u3w" path="res://src/economy/weapon_box_entry.gd" id="2_entry"]
+[ext_resource type="Script" path="res://src/economy/weapon_box_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://src/economy/weapon_box_entry.gd" id="2_entry"]
+[ext_resource type="Script" path="res://src/economy/gun_tier.gd" id="t_script"]
+[ext_resource type="Script" path="res://src/economy/slot_chance_row.gd" id="r_script"]
+[ext_resource type="Resource" path="res://assets/data/economy/slot_cues.tres" id="cues_res"]
+[ext_resource type="Resource" path="res://assets/data/economy/slot_tier_luck.tres" id="up_tier"]
+[ext_resource type="Resource" path="res://assets/data/economy/slot_line_luck.tres" id="up_line"]
 [ext_resource type="Resource" path="res://assets/data/weapons/smg.tres" id="3_smg"]
 [ext_resource type="Resource" path="res://assets/data/weapons/shotgun.tres" id="4_sg"]
-[ext_resource type="AudioStream" uid="uid://bkywk0p3om85k" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="5_refuse"]
-[ext_resource type="AudioStream" uid="uid://cps8a02mpty68" path="res://assets/audio/sfx/synth/sfx_crate_lid.wav" id="6_lid"]
-[ext_resource type="AudioStream" uid="uid://deidrgtt0x8yn" path="res://assets/audio/sfx/synth/sfx_box_idle.wav" id="7_idle"]
-[ext_resource type="AudioStream" uid="uid://dol3mxbcmy70b" path="res://assets/audio/sfx/synth/sfx_box_jingle.wav" id="8_jingle"]
-[ext_resource type="AudioStream" uid="uid://pacyeygdfxe1" path="res://assets/audio/sfx/synth/sfx_box_sting_common.wav" id="9_stc"]
-[ext_resource type="AudioStream" uid="uid://2pwgxdk2mi8k" path="res://assets/audio/sfx/synth/sfx_box_sting_rare.wav" id="10_str"]
-[ext_resource type="PackedScene" uid="uid://b0oi1qdnw6oqr" path="res://assets/art/weapons/enemy_smg.fbx" id="11_msmg"]
-[ext_resource type="PackedScene" uid="uid://46qjasvuhfmu" path="res://assets/art/weapons/enemy_shotgun.fbx" id="12_msg"]
-[ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="13_bot"]
-[ext_resource type="Resource" uid="uid://vf2mgeayv5p4" path="res://assets/data/economy/slot_cues.tres" id="cues_res"]
+[ext_resource type="Resource" path="res://assets/data/weapons/revolver.tres" id="g_revolver"]
 [ext_resource type="Resource" path="res://assets/data/weapons/assault_rifle.tres" id="g_assault_rifle"]
 [ext_resource type="Resource" path="res://assets/data/weapons/lmg.tres" id="g_lmg"]
 [ext_resource type="Resource" path="res://assets/data/weapons/marksman_rifle.tres" id="g_marksman_rifle"]
-[ext_resource type="Resource" path="res://assets/data/weapons/revolver.tres" id="g_revolver"]
-[ext_resource type="PackedScene" uid="uid://kqwfptqupnqe" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
-[ext_resource type="PackedScene" uid="uid://cdpw25qnbvisk" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
-[ext_resource type="PackedScene" uid="uid://ck7jov0g5d66p" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
-[ext_resource type="PackedScene" uid="uid://6xqbsqbrcvxv" path="res://assets/third_party/quaternius_ultimate_gun_pack/Revolver_3.fbx" id="q_rev"]
-[ext_resource type="Script" uid="uid://p2ndpqjmchy1" path="res://src/economy/slot_chance_row.gd" id="r_script"]
-[ext_resource type="Script" uid="uid://bheobjuyqel7j" path="res://src/economy/gun_tier.gd" id="t_script"]
-[ext_resource type="Resource" path="res://assets/data/economy/slot_line_luck.tres" id="up_line"]
-[ext_resource type="Resource" path="res://assets/data/economy/slot_tier_luck.tres" id="up_tier"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="5_refuse"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_crate_lid.wav" id="6_lid"]
 
-[sub_resource type="Resource" id="Row_grade_0"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.5, 0.35, 0.12, 0.03)
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_idle.wav" id="7_idle"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_jingle.wav" id="8_jingle"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_sting_common.wav" id="9_stc"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_sting_rare.wav" id="10_str"]
 
-[sub_resource type="Resource" id="Row_grade_1"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.42, 0.38, 0.16, 0.04)
+[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_smg.fbx" id="11_msmg"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_shotgun.fbx" id="12_msg"]
 
-[sub_resource type="Resource" id="Row_grade_2"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.34, 0.4, 0.2, 0.06)
+[ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="13_bot"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Revolver_3.fbx" id="q_rev"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
+[ext_resource type="Resource" path="res://assets/data/weapons/grenade_launcher.tres" id="g_grenade_launcher"]
+[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_poly_pizza/Grenade_Launcher.glb" id="m_gl"]
 
-[sub_resource type="Resource" id="Row_grade_3"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.26, 0.42, 0.24, 0.08)
 
 [sub_resource type="Resource" id="E_smg"]
 script = ExtResource("2_entry")
 gun = ExtResource("3_smg")
 weight = 3.0
+tier = 0
 world_model = ExtResource("11_msmg")
+world_length = 0.65
 world_rotation_degrees = Vector3(0, 0, -40)
 world_material = ExtResource("13_bot")
 
@@ -58,13 +49,16 @@ gun = ExtResource("4_sg")
 weight = 2.0
 tier = 1
 world_model = ExtResource("12_msg")
+world_length = 0.65
 world_material = ExtResource("13_bot")
 
 [sub_resource type="Resource" id="E_revolver"]
 script = ExtResource("2_entry")
 gun = ExtResource("g_revolver")
 weight = 2.5
+tier = 0
 world_model = ExtResource("q_rev")
+world_length = 0.65
 
 [sub_resource type="Resource" id="E_assault_rifle"]
 script = ExtResource("2_entry")
@@ -72,12 +66,15 @@ gun = ExtResource("g_assault_rifle")
 weight = 2.5
 tier = 2
 world_model = ExtResource("q_ar")
+world_length = 0.65
 
 [sub_resource type="Resource" id="E_lmg"]
 script = ExtResource("2_entry")
 gun = ExtResource("g_lmg")
+weight = 1.0
 tier = 4
 world_model = ExtResource("q_lmg")
+world_length = 0.65
 
 [sub_resource type="Resource" id="E_marksman_rifle"]
 script = ExtResource("2_entry")
@@ -85,30 +82,13 @@ gun = ExtResource("g_marksman_rifle")
 weight = 1.2
 tier = 3
 world_model = ExtResource("q_mk")
-
-[sub_resource type="Resource" id="Row_tier_0"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.55, 0.3, 0.12, 0.03, 0)
-
-[sub_resource type="Resource" id="Row_tier_1"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.35, 0.35, 0.2, 0.08, 0.02)
-
-[sub_resource type="Resource" id="Row_tier_2"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.15, 0.3, 0.3, 0.18, 0.07)
-
-[sub_resource type="Resource" id="Row_tier_3"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0.05, 0.15, 0.3, 0.35, 0.15)
-
-[sub_resource type="Resource" id="Row_tier_4"]
-script = ExtResource("r_script")
-chances = PackedFloat32Array(0, 0.05, 0.2, 0.4, 0.35)
+world_length = 0.65
 
 [sub_resource type="Resource" id="Tier_1"]
 script = ExtResource("t_script")
 display_name = "Common"
+color = Color(1, 1, 1, 1)
+sting_volume = 0.7
 sting_clip = ExtResource("9_stc")
 
 [sub_resource type="Resource" id="Tier_2"]
@@ -139,29 +119,87 @@ color = Color(1, 0.55, 0.1, 1)
 sting_volume = 1.0
 sting_clip = ExtResource("10_str")
 
+[sub_resource type="Resource" id="Row_tier_0"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.55, 0.3, 0.12, 0.03, 0)
+
+[sub_resource type="Resource" id="Row_tier_1"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.35, 0.35, 0.2, 0.08, 0.02)
+
+[sub_resource type="Resource" id="Row_tier_2"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.15, 0.3, 0.3, 0.18, 0.07)
+
+[sub_resource type="Resource" id="Row_tier_3"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.05, 0.15, 0.3, 0.35, 0.15)
+
+[sub_resource type="Resource" id="Row_tier_4"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0, 0.05, 0.2, 0.4, 0.35)
+
+[sub_resource type="Resource" id="Row_grade_0"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.5, 0.35, 0.12, 0.03)
+
+[sub_resource type="Resource" id="Row_grade_1"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.42, 0.38, 0.16, 0.04)
+
+[sub_resource type="Resource" id="Row_grade_2"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.34, 0.4, 0.2, 0.06)
+
+[sub_resource type="Resource" id="Row_grade_3"]
+script = ExtResource("r_script")
+chances = PackedFloat32Array(0.26, 0.42, 0.24, 0.08)
+
+
+[sub_resource type="Resource" id="E_grenade_launcher"]
+script = ExtResource("2_entry")
+gun = ExtResource("g_grenade_launcher")
+weight = 1.0
+tier = 4
+world_model = ExtResource("m_gl")
+world_length = 0.65
+world_rotation_degrees = Vector3(0, 180, 0)
+
 [resource]
 script = ExtResource("1_data")
-pool = Array[ExtResource("2_entry")]([SubResource("E_smg"), SubResource("E_sg"), SubResource("E_revolver"), SubResource("E_assault_rifle"), SubResource("E_lmg"), SubResource("E_marksman_rifle")])
+item_name = "SLOT MACHINE"
+description = "A random gun"
+price = 950
+refuse_poor_text = "NOT ENOUGH POINTS"
+refuse_unavailable_text = "THE BOX IS BUSY"
+refuse_empty_text = "NOTHING LEFT TO ROLL"
+offer_prompt_format = "TAKE {gun}"
+upgrade_description = "Hold to upgrade your gun"
+offer_description = "Hold to take the gun"
+upgrade_prompt_format = "UPGRADE {gun}"
+refuse_clip = ExtResource("5_refuse")
+pool = Array[ExtResource("2_entry")]([SubResource("E_smg"), SubResource("E_sg"), SubResource("E_revolver"), SubResource("E_assault_rifle"), SubResource("E_lmg"), SubResource("E_marksman_rifle"), SubResource("E_grenade_launcher")])
+roll_seconds = 4.0
+offer_seconds = 8.0
 tiers = Array[ExtResource("t_script")]([SubResource("Tier_1"), SubResource("Tier_2"), SubResource("Tier_3"), SubResource("Tier_4"), SubResource("Tier_5")])
+reel_count = 3
+row_count = 3
 lines = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 8), PackedInt32Array(0, 4, 8), PackedInt32Array(2, 4, 6)])
-jackpot_shapes = null
-jackpot_shape_weights = null
 grade_min_icons = PackedInt32Array(3, 3, 3, 5)
 grade_icon_weights = Array[PackedFloat32Array]([PackedFloat32Array(6, 3, 1), PackedFloat32Array(5, 3, 2), PackedFloat32Array(5, 3, 2), PackedFloat32Array(6, 3, 1)])
+max_grid_attempts = 200
 tier_chance_rows = Array[ExtResource("r_script")]([SubResource("Row_tier_0"), SubResource("Row_tier_1"), SubResource("Row_tier_2"), SubResource("Row_tier_3"), SubResource("Row_tier_4")])
 grade_chance_rows = Array[ExtResource("r_script")]([SubResource("Row_grade_0"), SubResource("Row_grade_1"), SubResource("Row_grade_2"), SubResource("Row_grade_3")])
 tier_upgrade = ExtResource("up_tier")
 line_upgrade = ExtResource("up_line")
-reel_stop_times = PackedFloat32Array(1.4, 2, 2.6)
-cues = ExtResource("cues_res")
-idle_loop = ExtResource("7_idle")
 tick_clip = ExtResource("6_lid")
 tick_volume = 0.3
-jingle_clip = ExtResource("8_jingle")
 close_clip = ExtResource("6_lid")
-grade_names = null
-item_name = "SLOT MACHINE"
-description = "A random gun"
-price = 950
-refuse_unavailable_text = "THE BOX IS BUSY"
-refuse_clip = ExtResource("5_refuse")
+idle_loop = ExtResource("7_idle")
+idle_loop_volume = 0.2
+jingle_clip = ExtResource("8_jingle")
+jingle_volume = 0.5
+flash_energy = 12.0
+flash_seconds = 0.35
+cues = ExtResource("cues_res")
+reel_stop_times = PackedFloat32Array(1.4, 2.0, 2.6)

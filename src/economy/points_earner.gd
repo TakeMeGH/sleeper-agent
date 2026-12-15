@@ -1,10 +1,13 @@
 class_name PointsEarner
 extends Node
-## Pays points for the player's shots. WeaponHolder emits shot_hit for every ray of a shot BEFORE shot_fired, so
-## the hits are collected and the shot is paid once when shot_fired closes it: a shotgun blast pays one hit
-## however many pellets land. A shot pays the kill amount of each enemy it killed, plus the hit amount once when
-## it also hurt an enemy it did not kill. The payout is multiplied by the heart bonus band at that moment and
-## rounded to whole points. Hits on a dead body pay nothing (the gun reports them as not damageable).
+## Pays points for the player's shots. Story 042: bullets fly, so the hits of a trigger pull arrive AFTER shot_fired,
+## at impact. They are collected per shot id (WeaponHolder.get_hit_shot_id) and each shot is paid once when
+## WeaponHolder.shot_landed closes it (every bullet of that pull has ended): a shotgun blast pays one hit however many
+## pellets land, and overlapping shots (an SMG at full rate) are paid apart. A shot pays the kill amount of each enemy
+## it killed, plus the hit amount once when it also hurt an enemy it did not kill. The payout is multiplied by the
+## heart bonus band at the moment the shot closes and rounded to whole points. Hits on a dead body pay nothing (the
+## bullet reports them as not damageable). A grenade blast (story 035) is paid the same way: its relayed hits share the
+## blast's shot id and blast_landed closes it.
 
 ## Emitted once per paying shot, after the wallet got the points. killed: the shot killed at least one enemy.
 signal payout_made(amount: int, killed: bool, band: PointsData.Band, multiplier: float)
@@ -18,9 +21,10 @@ signal payout_made(amount: int, killed: bool, band: PointsData.Band, multiplier:
 ## The wallet that gets the points; taken from run_state when not set.
 var wallet: PointsWallet
 
-## Enemy instance id -> EnemyData.Kind, and whether the shot killed it, for the shot being collected.
-var _kinds: Dictionary[int, int] = {}
-var _killed: Dictionary[int, bool] = {}
+## Shot id -> {enemy instance id -> EnemyData.Kind}, and shot id -> {enemy instance id -> killed by that shot}, for
+## every shot still being collected.
+var _kinds: Dictionary[int, Dictionary] = {}
+var _killed: Dictionary[int, Dictionary] = {}
 
 
 func _ready() -> void:
@@ -31,33 +35,41 @@ func _ready() -> void:
 			data = run_state.points_data
 	if holder != null:
 		holder.shot_hit.connect(_on_shot_hit)
-		holder.shot_fired.connect(_on_shot_fired)
+		holder.shot_landed.connect(_on_shot_landed)
+		holder.blast_landed.connect(_on_blast_landed)
 
 
-## Collects one damaging ray of the shot being collected. Several rays at one enemy count as one target; a
-## kill on any of them makes the target killed.
-func record_hit(target_id: int, kind: EnemyData.Kind, killed: bool) -> void:
-	_kinds[target_id] = kind
-	_killed[target_id] = _killed.get(target_id, false) or killed
+## Collects one damaging hit of the shot shot_id (0 for a caller without shot ids). Several hits at one enemy count as
+## one target; a kill on any of them makes the target killed.
+func record_hit(target_id: int, kind: EnemyData.Kind, killed: bool, shot_id: int = 0) -> void:
+	if not _kinds.has(shot_id):
+		_kinds[shot_id] = {}
+		_killed[shot_id] = {}
+	_kinds[shot_id][target_id] = kind
+	_killed[shot_id][target_id] = bool(_killed[shot_id].get(target_id, false)) or killed
 
 
-## Closes the shot being collected and pays it at this heart rate (bpm). Returns the points paid (0 when no
-## enemy was hit). Public so the rule can be driven without a scene.
-func close_shot(rate: float) -> int:
+## Closes the shot shot_id and pays it at this heart rate (bpm). Returns the points paid (0 when no enemy was hit, or
+## the run has ended). Public so the rule can be driven without a scene.
+func close_shot(rate: float, shot_id: int = 0) -> int:
+	var kinds: Dictionary = _kinds.get(shot_id, {})
+	var killed: Dictionary = _killed.get(shot_id, {})
+	_kinds.erase(shot_id)
+	_killed.erase(shot_id)
 	var base: int = 0
+	var kill_points: int = 0
 	var any_kill: bool = false
 	var any_hit: bool = false
 	if data != null:
-		for id: int in _kinds:
-			if _killed[id]:
-				base += data.kill_points_for(_kinds[id] as EnemyData.Kind)
+		for id: int in kinds:
+			if killed[id]:
+				kill_points += data.kill_points_for(kinds[id] as EnemyData.Kind)
 				any_kill = true
 			else:
 				any_hit = true
+		base += roundi(RunUpgrades.apply_to(self, &"points.kill", float(kill_points)))
 		if any_hit:
 			base += data.hit_points
-	_kinds.clear()
-	_killed.clear()
 	if base <= 0 or wallet == null:
 		return 0
 	if run_state != null and run_state.has_ended():
@@ -80,8 +92,12 @@ func _on_shot_hit(_position: Vector3, _normal: Vector3, collider: Object, damage
 			enemy = node.get_parent() as EnemyBase
 	if enemy == null or enemy.data == null:
 		return
-	record_hit(enemy.get_instance_id(), enemy.data.kind, killed)
+	record_hit(enemy.get_instance_id(), enemy.data.kind, killed, holder.get_hit_shot_id())
 
 
-func _on_shot_fired(_gun: GunData) -> void:
-	close_shot(heart.get_rate() if heart != null else 80.0)
+func _on_shot_landed(_gun: GunData, shot_id: int) -> void:
+	close_shot(heart.get_rate() if heart != null else 80.0, shot_id)
+
+
+func _on_blast_landed(_gun: GunData, _position: Vector3) -> void:
+	close_shot(heart.get_rate() if heart != null else 80.0, holder.get_hit_shot_id())

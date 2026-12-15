@@ -108,12 +108,7 @@ extends Resource
 @export var reload_prop_tilt_degrees: float = -55.0
 @export var reload_blend_seconds: float = 0.2
 
-@export_group("Muzzle flash and tracer")
+@export_group("Muzzle flash")
 @export var muzzle_flash_seconds: float = 0.05
 @export var muzzle_flash_size: float = 0.22
 @export var muzzle_flash_color: Color = Color(1.0, 0.8, 0.35, 1.0)
-@export var tracer_seconds: float = 0.06
-@export var tracer_width: float = 0.025
-@export var tracer_color: Color = Color(1.0, 0.85, 0.5, 1.0)
-@export var tracer_pool_size: int = 8
-@export var tracer_max_length: float = 40.0

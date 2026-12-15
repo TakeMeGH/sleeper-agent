@@ -1,88 +1,80 @@
-[gd_resource type="Resource" script_class="AudioConfig" format=3 uid="uid://bnqetgpgq5po1"]
+[gd_resource type="Resource" script_class="AudioConfig" format=3]
 
-[ext_resource type="Script" uid="uid://odk0f0jnuyep" path="res://src/audio/audio_config.gd" id="cfg"]
-[ext_resource type="Script" uid="uid://cns6dotsya7fv" path="res://src/audio/consume_sound_data.gd" id="cons"]
-[ext_resource type="Script" uid="uid://bs6qdjcqbwvym" path="res://src/audio/gun_audio_data.gd" id="gun"]
-[ext_resource type="Script" uid="uid://big3gudlerlh7" path="res://src/audio/reload_sound_part.gd" id="part"]
-[ext_resource type="AudioStream" uid="uid://sjmf1f34usep" path="res://assets/audio/sfx/synth/sfx_points_cash.wav" id="pt_cash"]
-[ext_resource type="AudioStream" uid="uid://wquwjh01j02x" path="res://assets/audio/sfx/synth/sfx_points_clink.wav" id="pt_clink"]
-[ext_resource type="AudioStream" uid="uid://cg4lrtar4rmwh" path="res://assets/audio/sfx/synth/sfx_points_tick.wav" id="pt_tick"]
-[ext_resource type="AudioStream" uid="uid://dyww8d6lmh286" path="res://assets/third_party/zer0sol_handgun_reload/pistol_mag_out_01.wav" id="s1"]
-[ext_resource type="AudioStream" uid="uid://c1pcavjv7enk2" path="res://assets/third_party/zer0sol_handgun_reload/pistol_mag_in_01.wav" id="s2"]
-[ext_resource type="AudioStream" uid="uid://cqngn0wb5bdwn" path="res://assets/third_party/zer0sol_handgun_reload/pistol_slide_rack_01.wav" id="s3"]
-[ext_resource type="AudioStream" uid="uid://de4ydtwwqgq8i" path="res://assets/third_party/springy_springo_gun_reload/smg_mag_out_01.wav" id="s4"]
-[ext_resource type="AudioStream" uid="uid://cmbammnw14wgl" path="res://assets/third_party/springy_springo_gun_reload/smg_mag_in_01.wav" id="s5"]
-[ext_resource type="AudioStream" uid="uid://b7rjhum22cxwf" path="res://assets/third_party/springy_springo_gun_reload/smg_bolt_rack_01.wav" id="s6"]
-[ext_resource type="AudioStream" uid="uid://cmq11jayvm0d4" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_01.wav" id="s7"]
-[ext_resource type="AudioStream" uid="uid://bjrsbqn1qf6vx" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_02.wav" id="s8"]
-[ext_resource type="AudioStream" uid="uid://eq84od83vunp" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_03.wav" id="s9"]
-[ext_resource type="AudioStream" uid="uid://cct2jqjiljslq" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_04.wav" id="s10"]
-[ext_resource type="AudioStream" uid="uid://cxqblmqic8tw5" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_pump_01.wav" id="s11"]
-[ext_resource type="AudioStream" uid="uid://c8rng8yboqr1e" path="res://assets/audio/sfx/pistol.wav" id="s12"]
-[ext_resource type="AudioStream" uid="uid://jwosvsketqxg" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_01.wav" id="s13"]
-[ext_resource type="AudioStream" uid="uid://b0c2iy0ag6otr" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_02.wav" id="s14"]
-[ext_resource type="AudioStream" uid="uid://betli4v73vype" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_03.wav" id="s15"]
-[ext_resource type="AudioStream" uid="uid://bg57hgilphdym" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_04.wav" id="s16"]
-[ext_resource type="AudioStream" uid="uid://cnvovbm1qltgy" path="res://assets/audio/sfx/smg.wav" id="s17"]
-[ext_resource type="AudioStream" uid="uid://x68g6lk3ok6" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_01.wav" id="s18"]
-[ext_resource type="AudioStream" uid="uid://crs8x1s2umxgr" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_02.wav" id="s19"]
-[ext_resource type="AudioStream" uid="uid://bubmvq7xnrvrq" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_03.wav" id="s20"]
-[ext_resource type="AudioStream" uid="uid://mjegowt5cmxf" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_04.wav" id="s21"]
-[ext_resource type="AudioStream" uid="uid://cnap2j0ccwh30" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_01.wav" id="s22"]
-[ext_resource type="AudioStream" uid="uid://bqgaae0yqilxj" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_02.wav" id="s23"]
-[ext_resource type="AudioStream" uid="uid://pi18gfw8na2j" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_03.wav" id="s24"]
-[ext_resource type="AudioStream" uid="uid://dwd1a66fu2uu7" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_04.wav" id="s25"]
-[ext_resource type="AudioStream" uid="uid://dutmdtanqg0m1" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_01.wav" id="s26"]
-[ext_resource type="AudioStream" uid="uid://d0gv8rvuyk271" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_02.wav" id="s27"]
-[ext_resource type="AudioStream" uid="uid://dxxam3hiakbfg" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_03.wav" id="s28"]
-[ext_resource type="AudioStream" uid="uid://m4gwx0j5jley" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_04.wav" id="s29"]
-[ext_resource type="AudioStream" uid="uid://bax2co8v5a3hs" path="res://assets/audio/sfx/synth/shotgun_thump_01.wav" id="s30"]
-[ext_resource type="AudioStream" uid="uid://ck12i2i0u4x58" path="res://assets/audio/sfx/ngopi.wav" id="s31"]
-[ext_resource type="AudioStream" uid="uid://bllc1gd8r2ahi" path="res://assets/audio/sfx/ngudud.wav" id="s32"]
-[ext_resource type="AudioStream" uid="uid://bi0tp7gnyk0xd" path="res://assets/third_party/lfa_equipment_clicks/dry_click_01.wav" id="s33"]
-[ext_resource type="AudioStream" uid="uid://bwae3oxn7g15t" path="res://assets/third_party/lfa_equipment_clicks/dry_click_02.wav" id="s34"]
-[ext_resource type="AudioStream" uid="uid://bvb8v6bvuvvj6" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_01.wav" id="s35"]
-[ext_resource type="AudioStream" uid="uid://dlewsyidhmdtm" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_02.wav" id="s36"]
-[ext_resource type="AudioStream" uid="uid://dh0c22g3nijem" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_03.wav" id="s37"]
-[ext_resource type="AudioStream" uid="uid://dq1fte2ordw2h" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_04.wav" id="s38"]
-[ext_resource type="AudioStream" uid="uid://ch7mcv1q0xhb2" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_05.wav" id="s39"]
-[ext_resource type="AudioStream" uid="uid://d3nt1ox0uv82b" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_06.wav" id="s40"]
-[ext_resource type="AudioStream" uid="uid://3tye5xihdt31" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_01.wav" id="s41"]
-[ext_resource type="AudioStream" uid="uid://bm2hldrf0jmsy" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_02.wav" id="s42"]
-[ext_resource type="AudioStream" uid="uid://nmouhumxsxb3" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_03.wav" id="s43"]
-[ext_resource type="AudioStream" uid="uid://cek758t3iioqg" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_04.wav" id="s44"]
-[ext_resource type="AudioStream" uid="uid://ctqohad8rygkv" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_05.ogg" id="s45"]
-[ext_resource type="AudioStream" uid="uid://f5cd33g1l77u" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_08.ogg" id="s46"]
-[ext_resource type="AudioStream" uid="uid://2h1w58vu2ryj" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_09.ogg" id="s47"]
-[ext_resource type="AudioStream" uid="uid://dqghnl1qaian1" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_10.ogg" id="s48"]
-[ext_resource type="AudioStream" uid="uid://d00psrnhkxf5n" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_11.ogg" id="s49"]
-[ext_resource type="AudioStream" uid="uid://di32jf7s1vvpq" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_13.ogg" id="s50"]
-[ext_resource type="AudioStream" uid="uid://dmne5bmgrxkvs" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_rock_breaking_03.ogg" id="s51"]
-[ext_resource type="AudioStream" uid="uid://de8xaujr4bmxk" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_rock_hit_01.ogg" id="s52"]
-[ext_resource type="AudioStream" uid="uid://drhljkmgvw3ss" path="res://assets/audio/sfx/substance_taken.wav" id="s53"]
-[ext_resource type="AudioStream" uid="uid://kf1o27g20qn" path="res://assets/audio/sfx/darah_rendah.wav" id="s54"]
-[ext_resource type="AudioStream" uid="uid://bfytpvmq8q7wd" path="res://assets/audio/sfx/darah_tinggi.wav" id="s55"]
-[ext_resource type="AudioStream" uid="uid://bej0cwevjpf0y" path="res://assets/audio/sfx/footstep_for_walking.wav" id="s56"]
-[ext_resource type="AudioStream" uid="uid://4owl4yat44sm" path="res://assets/audio/sfx/drop_from_heights.wav" id="s57"]
-[ext_resource type="AudioStream" uid="uid://1slj2s2gtqf7" path="res://assets/audio/music/bgm_combat.wav" id="s58"]
-[ext_resource type="AudioStream" uid="uid://0shefaaibs7n" path="res://assets/audio/music/bgm_boss.wav" id="s59"]
-[ext_resource type="AudioStream" uid="uid://uuun8pbh80sd" path="res://assets/audio/sfx/enemy_dead.wav" id="s60"]
-[ext_resource type="AudioStream" uid="uid://rqk4pu2ftphl" path="res://assets/audio/sfx/enemy_swarming.wav" id="s61"]
-[ext_resource type="AudioStream" uid="uid://vpnyytkv2x6h" path="res://assets/audio/sfx/synth/sfx_melee_hit.wav" id="s62"]
-
-[sub_resource type="Resource" id="c_coffee"]
-script = ExtResource("cons")
-substance_id = &"coffee"
-clip = ExtResource("s31")
-
-[sub_resource type="Resource" id="c_cig"]
-script = ExtResource("cons")
-substance_id = &"cigarette"
-clip = ExtResource("s32")
+[ext_resource type="Script" path="res://src/audio/audio_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://src/audio/gun_audio_data.gd" id="gun"]
+[ext_resource type="Script" path="res://src/audio/reload_sound_part.gd" id="part"]
+[ext_resource type="Script" path="res://src/audio/consume_sound_data.gd" id="cons"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_handgun_reload/pistol_mag_out_01.wav" id="s1"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_handgun_reload/pistol_mag_in_01.wav" id="s2"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_handgun_reload/pistol_slide_rack_01.wav" id="s3"]
+[ext_resource type="AudioStream" path="res://assets/third_party/springy_springo_gun_reload/smg_mag_out_01.wav" id="s4"]
+[ext_resource type="AudioStream" path="res://assets/third_party/springy_springo_gun_reload/smg_mag_in_01.wav" id="s5"]
+[ext_resource type="AudioStream" path="res://assets/third_party/springy_springo_gun_reload/smg_bolt_rack_01.wav" id="s6"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_01.wav" id="s7"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_02.wav" id="s8"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_03.wav" id="s9"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_shell_04.wav" id="s10"]
+[ext_resource type="AudioStream" path="res://assets/third_party/zer0sol_shotgun_reload/shotgun_pump_01.wav" id="s11"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/pistol.wav" id="s12"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_01.wav" id="s13"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_02.wav" id="s14"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_03.wav" id="s15"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/pistol_tail_04.wav" id="s16"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/smg.wav" id="s17"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_01.wav" id="s18"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_02.wav" id="s19"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_03.wav" id="s20"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/smg_tail_04.wav" id="s21"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_01.wav" id="s22"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_02.wav" id="s23"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_03.wav" id="s24"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_close_04.wav" id="s25"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_01.wav" id="s26"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_02.wav" id="s27"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_03.wav" id="s28"]
+[ext_resource type="AudioStream" path="res://assets/third_party/free_firearm_sound_library/layers/shotgun_tail_04.wav" id="s29"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/shotgun_thump_01.wav" id="s30"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ngopi.wav" id="s31"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ngudud.wav" id="s32"]
+[ext_resource type="AudioStream" path="res://assets/third_party/lfa_equipment_clicks/dry_click_01.wav" id="s33"]
+[ext_resource type="AudioStream" path="res://assets/third_party/lfa_equipment_clicks/dry_click_02.wav" id="s34"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_01.wav" id="s35"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_02.wav" id="s36"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_03.wav" id="s37"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_04.wav" id="s38"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_05.wav" id="s39"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_wet_squish/flesh_hit_06.wav" id="s40"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_01.wav" id="s41"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_02.wav" id="s42"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_03.wav" id="s43"]
+[ext_resource type="AudioStream" path="res://assets/third_party/independent_nu_extreme_splatter/kill_burst_04.wav" id="s44"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_05.ogg" id="s45"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_08.ogg" id="s46"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_09.ogg" id="s47"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_10.ogg" id="s48"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_11.ogg" id="s49"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_hit_13.ogg" id="s50"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_rock_breaking_03.ogg" id="s51"]
+[ext_resource type="AudioStream" path="res://assets/third_party/rubberduck_breaking_falling_hit/bfh1_rock_hit_01.ogg" id="s52"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/substance_taken.wav" id="s53"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_points_tick.wav" id="pt_tick"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_points_clink.wav" id="pt_clink"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_points_cash.wav" id="pt_cash"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/darah_rendah.wav" id="s54"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/darah_tinggi.wav" id="s55"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_for_walking.wav" id="s56"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/drop_from_heights.wav" id="s57"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/bgm_combat.wav" id="s58"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/bgm_boss.wav" id="s59"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_dead.wav" id="s60"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/enemy_swarming.wav" id="s61"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_melee_hit.wav" id="s62"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_grenade_launch.wav" id="gl_shot"]
 
 [sub_resource type="Resource" id="p_out"]
 script = ExtResource("part")
 event_id = &"mag_out"
+fraction = 0.0
 clips = Array[AudioStream]([ExtResource("s1")])
 
 [sub_resource type="Resource" id="p_in"]
@@ -97,16 +89,10 @@ event_id = &"rack"
 trigger = 2
 clips = Array[AudioStream]([ExtResource("s3")])
 
-[sub_resource type="Resource" id="g_pistol"]
-script = ExtResource("gun")
-gun_id = &"pistol"
-shot_clips = Array[AudioStream]([ExtResource("s12")])
-tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
-reload_parts = Array[ExtResource("part")]([SubResource("p_out"), SubResource("p_in"), SubResource("p_rack")])
-
 [sub_resource type="Resource" id="m_out"]
 script = ExtResource("part")
 event_id = &"mag_out"
+fraction = 0.0
 clips = Array[AudioStream]([ExtResource("s4")])
 
 [sub_resource type="Resource" id="m_in"]
@@ -121,16 +107,6 @@ event_id = &"rack"
 trigger = 2
 clips = Array[AudioStream]([ExtResource("s6")])
 
-[sub_resource type="Resource" id="g_smg"]
-script = ExtResource("gun")
-gun_id = &"smg"
-shot_clips = Array[AudioStream]([ExtResource("s17")])
-shot_volume = 0.7
-shot_pitch_variation = 0.06
-tail_clips = Array[AudioStream]([ExtResource("s18"), ExtResource("s19"), ExtResource("s20"), ExtResource("s21")])
-tail_volume = 0.4
-reload_parts = Array[ExtResource("part")]([SubResource("m_out"), SubResource("m_in"), SubResource("m_rack")])
-
 [sub_resource type="Resource" id="s_shell"]
 script = ExtResource("part")
 event_id = &"shell"
@@ -143,17 +119,59 @@ event_id = &"rack"
 trigger = 2
 clips = Array[AudioStream]([ExtResource("s11")])
 
+[sub_resource type="Resource" id="g_pistol"]
+script = ExtResource("gun")
+gun_id = &"pistol"
+shot_clips = Array[AudioStream]([ExtResource("s12")])
+shot_volume = 0.8
+shot_pitch_variation = 0.05
+shot_volume_variation = 0.1
+use_tail = false
+tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
+tail_volume = 0.5
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("p_out"), SubResource("p_in"), SubResource("p_rack")])
+
+[sub_resource type="Resource" id="g_smg"]
+script = ExtResource("gun")
+gun_id = &"smg"
+shot_clips = Array[AudioStream]([ExtResource("s17")])
+shot_volume = 0.7
+shot_pitch_variation = 0.06
+shot_volume_variation = 0.1
+use_tail = false
+tail_clips = Array[AudioStream]([ExtResource("s18"), ExtResource("s19"), ExtResource("s20"), ExtResource("s21")])
+tail_volume = 0.4
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("m_out"), SubResource("m_in"), SubResource("m_rack")])
+
 [sub_resource type="Resource" id="g_shotgun"]
 script = ExtResource("gun")
 gun_id = &"shotgun"
 shot_clips = Array[AudioStream]([ExtResource("s22"), ExtResource("s23"), ExtResource("s24"), ExtResource("s25")])
 shot_volume = 0.9
+shot_pitch_variation = 0.05
+shot_volume_variation = 0.1
 use_tail = true
 tail_clips = Array[AudioStream]([ExtResource("s26"), ExtResource("s27"), ExtResource("s28"), ExtResource("s29")])
 tail_volume = 0.55
 use_thump = true
 thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.2
+reload_volume = 0.8
 reload_parts = Array[ExtResource("part")]([SubResource("s_shell"), SubResource("s_pump")])
+
+[sub_resource type="Resource" id="c_coffee"]
+script = ExtResource("cons")
+substance_id = &"coffee"
+clip = ExtResource("s31")
+volume = 0.8
+
+[sub_resource type="Resource" id="c_cig"]
+script = ExtResource("cons")
+substance_id = &"cigarette"
+clip = ExtResource("s32")
+volume = 0.8
 
 [sub_resource type="Resource" id="rv_shell"]
 script = ExtResource("part")
@@ -168,24 +186,10 @@ trigger = 2
 clips = Array[AudioStream]([ExtResource("s3")])
 volume = 0.6
 
-[sub_resource type="Resource" id="g_revolver"]
-script = ExtResource("gun")
-gun_id = &"revolver"
-shot_clips = Array[AudioStream]([ExtResource("s12")])
-shot_volume = 0.95
-shot_pitch_variation = 0.04
-shot_pitch_scale = 0.7
-use_tail = true
-tail_clips = Array[AudioStream]([ExtResource("s26"), ExtResource("s27"), ExtResource("s28"), ExtResource("s29")])
-tail_volume = 0.6
-use_thump = true
-thump_clips = Array[AudioStream]([ExtResource("s30")])
-thump_volume = 0.3
-reload_parts = Array[ExtResource("part")]([SubResource("rv_shell"), SubResource("rv_close")])
-
 [sub_resource type="Resource" id="ar_out"]
 script = ExtResource("part")
 event_id = &"mag_out"
+fraction = 0.0
 clips = Array[AudioStream]([ExtResource("s4")])
 
 [sub_resource type="Resource" id="ar_in"]
@@ -200,20 +204,10 @@ event_id = &"rack"
 trigger = 2
 clips = Array[AudioStream]([ExtResource("s6")])
 
-[sub_resource type="Resource" id="g_assault_rifle"]
-script = ExtResource("gun")
-gun_id = &"assault_rifle"
-shot_clips = Array[AudioStream]([ExtResource("s17")])
-shot_volume = 0.7
-shot_pitch_scale = 0.85
-use_tail = true
-tail_clips = Array[AudioStream]([ExtResource("s18"), ExtResource("s19"), ExtResource("s20"), ExtResource("s21")])
-tail_volume = 0.3
-reload_parts = Array[ExtResource("part")]([SubResource("ar_out"), SubResource("ar_in"), SubResource("ar_rack")])
-
 [sub_resource type="Resource" id="lm_out"]
 script = ExtResource("part")
 event_id = &"mag_out"
+fraction = 0.0
 clips = Array[AudioStream]([ExtResource("s4")])
 volume = 1.0
 
@@ -231,27 +225,10 @@ trigger = 2
 clips = Array[AudioStream]([ExtResource("s6")])
 volume = 1.0
 
-[sub_resource type="Resource" id="g_lmg"]
-script = ExtResource("gun")
-gun_id = &"lmg"
-shot_clips = Array[AudioStream]([ExtResource("s17")])
-shot_volume = 0.85
-shot_pitch_variation = 0.04
-shot_pitch_scale = 0.55
-use_tail = true
-tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
-tail_volume = 0.4
-tail_pitch_scale = 0.6
-use_thump = true
-thump_clips = Array[AudioStream]([ExtResource("s30")])
-thump_volume = 0.4
-thump_pitch_scale = 0.8
-reload_volume = 0.9
-reload_parts = Array[ExtResource("part")]([SubResource("lm_out"), SubResource("lm_slap"), SubResource("lm_rack")])
-
 [sub_resource type="Resource" id="mk_out"]
 script = ExtResource("part")
 event_id = &"mag_out"
+fraction = 0.0
 clips = Array[AudioStream]([ExtResource("s1")])
 
 [sub_resource type="Resource" id="mk_in"]
@@ -266,6 +243,64 @@ event_id = &"rack"
 trigger = 2
 clips = Array[AudioStream]([ExtResource("s11")])
 
+
+[sub_resource type="Resource" id="g_revolver"]
+script = ExtResource("gun")
+gun_id = &"revolver"
+shot_clips = Array[AudioStream]([ExtResource("s12")])
+shot_volume = 0.95
+shot_pitch_variation = 0.04
+shot_pitch_scale = 0.7
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s26"), ExtResource("s27"), ExtResource("s28"), ExtResource("s29")])
+tail_volume = 0.6
+tail_pitch_scale = 1.0
+use_thump = true
+thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.3
+thump_pitch_scale = 1.0
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("rv_shell"), SubResource("rv_close")])
+
+[sub_resource type="Resource" id="g_assault_rifle"]
+script = ExtResource("gun")
+gun_id = &"assault_rifle"
+shot_clips = Array[AudioStream]([ExtResource("s17")])
+shot_volume = 0.7
+shot_pitch_variation = 0.05
+shot_pitch_scale = 0.85
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s18"), ExtResource("s19"), ExtResource("s20"), ExtResource("s21")])
+tail_volume = 0.3
+tail_pitch_scale = 1.0
+use_thump = false
+thump_clips = Array[AudioStream]([])
+thump_volume = 0.2
+thump_pitch_scale = 1.0
+reload_volume = 0.8
+reload_parts = Array[ExtResource("part")]([SubResource("ar_out"), SubResource("ar_in"), SubResource("ar_rack")])
+
+[sub_resource type="Resource" id="g_lmg"]
+script = ExtResource("gun")
+gun_id = &"lmg"
+shot_clips = Array[AudioStream]([ExtResource("s17")])
+shot_volume = 0.85
+shot_pitch_variation = 0.04
+shot_pitch_scale = 0.55
+shot_volume_variation = 0.1
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
+tail_volume = 0.4
+tail_pitch_scale = 0.6
+use_thump = true
+thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.4
+thump_pitch_scale = 0.8
+reload_volume = 0.9
+reload_parts = Array[ExtResource("part")]([SubResource("lm_out"), SubResource("lm_slap"), SubResource("lm_rack")])
+
 [sub_resource type="Resource" id="g_marksman_rifle"]
 script = ExtResource("gun")
 gun_id = &"marksman_rifle"
@@ -273,30 +308,125 @@ shot_clips = Array[AudioStream]([ExtResource("s22"), ExtResource("s23"), ExtReso
 shot_volume = 0.9
 shot_pitch_variation = 0.03
 shot_pitch_scale = 1.35
+shot_volume_variation = 0.1
 use_tail = true
 tail_clips = Array[AudioStream]([ExtResource("s13"), ExtResource("s14"), ExtResource("s15"), ExtResource("s16")])
 tail_volume = 0.55
 tail_pitch_scale = 0.8
+use_thump = false
+thump_clips = Array[AudioStream]([])
+thump_volume = 0.2
+thump_pitch_scale = 1.0
+reload_volume = 0.8
 reload_parts = Array[ExtResource("part")]([SubResource("mk_out"), SubResource("mk_in"), SubResource("mk_bolt")])
+
+
+[sub_resource type="Resource" id="gl_shell"]
+script = ExtResource("part")
+event_id = &"shell"
+trigger = 1
+clips = Array[AudioStream]([ExtResource("s7"), ExtResource("s8"), ExtResource("s9"), ExtResource("s10")])
+volume = 0.9
+
+[sub_resource type="Resource" id="gl_close"]
+script = ExtResource("part")
+event_id = &"close"
+trigger = 2
+clips = Array[AudioStream]([ExtResource("s3")])
+volume = 0.7
+
+[sub_resource type="Resource" id="g_grenade_launcher"]
+script = ExtResource("gun")
+gun_id = &"grenade_launcher"
+shot_clips = Array[AudioStream]([ExtResource("gl_shot")])
+shot_volume = 0.95
+shot_pitch_variation = 0.04
+shot_pitch_scale = 1.0
+shot_volume_variation = 0.08
+use_tail = true
+tail_clips = Array[AudioStream]([ExtResource("s26"), ExtResource("s27"), ExtResource("s28"), ExtResource("s29")])
+tail_volume = 0.3
+tail_pitch_scale = 0.6
+use_thump = true
+thump_clips = Array[AudioStream]([ExtResource("s30")])
+thump_volume = 0.45
+thump_pitch_scale = 0.8
+reload_volume = 0.85
+reload_parts = Array[ExtResource("part")]([SubResource("gl_shell"), SubResource("gl_close")])
 
 [resource]
 script = ExtResource("cfg")
-guns = Array[ExtResource("gun")]([SubResource("g_pistol"), SubResource("g_smg"), SubResource("g_shotgun"), SubResource("g_revolver"), SubResource("g_assault_rifle"), SubResource("g_lmg"), SubResource("g_marksman_rifle")])
+sfx_bus = &"SFX"
+music_bus = &"Music"
+guns = Array[ExtResource("gun")]([SubResource("g_pistol"), SubResource("g_smg"), SubResource("g_shotgun"), SubResource("g_revolver"), SubResource("g_assault_rifle"), SubResource("g_lmg"), SubResource("g_marksman_rifle"), SubResource("g_grenade_launcher")])
 dry_click_clips = Array[AudioStream]([ExtResource("s33"), ExtResource("s34")])
+dry_click_volume = 0.7
+voices_2d = 12
+voice_cap_3d = 8
+min_distance = 2.0
+max_distance = 40.0
+flesh_per_shot = 1
+kill_per_shot = 1
+surface_sounds_per_shot = 2
 flesh_clips = Array[AudioStream]([ExtResource("s35"), ExtResource("s36"), ExtResource("s37"), ExtResource("s38"), ExtResource("s39"), ExtResource("s40")])
+flesh_volume = 0.8
+flesh_pitch_variation = 0.08
 kill_clips = Array[AudioStream]([ExtResource("s41"), ExtResource("s42"), ExtResource("s43"), ExtResource("s44")])
+kill_volume = 0.9
+kill_pitch_variation = 0.05
 surface_clips = Array[AudioStream]([ExtResource("s45"), ExtResource("s46"), ExtResource("s47"), ExtResource("s48"), ExtResource("s49"), ExtResource("s50"), ExtResource("s51"), ExtResource("s52")])
+surface_volume = 0.5
+surface_pitch_variation = 0.1
+consume_fade_in_seconds = 0.05
+consume_fade_out_seconds = 0.25
 consume_sounds = Array[ExtResource("cons")]([SubResource("c_coffee"), SubResource("c_cig")])
 substance_taken_clip = ExtResource("s53")
+substance_taken_volume = 0.8
 points_tick_clip = ExtResource("pt_tick")
+points_tick_volume = 0.25
 points_clink_clip = ExtResource("pt_clink")
+points_clink_volume = 0.35
 points_cash_clip = ExtResource("pt_cash")
+points_cash_volume = 0.5
+points_sound_merge_seconds = 0.4
 heart_low_clip = ExtResource("s54")
 heart_high_clip = ExtResource("s55")
+heart_low_max_volume = 0.8
+heart_high_max_volume = 0.8
+heart_response_seconds = 0.6
+heart_low_silent_at = 60.0
+heart_low_full_at = 10.0
+heart_high_silent_at = 100.0
+heart_high_full_at = 190.0
+heart_curve_exponent = 1.0
+heart_end_fade_seconds = 0.8
 footstep_clip = ExtResource("s56")
+footstep_volume = 0.6
+footstep_min_speed = 1.0
+footstep_fade_in_seconds = 0.08
+footstep_fade_out_seconds = 0.15
 landing_clip = ExtResource("s57")
+landing_volume = 0.8
+min_fall_height = 1.0
 combat_clip = ExtResource("s58")
+combat_volume = 0.5
 boss_clip = ExtResource("s59")
+boss_volume = 0.5
+crossfade_seconds = 2.0
+music_start_fade_seconds = 0.5
+boss_poll_seconds = 0.25
 enemy_dead_clip = ExtResource("s60")
+enemy_dead_volume = 0.8
+enemy_dead_min_distance = 2.0
+enemy_dead_max_distance = 30.0
+enemy_dead_voices = 4
 swarming_clip = ExtResource("s61")
+swarming_volume = 0.9
+swarming_min_distance = 5.0
+swarming_max_distance = 60.0
+swarming_voices = 2
 melee_hit_clip = ExtResource("s62")
+melee_hit_volume = 0.9
+melee_hit_min_distance = 2.0
+melee_hit_max_distance = 25.0
+melee_hit_voices = 3

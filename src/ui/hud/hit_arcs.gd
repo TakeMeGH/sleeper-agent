@@ -32,7 +32,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	tick(_clock.step(delta))
+	var real_delta: float = _clock.step(delta)
+	# Runs while the tree is paused (PROCESS_MODE_ALWAYS); the arcs hold their age until play resumes.
+	if get_tree().paused:
+		return
+	tick(real_delta)
 
 
 ## Ages the arcs by real seconds, drops finished ones and re-aims the rest at their sources.

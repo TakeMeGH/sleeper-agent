@@ -1,0 +1,45 @@
+CAPTURE player_stopped level plaza door DoorGroundNorth ready at physics frame 1, movie frame 0; threshold (1.95, 0.0, -34.93), out (0.0, 0.0, 1.0); close_delay 1.50 s, physics 60 Hz
+CAPTURE f=1 movie=0 door CLOSED pending false empty 0.00 s zone 0 | player (1.95, 0.05, -31.93) depth 3.00 | 
+CAPTURE f=7 movie=3 door CLOSED pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=13 movie=6 door CLOSED pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=19 movie=9 door CLOSED pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE door open() at physics frame 21 (movie frame 10); no group, so it stays open
+CAPTURE f=25 movie=12 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=31 movie=15 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=37 movie=18 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=43 movie=21 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=49 movie=24 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=55 movie=27 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=61 movie=30 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=67 movie=33 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=73 movie=36 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=79 movie=39 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=85 movie=42 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=91 movie=45 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=97 movie=48 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=103 movie=51 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE f=109 movie=54 door OPENING pending false empty 0.00 s zone 0 | player (1.95, 0.001, -31.93) depth 3.00 | 
+CAPTURE move_forward held from physics frame 110 (movie frame 55), player (1.95, 0.05, -31.93) depth 3.00
+CAPTURE f=115 movie=57 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -32.34666) depth 2.58 | 
+CAPTURE f=121 movie=60 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -32.84665) depth 2.08 | 
+CAPTURE f=127 movie=63 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -33.34665) depth 1.58 | 
+CAPTURE f=133 movie=66 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -33.84664) depth 1.08 | 
+CAPTURE f=139 movie=69 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.34663) depth 0.58 | 
+CAPTURE f=145 movie=72 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=151 movie=75 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=157 movie=78 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=163 movie=81 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=169 movie=84 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=175 movie=87 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=181 movie=90 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=187 movie=93 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=193 movie=96 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=199 movie=99 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=205 movie=102 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=211 movie=105 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=217 movie=108 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=223 movie=111 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE camera turned 50 deg to the side, pitch -10, at physics frame 226 (movie frame 113); body still faces in
+CAPTURE f=229 movie=114 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE f=230 movie=115 door OPEN pending false empty 0.00 s zone 0 | player (1.95, 0.0, -34.42996) depth 0.50 | 
+CAPTURE paused at physics frame 230 (movie frame 115): player stopped at depth 0.50 (barrier half thickness 0.15), key still held

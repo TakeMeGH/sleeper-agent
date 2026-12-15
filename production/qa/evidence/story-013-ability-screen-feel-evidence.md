@@ -25,4 +25,6 @@ Known weak spots for the reviewer: cool tint weak under heavy desaturation; supe
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
+Story 037 later changed when this look shows: it now follows the player standing inside their own slow-motion zone, not the whole ability. This sign-off is for the look as it plays now.
+
+- [x] Approved — art/feel (Abdul, 2026-12-13)

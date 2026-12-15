@@ -1,0 +1,87 @@
+extends SceneTree
+## Story 042 follow-up: bullets that reach their range in open space must end there (no bullet left hanging).
+## Real game.tscn for the Bullets node and its TimeZones; bullets are fired 300 m above the level, where nothing is hit,
+## so every one flies to its range. Cases: every player gun's speed and range from its .tres (straight, and with
+## N_RANDOM random unit directions each, as spread makes them), the enemy fallback (60 m/s), and the same inside a
+## slow zone. Each bullet must be gone within its range / (speed x scale) + 2 ticks; none may be drawn after.
+##   godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p042r.gd
+
+const GAME: String = "res://src/run/game.tscn"
+const W: String = "res://assets/data/weapons/"
+const N_RANDOM: int = 200
+const HIGH: Vector3 = Vector3(0.0, 300.0, 0.0)
+
+var _checks: int = 0
+var _fails: int = 0
+var _bullets: Bullets
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", &"canteen")
+	root.add_child(g)
+	current_scene = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.set_frozen(true)
+	_bullets = Bullets.find_for(g)
+	var zones: TimeZones = TimeZones.find_for(g)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4242
+	var guns: PackedStringArray = ["pistol", "smg", "shotgun", "revolver", "assault_rifle", "lmg", "marksman_rifle"]
+	for zone_on: bool in [false, true]:
+		var zid: int = -1
+		if zone_on:
+			var zdata: TimeZoneData = (load("res://assets/data/player/time_zone.tres") as TimeZoneData).duplicate() as TimeZoneData
+			zid = zones.add_zone(HIGH, zdata, 600.0)
+		var scale: float = zones.time_scale_at(HIGH)
+		for gun_name: String in guns:
+			var data: GunData = load(W + gun_name + ".tres") as GunData
+			await _run("%s%s" % [gun_name, ".zone" if zone_on else ""], data.bullet_speed, data.max_range, scale, rng)
+		await _run("enemy%s" % (".zone" if zone_on else ""), _bullets.look.enemy_speed, 120.0, scale, rng)
+		if zid >= 0:
+			zones.remove_zone(zid)
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _checks - _fails, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _run(id: String, speed: float, max_range: float, scale: float, rng: RandomNumberGenerator) -> void:
+	var dirs: Array[Vector3] = [Vector3.FORWARD, Vector3.RIGHT, Vector3(1.0, 0.0, -1.0).normalized()]
+	for i: int in N_RANDOM:
+		dirs.append(Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.2, 0.6), rng.randf_range(-1.0, 1.0)).normalized())
+	var shot: Bullets.Shot = Bullets.Shot.new()
+	shot.rules = Bullets.Rules.PLAYER
+	shot.speed = speed
+	shot.max_range = max_range
+	shot.collision_mask = 1
+	_bullets.fire(shot, HIGH, dirs, HIGH)
+	var limit: int = ceili(max_range / (speed * scale / 60.0)) + 2
+	for i: int in limit:
+		await physics_frame
+	await process_frame
+	var left: int = shot.live
+	var stuck: Array[String] = []
+	for b: Bullets.Bullet in (_bullets.get(&"_live") as Array):
+		if b.shot == shot and not b.done:
+			stuck.append("travelled %.6f of %.1f, dir length %.9f" % [b.travelled, max_range, b.direction.length()])
+	_checks += 1
+	var ok: bool = left == 0 and stuck.is_empty()
+	if not ok:
+		_fails += 1
+	print("PROBE %s %s %d bullets at %.0f m/s x %.2f with a %.0f m range all ended within %d ticks | left %d; stuck %s"
+		% ["PASS" if ok else "FAIL", id, dirs.size(), speed, scale, max_range, limit, left, stuck.slice(0, 3)])
+	_bullets.clear()
+	await physics_frame

@@ -37,6 +37,11 @@ extends Resource
 ## Seconds the kick takes to ease back to rest (it snaps to full on the shot).
 @export var settle_seconds: float = 0.15
 
+@export_group("Sway")
+## How heavy the gun feels in the sway (story 041): the turn lag and its cap scale by this, and the sway spring's
+## stiffness is divided by it, so a heavier gun (above 1) lags more and settles slower.
+@export_range(0.1, 5.0, 0.05, "or_greater") var sway_weight: float = 1.0
+
 @export_group("Raise after a switch")
 @export var raise_seconds: float = 0.4
 @export var raise_dip_depth: float = 0.12
@@ -74,6 +79,18 @@ extends Resource
 @export var shell_size: Vector3 = Vector3(0.02, 0.02, 0.07)
 @export var shell_offset: Vector3 = Vector3.ZERO
 @export var shell_rotation_degrees: Vector3 = Vector3.ZERO
+
+@export_group("Reload pose")
+## The whole gun leans into this pose while it reloads (story 035: the launcher tilts to show its drum), and back
+## once the finish timeline passes reload_pose_release_at. Zero offset and angles = the gun stays put.
+## Metres added to hold_position (camera space).
+@export var reload_pose_offset: Vector3 = Vector3.ZERO
+## Degrees added to the gun's pitch, yaw and roll (YXZ Euler, like the kick).
+@export var reload_pose_degrees: Vector3 = Vector3.ZERO
+## Seconds to lean in or back.
+@export var reload_pose_seconds: float = 0.2
+## Point of the finish timeline (0-1) the gun starts back to its hold.
+@export_range(0.0, 1.0) var reload_pose_release_at: float = 0.6
 
 @export_group("Reload motion")
 ## True: the free hand loops the shell cycle every shell_cycle_seconds while the gun reloads.

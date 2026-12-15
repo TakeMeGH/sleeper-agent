@@ -1,0 +1,45 @@
+CAPTURE level ready at physics frame 1, movie frame 0
+CAPTURE fired=true at physics frame 61, movie frame 30
+CAPTURE blast at physics frame 69 (movie frame 34) at (1.304693, 0.000004, 5.135754)
+CAPTURE +6 physics frames (movie 37): Prop6 tilt  20 at (-2.07, 0.51, 4.34) tumbling riders 2 | Prop10 tilt  49 at (2.23, 0.98, 4.10) tumbling riders 0
+CAPTURE +12 physics frames (movie 40): Prop6 tilt  40 at (-2.04, 0.79, 4.24) tumbling riders 0 | Prop10 tilt  92 at (2.53, 1.90, 3.84) tumbling riders 0
+CAPTURE +18 physics frames (movie 43): Prop6 tilt  60 at (-1.96, 0.99, 4.08) tumbling riders 0 | Prop10 tilt 131 at (3.01, 2.68, 3.53) tumbling riders 0
+CAPTURE +24 physics frames (movie 46): Prop6 tilt  77 at (-1.95, 1.13, 3.90) tumbling riders 0 | Prop10 tilt 170 at (3.49, 3.18, 3.47) tumbling riders 0
+CAPTURE +30 physics frames (movie 49): Prop6 tilt  90 at (-1.95, 1.20, 3.73) tumbling riders 0 | Prop10 tilt 148 at (3.95, 3.37, 3.34) tumbling riders 0
+CAPTURE +36 physics frames (movie 52): Prop6 tilt  97 at (-1.96, 1.23, 3.62) tumbling riders 0 | Prop10 tilt 135 at (4.02, 3.29, 3.22) tumbling riders 0
+CAPTURE +42 physics frames (movie 55): Prop6 tilt 101 at (-1.98, 1.21, 3.58) tumbling riders 0 | Prop10 tilt 125 at (4.01, 3.10, 3.14) tumbling riders 0
+CAPTURE +48 physics frames (movie 58): Prop6 tilt 103 at (-1.99, 1.15, 3.58) tumbling riders 0 | Prop10 tilt 115 at (3.99, 2.81, 3.08) tumbling riders 0
+CAPTURE +54 physics frames (movie 61): Prop6 tilt 103 at (-1.99, 1.03, 3.62) tumbling riders 0 | Prop10 tilt 105 at (3.97, 2.42, 3.05) tumbling riders 0
+CAPTURE +60 physics frames (movie 64): Prop6 tilt 103 at (-1.97, 0.85, 3.69) tumbling riders 0 | Prop10 tilt  93 at (3.91, 1.96, 3.05) tumbling riders 0 | Prop14 tilt   0 at (5.23, 0.10, 4.30) tumbling riders 2
+CAPTURE +66 physics frames (movie 67): Prop6 tilt  97 at (-1.89, 0.68, 3.71) tumbling riders 0 | Prop10 tilt  91 at (3.83, 1.85, 3.08) tumbling riders 0 | Prop14 tilt   0 at (5.29, 0.02, 4.32) tumbling riders 2
+CAPTURE +72 physics frames (movie 70): Prop6 tilt  89 at (-1.80, 0.59, 3.71) tumbling riders 0 | Prop10 tilt  92 at (3.79, 1.86, 3.12) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) tumbling riders 2
+CAPTURE +78 physics frames (movie 73): Prop6 tilt  86 at (-1.78, 0.58, 3.71) tumbling riders 0 | Prop10 tilt  92 at (3.75, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) tumbling riders 2
+CAPTURE +84 physics frames (movie 76): Prop6 tilt  87 at (-1.79, 0.58, 3.71) tumbling riders 0 | Prop10 tilt  91 at (3.74, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) tumbling riders 2
+CAPTURE +90 physics frames (movie 79): Prop6 tilt  90 at (-1.82, 0.59, 3.71) tumbling riders 0 | Prop10 tilt  92 at (3.74, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +96 physics frames (movie 82): Prop6 tilt  90 at (-1.81, 0.59, 3.71) tumbling riders 0 | Prop10 tilt  92 at (3.74, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +102 physics frames (movie 85): Prop6 tilt  90 at (-1.81, 0.59, 3.71) tumbling riders 0 | Prop10 tilt  92 at (3.76, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +108 physics frames (movie 88): Prop6 tilt  90 at (-1.81, 0.59, 3.71) tumbling riders 0 | Prop10 tilt  93 at (3.77, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +114 physics frames (movie 91): Prop6 tilt  90 at (-2.24, 0.00, 3.71) riders 0 | Prop10 tilt  94 at (3.80, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +120 physics frames (movie 94): Prop6 tilt  90 at (-2.24, 0.00, 3.71) riders 0 | Prop10 tilt  94 at (3.82, 1.86, 3.13) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +126 physics frames (movie 97): Prop6 tilt  90 at (-2.24, 0.00, 3.71) riders 0 | Prop10 tilt  95 at (3.82, 1.86, 3.14) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +132 physics frames (movie 100): Prop6 tilt  90 at (-2.24, 0.00, 3.71) riders 0 | Prop10 tilt  95 at (3.82, 1.86, 3.14) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE +138 physics frames (movie 103): Prop6 tilt  90 at (-2.24, 0.00, 3.71) riders 0 | Prop10 tilt  95 at (3.82, 1.86, 3.14) tumbling riders 0 | Prop14 tilt   0 at (5.30, 0.00, 4.33) riders 2
+CAPTURE settled 142 physics frames after the blast (movie frame 105)
+CAPTURE rest Prop6 tilt 90 at (-2.24, 0.00, 3.71) moved 0.80 m, riders left 0
+CAPTURE rest Prop10 tilt 95 at (3.98, 0.88, 3.53) moved 2.14 m, riders left 0
+CAPTURE rest Prop14 tilt 0 at (5.30, 0.00, 4.33) moved 0.12 m, riders left 2
+CAPTURE dropped canteen_dynamic_bottle_11 at (6.425871, 0.000003, 2.69329)
+CAPTURE dropped canteen_dynamic_bowl_11 at (5.622324, -0.000016, 2.208547)
+CAPTURE dropped canteen_dynamic_bottle_7 at (-2.977249, 0.528683, 2.613365)
+CAPTURE dropped canteen_dynamic_bowl_7 at (-3.207247, 0.558552, 2.387014)
+CAPTURE Prop6 (tilt 90) at (-2.243612, 0.000002, 3.712613): player at (-2.20381, 0.001, 7.712415), enemy placed at (-2.273463, 0.000002, 0.712761) (movie frame 106)
+CAPTURE enemy at (-2.245853, 0.000874, 1.237035) (movie 111)
+CAPTURE enemy at (-2.215175, 0.000874, 1.81956) (movie 116)
+CAPTURE enemy first pushed Prop6 (tilt 90) at movie frame 116
+CAPTURE push +6 (movie 119): Prop6 tilt 90 at (-2.24, 0.00, 4.05), 2.84 m/s over the last 6 frames, enemy at (-2.199246, 0.00001, 2.105908)
+CAPTURE push +12 (movie 122): Prop6 tilt 90 at (-2.24, 0.00, 4.33), 2.84 m/s over the last 6 frames, enemy at (-2.183492, 0.00001, 2.388474)
+CAPTURE push +18 (movie 125): Prop6 tilt 90 at (-2.24, 0.00, 4.61), 2.84 m/s over the last 6 frames, enemy at (-2.167774, 0.00001, 2.673588)
+CAPTURE push +24 (movie 128): Prop6 tilt 90 at (-2.23, 0.00, 4.90), 2.84 m/s over the last 6 frames, enemy at (-2.152399, 0.00001, 2.95623)
+CAPTURE push +30 (movie 131): Prop6 tilt 90 at (-2.23, 0.00, 5.18), 2.84 m/s over the last 6 frames, enemy at (-2.137135, 0.00001, 3.241344)
+CAPTURE push +36 (movie 134): Prop6 tilt 90 at (-2.23, 0.00, 5.47), 2.84 m/s over the last 6 frames, enemy at (-2.122321, 0.00001, 3.523955)
+CAPTURE paused at physics frame 273 (movie frame 136)

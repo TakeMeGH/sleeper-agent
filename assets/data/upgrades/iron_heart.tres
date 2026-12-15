@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UpgradeCardData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
+[ext_resource type="Resource" path="res://assets/data/heart/heart_rate.tres" id="3_base"]
+[ext_resource type="Texture2D" path="res://assets/ui/upgrade_icons/iron_heart.png" id="9_icon"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_eff")
+stat = &"heart.pass_out_seconds"
+per_level = 1.0
+base_resource = ExtResource("3_base")
+base_property = &"pass_out_seconds"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_eff")
+stat = &"heart.heart_attack_seconds"
+per_level = 1.0
+base_resource = ExtResource("3_base")
+base_property = &"heart_attack_seconds"
+
+[resource]
+script = ExtResource("1_card")
+id = &"iron_heart"
+display_name = "IRON HEART"
+category = &"heart"
+icon = ExtResource("9_icon")
+max_level = 3
+weight = 1.0
+effects = Array[ExtResource("2_eff")]([SubResource("effect_0"), SubResource("effect_1")])
+description = "The danger countdown lasts {after} s instead of {before}."

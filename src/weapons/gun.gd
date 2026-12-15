@@ -1,6 +1,7 @@
 class_name Gun
 extends Node
-## One gun's runtime state (magazine, spare ammo, cooldown, reload) and hitscan firing.
+## One gun's runtime state (magazine, spare ammo, cooldown, reload) and its firing: bullets (story 042: they fly, and
+## Bullets owns them in flight), or grenades for a projectile gun (story 035: GunData.projectile; the grenade launcher).
 ## A gun also carries the grade it was won with at the slot machine (story 030): the boost belongs to this
 ## instance, never to the shared GunData, and ends when the instance is freed (the gun is tossed).
 
@@ -14,13 +15,21 @@ signal ammo_changed(magazine: int, spare: int)
 signal reloaded
 ## Emitted for each shell a shell-by-shell reload loads.
 signal shell_loaded
-## Emitted for each shot that fires.
+## Emitted for each shot that fires, at the trigger pull (its bullets land later, story 042).
 signal shot_fired
 ## Emitted when the trigger is pulled on an empty gun that cannot reload (dry click; sound is story 012).
 signal dry_fired
-## Emitted for every ray that hits something. damageable: the collider (or parent) has take_hit().
-## killed: that hit took the target's health to zero. direction is the unit shot direction.
+## Emitted at impact for every hit of this gun's bullets (story 042: after shot_fired; the WeaponHolder emits it
+## through here while this gun exists). damageable: the collider (or parent) has take_hit() and was alive.
+## killed: that hit took the target's health to zero. direction is the unit direction of the bullet.
 signal shot_hit(position: Vector3, normal: Vector3, collider: Object, damageable: bool, killed: bool, direction: Vector3)
+## Emitted for each grenade a projectile gun launches, after it is in the tree and on its way (story 035).
+signal grenade_launched(grenade: Grenade)
+
+## Upgrade stat keys this gun reads (story 038).
+const STAT_DAMAGE: StringName = &"gun.damage"
+const STAT_MAX_SPARE: StringName = &"gun.max_spare"
+const STAT_HANDLING_SPEED: StringName = &"gun.handling_speed"
 
 var data: GunData
 var magazine: int = 0
@@ -30,7 +39,7 @@ var spare: int = 0
 var grade: Grade = Grade.PLAIN
 var damage_multiplier: float = 1.0
 var spare_multiplier: float = 1.0
-## Multiplier on the magazine size (rounded up), how many more enemies a ray goes on through after the first
+## Multiplier on the magazine size (rounded up), how many more enemies a bullet goes on through after the first
 ## (0 = no piercing), the damage multiplier of each enemy after the first, and the rounding epsilon (see GunSlotsData).
 var magazine_multiplier: float = 1.0
 var pierce_count: int = 0
@@ -52,6 +61,8 @@ var _reloading: bool = false
 # Shell reload: shells this reload will load in total, and shells loaded so far.
 var _shells_total: int = 0
 var _shells_loaded: int = 0
+# Max spare as of the last grade change or collect_max_spare_growth call.
+var _max_spare_seen: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -76,6 +87,7 @@ func set_grade(new_grade: Grade, damage_mult: float, spare_mult: float, magazine
 	pierce_count = pierces
 	pierce_damage_multiplier = pierce_damage_mult
 	round_epsilon = rounding_epsilon
+	_max_spare_seen = get_max_spare()
 
 
 ## True when this gun is Overdosed (story 032: the jackpot grade). Part B's look and sound read this.
@@ -90,12 +102,41 @@ func get_magazine_size() -> int:
 
 ## Damage of one pellet: the data's damage times this gun's grade multiplier.
 func get_damage() -> float:
-	return data.damage * damage_multiplier
+	return RunUpgrades.apply_to(self, STAT_DAMAGE, data.damage * damage_multiplier)
+
+
+## Blast radius multiplier of this gun's grenades: the Overdose factor when Overdosed (story 035), else 1.
+func get_blast_radius_scale() -> float:
+	if data == null or data.projectile == null or not is_overdosed():
+		return 1.0
+	return data.projectile.overdose_radius_multiplier
 
 
 ## Max spare ammo of this gun: the data's max spare times this gun's spare multiplier, rounded up.
 func get_max_spare() -> int:
-	return _round_up(data.max_spare * spare_multiplier)
+	var boosted: float = data.max_spare * spare_multiplier
+	if not data.infinite_spare:
+		boosted = RunUpgrades.apply_to(self, STAT_MAX_SPARE, boosted)
+	return _round_up(boosted)
+
+
+## Spare the max has grown by since it was last read here (a grade boost or an upgrade), at least 0, and
+## remembers the new max. The weapon holder pays it out as ammo when Bandolier is picked.
+func collect_max_spare_growth() -> int:
+	var current: int = get_max_spare()
+	var grown: int = maxi(current - _max_spare_seen, 0)
+	_max_spare_seen = current
+	return grown
+
+
+## Seconds of a magazine reload: the data's reload_time divided by the run's handling speed.
+func get_reload_time() -> float:
+	return data.reload_time / _handling_scale()
+
+
+## Seconds per shell of a shell-by-shell reload: the data's shell_load_time divided by the run's handling speed.
+func get_shell_load_time() -> float:
+	return data.shell_load_time / _handling_scale()
 
 
 ## Fills the magazine and the spare to the max (the slot machine's upgrade of a carried gun). Cancels a reload.
@@ -145,7 +186,7 @@ func get_reload_left() -> float:
 	if not _reloading:
 		return 0.0
 	if is_shell_reload():
-		return maxf(_reload_left, 0.0) + float(_shells_total - _shells_loaded - 1) * data.shell_load_time
+		return maxf(_reload_left, 0.0) + float(_shells_total - _shells_loaded - 1) * get_shell_load_time()
 	return maxf(_reload_left, 0.0)
 
 
@@ -154,9 +195,9 @@ func get_reload_progress() -> float:
 	if not _reloading:
 		return -1.0
 	if is_shell_reload():
-		var total: float = float(maxi(_shells_total, 1)) * data.shell_load_time
+		var total: float = float(maxi(_shells_total, 1)) * get_shell_load_time()
 		return clampf(1.0 - get_reload_left() / total, 0.0, 1.0)
-	return clampf(1.0 - _reload_left / maxf(data.reload_time, 0.001), 0.0, 1.0)
+	return clampf(1.0 - _reload_left / maxf(get_reload_time(), 0.001), 0.0, 1.0)
 
 
 ## Spare ammo for display; -1 means infinite.
@@ -183,10 +224,11 @@ func try_fire(camera: Camera3D, exclude: Array[RID]) -> bool:
 	magazine -= 1
 	# Keep at most one tick of leftover so the rate is exact but never banks an extra shot.
 	_cooldown = 1.0 / data.fire_rate + maxf(_cooldown, -_last_delta)
-	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
-	var origin: Vector3 = camera.global_position
-	for i: int in data.pellets:
-		_fire_ray(space, camera.global_transform.basis, origin, exclude)
+	if data.projectile != null:
+		for i: int in data.pellets:
+			_launch_grenade(camera)
+	else:
+		_fire_bullets(camera, exclude)
 	shot_fired.emit()
 	ammo_changed.emit(magazine, get_spare_display())
 	if magazine <= 0:
@@ -205,9 +247,9 @@ func start_reload() -> void:
 		var needed: int = get_magazine_size() - magazine
 		_shells_total = needed if data.infinite_spare else mini(needed, spare)
 		_shells_loaded = 0
-		_reload_left = data.shell_load_time
+		_reload_left = get_shell_load_time()
 	else:
-		_reload_left = data.reload_time
+		_reload_left = get_reload_time()
 
 
 ## Cancels an in-progress reload (used when switching away).
@@ -238,7 +280,7 @@ func _load_shell() -> void:
 		_reloading = false
 		reloaded.emit()
 	else:
-		_reload_left += data.shell_load_time
+		_reload_left += get_shell_load_time()
 
 
 func _finish_reload() -> void:
@@ -252,7 +294,9 @@ func _finish_reload() -> void:
 	ammo_changed.emit(magazine, get_spare_display())
 
 
-func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, exclude: Array[RID]) -> void:
+## The aimed direction of one bullet or grenade: the camera's forward, turned by the aim tremor and scattered in the
+## spread cone (both from the heart rate, set by the player each frame).
+func _shot_direction(basis: Basis) -> Vector3:
 	if tremor_degrees != Vector2.ZERO:
 		basis = basis * Basis.from_euler(Vector3(deg_to_rad(tremor_degrees.y), deg_to_rad(tremor_degrees.x), 0.0))
 	var direction: Vector3 = -basis.z
@@ -261,53 +305,71 @@ func _fire_ray(space: PhysicsDirectSpaceState3D, basis: Basis, origin: Vector3, 
 		var angle: float = _rng.randf() * TAU
 		var radius: float = sqrt(_rng.randf()) * spread
 		direction = (basis * Vector3(cos(angle) * sin(radius), sin(angle) * sin(radius), -cos(radius))).normalized()
-	var end: Vector3 = origin + direction * data.max_range
-	var from: Vector3 = origin
-	var skip: Array[RID] = exclude.duplicate()
-	var enemies_hit: int = 0
-	while true:
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			from, end, 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT)
-		query.exclude = skip
-		var hit: Dictionary = space.intersect_ray(query)
-		if hit.is_empty():
-			return
-		var collider: Object = hit["collider"]
-		var target: Object = null
-		if collider.has_method("take_hit"):
-			target = collider
-		elif collider is Node and (collider as Node).get_parent() != null 				and (collider as Node).get_parent().has_method("take_hit"):
-			target = (collider as Node).get_parent()
-		var killed: bool = false
-		var damageable: bool = false
-		var armoured: bool = false
-		if target != null:
-			var was_dead: bool = target.has_method("is_dead") and bool(target.call("is_dead"))
-			if not was_dead:
-				# A pellet that reaches an already dead body is not a damageable hit.
-				damageable = true
-				armoured = target.has_method("is_armour_broken") and not bool(target.call("is_armour_broken"))
-				var damage: float = get_damage() * (pierce_damage_multiplier if enemies_hit > 0 else 1.0)
-				target.call("take_hit", damage, direction * data.pushback)
-				killed = target.has_method("is_dead") and bool(target.call("is_dead"))
-		shot_hit.emit(hit["position"], hit["normal"], collider, damageable, killed, direction)
-		enemies_hit += 1
-		# A piercing ray goes on only after a damageable hit on an enemy without armour, up to the cap.
-		if not damageable or armoured or pierce_count <= 0 or enemies_hit > pierce_count:
-			return
-		# Every collision object of this enemy is excluded, so it counts once however many colliders the ray crosses.
-		_collect_bodies(target as Node, skip)
-		if collider is CollisionObject3D:
-			skip.append((collider as CollisionObject3D).get_rid())
-		from = hit["position"]
+	return direction
 
 
-## Adds the RIDs of the node and of every collision object below it to the list (the enemy's hurtboxes).
-func _collect_bodies(node: Node, into: Array[RID]) -> void:
-	if node is CollisionObject3D:
-		into.append((node as CollisionObject3D).get_rid())
-	for child: Node in node.get_children():
-		_collect_bodies(child, into)
+## Launches one grenade along the aimed direction from GrenadeData.spawn_offset (camera space). The grenade carries
+## this gun's damage, pushback and blast scale at launch, relays its blast through the WeaponHolder, and outlives this
+## gun (it is added to the holder's grenade parent, not under the gun). Piercing does not apply to grenades.
+func _launch_grenade(camera: Camera3D) -> void:
+	var g: GrenadeData = data.projectile
+	if g.grenade_scene == null:
+		push_warning("Gun %s: its GrenadeData has no grenade_scene." % data.gun_id)
+		return
+	var grenade: Grenade = g.grenade_scene.instantiate() as Grenade
+	if grenade == null:
+		push_warning("Gun %s: grenade_scene's root is not a Grenade." % data.gun_id)
+		return
+	var holder: WeaponHolder = get_parent() as WeaponHolder
+	var shooter: CollisionObject3D = holder.exclude_body if holder != null else null
+	var tint: Color = Color(0.0, 0.0, 0.0, 0.0)
+	if is_overdosed() and holder != null and holder.slots_data != null and holder.slots_data.overdose_feel != null:
+		tint = holder.slots_data.overdose_feel.color
+	grenade.setup(g, get_damage(), data.pushback, get_blast_radius_scale(), holder, data, shooter, tint)
+	var parent: Node = holder.get_grenade_parent() if holder != null else null
+	if parent == null:
+		parent = camera.get_tree().current_scene if camera.get_tree().current_scene != null else camera.get_tree().root
+	parent.add_child(grenade)
+	var direction: Vector3 = _shot_direction(camera.global_transform.basis)
+	grenade.launch(camera.global_transform * g.spawn_offset, direction * g.launch_speed, camera.global_position)
+	grenade_launched.emit(grenade)
+
+
+## Fires one bullet per pellet from the camera along the crosshair line (story 042). The shot's rules are taken at the
+## pull (damage, pierce, pushback, mask, excludes, and the Overdose tint); Bullets resolves each hit when it lands and
+## the WeaponHolder relays it. The streaks start at the muzzle as the player sees it (WeaponHolder.get_muzzle_point).
+func _fire_bullets(camera: Camera3D, exclude: Array[RID]) -> void:
+	var holder: WeaponHolder = get_parent() as WeaponHolder
+	var shot: Bullets.Shot = Bullets.Shot.new()
+	shot.rules = Bullets.Rules.PLAYER
+	shot.damage = get_damage()
+	shot.pushback = data.pushback
+	shot.pierce_count = pierce_count
+	shot.pierce_damage_multiplier = pierce_damage_multiplier
+	shot.collision_mask = 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER \
+			& ~LevelBase.LAYER_PLAYER_BARRIER
+	shot.exclude = exclude.duplicate()
+	shot.speed = data.bullet_speed
+	shot.max_range = data.max_range
+	shot.color = data.bullet_color
+	shot.width = data.bullet_width
+	shot.overdosed = is_overdosed()
+	if shot.overdosed and holder != null and holder.slots_data != null and holder.slots_data.overdose_feel != null:
+		shot.color = holder.slots_data.overdose_feel.color
+	shot.gun = self
+	shot.gun_data = data
+	shot.holder = holder
+	shot.shot_id = holder.new_shot_id() if holder != null else 0
+	var directions: Array[Vector3] = []
+	for i: int in data.pellets:
+		directions.append(_shot_direction(camera.global_transform.basis))
+	var origin: Vector3 = camera.global_position
+	var muzzle: Vector3 = holder.get_muzzle_point(data) if holder != null else origin
+	Bullets.find_or_create(self).fire(shot, origin, directions, muzzle)
+
+
+func _handling_scale() -> float:
+	return maxf(RunUpgrades.apply_to(self, STAT_HANDLING_SPEED, 1.0), 0.01)
 
 
 ## Rounds up, keeping an exact product exact (30 x 1.5 is 45, not 46).

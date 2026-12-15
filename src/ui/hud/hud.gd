@@ -232,6 +232,9 @@ func _spawn_gun_slots() -> void:
 		_slot_row.add_child(cell)
 		_slot_cells.append(cell)
 		_slot_labels.append(cell.label)
+		# A cell gets its width after the row sorts its cells, later than the row's own resized signal; refit the
+		# name then, or a long name ("2 MARKSMAN") keeps the full font size and overflows its cell.
+		cell.resized.connect(_fit_slot_label.bind(cell.label, slots))
 		_slot_flash.append(0.0)
 		_slot_flash_total.append(slots.slot_flash_seconds)
 		_slot_flash_color.append(slots.slot_flash_color)
@@ -373,7 +376,7 @@ func _refresh_slot(kind: StringName) -> void:
 	var substance: SubstanceData = substances.get_substance_data(kind)
 	var digits: int = maxi(1, (count_row.get_cell_count() - 1) / 2)
 	var cap: int = int(pow(10.0, digits)) - 1
-	var max_count: int = substance.max_count if substance != null else count
+	var max_count: int = substances.get_max_count(kind) if substance != null else count
 	count_row.set_text("%d/%d" % [clampi(count, 0, cap), clampi(max_count, 0, cap)])
 	var empty: bool = count <= 0
 	count_row.set_tint(data.dim_color if empty else data.number_color)
@@ -512,12 +515,17 @@ func _on_grade_changed(slot: int, grade: Gun.Grade) -> void:
 
 
 ## Shrinks a slot label from its theme font size down to slots.slot_font_min_size until its text fits the slot.
+## The width is the room the cell gives the label (its anchors and offsets), not label.size: a Label grows to its
+## text's width, so its own size never shows the overflow.
 func _fit_slot_label(label: Label, slots: GunSlotsData) -> void:
 	label.remove_theme_font_size_override(&"font_size")
 	var size_px: int = label.get_theme_font_size(&"font_size")
 	var min_px: int = maxi(1, roundi(slots.slot_font_min_size))
 	var font: Font = label.get_theme_font(&"font")
+	var cell: Control = label.get_parent() as Control
 	var width: float = label.size.x
+	if cell != null:
+		width = cell.size.x * (label.anchor_right - label.anchor_left) + label.offset_right - label.offset_left
 	if width > 1.0 and font != null:
 		while size_px > min_px and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > width:
 			size_px -= 1

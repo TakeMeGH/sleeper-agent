@@ -12,7 +12,7 @@
 - The run ends when heart rate stays under 10 for 5 seconds in a row (you pass out), or over 190 for 5 seconds in a row (heart attack). There is no health: enemy hits lower the heart rate. Nothing carries over between runs.
 
 ## MVP — what must exist to be the game
-- First-person hitscan guns: the pistol (semi-automatic, endless spare ammo) from the start; the SMG (a full-automatic pistol) and shotgun (spread, strong pushback, no damage falloff) from the weapon box (changed 2026-11-29; they were available from the start). Every gun but the pistol uses limited spare ammo, from the ammo crate, the slot machine and the rare Max Ammo drop (changed 2026-12-03; enemies used to drop ammo). Firing an empty gun reloads it.
+- First-person hitscan guns: the pistol (semi-automatic, endless spare ammo) from the start; the SMG (a full-automatic pistol) and shotgun (spread, strong pushback, no damage falloff) from the weapon box (changed 2026-11-29; they were available from the start). Every gun but the pistol uses limited spare ammo, from the ammo crate, the slot machine and the rare Max Ammo drop (changed 2026-12-03; enemies used to drop ammo). Firing an empty gun reloads it. (Since 2026-12-13 bullets fly as projectiles instead of hitscan rays; see "Projectile bullets" below.)
 - The gun is held in the right hand and the substance in the left; consuming is shown in first person.
 - Two levels, the canteen and the plaza, in rotation: three waves a visit, then an exit opens and the player walks to it; the wave count and difficulty carry across levels.
 - Three human enemy types in escalating waves: melee with a baseball bat; ranged (runs to a firing spot, shoots only with a clear line of fire, reloads); a boss with an SMG who walks around in heavy armour that absorbs part of each hit until it breaks.
@@ -47,12 +47,20 @@
 - Overdose: a rare jackpot (two or more lines) Overdoses the gun, in the spirit of Pack-a-Punch: double damage, a bigger magazine, more spare ammo, shots that pierce enemies, a glow that pulses with the heart, and a new name.
 - Slot machine upgrades, bought at the machine for the run: Tier Luck makes better tiers likelier (a low-level machine can't give Legendary, the top level can't give Common) and Line Luck makes lines and the jackpot likelier.
 - Max Ammo: enemies no longer drop ammo; a rare Max Ammo power-up (a few kills in a hundred, and always from the boss) fills every carried gun's spare, with a banner and a sting, and vanishes if it is left.
+- Grenade launcher (added 2026-12-10): a Legendary gun from the slot machine; its grenades arc and explode on impact, hurting every enemy in the blast, and the player's own blast lowers their heart rate.
+- Grenade blasts shove props (added 2026-12-12; real physics since 2026-12-12): a blast throws the canteen's tables and the plaza's railings and bins away from it with real physics: they can tip, flip and tumble, land on any side and come to rest, and never leave the level. A blast can throw a railing or bin over a balcony edge to the floor below; an invisible wall keeps the player and enemies from falling through the gap.
+- Upgrade cards between waves (added 2026-12-12): when a wave is cleared, three upgrade cards appear and the player picks one (heart, substances, abilities, movement, guns or points); upgrades level up to 3, last for the run and reset on restart.
+- Slow motion as a zone (added 2026-12-12; it replaces the whole-game slow motion of the Shift, ability-look and slow-motion-edge lines above): Shift in the slow zone places a sphere of slow time where the player stands. Only what is inside slows, and the player who placed it never does. A clear edge and a tint inside show where it is. One authority decides what is slowed, so a later multiplayer build could hand that to a server; multiplayer itself stayed out of scope until 2026-12-13 (online co-op, below).
+- Enemy doors (added 2026-12-12): an enemy door stays open until every enemy that came through it is out, so none moves or shoots behind a closed door; the player can never go through an enemy door, open or closed.
+- Gun sway (added 2026-12-13): the gun in the hands lags behind a turn and catches up, tilts into a strafe and bobs while walking; the view and the aim stay steady.
+- Projectile bullets (added 2026-12-13; they replace the hitscan rays of the first line): every bullet, the player's and the enemies', flies at its gun's speed and can be seen in flight. Inside a slow-motion zone it slows like everything else, so an enemy's shot can be dodged there.
+- Online co-op (added 2026-12-13): 2 to 4 players play a run together online, on desktop through Steam (lobbies and invites); one player hosts. Each player has their own heart, substances, guns and points. It is built as its own epic, `production/epics/multiplayer/`, and solo play stays as it is.
 
 ## Out of scope — not building this
-- Multiplayer.
+- Multiplayer other than online co-op through Steam on desktop (co-op moved into scope 2026-12-13): no versus, split-screen, consoles, mobile, web or cross-store play, and no dedicated servers.
 - More than 2 substances, or tolerance (heart-rate zones replace it).
 - More than the two levels (canteen and plaza; a second level added 2026-11-15) or the three enemy types; zombies (replaced by humans on 2026-11-14).
-- More than the seven guns (pistol, SMG, shotgun, and the revolver, assault rifle, LMG and marksman rifle added 2026-11-29).
+- More than the eight guns (pistol, SMG, shotgun, and the revolver, assault rifle, LMG and marksman rifle added 2026-11-29, and the grenade launcher added 2026-12-10).
 - Permanent upgrades, unlocks, save files, and any currency that lasts past a run (removed 2026-11-12; in-run points added 2026-11-29).
 - Base building, brewing or crafting.
 - Story, cutscenes and a full settings menu.
@@ -66,6 +74,8 @@
 6. Port parity: feel and audio, death flow, enemy variety, level art, tutorial.
 7. In-run economy: points and the heart bonus, gun slots, buy stations, the weapon box, new guns, doors. Playtest the prices here.
 8. The slot machine: tiers and lines, its feel and sound, Overdose, the luck upgrades, and Max Ammo in place of enemy ammo drops. Playtest the rates and the ammo supply here.
+9. Gun sway and projectile bullets (added 2026-12-13). Playtest the bullet speeds in and out of slow-motion zones here.
+10. Online co-op through Steam (added 2026-12-13), in the multiplayer epic's order. Playtest with 2, 3 and 4 players here.
 
 ---
 **Who it's for / what they feel:** Fans of run-based arena shooters who want white-knuckle resource juggling and the "one more run" itch of beating their best time.

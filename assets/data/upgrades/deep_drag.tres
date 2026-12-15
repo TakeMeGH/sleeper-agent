@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeCardData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
+[ext_resource type="Texture2D" path="res://assets/ui/upgrade_icons/deep_drag.png" id="9_icon"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_eff")
+stat = &"cigarette.ramp_bpm_per_second"
+mode = 1
+per_level = 0.25
+
+[resource]
+script = ExtResource("1_card")
+id = &"deep_drag"
+display_name = "DEEP DRAG"
+category = &"substances"
+icon = ExtResource("9_icon")
+max_level = 3
+weight = 1.0
+effects = Array[ExtResource("2_eff")]([SubResource("effect_0")])
+description = "A cigarette lowers your heart rate {change} % faster."

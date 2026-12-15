@@ -40,4 +40,4 @@ Known weak spots for the reviewer: the low (black) vignette is faint against the
 
 ## Sign-off
 
-- [ ] Approved — art/feel (name, date)
+- [x] Approved — art/feel (Abdul, 2026-12-13)

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UpgradeCardData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
+[ext_resource type="Resource" path="res://assets/data/dosing/coffee.tres" id="3_base"]
+[ext_resource type="Resource" path="res://assets/data/dosing/cigarette.tres" id="4_base"]
+[ext_resource type="Texture2D" path="res://assets/ui/upgrade_icons/deep_pockets.png" id="9_icon"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_eff")
+stat = &"coffee.max_count"
+per_level = 2.0
+base_resource = ExtResource("3_base")
+base_property = &"max_count"
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_eff")
+stat = &"cigarette.max_count"
+per_level = 1.0
+base_resource = ExtResource("4_base")
+base_property = &"max_count"
+
+[resource]
+script = ExtResource("1_card")
+id = &"deep_pockets"
+display_name = "DEEP POCKETS"
+category = &"substances"
+icon = ExtResource("9_icon")
+max_level = 3
+weight = 1.0
+effects = Array[ExtResource("2_eff")]([SubResource("effect_0"), SubResource("effect_1")])
+description = "Carry {after} coffee instead of {before} and {after_1} cigarettes instead of {before_1}. You get one of each at once."

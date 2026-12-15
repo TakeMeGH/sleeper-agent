@@ -1,0 +1,25 @@
+CAPTURE mode overdose, level ready at physics frame 1, movie frame 0
+CAPTURE waves stopped (spawner.stop) at physics frame 2
+CAPTURE gave assault_rifle (JACKPOT) in slot 1 at physics frame 5
+CAPTURE shot 1/3 of assault_rifle at physics frame 71, movie frame 35
+CAPTURE bullets at physics frame 71, movie frame 35: live 1: P (0.2, 1.6, 9.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 72, movie frame 36: live 1: P (0.2, 1.6, 7.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 73, movie frame 36: live 1: P (0.2, 1.6, 5.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 74, movie frame 37: live 1: P (0.1, 1.6, 3.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 75, movie frame 37: live 1: P (0.1, 1.6, 1.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 76, movie frame 38: live 1: P (0.1, 1.6, -0.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 77, movie frame 38: live 1: P (0.1, 1.6, -2.5) 120.0 m/s x1.00
+CAPTURE shot 2/3 of assault_rifle at physics frame 78, movie frame 39
+CAPTURE bullets at physics frame 78, movie frame 39: live 2: P (0.1, 1.6, -4.5) 120.0 m/s x1.00; P (0.2, 1.6, 9.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 79, movie frame 39: live 2: P (0.1, 1.6, -6.5) 120.0 m/s x1.00; P (0.2, 1.6, 7.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 80, movie frame 40: live 2: P (0.0, 1.6, -8.5) 120.0 m/s x1.00; P (0.2, 1.5, 5.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 81, movie frame 40: live 2: P (0.0, 1.6, -10.5) 120.0 m/s x1.00; P (0.1, 1.5, 3.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 82, movie frame 41: live 2: P (0.0, 1.6, -12.5) 120.0 m/s x1.00; P (0.1, 1.5, 1.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 83, movie frame 41: live 2: P (-0.0, 1.7, -14.5) 120.0 m/s x1.00; P (0.1, 1.4, -0.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 84, movie frame 42: live 2: P (-0.0, 1.7, -16.5) 120.0 m/s x1.00; P (0.1, 1.4, -2.5) 120.0 m/s x1.00
+CAPTURE shot 3/3 of assault_rifle at physics frame 85, movie frame 42
+CAPTURE bullets at physics frame 85, movie frame 42: live 2: P (0.0, 1.4, -4.5) 120.0 m/s x1.00; P (0.2, 1.6, 9.5) 120.0 m/s x1.00
+CAPTURE bullets at physics frame 86, movie frame 43: live 2: P (0.0, 1.3, -6.5) 120.0 m/s x1.00; P (0.2, 1.6, 7.5) 120.0 m/s x1.00
+CAPTURE pausing at physics frame 87 (movie frame 43), live 2
+CAPTURE bullets at physics frame 87, movie frame 43: live 2: P (0.0, 1.3, -8.5) 120.0 m/s x1.00; P (0.3, 1.5, 5.5) 120.0 m/s x1.00
+CAPTURE paused after the streaks were drawn, movie frame 43

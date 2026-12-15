@@ -127,6 +127,13 @@ func is_holding() -> bool:
 	return _armed
 
 
+## Ends a hold in progress without buying, as letting go early does (hold_cancelled is emitted). Does nothing when
+## no hold is armed. The upgrade offer calls it when the cards appear.
+func cancel_hold() -> void:
+	if _armed:
+		_cancel()
+
+
 ## Replaces the context the interactor builds from the run (probes and tests).
 func set_context(context: BuyContext) -> void:
 	_context_override = context

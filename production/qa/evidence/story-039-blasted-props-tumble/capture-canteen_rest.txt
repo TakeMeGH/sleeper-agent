@@ -1,0 +1,35 @@
+CAPTURE level ready at physics frame 1, movie frame 0
+CAPTURE fired=true at physics frame 61, movie frame 30
+CAPTURE blast at physics frame 69 (movie frame 34) at (1.277511, 0.000004, 5.155715)
+CAPTURE +6 physics frames (movie 37): Prop6 tilt  20 at (-2.08, 0.52, 4.34) tumbling riders 2 | Prop10 tilt  48 at (2.24, 0.97, 4.10) tumbling riders 0
+CAPTURE +12 physics frames (movie 40): Prop6 tilt  41 at (-2.04, 0.80, 4.24) tumbling riders 0 | Prop10 tilt  90 at (2.54, 1.89, 3.86) tumbling riders 0
+CAPTURE +18 physics frames (movie 43): Prop6 tilt  62 at (-1.96, 1.02, 4.08) tumbling riders 0 | Prop10 tilt 128 at (3.01, 2.67, 3.55) tumbling riders 0
+CAPTURE +24 physics frames (movie 46): Prop6 tilt  82 at (-1.94, 1.16, 3.87) tumbling riders 0 | Prop10 tilt 166 at (3.49, 3.16, 3.51) tumbling riders 0
+CAPTURE +30 physics frames (movie 49): Prop6 tilt  96 at (-1.97, 1.26, 3.72) tumbling riders 0 | Prop10 tilt 153 at (3.96, 3.35, 3.39) tumbling riders 0
+CAPTURE +36 physics frames (movie 52): Prop6 tilt 103 at (-2.02, 1.33, 3.65) tumbling riders 0 | Prop10 tilt 142 at (4.15, 3.32, 3.34) tumbling riders 0
+CAPTURE +42 physics frames (movie 55): Prop6 tilt 110 at (-2.08, 1.36, 3.62) tumbling riders 0 | Prop10 tilt 141 at (4.25, 3.18, 3.32) tumbling riders 0
+CAPTURE +48 physics frames (movie 58): Prop6 tilt 116 at (-2.13, 1.36, 3.65) tumbling riders 0 | Prop10 tilt 139 at (4.35, 2.94, 3.30) tumbling riders 0
+CAPTURE +54 physics frames (movie 61): Prop6 tilt 121 at (-2.16, 1.28, 3.71) tumbling riders 0 | Prop10 tilt 138 at (4.44, 2.62, 3.29) tumbling riders 0
+CAPTURE +60 physics frames (movie 64): Prop6 tilt 122 at (-2.16, 1.14, 3.80) tumbling riders 0 | Prop10 tilt 139 at (4.46, 2.30, 3.27) tumbling riders 0 | Prop14 tilt   6 at (5.29, 0.06, 4.32) tumbling riders 2
+CAPTURE +66 physics frames (movie 67): Prop6 tilt 118 at (-2.06, 1.04, 3.84) tumbling riders 0 | Prop10 tilt 144 at (4.40, 2.20, 3.31) tumbling riders 0 | Prop14 tilt   1 at (5.28, 0.01, 4.32) tumbling riders 2
+CAPTURE +72 physics frames (movie 70): Prop6 tilt 113 at (-1.96, 0.88, 3.91) tumbling riders 0 | Prop10 tilt 151 at (4.40, 2.18, 3.42) tumbling riders 0 | Prop14 tilt   0 at (5.28, -0.00, 4.32) tumbling riders 2
+CAPTURE +78 physics frames (movie 73): Prop6 tilt 104 at (-1.83, 0.78, 3.92) tumbling riders 0 | Prop10 tilt 159 at (4.39, 2.13, 3.58) tumbling riders 0 | Prop14 tilt   0 at (5.28, -0.00, 4.32) tumbling riders 2
+CAPTURE +84 physics frames (movie 76): Prop6 tilt  93 at (-1.70, 0.63, 3.92) tumbling riders 0 | Prop10 tilt 167 at (4.35, 2.04, 3.77) tumbling riders 0 | Prop14 tilt   0 at (5.28, -0.00, 4.32) tumbling riders 2
+CAPTURE +90 physics frames (movie 79): Prop6 tilt  87 at (-1.63, 0.59, 3.93) tumbling riders 0 | Prop10 tilt 167 at (4.35, 2.02, 3.81) tumbling riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE +96 physics frames (movie 82): Prop6 tilt  86 at (-1.62, 0.58, 3.93) tumbling riders 0 | Prop10 tilt 167 at (4.35, 2.02, 3.81) tumbling riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE +102 physics frames (movie 85): Prop6 tilt  87 at (-1.63, 0.58, 3.93) tumbling riders 0 | Prop10 tilt 167 at (4.35, 2.02, 3.81) tumbling riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE +108 physics frames (movie 88): Prop6 tilt  90 at (-1.67, 0.59, 3.92) tumbling riders 0 | Prop10 tilt 167 at (4.35, 2.02, 3.81) tumbling riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE +114 physics frames (movie 91): Prop6 tilt  90 at (-1.66, 0.59, 3.92) tumbling riders 0 | Prop10 tilt 167 at (4.26, 0.88, 3.80) riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE +120 physics frames (movie 94): Prop6 tilt  90 at (-1.66, 0.59, 3.92) tumbling riders 0 | Prop10 tilt 167 at (4.26, 0.88, 3.80) riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE +126 physics frames (movie 97): Prop6 tilt  90 at (-1.66, 0.59, 3.92) tumbling riders 0 | Prop10 tilt 167 at (4.26, 0.88, 3.80) riders 0 | Prop14 tilt   0 at (5.28, 0.00, 4.32) riders 2
+CAPTURE settled 128 physics frames after the blast (movie frame 98)
+CAPTURE rest Prop6 tilt 90 at (-2.09, 0.00, 3.91) moved 0.56 m, riders left 0
+CAPTURE rest Prop10 tilt 167 at (4.26, 0.88, 3.80) moved 2.31 m, riders left 0
+CAPTURE rest Prop14 tilt 0 at (5.28, 0.00, 4.32) moved 0.11 m, riders left 2
+CAPTURE dropped canteen_dynamic_bottle_11 at (7.640547, 0.089523, 2.205663)
+CAPTURE dropped canteen_dynamic_bowl_11 at (5.635008, -0.004281, 2.200633)
+CAPTURE dropped canteen_dynamic_bottle_7 at (-2.919282, 0.532451, 2.427709)
+CAPTURE dropped canteen_dynamic_bowl_7 at (-2.819821, 0.530553, 2.318113)
+CAPTURE 2 dropped bottles or bowls lie on the floor near the thrown tables
+CAPTURE view turned to (6.637777, 0.042621, 2.203148)
+CAPTURE paused at physics frame 227 (movie frame 113)

@@ -38,7 +38,9 @@ func _physics_process(_delta: float) -> void:
 	# Real velocity is in world-delta units; divide by the player-time multiplier for the visible speed.
 	var velocity: Vector3 = body.get_real_velocity() / maxf(PlayerTime.multiplier_for(self), PlayerTime.MIN_MULTIPLIER)
 	var diving: bool = dive_state != null and dive_state.is_diving()
-	update_state(on_floor, Vector2(velocity.x, velocity.z).length(), diving, body.global_position.y)
+	# Runs while the tree is paused (PROCESS_MODE_ALWAYS) but the body is frozen with its last velocity: count it as standing.
+	var speed: float = 0.0 if get_tree().paused else Vector2(velocity.x, velocity.z).length()
+	update_state(on_floor, speed, diving, body.global_position.y)
 
 
 func _process(delta: float) -> void:

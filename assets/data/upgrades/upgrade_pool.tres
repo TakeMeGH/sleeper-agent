@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpgradePool" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_pool.gd" id="1_pool"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="2_card"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/slow_burn.tres" id="card_0"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/thick_skin.tres" id="card_1"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/iron_heart.tres" id="card_2"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/strong_brew.tres" id="card_3"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/deep_drag.tres" id="card_4"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/deep_pockets.tres" id="card_5"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/long_shift.tres" id="card_6"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/quick_recovery.tres" id="card_7"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/rolling_dive.tres" id="card_8"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/light_feet.tres" id="card_9"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/hollow_points.tres" id="card_10"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/fast_hands.tres" id="card_11"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/bandolier.tres" id="card_12"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/bounty.tres" id="card_13"]
+
+[resource]
+script = ExtResource("1_pool")
+cards = Array[ExtResource("2_card")]([ExtResource("card_0"), ExtResource("card_1"), ExtResource("card_2"), ExtResource("card_3"), ExtResource("card_4"), ExtResource("card_5"), ExtResource("card_6"), ExtResource("card_7"), ExtResource("card_8"), ExtResource("card_9"), ExtResource("card_10"), ExtResource("card_11"), ExtResource("card_12"), ExtResource("card_13")])
+offer_size = 3

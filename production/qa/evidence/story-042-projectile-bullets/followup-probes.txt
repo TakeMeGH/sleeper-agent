@@ -1,0 +1,194 @@
+# Story 042 follow-up probes, 2026-12-13, after Abdul's play (Godot 4.7.2 Linux).
+# 1. p042r.gd (headless, --fixed-fps 60): 203 bullets per gun fired 300 m above the canteen into open space, each must end at its range.
+#    BEFORE the fix (2d5bc9a's bullets.gd), then AFTER.
+# 2. p042b.gd (xvfb, real renderer, REAL TIME, no --fixed-fps): the real weapon box (pay, roll, offer, take, fly, close) with a gun
+#    firing every 6 ticks. BEFORE the fix the canteen run left one bullet stuck at 200 m for 761 ticks; AFTER, none.
+# 3. p042b.gd at --fixed-fps 60 (5 setups) and p042w.gd (weapon changes mid-flight: new slot, switch, replace in hand,
+#    upgrade, replace another; plaza and canteen, with and without the player's zone): passed before the fix too.
+
+######## 1. p042r BEFORE ########
+PROBE FAIL pistol 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 1; stuck ["travelled 200.000002 of 200.0, dir length 1.000000000"]
+PROBE FAIL smg 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 1; stuck ["travelled 200.000002 of 200.0, dir length 1.000000000"]
+PROBE FAIL shotgun 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 1; stuck ["travelled 200.000006 of 200.0, dir length 0.999999940"]
+PROBE PASS revolver 203 bullets at 120 m/s x 1.00 with a 80 m range all ended within 42 ticks | left 0; stuck []
+PROBE PASS assault_rifle 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS lmg 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS marksman_rifle 203 bullets at 200 m/s x 1.00 with a 300 m range all ended within 92 ticks | left 0; stuck []
+PROBE PASS enemy 203 bullets at 60 m/s x 1.00 with a 120 m range all ended within 122 ticks | left 0; stuck []
+PROBE PASS pistol.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS smg.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS shotgun.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS revolver.zone 203 bullets at 120 m/s x 0.30 with a 80 m range all ended within 136 ticks | left 0; stuck []
+PROBE PASS assault_rifle.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS lmg.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS marksman_rifle.zone 203 bullets at 200 m/s x 0.30 with a 300 m range all ended within 302 ticks | left 0; stuck []
+PROBE PASS enemy.zone 203 bullets at 60 m/s x 0.30 with a 120 m range all ended within 402 ticks | left 0; stuck []
+PROBE TOTAL checks=16 pass=13 fail=3
+
+######## 1. p042r AFTER ########
+PROBE PASS pistol 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS smg 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS shotgun 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS revolver 203 bullets at 120 m/s x 1.00 with a 80 m range all ended within 42 ticks | left 0; stuck []
+PROBE PASS assault_rifle 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS lmg 203 bullets at 120 m/s x 1.00 with a 200 m range all ended within 102 ticks | left 0; stuck []
+PROBE PASS marksman_rifle 203 bullets at 200 m/s x 1.00 with a 300 m range all ended within 92 ticks | left 0; stuck []
+PROBE PASS enemy 203 bullets at 60 m/s x 1.00 with a 120 m range all ended within 122 ticks | left 0; stuck []
+PROBE PASS pistol.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS smg.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS shotgun.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS revolver.zone 203 bullets at 120 m/s x 0.30 with a 80 m range all ended within 136 ticks | left 0; stuck []
+PROBE PASS assault_rifle.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS lmg.zone 203 bullets at 120 m/s x 0.30 with a 200 m range all ended within 336 ticks | left 0; stuck []
+PROBE PASS marksman_rifle.zone 203 bullets at 200 m/s x 0.30 with a 300 m range all ended within 302 ticks | left 0; stuck []
+PROBE PASS enemy.zone 203 bullets at 60 m/s x 0.30 with a 120 m range all ended within 402 ticks | left 0; stuck []
+PROBE TOTAL checks=16 pass=16 fail=0
+
+######## 2. p042b real time, canteen, BEFORE ########
+PROBE INFO level canteen box at (7.5, 0.0, -5.0), player at (4.434278, 0.001, -4.99999), aim side, gun smg (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 280 box offering true (landed shotgun)
+PROBE INFO real frame time: median of the 20 frames before the take 104.6 ms (max 112.1); the take call itself 1.6 ms; the 20 frames after: ["99", "105", "104", "102", "95", "91", "89", "93", "100", "104", "98", "99", "94", "95", "100", "112", "108", "102", "111", "112"]
+PROBE INFO tick 549 took true: pistol -> shotgun, live bullets 29, box state IDLE
+PROBE PASS fired the guns fired through the whole box sequence | 116 shots
+PROBE FAIL advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 761: ["tick 539 box IDLE travelled 200.00 at (86.86718, 29.85414, -185.0182)", "tick 540 box IDLE travelled 200.00 at (86.86718, 29.85414, -185.0182)", "tick 541 box IDLE travelled 200.00 at (86.86718, 29.85414, -185.0182)", "tick 542 box IDLE travelled 200.00 at (86.86718, 29.85414, -185.0182)", "tick 543 box IDLE travelled 200.00 at (86.86718, 29.85414, -185.0182)", "tick 544 box IDLE travelled 200.00 at (86.86718, 29.85414, -185.0182)"]
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE FAIL cleared nothing in flight and no streak drawn at the end | live 1, drawn 1
+PROBE TOTAL checks=4 pass=2 fail=2
+
+######## 2. p042b real time, canteen, AFTER ########
+PROBE INFO level canteen box at (7.5, 0.0, -5.0), player at (4.434278, 0.001, -4.99999), aim side, gun smg (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 280 box offering true (landed revolver)
+PROBE INFO real frame time: median of the 20 frames before the take 104.1 ms (max 151.5); the take call itself 2.5 ms; the 20 frames after: ["161", "312", "87", "87", "90", "108", "88", "106", "122", "90", "93", "92", "94", "102", "107", "103", "105", "94", "95", "90"]
+PROBE INFO tick 555 took true: pistol -> revolver, live bullets 2, box state IDLE
+PROBE PASS fired the guns fired through the whole box sequence | 117 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 2. p042b real time, plaza, AFTER ########
+PROBE INFO level plaza box at (-7.0, 0.0, -6.0), player at (-4.2, 0.0, -5.99999), aim side, gun smg (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 380 box offering true (landed smg)
+PROBE INFO real frame time: median of the 20 frames before the take 106.1 ms (max 125.6); the take call itself 0.8 ms; the 20 frames after: ["97", "96", "95", "96", "94", "98", "98", "97", "132", "123", "115", "109", "104", "105", "127", "119", "117", "127", "128", "120"]
+PROBE INFO tick 664 took true: pistol -> smg, live bullets 2, box state IDLE
+PROBE PASS fired the guns fired through the whole box sequence | 135 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 3. p042b-canteen-side-smg (--fixed-fps 60, before the fix) ########
+PROBE INFO level canteen box at (7.5, 0.0, -5.0), player at (4.434278, 0.001, -4.99999), aim side, gun smg (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 279 box offering true (landed smg)
+PROBE INFO tick 309 took true: pistol -> smg, live bullets 1, box state CLOSING
+PROBE PASS fired the guns fired through the whole box sequence | 76 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 3. p042b-canteen-box-smg (--fixed-fps 60, before the fix) ########
+PROBE INFO level canteen box at (7.5, 0.0, -5.0), player at (4.434278, 0.001, -4.99999), aim box, gun smg (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 381 box offering true (landed smg)
+PROBE INFO tick 411 took true: pistol -> smg, live bullets 0, box state CLOSING
+PROBE PASS fired the guns fired through the whole box sequence | 93 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 3. p042b-canteen-away-shotgun (--fixed-fps 60, before the fix) ########
+PROBE INFO level canteen box at (7.5, 0.0, -5.0), player at (4.434278, 0.001, -4.99999), aim away, gun shotgun (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 381 box offering true (landed shotgun)
+PROBE INFO tick 411 took true: pistol -> shotgun, live bullets 1, box state CLOSING
+PROBE PASS fired the guns fired through the whole box sequence | 93 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 3. p042b-plaza-side-smg (--fixed-fps 60, before the fix) ########
+PROBE INFO level plaza box at (-7.0, 0.0, -6.0), player at (-4.2, 0.0, -5.99999), aim side, gun smg (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 279 box offering true (landed revolver)
+PROBE INFO tick 309 took true: pistol -> revolver, live bullets 2, box state CLOSING
+PROBE PASS fired the guns fired through the whole box sequence | 76 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 3. p042b-plaza-box-pistol (--fixed-fps 60, before the fix) ########
+PROBE INFO level plaza box at (-7.0, 0.0, -6.0), player at (-4.2, 0.0, -5.99999), aim box, gun pistol (pistol in hand)
+PROBE INFO tick 20 paid true, box state ROLLING
+PROBE INFO tick 359 box offering true (landed shotgun)
+PROBE INFO tick 389 took true: pistol -> shotgun, live bullets 0, box state CLOSING
+PROBE PASS fired the guns fired through the whole box sequence | 89 shots
+PROBE PASS advance every live bullet advanced on every physics tick (pay, roll, offer, take, fly, closing) | stalls 0: []
+PROBE PASS drawn the streaks drawn each frame match the live bullets | 0 bad frames: []
+PROBE PASS cleared nothing in flight and no streak drawn at the end | live 0, drawn 0
+PROBE TOTAL checks=4 pass=4 fail=0
+
+######## 3. p042w-gl-plaza-0 (before the fix) ########
+PROBE INFO holder slots [&"pistol"], in hand pistol, camera at (0.04, 1.601, 14.416) looking (0.0, 0.034899, -0.999391)
+PROBE PASS A.new_slot pistol fired, then an SMG is won into an empty slot (switches to it): every bullet keeps moving every tick and ends | fired pistol ok=true, 1 bullets, all ended after 18 ticks: true; live now 0; in hand smg; stalls []; drawn frames 18 (moved 17)
+PROBE PASS A.new_slot.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS B.switch SMG fired, then the player switches to the pistol: every bullet keeps moving every tick and ends | fired smg ok=true, 1 bullets, all ended after 21 ticks: true; live now 0; in hand pistol; stalls []; drawn frames 21 (moved 20)
+PROBE PASS B.switch.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS C.replace_in_hand shotgun fired, then a rifle is won and replaces the shotgun in hand (old gun freed): every bullet keeps moving every tick and ends | fired shotgun ok=true, 8 bullets, all ended after 21 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 21 (moved 20)
+PROBE PASS C.replace_in_hand.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS D.upgrade rifle fired, then the same rifle is won again (upgrade_gun): every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 18 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 18 (moved 17)
+PROBE PASS D.upgrade.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS E.replace_other rifle fired, then switch to SMG's slot and win an LMG over it, then back: every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 18 ticks: true; live now 0; in hand lmg; stalls []; drawn frames 18 (moved 17)
+PROBE PASS E.replace_other.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE TOTAL checks=10 pass=10 fail=0
+
+######## 3. p042w-gl-plaza-1 (before the fix) ########
+PROBE INFO the player's own zone is on: scale at the camera 0.30
+PROBE INFO holder slots [&"pistol"], in hand pistol, camera at (0.04, 1.601, 14.416) looking (0.0, 0.034899, -0.999391)
+PROBE PASS A.new_slot pistol fired, then an SMG is won into an empty slot (switches to it): every bullet keeps moving every tick and ends | fired pistol ok=true, 1 bullets, all ended after 28 ticks: true; live now 0; in hand smg; stalls []; drawn frames 28 (moved 27)
+PROBE PASS A.new_slot.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS B.switch SMG fired, then the player switches to the pistol: every bullet keeps moving every tick and ends | fired smg ok=true, 1 bullets, all ended after 31 ticks: true; live now 0; in hand pistol; stalls []; drawn frames 31 (moved 30)
+PROBE PASS B.switch.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS C.replace_in_hand shotgun fired, then a rifle is won and replaces the shotgun in hand (old gun freed): every bullet keeps moving every tick and ends | fired shotgun ok=true, 8 bullets, all ended after 31 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 31 (moved 30)
+PROBE PASS C.replace_in_hand.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS D.upgrade rifle fired, then the same rifle is won again (upgrade_gun): every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 28 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 28 (moved 27)
+PROBE PASS D.upgrade.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS E.replace_other rifle fired, then switch to SMG's slot and win an LMG over it, then back: every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 28 ticks: true; live now 0; in hand lmg; stalls []; drawn frames 28 (moved 27)
+PROBE PASS E.replace_other.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE TOTAL checks=10 pass=10 fail=0
+
+######## 3. p042w-canteen-1 (before the fix) ########
+PROBE INFO the player's own zone is on: scale at the camera 0.30
+PROBE INFO holder slots [&"pistol"], in hand pistol, camera at (0.0, 1.601, -8.16) looking (0.0, 0.034899, -0.999391)
+PROBE PASS A.new_slot pistol fired, then an SMG is won into an empty slot (switches to it): every bullet keeps moving every tick and ends | fired pistol ok=true, 1 bullets, all ended after 11 ticks: true; live now 0; in hand smg; stalls []; drawn frames 11 (moved 0)
+PROBE PASS A.new_slot.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS B.switch SMG fired, then the player switches to the pistol: every bullet keeps moving every tick and ends | fired smg ok=true, 1 bullets, all ended after 11 ticks: true; live now 0; in hand pistol; stalls []; drawn frames 11 (moved 0)
+PROBE PASS B.switch.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS C.replace_in_hand shotgun fired, then a rifle is won and replaces the shotgun in hand (old gun freed): every bullet keeps moving every tick and ends | fired shotgun ok=true, 8 bullets, all ended after 11 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 11 (moved 0)
+PROBE PASS C.replace_in_hand.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS D.upgrade rifle fired, then the same rifle is won again (upgrade_gun): every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 11 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 11 (moved 0)
+PROBE PASS D.upgrade.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS E.replace_other rifle fired, then switch to SMG's slot and win an LMG over it, then back: every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 11 ticks: true; live now 0; in hand lmg; stalls []; drawn frames 11 (moved 0)
+PROBE PASS E.replace_other.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE TOTAL checks=10 pass=10 fail=0
+
+######## 3. p042w plaza AFTER ########
+PROBE INFO holder slots [&"pistol"], in hand pistol, camera at (0.04, 1.601, 14.416) looking (0.0, 0.034899, -0.999391)
+PROBE PASS A.new_slot pistol fired, then an SMG is won into an empty slot (switches to it): every bullet keeps moving every tick and ends | fired pistol ok=true, 1 bullets, all ended after 18 ticks: true; live now 0; in hand smg; stalls []; drawn frames 18 (moved 0)
+PROBE PASS A.new_slot.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS B.switch SMG fired, then the player switches to the pistol: every bullet keeps moving every tick and ends | fired smg ok=true, 1 bullets, all ended after 21 ticks: true; live now 0; in hand pistol; stalls []; drawn frames 21 (moved 0)
+PROBE PASS B.switch.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS C.replace_in_hand shotgun fired, then a rifle is won and replaces the shotgun in hand (old gun freed): every bullet keeps moving every tick and ends | fired shotgun ok=true, 8 bullets, all ended after 21 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 21 (moved 0)
+PROBE PASS C.replace_in_hand.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS D.upgrade rifle fired, then the same rifle is won again (upgrade_gun): every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 18 ticks: true; live now 0; in hand assault_rifle; stalls []; drawn frames 18 (moved 0)
+PROBE PASS D.upgrade.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE PASS E.replace_other rifle fired, then switch to SMG's slot and win an LMG over it, then back: every bullet keeps moving every tick and ends | fired assault_rifle ok=true, 1 bullets, all ended after 18 ticks: true; live now 0; in hand lmg; stalls []; drawn frames 18 (moved 0)
+PROBE PASS E.replace_other.drawn no streak left on screen after every bullet ended | visible streaks 0, live 0
+PROBE TOTAL checks=10 pass=10 fail=0

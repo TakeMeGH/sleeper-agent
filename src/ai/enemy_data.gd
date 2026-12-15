@@ -31,6 +31,12 @@ enum Kind { MELEE, RANGED, BOSS }
 
 ## Degrees. Steepest slope the body walks up (escalator ramps are 46 degrees).
 @export_range(0.0, 85.0) var floor_max_angle_degrees: float = 50.0
+## Story 043: metres below its level's lowest floor (LevelBase.get_lowest_floor_y, taken from the navigation mesh) at
+## which a body counts as fallen out of the level. A living enemy is then put back on the navigation mesh at the
+## reachable point nearest its spawn, with a warning (health, armour and its place in the wave kept); a dead body is
+## removed. No floor lies below the lowest one, so nothing in play gets this deep; 4 m is reached about 0.9 s into a
+## fall, so the rescue comes quickly.
+@export var fall_rescue_depth: float = 4.0
 
 @export_group("Facing")
 ## How fast the body turns to face its heading or the player (higher = snappier; the lerp weight per second).
@@ -101,6 +107,12 @@ enum Kind { MELEE, RANGED, BOSS }
 ## Exponential decay rate of the knockback speed (per second).
 @export var knockback_decay: float = 8.0
 @export var max_knockback_speed: float = 10.0
+## Story 035: how far a grenade blast throws this enemy's body when it kills it (1 = the blast's full throw; 0 = too
+## heavy to fly: it falls over where it stood).
+@export var blast_launch_scale: float = 1.0
+## Exponential decay of a thrown body's horizontal speed while it is in the air (per second; on the floor
+## knockback_decay applies).
+@export var air_drag: float = 0.4
 
 @export_group("Drops")
 ## Story 034: the general ammo drop is gone; kept at 0 in every .tres so the legacy test scenes still load.

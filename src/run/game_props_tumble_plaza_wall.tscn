@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/props_tumble_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"plaza"
+debug_override_player_pose = true
+debug_player_position = Vector3(-17.5, 8.45, -4.6)
+debug_player_yaw_degrees = -90.0
+metadata/tutorial_step = "none"
+
+[node name="PropsTumbleCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"wall"
+target = Vector3(-12.85, 8.45, -4.6)
+walk_start = Vector3(-15.0, 8.45, -4.6)
+walk_toward = Vector3(-5.0, 8.45, -4.6)
+walk_pitch_degrees = -50.0
+walk_frames = 120
+pause_after_walk = 30
+
+[node name="CaptureLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.0, 7.0, -4.6)
+light_energy = 2.5
+omni_range = 22.0
