@@ -1,0 +1,9 @@
+# Frame map for 02-teammate-bullet-in-flight.png (story 049 part B2), taken 2026-12-13 (take 5, scratchpad p049_shot-5).
+# Client view over ENet on localhost: host headless, client in xvfb, gl_compatibility, 1280x720, --write-movie, --fixed-fps 30.
+# Probe: .scratch/probes/p049_shot.gd / p049_shot.sh. PNG index = process frame (shot00000074.png = process frame 74);
+# 147 PNGs, the SHOT lines run from process 40 to 146. Logs beside this file: _client.log.txt, _host.log.txt.
+# Chosen: shot00000074.png = process frame 74, during the host's 12 pistol shots at the enemy. Its SHOT line:
+SHOT frame process=74 drawn=74 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=2 explosions=0 blast_age=-1
+# What it shows: the host's teammate body ("Player 1", right of centre) firing, with its muzzle flash at its hands. Two of
+# the host's bullets are live here (drawn from the host's SHOT events); a thin streak is in flight left of the crosshair,
+# on its way to the enemy (left of centre), which shows blood from the host's earlier hit.

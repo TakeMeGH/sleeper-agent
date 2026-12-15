@@ -1,0 +1,24 @@
+PROBE PASS travel-client: client: the host is up | 
+PROBE PASS travel-client: client: joins | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS travel-client: client: the game and its level are ready | 
+PROBE PASS travel-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+ENEMYSYNC travel received: level 1 visit 1
+ENEMYSYNC anomaly: a WAVE packet for visit 0 was dropped (this machine has loaded visit -1)
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=1
+ENEMYSYNC level ready: visit 1; 2 stale packet(s) dropped so far { "WAVE": 2 }
+WAVE started 4
+PROBE PASS travel-client: client: the host spawned the plaza's first wave | 
+PROBE INFO travel-client: client travel: 2687 ms from the travel to the plaza loaded (with the 2.0 s probe delay)
+PROBE PASS travel-client: client: followed to the plaza (visit 1) | 
+PROBE INFO travel-client: client stream stats { &"bytes": 25252, &"records": 1019, &"unknown_records": 0, &"spawns": 13, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 11, &"stale": 2, &"stale_by_kind": { "WAVE": 2 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE INFO travel-client: stale packets dropped (another visit than the one loaded): 2 { "WAVE": 2 }
+PROBE PASS travel-client: client: no duplicate spawn; the stream accepts visit 1 | { &"bytes": 25252, &"records": 1019, &"unknown_records": 0, &"spawns": 13, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 11, &"stale": 2, &"stale_by_kind": { "WAVE": 2 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE PASS travel-client: client: every plaza first-wave enemy appears exactly once | host 11, client 11, missing 0 [], duplicates 0, extra 0 []
+PROBE PASS travel-client: client: no enemy left over from the canteen, none outside the host's list | 0
+PROBE DONE travel-client checks=9 fails=0
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 4 resources still in use at exit (run with --verbose for details).

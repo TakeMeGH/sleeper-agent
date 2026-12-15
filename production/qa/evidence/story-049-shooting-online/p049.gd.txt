@@ -1,0 +1,1692 @@
+extends SceneTree
+## Story 049 part A probe: host-run bullets and hits over real ENet on localhost (the real Session autoload, the real
+## game scene), one headless Godot per role, driven by .scratch/probes/p049_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p049.gd -- <role> dir=<folder>
+## Roles: solo | shots-host shots-client | enemyfire-host enemyfire-client | ff-host ff-client | cheat-host cheat-client
+##        | lag-host lag-client
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+##
+## PASS thresholds, fixed before the first run:
+##   same spot: the host's hit point and the point the shooter's machine draws (RESULT) and the host draws (a
+##     teammate's hit) differ by <= 0.001 m (one f32 event, the same numbers everywhere).
+##   handover: the lateral distance from a local bullet in flight to the host's line at the echo <= 0.01 m (the host
+##     fires the client's own start and directions; anything above is a snap).
+##   lag (100 ms added to both machines' incoming shot and player packets): hit point error, the distance from where
+##     the shooter's own bullet stopped on the still enemy (the crosshair) to the host's hit point, mean <= 0.05 m and
+##     max <= 0.15 m (an enemy body is about 0.7 m wide; a still enemy's puppet stands where the host's does).
+##   bandwidth of the shot stream to the client while the client fires: <= 6000 B/s (ShotSyncData's budget: about
+##     200 bytes a pistol shot that hits, at most 14 shots/s from an SMG is 2.8 KB/s).
+##   cheat: every request faster than the rate (after the burst) is refused, every request from a gun not held is
+##     refused, and the host fired none of them (shots broadcast == requests accepted).
+##
+## Part B1 (roles blast-host blast-client; the boss plate in shots; the lag sample), fixed before the first run:
+##   blast point: the host's blast centre and the centre a client plays its explosion at differ by <= 0.001 m (one f32
+##     event); the point a client's drawn grenade stood at when the blast arrived is <= 0.10 m from it (same arc and
+##     surface: one physics step of flight is 0.58 m at 35 m/s, so this means the same step on the same surface).
+##   grenade handover: the drawn grenade's distance from the host's arc at its own age, at the echo, <= 0.01 m.
+##   once: one blast per launch on the host and one explosion per launch on each machine; each enemy reached takes one
+##     hit (its push rides that take_hit) and a kill is thrown once.
+##   kill credit: the client gets shot_hit for each target in the host's result, all with one shot id, that id's
+##     blast_landed once, and a points payout per kill; the host's player gets no shot_hit, blast_landed or payout.
+##   shake: the strength each machine's GunFeel takes = clamp(1 - (d - full) / (max - full), 0, 1), d its own player's
+##     distance to the centre, within 0.001.
+##   self share: the client's own blast about 3 m away gives it one hit_taken with the centre as source (<= 0.001 m), a
+##     heart-rate drop of that damage x bpm_per_damage (<= 0.01) and a hit arc. D12: the host's player inside the
+##     client's blast (Blast.reach finds it there) and the client inside the host's blast take no hit_taken.
+##   boss: each hit of the client's bullets on the armoured boss on the host deals damage x (1 - absorb) (<= 0.01) and
+##     does not pierce (pierce_count 1); the hits after the break pierce; armour_broken fires once on the host and once
+##     on the client's puppet, which shows 0 plates; the host's player gets no feedback.
+##   lag: >= 12 hits on a still enemy (kept alive on the host); mean and max as above.
+##
+## Part B2 (roles feel-host feel-client, then feel-solo), fixed before the first run. Rows are taken once per physics
+## frame (60 Hz) online, once per process frame in solo (physics barely ticks while Engine.time_scale is 0.05):
+##   time scale: Engine.time_scale is exactly 1.0 on every row of an online machine, from the setup to the end.
+##   local hitstop: on the killer's machine the PlayerTime multiplier (what the camera kick and shake, viewmodel, gun
+##     timers and movement read) equals GunFeelSet.hitstop_time_scale within 1e-6 on some row; the viewmodel, gun and
+##     GunFeel read that same PlayerTime; ShiftAbility.get_hitstop_left() peaks within [hs - 0.02, hs + 0.001] s (hs the
+##     kill gun's GunFeelData.hitstop_seconds, today's data) and the real span of rows with hitstop left is within
+##     [hs - 0.025, hs + 0.035] s (a frame each side at 60 fps, plus pacing).
+##   movement pauses with the view (the choice): the strafing client's step on hitstop rows <= (scale + 0.1) x the
+##     median step of the 10 rows before (which is >= 2 m/s, so the strafe runs).
+##   the other machine: no hitstop at all (multiplier 1.0 and nothing left on every row).
+##   the world keeps moving: a walking (unfrozen) enemy 20 m away. Host: each of its steps on the rows of the hitstop
+##     window (the client's kill: 0.25 s from the host's kill; the host's own kill: the rows with its multiplier < 1)
+##     >= 0.5 x its median step of the 20 rows before (a frozen world steps 0.05 x), and that median >= 0.01 m.
+##     Client (host's kill): over the 0.5 s after the target's puppet dies here, the walker's puppet never has a run of
+##     more than 2 rows stepping < 0.3 x its median before (the host's 0.1 s hitstop would be 6 rows).
+##   solo: Engine.time_scale reaches the hitstop scale (within 1e-6), the PlayerTime multiplier stays 1.0 on every
+##     row, local_hitstop is off, and Engine.time_scale is 1.0 again after; peak left and span as above.
+##   teammates' shots heard: on each machine, one shot_heard per teammate shot (host: = the client's shots = requests
+##     accepted; client: = the host's marksman shots + 1 grenade launch), and none for its own; each plays a stream of
+##     that gun's GunAudioData.shot_clips on the SFX bus (AudioConfig.sfx_bus), at pitch within (1 +- variation) x
+##     pitch scale (+- 1e-4), from a voice <= 0.5 m across and 1.0-2.2 m above the teammate's RemotePlayer.
+
+const LOCAL: String = "127.0.0.1"
+const GL_PATH: String = "res://assets/data/weapons/grenade_launcher.tres"
+const BLAST_SAME: float = 0.001
+const DRAWN_NEAR: float = 0.10
+const SHAKE_TOL: float = 0.001
+## Host stands this far beside the client's target enemy (inside the 5 m blast); the client's own blast lands this far in
+## front of it; the host fires its own grenade from this far along the line to this far in front of the client.
+const HOST_SIDE: float = 2.5
+const SELF_RANGE: float = 3.0
+const HOST_C_RANGE: float = 8.0
+const NEAR_CLIENT: float = 1.0
+const BOSS_ARMOUR: float = 52.5
+const BOSS_SHOTS: int = 5
+const LAG_SHOTS: int = 14
+const LAG_MIN_HITS: int = 12
+const LOAD_WAIT: float = 120.0
+const HEART_PIN: float = 80.0
+## Where on an enemy the shooter aims (m above its feet), and how far the shooter stands from it.
+const CHEST: float = 1.2
+const RANGE: float = 10.0
+## The second enemy stands this far behind the first along the line of fire (the pierce and the ff checks).
+const BEHIND: float = 2.5
+## Height (m) of a ranged enemy's muzzle (measured round 4: 0.94-0.96 m); the line of fire is checked there too.
+const ENEMY_MUZZLE: float = 0.9
+const SAME_SPOT: float = 0.001
+const HANDOVER_MAX: float = 0.01
+const LAG: float = 0.1
+const LAG_MEAN: float = 0.05
+const LAG_MAX: float = 0.15
+const MAX_BPS: float = 6000.0
+const MAX_SHOTS: int = 30
+const ENEMY_SHOTS: int = 5
+const CHEAT_FRAMES: int = 30
+
+var _role: String = ""
+var _scn: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _s: SessionService
+var _game: LevelRotation
+var _tick: Node
+var _bullets: Bullets
+var _sync: ShotSync
+var _holder: WeaponHolder
+var _remote: RemotePlayer
+## Shots this machine fired: shot id -> [origin, directions]; and where its own bullets stopped here: "id:pellet" -> point.
+var _fired: Dictionary = {}
+var _stops: Dictionary = {}
+var _feedback: Array[Array] = []
+var _landed: int = 0
+var _keep: Array[Resource] = []
+## Explosions played here: [centre, shake strength taken, expected, scorch shown, fire emitting, distance].
+var _explosions: Array[Array] = []
+## Grenades seen here: [drawn, trail seen emitting].
+var _trails: Array[Array] = []
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	_scn = _role.split("-")[0]
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	if _scn == "lag":
+		for path: String in [ShotSync.DATA_PATH, PlayerRoster.DATA_PATH]:
+			var res: Resource = load(path)
+			res.set(&"debug_incoming_delay_seconds", LAG)
+			_keep.append(res)
+	if _role == "solo":
+		await _solo()
+	elif _role == "feel-solo":
+		await _feel_solo()
+	elif _role.ends_with("-host"):
+		if await _host_open():
+			await call("_%s_host" % _scn)
+	elif _role.ends_with("-client"):
+		if await _client_open():
+			await call("_%s_client" % _scn)
+	else:
+		_ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers -------------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _sleep(seconds: float) -> void:
+	await _wait(func() -> bool: return false, seconds)
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return FileAccess.file_exists("%s/%s" % [_dir, name]), seconds)
+
+
+func _vec_text(v: Vector3) -> String:
+	return "%f %f %f" % [v.x, v.y, v.z]
+
+
+func _text_vec(s: String) -> Vector3:
+	var f: PackedStringArray = s.split(" ", false)
+	return Vector3(float(f[0]), float(f[1]), float(f[2]))
+
+
+func _pin_heart() -> void:
+	if is_instance_valid(_game) and _game.heart != null and not _game.heart.has_ended():
+		_game.heart.change_rate(HEART_PIN - _game.heart.get_rate())
+
+
+func _enter_game() -> bool:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, LOAD_WAIT):
+		return false
+	_game = current_scene as LevelRotation
+	await _wait(func() -> bool: return _game.is_level_ready(), 60.0)
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _pin_heart
+	_bullets = Bullets.find_for(_game)
+	_holder = (_game.player as PlayerController).weapon_holder
+	_sync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	if _sync != null:
+		_sync.data.log_events = true
+	_bullets.fired.connect(func(shot: Bullets.Shot, origin: Vector3, dirs: Array[Vector3], _from: Vector3) -> void:
+		if shot.holder == _holder and shot.holder != null:
+			_fired[shot.shot_id] = [origin, dirs])
+	_bullets.bullet_ended.connect(func(shot: Bullets.Shot, pellet: int, travelled: float) -> void:
+		if shot.holder == _holder and shot.holder != null and _fired.has(shot.shot_id):
+			var f: Array = _fired[shot.shot_id]
+			_stops["%d:%d" % [shot.shot_id, pellet]] = (f[0] as Vector3) + (f[1] as Array)[pellet] * travelled)
+	_holder.shot_hit.connect(func(pos: Vector3, _n: Vector3, collider: Object, dmg: bool, killed: bool, _d: Vector3) -> void:
+		_feedback.append([_holder.get_hit_shot_id(), pos, collider, dmg, killed]))
+	_holder.shot_landed.connect(func(_g: GunData, _id: int) -> void: _landed += 1)
+	return true
+
+
+func _place_local(p: Vector3) -> void:
+	var body: CharacterBody3D = _game.player as CharacterBody3D
+	body.global_position = p + Vector3.UP * 0.05
+	body.velocity = Vector3.ZERO
+
+
+## Aims this machine's camera at [param target] and pulls the trigger of the gun in hand (no spread, no tremor).
+## Returns the shot id, or 0 when the gun did not fire. cheat: the gun's cooldown is cleared first.
+func _fire_at(target: Vector3, cheat: bool = false) -> int:
+	var gun: Gun = _holder.get_current_gun()
+	var cam: Camera3D = _holder.camera
+	cam.look_at(target, Vector3.UP)
+	gun.spread_multiplier = 0.0
+	gun.tremor_degrees = Vector2.ZERO
+	if cheat:
+		gun.set(&"_cooldown", 0.0)
+		gun.magazine = maxi(gun.magazine, 1)
+		gun.cancel_reload()
+	var exclude: Array[RID] = [(_game.player as CharacterBody3D).get_rid()]
+	var live: int = _bullets.get_live_count()
+	if not gun.try_fire(cam, exclude):
+		return 0
+	if gun.data.projectile != null:
+		# A grenade: a client's launch takes a shot id (its request); the host's own takes none.
+		return maxi(int(_holder.get(&"_next_shot_id")), 1)
+	if _bullets.get_live_count() <= live:
+		_ok(false, "the shooter's bullet is drawn at the pull", "live %d -> %d" % [live, _bullets.get_live_count()])
+	return int(_holder.get(&"_next_shot_id"))
+
+
+## Fires at [param target] once the gun can fire (waits out a cooldown or a reload). Returns the shot id or 0.
+func _fire_when_ready(target: Vector3) -> int:
+	# A lambda captures locals by value: the id comes back through an array.
+	var box: Array[int] = [0]
+	await _wait(func() -> bool:
+		box[0] = _fire_at(target)
+		return box[0] != 0, 10.0)
+	return box[0]
+
+
+func _nav_map() -> RID:
+	return (_game.player as Node3D).get_world_3d().navigation_map
+
+
+## A clear line of fire on open floor: [shooter spot, enemy spot, unit direction], or [] when there is none.
+func _find_line(center: Vector3) -> Array:
+	var space: PhysicsDirectSpaceState3D = (_game.player as Node3D).get_world_3d().direct_space_state
+	for k: int in 32:
+		var a: float = float(k) * TAU / 32.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var shooter: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center - d * RANGE)
+		var behind: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center + d * (BEHIND + 1.0))
+		if shooter.distance_to(center - d * RANGE) > 0.4 or behind.distance_to(center + d * (BEHIND + 1.0)) > 0.4:
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(shooter + Vector3.UP * 1.5,
+				center + d * (BEHIND + 1.0) + Vector3.UP * CHEST, EnemyBase.LAYER_WORLD)
+		q.exclude = [(_game.player as CharacterBody3D).get_rid()]
+		# Round 4: the enemy's line back too, at its muzzle height. Without it a waist-high counter that the eye-level
+		# line clears stopped every enemy bullet of the enemyfire scenario (the line picked changed with BEHIND).
+		var low: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(center + Vector3.UP * ENEMY_MUZZLE,
+				shooter + Vector3.UP * ENEMY_MUZZLE, EnemyBase.LAYER_WORLD)
+		low.exclude = q.exclude
+		if space.intersect_ray(q).is_empty() and space.intersect_ray(low).is_empty():
+			return [shooter, center, d]
+	return []
+
+
+func _spawn_still(kind: EnemyData.Kind, at: Vector3, d: Vector3) -> EnemyBase:
+	for entry: WaveEnemyEntry in _game.spawner.data.entries:
+		if entry.enemy != null and entry.enemy.kind == kind:
+			var e: EnemyBase = _game.spawner.spawn_enemy(entry.enemy, at, 1)
+			e.debug_freeze_ai = true
+			e.global_rotation = Vector3(0.0, atan2(d.x, d.z), 0.0)
+			return e
+	return null
+
+
+func _net_id(e: EnemyBase) -> int:
+	return int(e.get_meta(EnemySync.META_NET_ID, 0))
+
+
+# ---- open and set up -----------------------------------------------------------------------------------------
+
+func _host_open() -> bool:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_write("host_up", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins", ""):
+		return false
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	if not _ok(await _enter_game(), "host: the game is ready", ""):
+		return false
+	_ok(_sync != null and _sync.is_host_side() and _bullets.observed and not _bullets.predict_player_shots
+			and _bullets.teammate_test.is_valid(), "host: a ShotSync runs the bullets (observed, tests teammates)", "")
+	var sp: WaveSpawner = _game.spawner
+	await _wait(func() -> bool: return sp.get_wave() >= 1, 60.0)
+	sp.stop()
+	_game.debug_kill_enemies()
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0]
+	await _sleep(2.0)
+	return true
+
+
+func _client_open() -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "client: the host is up", ""):
+		return false
+	_ok(_s.join(LOCAL) == OK, "client: joins", "")
+	if not _ok(await _enter_game(), "client: the game is ready", ""):
+		return false
+	_ok(_sync != null and not _sync.is_host_side() and _bullets.observed and _bullets.predict_player_shots,
+			"client: a ShotSync predicts this machine's shots", "")
+	return true
+
+
+## Host: the shooter's line, a still enemy at its end (and one behind), the host off the line, the client at the
+## start. Writes "setup" (client spot, first enemy id and chest, second enemy id and chest). Returns [e1, e2, line].
+func _host_layout(kind: EnemyData.Kind, host_on_line: bool) -> Array:
+	var line: Array = _find_line(NavigationServer3D.map_get_closest_point(_nav_map(), (_game.player as Node3D).global_position))
+	if not _ok(not line.is_empty(), "host: a clear %d m line of fire on open floor" % int(RANGE), ""):
+		return []
+	var d: Vector3 = line[2]
+	var e1: EnemyBase = _spawn_still(kind, line[1], -d)
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	var host_at: Vector3 = (line[0] as Vector3) + d * (RANGE * 0.5) if host_on_line else (line[1] as Vector3) + side * 5.0
+	_place_local(NavigationServer3D.map_get_closest_point(_nav_map(), host_at))
+	_write("at", _vec_text(line[0]))
+	_ok(await _wait(func() -> bool: return _remote.get_latest_position().distance_to(line[0]) < 0.5, 20.0),
+			"host: the client stands at the start of the line", "")
+	await _sleep(0.5)
+	# The second enemy on the real line (the client's spot through the first enemy), once both stand where they will.
+	var real: Vector3 = e1.global_position - _remote.get_latest_position()
+	real.y = 0.0
+	var e2: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, e1.global_position + real.normalized() * BEHIND, -real.normalized())
+	await _sleep(1.0)
+	_write("setup", "%s\n%d\n%s\n%d\n%s" % [_vec_text(line[0]), _net_id(e1), _vec_text(e1.global_position + Vector3.UP * CHEST),
+			_net_id(e2), _vec_text(e2.global_position + Vector3.UP * CHEST)])
+	return [e1, e2, line]
+
+
+## Client: stands where the host says, then reads the setup: [first id, first chest, second id, second chest].
+func _client_layout() -> Array:
+	if not _ok(await _wait_flag("at", 180.0), "client: told where to stand", ""):
+		return []
+	_place_local(_text_vec(_read("at")))
+	if not _ok(await _wait_flag("setup", 60.0), "client: the setup is written", ""):
+		return []
+	var rows: PackedStringArray = _read("setup").split("\n")
+	await _sleep(0.5)
+	return [int(rows[1]), _text_vec(rows[2]), int(rows[3]), _text_vec(rows[4])]
+
+
+## Host: records every hit of a teammate's bullet ([shot id, pellet, point, enemy id, damageable, killed]).
+func _record_host_hits(into: Array[Array]) -> void:
+	_bullets.player_hit.connect(func(shot: Bullets.Shot, pellet: int, pos: Vector3, _n: Vector3, collider: Object,
+			dmg: bool, killed: bool, _p: bool, _d: Vector3) -> void:
+		if shot.net_peer != 0:
+			into.append([shot.shot_id, pellet, pos, EnemySync.net_id_of(collider), dmg, killed, _p]))
+
+
+# ---- solo ----------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	if not _ok(await _enter_game(), "solo: the game is ready", ""):
+		return
+	if _game.is_wave_held():
+		_game.set_wave_hold(false)
+	_ok(_sync == null and not _bullets.observed and not _bullets.predict_player_shots and not _bullets.teammate_test.is_valid(),
+			"solo: no shot stream exists; Bullets keeps today's path", "ShotSync %s" % _sync)
+	await _wait(func() -> bool: return _game.spawner.get_wave() >= 1, 60.0)
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _sleep(1.0)
+	var line: Array = _find_line(NavigationServer3D.map_get_closest_point(_nav_map(), (_game.player as Node3D).global_position))
+	if not _ok(not line.is_empty(), "solo: a clear line of fire", ""):
+		return
+	var e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, line[1], -(line[2] as Vector3))
+	_place_local(line[0])
+	await _sleep(1.0)
+	var shots: int = 0
+	while is_instance_valid(e) and not e.is_dead() and shots < MAX_SHOTS:
+		if await _fire_when_ready(e.global_position + Vector3.UP * CHEST) != 0:
+			shots += 1
+		await _sleep(0.05)
+	await _sleep(0.5)
+	var kills: int = _feedback.filter(func(f: Array) -> bool: return bool(f[4])).size()
+	_ok(is_instance_valid(e) and e.is_dead() and kills == 1, "solo: a still enemy is killed by today's shots",
+			"%d shots, %d hits, %d kill" % [shots, _feedback.size(), kills])
+	_ok(_landed == shots and _feedback.size() >= 1, "solo: every shot lands once, through the holder", "landed %d of %d" % [_landed, shots])
+
+
+# ---- shots and lag -------------------------------------------------------------------------------------------
+
+func _shots_host() -> void:
+	await _hit_host(false)
+
+
+func _lag_host() -> void:
+	await _hit_host(true)
+
+
+func _hit_host(lag: bool) -> void:
+	var hits: Array[Array] = []
+	_record_host_hits(hits)
+	var drawn: Array[Vector3] = []
+	_sync.impact_drawn.connect(func(_k: int, pos: Vector3) -> void: drawn.append(pos))
+	var layout: Array = await _host_layout(EnemyData.Kind.MELEE, false)
+	if layout.is_empty():
+		return
+	var e1: EnemyBase = layout[0]
+	var e2: EnemyBase = layout[1]
+	var spot: Vector3 = e1.global_position
+	if lag:
+		# Part B1: the lag sample needs >= 12 hits on one still enemy, so it is kept alive here.
+		e1.set(&"_health", 1.0e7)
+		# Round 4: and kept still. The host's copy of the client's shot pushes with the host's GunData pushback; zeroed
+		# in this process only, a hit cannot move the target (the criterion's "still enemy").
+		for g: GunData in _sync.data.guns:
+			if g != null:
+				g.pushback = 0.0
+	var damaged: Array[Array] = []
+	for e: EnemyBase in [e1, e2]:
+		var id: int = _net_id(e)
+		e.damaged.connect(func(amount: float, _left: float) -> void: damaged.append([id, amount]))
+	var deaths: Array[int] = []
+	e1.died.connect(func(_e: EnemyBase) -> void: deaths.append(_net_id(e1)))
+	var bytes0: int = _sync.get_sent_bytes_to(_remote.get_peer_id())
+	var t0: int = Time.get_ticks_usec()
+	if not _ok(await _wait_flag("client_done", 240.0), "host: the client has fired", ""):
+		return
+	var seconds: float = float(Time.get_ticks_usec() - t0) / 1000000.0
+	var bps: float = float(_sync.get_sent_bytes_to(_remote.get_peer_id()) - bytes0) / maxf(float(_read("fire_seconds")), 0.001)
+	var rows: PackedStringArray = _read("results").split("\n", false)
+	var worst: float = 0.0
+	var matched: int = 0
+	for h: Array in hits:
+		# The nearest result of the same shot and bullet (a pierce gives one bullet two hits).
+		var nearest: float = INF
+		for row: String in rows:
+			var f: PackedStringArray = row.split(" ")
+			if int(f[0]) == int(h[0]) and int(f[1]) == int(h[1]):
+				nearest = minf(nearest, Vector3(float(f[2]), float(f[3]), float(f[4])).distance_to(h[2]))
+		if nearest <= SAME_SPOT:
+			matched += 1
+		worst = maxf(worst, nearest)
+	var damageable: int = hits.filter(func(h: Array) -> bool: return bool(h[4])).size()
+	_ok(matched == hits.size() and rows.size() == hits.size() and not hits.is_empty(),
+			"host: every hit of the client's bullets reached the client once (RESULT)", "%d host hits, %d results, %d matched" % [hits.size(), rows.size(), matched])
+	_ok(damaged.size() == damageable, "host: each damageable hit was applied once on the host", "%d applied, %d damageable" % [damaged.size(), damageable])
+	_ok(deaths.size() == (0 if lag else 1), "host: the first enemy died once (lag: kept alive)", "%d" % deaths.size())
+	if lag:
+		_info("the target moved %.4f m on the host while it was shot (pushback zeroed)" % e1.global_position.distance_to(spot))
+	_ok(_feedback.is_empty() and _landed == 0, "host: the host's own player got no hit, kill or points of the client's shots",
+			"%d shot_hit, %d shot_landed" % [_feedback.size(), _landed])
+	_ok(worst <= SAME_SPOT, "host: the client's impact point is the host's hit point", "max %.6f m" % worst)
+	var drawn_worst: float = 0.0
+	for i: int in mini(drawn.size(), hits.size()):
+		drawn_worst = maxf(drawn_worst, drawn[i].distance_to(hits[i][2]))
+	_ok(drawn.size() == hits.size() and drawn_worst <= SAME_SPOT, "host: the host drew each of the client's impacts at its hit point",
+			"%d drawn, max %.6f m" % [drawn.size(), drawn_worst])
+	if not lag:
+		var pierce_id: int = int(_read("pierce_id"))
+		var through: Array = hits.filter(func(h: Array) -> bool: return int(h[0]) == pierce_id and bool(h[4]))
+		var ids: Array = through.map(func(h: Array) -> int: return int(h[3]))
+		var amounts: Array = damaged.slice(0, 2).map(func(r: Array) -> float: return float(r[1]))
+		_ok(through.size() == 2 and ids.has(_net_id(e1)) and ids.has(_net_id(e2)),
+				"host: the pierce shot went through the first enemy into the second", "hits %s, damage %s" % [ids, amounts])
+	_ok(bps <= MAX_BPS, "host: shot stream to the client while it fired <= %d B/s" % int(MAX_BPS), "%.0f B/s over %.1f s" % [bps, float(_read("fire_seconds"))])
+	_info("host stats %s; scenario %.1f s" % [_sync.get_stats(), seconds])
+	if not lag:
+		await _boss_host(layout, hits)
+	_write("host_done", "1")
+
+
+## Host, part B1: the client's bullets on an armoured boss (story 048's plate) are resolved here as in solo.
+func _boss_host(layout: Array, hits: Array[Array]) -> void:
+	for e: EnemyBase in [layout[0], layout[1]]:
+		if is_instance_valid(e):
+			e.queue_free()
+	await _sleep(1.0)
+	var line: Array = layout[2]
+	var boss: BossEnemy = _game.spawner.spawn_enemy(_game.spawner.data.boss.enemy, line[1], 1) as BossEnemy
+	if not _ok(boss != null, "host: a boss stands at the line's end", ""):
+		_write("boss", "0\n0 0 0")
+		return
+	boss.debug_freeze_ai = true
+	var d: Vector3 = line[2]
+	boss.global_rotation = Vector3(0.0, atan2(-d.x, -d.z), 0.0)
+	boss.set(&"_armour", BOSS_ARMOUR)
+	var id: int = _net_id(boss)
+	var absorb: float = boss.data.armour_absorb_fraction
+	# Each damage event with the armour before it: [amount, armour before].
+	var events: Array[Array] = []
+	var armour_seen: Array[float] = [BOSS_ARMOUR]
+	boss.damaged.connect(func(amount: float, _left: float) -> void:
+		events.append([amount, armour_seen[0]])
+		armour_seen[0] = boss.get_armour())
+	var broke: Array[int] = [0]
+	boss.armour_broken.connect(func() -> void: broke[0] += 1)
+	var first: int = hits.size()
+	var feedback0: int = _feedback.size()
+	await _sleep(1.5)
+	_write("boss", "%d\n%s" % [id, _vec_text(boss.global_position + Vector3.UP * CHEST * boss.data.body_scale)])
+	if not _ok(await _wait_flag("boss_done", 120.0), "host: the client fired at the boss", ""):
+		return
+	await _sleep(0.5)
+	var on_boss: Array = hits.slice(first).filter(func(h: Array) -> bool: return int(h[3]) == id and bool(h[4]))
+	var damage: float = float(_read("boss_damage"))
+	var armoured_ok: bool = true
+	var after_ok: bool = true
+	var armoured_n: int = 0
+	var after_n: int = 0
+	for i: int in mini(on_boss.size(), events.size()):
+		var before: float = float(events[i][1])
+		if before > 0.0:
+			armoured_n += 1
+			armoured_ok = armoured_ok and not bool(on_boss[i][6])
+			if before >= damage * absorb:
+				armoured_ok = armoured_ok and absf(float(events[i][0]) - damage * (1.0 - absorb)) <= 0.01
+		else:
+			after_n += 1
+			after_ok = after_ok and bool(on_boss[i][6])
+	_ok(on_boss.size() == events.size() and armoured_n >= 3 and armoured_ok,
+			"host: the client's bullets hit the armoured boss's plate first (damage x (1 - absorb), no pierce)",
+			"%d hits, %d damage events, %d armoured; amounts %s" % [on_boss.size(), events.size(), armoured_n,
+			events.map(func(e: Array) -> String: return "%.2f@%.1f" % [e[0], e[1]])])
+	_ok(after_n >= 1 and after_ok, "host: once the plate broke, the client's piercing bullets went through the boss",
+			"%d hits after the break" % after_n)
+	_ok(broke[0] == 1 and boss.get_plate_count() == 0, "host: the plate broke once here",
+			"%d breaks, %d plates" % [broke[0], boss.get_plate_count()])
+	_ok(_feedback.size() == feedback0, "host: the host's player got no feedback of the client's boss hits",
+			"%d shot_hit" % (_feedback.size() - feedback0))
+	_ok(int(_read("boss_feedback")) == on_boss.size(), "host: the shooter got one feedback per boss hit",
+			"client %s, host %d" % [_read("boss_feedback"), on_boss.size()])
+
+
+func _shots_client() -> void:
+	await _hit_client(false)
+
+
+func _lag_client() -> void:
+	await _hit_client(true)
+
+
+func _hit_client(lag: bool) -> void:
+	var results: Array[Array] = []
+	_sync.result_received.connect(func(id: int, pellet: int, pos: Vector3, enemy: int, dmg: bool, killed: bool) -> void:
+		results.append([id, pellet, pos, enemy, dmg, killed, Time.get_ticks_usec()]))
+	var handovers: Array[Array] = []
+	_sync.handed_over.connect(func(id: int, lateral: float, sec: float) -> void: handovers.append([id, lateral, sec]))
+	var layout: Array = await _client_layout()
+	if layout.is_empty():
+		return
+	var es: EnemySync = root.get_tree().get_first_node_in_group(EnemySync.GROUP) as EnemySync
+	var puppet: EnemyBase = es.find_enemy(int(layout[0]))
+	_ok(puppet != null and puppet.is_puppet(), "client: the first enemy's puppet is here", "")
+	var t0: int = Time.get_ticks_usec()
+	var sent_usec: Dictionary = {}
+	# A miss into the air: its bullet flies its whole range, so the echo surely finds it in flight (the handover).
+	var up: Vector3 = (_game.player as Node3D).global_position + Vector3.UP * 60.0 + ((layout[1] as Vector3) - (_game.player as Node3D).global_position).normalized() * 20.0
+	var miss: int = await _fire_when_ready(up)
+	sent_usec[miss] = Time.get_ticks_usec()
+	if not lag:
+		var gun: Gun = _holder.get_current_gun()
+		gun.pierce_count = 1
+		var pierce: int = await _fire_when_ready(layout[1])
+		sent_usec[pierce] = Time.get_ticks_usec()
+		gun.pierce_count = 0
+		_write("pierce_id", str(pierce))
+	var shots: int = 0
+	while shots < (LAG_SHOTS if lag else MAX_SHOTS) and is_instance_valid(puppet) and not puppet.is_dead():
+		var id: int = await _fire_when_ready(layout[1])
+		if id != 0:
+			sent_usec[id] = Time.get_ticks_usec()
+			shots += 1
+		await _sleep(0.3 if lag else 0.05)
+	await _wait(func() -> bool: return _sync.get_stats()["pending"] == 0, 10.0)
+	_write("fire_seconds", "%f" % (float(Time.get_ticks_usec() - t0) / 1000000.0))
+	var lines: PackedStringArray = PackedStringArray()
+	for r: Array in results:
+		lines.append("%d %d %f %f %f %d" % [r[0], r[1], (r[2] as Vector3).x, (r[2] as Vector3).y, (r[2] as Vector3).z, r[3]])
+	_write("results", "\n".join(lines))
+	var stats: Dictionary = _sync.get_stats()
+	_ok(_feedback.size() == results.size() and not results.is_empty(),
+			"client: each host result reached gun_feel, points and sounds as shot_hit once", "%d shot_hit, %d results" % [_feedback.size(), results.size()])
+	_ok(_landed == stats["requests_sent"] and stats["landed"] == stats["requests_sent"],
+			"client: every shot landed once, from the host", "%d landed, %d sent" % [_landed, stats["requests_sent"]])
+	# A pull made while this machine still draws the first enemy alive (its death is drawn 150 ms behind the host) goes
+	# through the host's corpse into the second enemy, which may die too: the first enemy's kill must arrive once.
+	var kills: Array = _feedback.filter(func(f: Array) -> bool: return bool(f[4]))
+	var on_puppet: int = kills.filter(func(f: Array) -> bool: return f[2] == puppet).size()
+	_ok(on_puppet == (0 if lag else 1), "client: the kill arrived here, on the puppet, once (lag: kept alive)",
+			"%d kills, %d on the first enemy" % [kills.size(), on_puppet])
+	var lateral: float = 0.0
+	for h: Array in handovers:
+		lateral = maxf(lateral, float(h[1]))
+	var miss_handed: bool = handovers.any(func(h: Array) -> bool: return int(h[0]) == miss)
+	_ok(miss_handed and lateral <= HANDOVER_MAX, "client: the local bullet handed over to the host's copy without a snap",
+			"%d handovers, lateral max %.6f m, echo after %s s" % [handovers.size(), lateral, handovers.map(func(h: Array) -> String: return "%.3f" % h[2])])
+	var errors: PackedFloat32Array = PackedFloat32Array()
+	var delays: PackedFloat32Array = PackedFloat32Array()
+	for r: Array in results:
+		var key: String = "%d:%d" % [r[0], r[1]]
+		# Only hits on the enemy aimed at: a hit on the enemy behind is the corpse case above, not an aim error.
+		if bool(r[4]) and _stops.has(key) and int(r[0]) != miss and int(r[3]) == int(layout[0]):
+			errors.append((_stops[key] as Vector3).distance_to(r[2]))
+			delays.append(float(int(r[6]) - int(sent_usec.get(r[0], r[6]))) / 1000.0)
+	var mean: float = 0.0
+	var top: float = 0.0
+	for x: float in errors:
+		mean += x / float(errors.size())
+		top = maxf(top, x)
+	var tag: String = "100 ms added" if lag else "no added lag"
+	_info("hit point error (%s): %d hits, mean %.4f m, max %.4f m; pull to hit feedback %s ms" % [tag, errors.size(), mean, top, delays])
+	if lag:
+		_ok(errors.size() >= LAG_MIN_HITS and mean <= LAG_MEAN and top <= LAG_MAX,
+				"client: at 100 ms a still enemy is hit where the crosshair is (>= %d hits)" % LAG_MIN_HITS,
+				"%d hits, mean %.4f m, max %.4f m" % [errors.size(), mean, top])
+	_info("client stats %s" % stats)
+	_write("client_done", "1")
+	if not lag:
+		await _boss_client()
+	await _wait_flag("host_done", 120.0)
+
+
+## Client, part B1: fires piercing pistol shots at the host's armoured boss; the plate break must show here too.
+func _boss_client() -> void:
+	if not _ok(await _wait_flag("boss", 60.0), "client: the boss is up", ""):
+		return
+	var rows: PackedStringArray = _read("boss").split("\n")
+	var es: EnemySync = root.get_tree().get_first_node_in_group(EnemySync.GROUP) as EnemySync
+	var box: Array = [null]
+	await _wait(func() -> bool:
+		box[0] = es.find_enemy(int(rows[0]))
+		return box[0] != null, 20.0)
+	var puppet: BossEnemy = box[0] as BossEnemy
+	if not _ok(puppet != null and puppet.is_puppet(), "client: the boss's puppet is here", ""):
+		_write("boss_damage", "0")
+		_write("boss_feedback", "0")
+		_write("boss_done", "1")
+		return
+	var broke: Array[int] = [0]
+	puppet.armour_broken.connect(func() -> void: broke[0] += 1)
+	var plates0: int = puppet.get_plate_count()
+	var gun: Gun = _holder.get_current_gun()
+	_write("boss_damage", "%f" % gun.get_damage())
+	var feedback0: int = _feedback.size()
+	gun.pierce_count = 1
+	for k: int in BOSS_SHOTS:
+		await _fire_when_ready(_text_vec(rows[1]))
+		await _sleep(0.3)
+	gun.pierce_count = 0
+	await _wait(func() -> bool: return _sync.get_stats()["pending"] == 0, 10.0)
+	await _wait(func() -> bool: return broke[0] >= 1, 5.0)
+	var on_boss: int = _feedback.slice(feedback0).filter(func(f: Array) -> bool: return f[2] == puppet and bool(f[3])).size()
+	_write("boss_feedback", str(on_boss))
+	_ok(broke[0] == 1 and puppet.get_plate_count() == 0 and plates0 > 0,
+			"client: the plate break showed here (ARMOUR event: armour_broken once, plates gone)",
+			"%d breaks, plates %d -> %d" % [broke[0], plates0, puppet.get_plate_count()])
+	_ok(on_boss >= BOSS_SHOTS, "client: each hit on the boss came back here as feedback", "%d of %d shots" % [on_boss, BOSS_SHOTS])
+	_write("boss_done", "1")
+
+
+# ---- enemy fire ----------------------------------------------------------------------------------------------
+
+func _enemyfire_host() -> void:
+	var layout: Array = await _host_layout(EnemyData.Kind.RANGED, false)
+	if layout.is_empty():
+		return
+	var shooter: RangedEnemy = layout[0] as RangedEnemy
+	if not _ok(shooter != null, "host: a ranged enemy stands at the line's end", ""):
+		return
+	shooter.data = shooter.data.duplicate() as EnemyData
+	shooter.data.spread_degrees = 0.0
+	var struck: Array[float] = []
+	_bullets.teammate_hit.connect(func(shot: Bullets.Shot, mate: Node3D, _p: Vector3, _d: Vector3) -> void:
+		if mate == _remote:
+			struck.append(shot.damage))
+	var host_hits: Array[int] = [0]
+	(_game.player as PlayerController).hit_taken.connect(func(_d: float, _s2: Variant) -> void: host_hits[0] += 1)
+	# Diagnosis (round 4): each enemy bullet's start and direction, where it ended, and the client's body here.
+	var lines: Dictionary = {}
+	_bullets.fired.connect(func(shot: Bullets.Shot, origin: Vector3, dirs: Array[Vector3], _f: Vector3) -> void:
+		if shot.rules == Bullets.Rules.ENEMY:
+			lines[shot] = [origin, dirs[0]]
+			var test: Dictionary = _sync.call(&"_teammate_test", origin, origin + dirs[0] * 30.0)
+			var wall: Dictionary = _game.player.get_world_3d().direct_space_state.intersect_ray(
+					PhysicsRayQueryParameters3D.create(origin, origin + dirs[0] * 30.0, EnemyBase.LAYER_WORLD, [shooter.get_rid()]))
+			_info("enemy bullet from %s dir %s; client body drawn %s latest %s targetable %s; capsule test over 30 m: %s; first world collider: %s"
+					% [origin, dirs[0], _remote.global_position, _remote.get_latest_position(), _remote.is_targetable(),
+					test.get("position", "none"), (wall["collider"] as Node).get_path() if not wall.is_empty() else "none"]))
+	_bullets.bullet_ended.connect(func(shot: Bullets.Shot, _pellet: int, travelled: float) -> void:
+		if lines.has(shot):
+			var l: Array = lines[shot]
+			var at: Vector3 = (l[0] as Vector3) + (l[1] as Vector3) * travelled
+			_info("enemy bullet ended after %.3f m at %s (%.3f m from the client body's axis foot)" % [travelled, at,
+					Vector2(at.x - _remote.global_position.x, at.z - _remote.global_position.z).length()]))
+	var flinches0: int = _remote.get_hits_shown()
+	for k: int in ENEMY_SHOTS:
+		shooter.set(&"_target", _remote)
+		shooter.set(&"_magazine", 99)
+		shooter.fire_once()
+		await _sleep(0.6)
+	await _sleep(1.0)
+	_write("struck", "\n".join(struck.map(func(d: float) -> String: return "%f" % d)))
+	_ok(struck.size() == ENEMY_SHOTS, "host: every enemy bullet aimed at the client hit the client's body here", "%d of %d" % [struck.size(), ENEMY_SHOTS])
+	_ok(host_hits[0] == 0, "host: the host's player was not hit", "%d" % host_hits[0])
+	await _wait(func() -> bool: return _remote.get_hits_shown() - flinches0 >= struck.size(), 5.0)
+	_ok(_remote.get_hits_shown() - flinches0 == struck.size() and struck.size() > 0,
+			"host: the client's body flinched once per hit (its snapshot's hit counter)", "%d flinches" % (_remote.get_hits_shown() - flinches0))
+	_write("host_done", "1")
+	_info("host stats %s" % _sync.get_stats())
+	await _wait_flag("client_done", 30.0)
+
+
+func _enemyfire_client() -> void:
+	var player: PlayerController = _game.player as PlayerController
+	var rates: Array[float] = [player.heart_rate.get_rate(), player.heart_rate.get_rate()]
+	player.heart_rate.heart_rate_changed.connect(func(r: float) -> void:
+		rates[0] = rates[1]
+		rates[1] = r)
+	var hits: Array[PackedFloat32Array] = []
+	var arcs: Array[int] = []
+	var hud: HitArcs = null
+	for n: Node in _game.find_children("*", "Control", true, false):
+		if n is HitArcs:
+			hud = n as HitArcs
+	player.hit_taken.connect(func(d: float, _src: Variant) -> void:
+		hits.append(PackedFloat32Array([d, rates[0] - rates[1]]))
+		arcs.append(hud.get_active_arcs().size() if hud != null else -1))
+	if (await _client_layout()).is_empty():
+		return
+	_tick.on_physics = Callable()
+	if not _ok(await _wait_flag("host_done", 120.0), "client: the host's enemy has fired", ""):
+		return
+	await _sleep(0.5)
+	var sent: PackedStringArray = _read("struck").split("\n", false)
+	var per: float = player.heart_rate.data.bpm_per_damage
+	var good: bool = hits.size() == sent.size() and not hits.is_empty()
+	for i: int in mini(hits.size(), sent.size()):
+		good = good and absf(hits[i][0] - float(sent[i])) < 0.001 and absf(hits[i][1] - float(sent[i]) * per) < 0.01
+	_ok(good, "client: each enemy bullet that hit this player's body on the host dropped the heart rate here by its damage",
+			"%d sent, %d taken: %s" % [sent.size(), hits.size(), hits])
+	_ok(not arcs.is_empty() and arcs.all(func(n: int) -> bool: return n >= 1), "client: each hit drew a hit arc", "%s" % [arcs])
+	_ok(_sync.get_stats()["drawn_shots"] >= ENEMY_SHOTS, "client: the enemy's bullets were drawn here as streaks", "%d" % _sync.get_stats()["drawn_shots"])
+	_info("client stats %s" % _sync.get_stats())
+	_write("client_done", "1")
+
+
+# ---- friendly fire -------------------------------------------------------------------------------------------
+
+func _ff_host() -> void:
+	var hits: Array[Array] = []
+	_record_host_hits(hits)
+	var layout: Array = await _host_layout(EnemyData.Kind.MELEE, true)
+	if layout.is_empty():
+		return
+	var host_hits: Array[int] = [0]
+	(_game.player as PlayerController).hit_taken.connect(func(_d: float, _s2: Variant) -> void: host_hits[0] += 1)
+	var e1: EnemyBase = layout[0]
+	var applied: Array[int] = [0]
+	e1.damaged.connect(func(_a: float, _l: float) -> void: applied[0] += 1)
+	if not _ok(await _wait_flag("client_done", 120.0), "host: the client shot through the host", ""):
+		return
+	# Two pistol shots kill the first enemy; a third goes through its corpse into the second: count hits on either.
+	var on_enemy: int = hits.filter(func(h: Array) -> bool: return int(h[3]) != 0 and bool(h[4])).size()
+	_ok(host_hits[0] == 0, "host: the client's bullets passed through the host's player (no damage, no hit)", "%d hits taken" % host_hits[0])
+	_ok(on_enemy == int(_read("client_shots")) and applied[0] >= 1, "host: each of them went on to an enemy behind the host",
+			"%d enemy hits of %s shots, %d on the first" % [on_enemy, _read("client_shots"), applied[0]])
+	# The host shoots back through the client at the enemy behind the client... the client stands at the line's start:
+	# the host aims from its spot (between) toward the client and the second enemy is not there, so it fires at a wall
+	# point past the client instead and the client counts what reached it.
+	var target: Vector3 = _remote.global_position + Vector3.UP * 1.2
+	var own: int = 0
+	for k: int in 3:
+		if await _fire_when_ready(target) != 0:
+			own += 1
+		await _sleep(0.4)
+	await _sleep(1.0)
+	_write("host_shots", str(own))
+	_write("host_done", "1")
+	await _wait_flag("client_checked", 30.0)
+
+
+func _ff_client() -> void:
+	var layout: Array = await _client_layout()
+	if layout.is_empty():
+		return
+	var player: PlayerController = _game.player as PlayerController
+	var taken: Array[int] = [0]
+	player.hit_taken.connect(func(_d: float, _s2: Variant) -> void: taken[0] += 1)
+	var shots: int = 0
+	for k: int in 3:
+		if await _fire_when_ready(layout[1]) != 0:
+			shots += 1
+		await _sleep(0.4)
+	await _wait(func() -> bool: return _sync.get_stats()["pending"] == 0, 10.0)
+	_write("client_shots", str(shots))
+	_ok(_feedback.size() == shots and _feedback.all(func(f: Array) -> bool: return bool(f[3])),
+			"client: each shot through the host's body hit the enemy behind (feedback here)", "%d feedback of %d shots" % [_feedback.size(), shots])
+	_write("client_done", "1")
+	if not _ok(await _wait_flag("host_done", 60.0), "client: the host shot through this player", ""):
+		return
+	_ok(int(_read("host_shots")) > 0 and taken[0] == 0 and _sync.get_stats()["struck_applied"] == 0,
+			"client: the host's bullets passed through this player (no damage, no hit)", "%s host shots, %d hits taken" % [_read("host_shots"), taken[0]])
+	_write("client_checked", "1")
+
+
+# ---- cheat ---------------------------------------------------------------------------------------------------
+
+func _cheat_host() -> void:
+	var refused: Array[Array] = []
+	_sync.request_refused.connect(func(peer: int, id: int, reason: int) -> void: refused.append([peer, id, reason]))
+	var layout: Array = await _host_layout(EnemyData.Kind.MELEE, false)
+	if layout.is_empty():
+		return
+	var shots0: int = _sync.get_stats()["shots_sent"]
+	# The NaN requests aim at the second enemy, kept alive (the burst kills the first and goes on into it), so a NaN
+	# that got through would show in a living enemy's health.
+	var e2: EnemyBase = layout[1]
+	e2.set(&"_health", 1.0e6)
+	if not _ok(await _wait_flag("nan_sent", 120.0), "host: the client cheated", ""):
+		return
+	await _sleep(1.0)
+	var st: Dictionary = _sync.get_stats()
+	var pistol: GunData = _holder.get_current_gun().data
+	var window: float = float(_read("cheat_seconds"))
+	var allowed: float = _sync.data.rate_burst_shots + window * pistol.fire_rate * (1.0 + _sync.data.rate_tolerance) + 1.0
+	_ok(int(st["refused_rate"]) > 0 and float(st["accepted"]) <= allowed, "host: shots faster than the gun's rate were refused",
+			"%d requests, %d accepted (allowed %.1f in %.2f s), %d refused for rate" % [st["requests"], st["accepted"], allowed, window, st["refused_rate"]])
+	_ok(int(st["refused_gun"]) == int(_read("fake_sent")), "host: shots from a gun the client does not hold were refused", "%d refused, %s sent" % [st["refused_gun"], _read("fake_sent")])
+	# Fix round 1: a request whose damage or pierce multiplier is NaN is malformed; the enemy it aimed at keeps a
+	# finite health.
+	var health: float = float(e2.get(&"_health")) if is_instance_valid(e2) else NAN
+	_ok(int(st["refused_malformed"]) == int(_read("nan_sent")) and is_finite(health) and health > 0.0,
+			"host: requests with a NaN damage or pierce multiplier were refused; the enemy's health stays finite",
+			"%d refused as malformed of %s sent; health %s" % [st["refused_malformed"], _read("nan_sent"), health])
+	# Fix round 1: the host loses this client's loadout (as when its first LOADOUT arrived before this stream listened).
+	var client_id: int = _remote.get_peer_id()
+	(_sync.get(&"_peers") as Dictionary).erase(client_id)
+	var accepted0: int = int(st["accepted"])
+	var gun0: int = int(st["refused_gun"])
+	_write("loadout_lost", "1")
+	if not _ok(await _wait_flag("client_done", 120.0), "host: the client fired after its loadout was lost", ""):
+		return
+	await _sleep(0.5)
+	st = _sync.get_stats()
+	var later: int = int(_read("later_shots"))
+	_ok(later >= 3 and int(st["accepted"]) - accepted0 >= later - 1 and int(st["refused_gun"]) - gun0 <= 1,
+			"host: with its loadout lost, the client's shots are accepted again after at most one refusal (LOADOUT re-sent)",
+			"%d shots: %d accepted, %d refused for gun" % [later, int(st["accepted"]) - accepted0, int(st["refused_gun"]) - gun0])
+	_ok(int(st["shots_sent"]) - shots0 == int(st["accepted"]), "host: no refused shot was fired or drawn", "%d broadcast, %d accepted" % [int(st["shots_sent"]) - shots0, st["accepted"]])
+	_info("host stats %s; refusals %d" % [st, refused.size()])
+	_write("host_done", "1")
+
+
+func _cheat_client() -> void:
+	var layout: Array = await _client_layout()
+	if layout.is_empty():
+		return
+	var t0: int = Time.get_ticks_usec()
+	var pulls: int = 0
+	for f: int in CHEAT_FRAMES:
+		if _fire_at(layout[1], true) != 0:
+			pulls += 1
+		await physics_frame
+	var window: float = float(Time.get_ticks_usec() - t0) / 1000000.0
+	# A request for a gun this player does not carry (the shotgun), sent as a modified client would.
+	var fake: int = 0
+	var shotgun: int = 0
+	for i: int in _sync.data.guns.size():
+		if _sync.data.guns[i].gun_id == &"shotgun":
+			shotgun = i + 1
+	for k: int in 2:
+		_raw_request(900000 + k, shotgun, 10.0, 1.0, 8, Vector3.FORWARD)
+		fake += 1
+	await _wait(func() -> bool: return _sync.get_stats()["pending"] == 0, 10.0)
+	var st: Dictionary = _sync.get_stats()
+	_write("cheat_seconds", "%f" % window)
+	_write("fake_sent", str(fake))
+	_ok(int(st["refused"]) > 0 and int(st["refused"]) + int(st["landed"]) == pulls,
+			"client: every pull was answered (landed by the host, or refused and closed)", "%d pulls, %d landed, %d refused" % [pulls, st["landed"], st["refused"]])
+	# Fix round 1: pistol requests (the gun in hand) at the enemy with a NaN damage, then a NaN pierce multiplier.
+	await _sleep(1.0)
+	var pistol: int = 0
+	for i: int in _sync.data.guns.size():
+		if _sync.data.guns[i].gun_id == _holder.get_current_gun().data.gun_id:
+			pistol = i + 1
+	var eye: Vector3 = (_game.player as Node3D).global_position + Vector3.UP * 1.6
+	var aim: Vector3 = ((layout[3] as Vector3) - eye).normalized()
+	_raw_request(910000, pistol, NAN, 1.0, 1, aim)
+	_raw_request(910001, pistol, 10.0, NAN, 1, aim)
+	_write("nan_sent", "2")
+	# Fix round 1: the host loses this machine's loadout; three ordinary pulls follow.
+	if not _ok(await _wait_flag("loadout_lost", 60.0), "client: the host dropped this player's loadout", ""):
+		return
+	var resends0: int = int(_sync.get_stats()["loadout_resends"])
+	var later: int = 0
+	for k: int in 3:
+		if await _fire_when_ready(layout[1]) != 0:
+			later += 1
+		await _sleep(1.0 / _holder.get_current_gun().data.fire_rate + 0.2)
+	await _wait(func() -> bool: return _sync.get_stats()["pending"] == 0, 10.0)
+	_write("later_shots", str(later))
+	st = _sync.get_stats()
+	_ok(int(st["loadout_resends"]) - resends0 >= 1, "client: a refusal for its gun sent the loadout again",
+			"%d re-sends" % (int(st["loadout_resends"]) - resends0))
+	_info("client stats %s" % st)
+	_write("client_done", "1")
+	await _wait_flag("host_done", 30.0)
+
+
+## A REQUEST built by hand, as a modified client would send it (count directions, all [param direction]).
+func _raw_request(shot_id: int, gun_index: int, damage: float, pierce_mult: float, count: int, direction: Vector3) -> void:
+	var p: PackedByteArray = PackedByteArray()
+	p.resize(ShotSync.HEADER_SIZE + ShotSync.REQUEST_FIXED + count * 12)
+	p.encode_u8(0, ShotSync.MAGIC)
+	p.encode_u8(1, ShotSync.VERSION)
+	p.encode_u8(2, ShotSync.Kind.REQUEST)
+	p.encode_u16(7, _game.get_visit_index() & 0xFFFF)
+	var at: int = ShotSync.HEADER_SIZE
+	p.encode_u32(at, shot_id)
+	p.encode_u8(at + 4, gun_index)
+	p.encode_float(at + 6, damage)
+	p.encode_float(at + 11, pierce_mult)
+	var eye: Vector3 = (_game.player as Node3D).global_position + Vector3.UP * 1.6
+	for j: int in 3:
+		p.encode_float(at + 15 + j * 4, eye[j])
+		p.encode_float(at + 27 + j * 4, eye[j])
+	p.encode_u8(at + 39, count)
+	for n: int in count:
+		for j: int in 3:
+			p.encode_float(at + ShotSync.REQUEST_FIXED + n * 12 + j * 4, direction[j])
+	(_game.multiplayer as SceneMultiplayer).send_bytes(p, SessionService.HOST_PEER_ID, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+
+
+# ---- blast (part B1) -----------------------------------------------------------------------------------------
+
+func _launcher() -> GunData:
+	return load(GL_PATH) as GunData
+
+
+## Records every explosion played here (centre, the shake this machine's GunFeel took and the one its own distance
+## calls for, scorch and fire) and every grenade seen here (drawn, trail emitting in flight).
+func _watch_look() -> void:
+	var feel: GunFeel = (_game.player as Node).find_child("GunFeel", true, false) as GunFeel
+	var g: GrenadeData = _launcher().projectile
+	node_added.connect(func(n: Node) -> void:
+		if n is Explosion:
+			if feel != null:
+				feel.set(&"_ext_strength", 0.0)
+			_read_explosion.call_deferred(n as Explosion, feel, g)
+		elif n is Grenade:
+			_follow_trail(n as Grenade))
+
+
+func _read_explosion(ex: Explosion, feel: GunFeel, g: GrenadeData) -> void:
+	if not is_instance_valid(ex):
+		return
+	var d: float = (_game.player as Node3D).global_position.distance_to(ex.global_position)
+	var expected: float = clampf(1.0 - (d - g.shake_full_distance) / maxf(g.shake_max_distance - g.shake_full_distance, 0.01), 0.0, 1.0)
+	var got: float = float(feel.get(&"_ext_strength")) if feel != null else -1.0
+	_explosions.append([ex.global_position, got, expected,
+			ex.scorch != null and ex.scorch.visible and ex.scorch.is_in_group(Explosion.SCORCH_GROUP),
+			ex.fireball != null and ex.fireball.emitting, d])
+
+
+func _follow_trail(gr: Grenade) -> void:
+	var row: Array = [gr.drawn, false]
+	_trails.append(row)
+	for i: int in 300:
+		await process_frame
+		if not is_instance_valid(gr) or gr.has_exploded():
+			return
+		if gr.trail != null and gr.trail.emitting:
+			row[1] = true
+
+
+## Pushable props are local physics on each machine (not part of any stream): a blast throws them on the host only, so
+## a later grenade could hit a prop on one machine and not the other. The blast scenario clears them on both.
+func _clear_props() -> void:
+	for n: Node in _game.find_children("*", "", true, false):
+		if n is PushableProp:
+			n.queue_free()
+
+
+func _points_earner() -> PointsEarner:
+	for n: Node in _game.find_children("*", "", true, false):
+		if n is PointsEarner:
+			return n as PointsEarner
+	return null
+
+
+## Checks every explosion row from [param from]: one shake per own distance, scorch and fire shown.
+func _check_look(from: int, who: String) -> void:
+	var rows: Array = _explosions.slice(from)
+	var shake_ok: bool = not rows.is_empty() and rows.all(func(r: Array) -> bool: return absf(float(r[1]) - float(r[2])) <= SHAKE_TOL)
+	_ok(shake_ok, "%s: each blast shook this machine's camera by its own player's distance" % who,
+			"%s" % [rows.map(func(r: Array) -> String: return "d %.2f m: %.3f (want %.3f)" % [r[5], r[1], r[2]])])
+	_ok(rows.all(func(r: Array) -> bool: return bool(r[3]) and bool(r[4])), "%s: each blast showed its fire and scorch here" % who,
+			"%s" % [rows.map(func(r: Array) -> String: return "scorch %s fire %s" % [r[3], r[4]])])
+
+
+func _blast_host() -> void:
+	_watch_look()
+	var layout: Array = await _host_layout(EnemyData.Kind.MELEE, false)
+	if layout.is_empty():
+		return
+	_clear_props()
+	var e1: EnemyBase = layout[0]
+	var e2: EnemyBase = layout[1]
+	var line: Array = layout[2]
+	var d: Vector3 = line[2]
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	_place_local(NavigationServer3D.map_get_closest_point(_nav_map(), e1.global_position + side * HOST_SIDE))
+	_tick.on_physics = Callable()
+	var player: PlayerController = _game.player as PlayerController
+	var taken: Array[int] = [0]
+	player.hit_taken.connect(func(_dmg: float, _src: Variant) -> void: taken[0] += 1)
+	var damaged: Dictionary = {}
+	var deaths: Array[int] = []
+	for e: EnemyBase in [e1, e2]:
+		var id: int = _net_id(e)
+		damaged[id] = 0
+		e.damaged.connect(func(_a: float, _l: float) -> void: damaged[id] = int(damaged[id]) + 1)
+		e.died.connect(func(_x: EnemyBase) -> void: deaths.append(id))
+	var g: GrenadeData = _launcher().projectile
+	var blasts: Array[Array] = []
+	_sync.blast_sent.connect(func(peer: int, id: int, c: Vector3) -> void:
+		var reach: Blast.Result = Blast.reach(player.get_world_3d().direct_space_state, c, Vector3.UP, g)
+		blasts.append([peer, id, c, reach.hits.any(func(h: Blast.Hit) -> bool: return h.target == player),
+				is_instance_valid(e1) and e1.is_airborne()]))
+	var landed: Array[int] = [0]
+	_holder.blast_landed.connect(func(_g: GunData, _p: Vector3) -> void: landed[0] += 1)
+	var payouts: Array[int] = [0]
+	var earner: PointsEarner = _points_earner()
+	if earner != null:
+		earner.payout_made.connect(func(_a: int, _k: bool, _b: PointsData.Band, _m: float) -> void: payouts[0] += 1)
+	await _sleep(1.0)
+	_write("blast_go", "1")
+	# A: the client's grenade at the first enemy, with this player inside the blast.
+	if not _ok(await _wait_flag("a_done", 90.0), "host: the client launched at the enemy", ""):
+		return
+	var a: Array = blasts.filter(func(b: Array) -> bool: return int(b[0]) == _remote.get_peer_id())
+	_ok(a.size() == 1 and _explosions.size() == 1, "host: the client's grenade exploded once here",
+			"%d blasts, %d explosions" % [a.size(), _explosions.size()])
+	if a.is_empty():
+		return
+	_write("a_center", _vec_text(a[0][2]))
+	var id1: int = _net_id(e1)
+	var id2: int = _net_id(e2)
+	_ok(int(damaged[id1]) == 1 and int(damaged[id2]) <= 1 and deaths.count(id1) == 1,
+			"host: each enemy in the blast was hit once (damage and push in one take_hit) and the first died once",
+			"hits %d / %d, deaths %s" % [damaged[id1], damaged[id2], deaths])
+	_ok(e1.data.blast_launch_scale <= 0.0 or bool(a[0][4]), "host: the kill was thrown once", "airborne at the blast %s" % a[0][4])
+	_ok(_feedback.is_empty() and landed[0] == 0 and payouts[0] == 0,
+			"host: the host's player got no shot_hit, blast_landed or points of the client's blast",
+			"%d shot_hit, %d blast_landed, %d payouts" % [_feedback.size(), landed[0], payouts[0]])
+	_ok(bool(a[0][3]) and taken[0] == 0, "host: the host's player stood in the client's blast and took no hit (D12)",
+			"in reach %s, %d hits taken" % [a[0][3], taken[0]])
+	_write("a_checked", "1")
+	# B: the client's grenade at its own feet.
+	if not _ok(await _wait_flag("b_done", 90.0), "host: the client launched at its feet", ""):
+		return
+	var b: Array = blasts.filter(func(x: Array) -> bool: return int(x[0]) == _remote.get_peer_id())
+	_ok(b.size() == 2 and _explosions.size() == 2 and taken[0] == 0, "host: the client's second grenade exploded once here",
+			"%d blasts, %d explosions, %d hits taken" % [b.size(), _explosions.size(), taken[0]])
+	if b.size() < 2:
+		return
+	_write("b_center", _vec_text(b[1][2]))
+	# C: the host's own grenade, 2.5 m in front of the client.
+	_place_local(NavigationServer3D.map_get_closest_point(_nav_map(), (line[0] as Vector3) + d * HOST_C_RANGE))
+	_holder.give_gun(_launcher())
+	await _sleep(1.0)
+	var client_at: Vector3 = _remote.global_position
+	var to_host: Vector3 = (_game.player as Node3D).global_position - client_at
+	to_host.y = 0.0
+	var target: Vector3 = client_at + to_host.normalized() * NEAR_CLIENT
+	var fired: int = await _fire_when_ready(target)
+	await _wait(func() -> bool: return blasts.any(func(x: Array) -> bool: return int(x[0]) == 0), 10.0)
+	var c: Array = blasts.filter(func(x: Array) -> bool: return int(x[0]) == 0)
+	_ok(fired != 0 and c.size() == 1 and _explosions.size() == 3, "host: the host's own grenade exploded once here",
+			"%d blasts, %d explosions" % [c.size(), _explosions.size()])
+	if c.is_empty():
+		return
+	_write("c_center", _vec_text(c[0][2]))
+	_write("c_done", "1")
+	_check_look(0, "host")
+	# The launch at the client's feet flies 0.09 s, under the trail's 0.07 s delay plus a frame: only A and C trail.
+	_ok(_trails.size() == 3 and _trails.all(func(r: Array) -> bool: return not bool(r[0])) and bool(_trails[0][1]) and bool(_trails[2][1]),
+			"host: each grenade here was real (not drawn), and the launches across the floor trailed smoke", "%s" % [_trails])
+	if not _ok(await _wait_flag("client_done", 90.0), "host: the client checked", ""):
+		return
+	var centers: PackedStringArray = _read("client_centers").split("\n", false)
+	var worst: float = 0.0
+	var mine: Array[Vector3] = [a[0][2], b[1][2], c[0][2]]
+	for i: int in mini(centers.size(), 3):
+		worst = maxf(worst, _text_vec(centers[i]).distance_to(mine[i]))
+	_ok(centers.size() == 3 and worst <= BLAST_SAME, "host: the client played each blast at the host's centre",
+			"%d centres, max %.6f m" % [centers.size(), worst])
+	_info("host stats %s" % _sync.get_stats())
+	_write("host_done", "1")
+
+
+func _blast_client() -> void:
+	_watch_look()
+	var player: PlayerController = _game.player as PlayerController
+	var rates: Array[float] = [player.heart_rate.get_rate(), player.heart_rate.get_rate()]
+	player.heart_rate.heart_rate_changed.connect(func(r: float) -> void:
+		rates[0] = rates[1]
+		rates[1] = r)
+	var hud: HitArcs = null
+	for n: Node in _game.find_children("*", "Control", true, false):
+		if n is HitArcs:
+			hud = n as HitArcs
+	var taken: Array[Array] = []
+	player.hit_taken.connect(func(dmg: float, src: Variant) -> void:
+		taken.append([dmg, src, rates[0] - rates[1], hud.get_active_arcs().size() if hud != null else -1]))
+	var layout: Array = await _client_layout()
+	if layout.is_empty():
+		return
+	_clear_props()
+	_tick.on_physics = Callable()
+	_holder.give_gun(_launcher())
+	var handovers: Array[Array] = []
+	_sync.grenade_handed_over.connect(func(id: int, lateral: float, sec: float) -> void: handovers.append([id, lateral, sec]))
+	var drawn: Array[Array] = []
+	_sync.blast_drawn.connect(func(key: int, c: Vector3, own: bool, at: Vector3) -> void: drawn.append([key, c, own, at]))
+	var results: Array[Array] = []
+	_sync.blast_result_received.connect(func(id: int, c: Vector3, hits: Array) -> void: results.append([id, c, hits]))
+	var landed: Array[Array] = []
+	_holder.blast_landed.connect(func(_g: GunData, pos: Vector3) -> void: landed.append([_holder.get_hit_shot_id(), pos]))
+	var payouts: Array[Array] = []
+	var earner: PointsEarner = _points_earner()
+	if earner != null:
+		earner.payout_made.connect(func(amount: int, killed: bool, _b: PointsData.Band, _m: float) -> void: payouts.append([amount, killed]))
+	if not _ok(await _wait_flag("blast_go", 120.0), "client: the host is ready for the blasts", ""):
+		return
+	var es: EnemySync = root.get_tree().get_first_node_in_group(EnemySync.GROUP) as EnemySync
+	var puppet: EnemyBase = es.find_enemy(int(layout[0]))
+	# A: at the first enemy, 10 m away.
+	var a_id: int = await _fire_when_ready(layout[1])
+	_ok(a_id != 0 and not _trails.is_empty() and bool(_trails[0][0]), "client: the launch drew this machine's own grenade at once",
+			"id %d, grenades %s" % [a_id, _trails])
+	await _wait(func() -> bool: return drawn.size() >= 1 and results.size() >= 1, 10.0)
+	if not _ok(drawn.size() == 1 and bool(drawn[0][2]) and results.size() == 1 and int(results[0][0]) == a_id,
+			"client: the host's blast and result of this launch arrived once", "%d blasts, %d results" % [drawn.size(), results.size()]):
+		return
+	var center_a: Vector3 = drawn[0][1]
+	_ok((drawn[0][3] as Vector3).distance_to(center_a) <= DRAWN_NEAR,
+			"client: the host's blast went off where this machine drew its grenade",
+			"drawn at %s, host centre %s: %.4f m" % [drawn[0][3], center_a, (drawn[0][3] as Vector3).distance_to(center_a)])
+	var a_hand: Array = handovers.filter(func(h: Array) -> bool: return int(h[0]) == a_id)
+	_ok(a_hand.size() == 1 and float(a_hand[0][1]) <= HANDOVER_MAX, "client: the drawn grenade handed over to the host's without a snap",
+			"%s" % [a_hand.map(func(h: Array) -> String: return "%.6f m after %.3f s" % [h[1], h[2]])])
+	var hits: Array = results[0][2]
+	var blast_id: int = int(landed[0][0]) if not landed.is_empty() else -1
+	var kills_here: Array = _feedback.filter(func(f: Array) -> bool: return bool(f[4]))
+	_ok(_feedback.size() == hits.size() and _feedback.all(func(f: Array) -> bool: return int(f[0]) == blast_id) and landed.size() == 1,
+			"client: each target of the blast came back as shot_hit with one shot id, closed by blast_landed once",
+			"%d shot_hit, %d targets, ids %s, blast_landed %d (id %d)" % [_feedback.size(), hits.size(),
+			_feedback.map(func(f: Array) -> int: return int(f[0])), landed.size(), blast_id])
+	# PointsEarner pays a blast once, at blast_landed, for all its hits.
+	_ok(kills_here.filter(func(f: Array) -> bool: return f[2] == puppet).size() == 1
+			and payouts.size() == 1 and bool(payouts[0][1]) and int(payouts[0][0]) > 0,
+			"client: the kill was credited here, once, with its points", "%d kills (%d on the first enemy), payouts %s" % [kills_here.size(),
+			kills_here.filter(func(f: Array) -> bool: return f[2] == puppet).size(), payouts])
+	_ok(taken.is_empty(), "client: a blast 10 m away took no heart rate", "%d hits taken" % taken.size())
+	_write("a_done", "1")
+	await _wait_flag("a_checked", 60.0)
+	await _wait_flag("a_center", 5.0)
+	# B: at its own feet, 3 m in front.
+	var me: Vector3 = player.global_position
+	var fwd: Vector3 = (layout[1] as Vector3) - me
+	fwd.y = 0.0
+	var b_id: int = await _fire_when_ready(me + fwd.normalized() * SELF_RANGE)
+	await _wait(func() -> bool: return drawn.size() >= 2 and taken.size() >= 1, 10.0)
+	await _sleep(0.3)
+	if not _ok(drawn.size() == 2 and bool(drawn[1][2]), "client: the blast of the second launch arrived once", "%d blasts" % drawn.size()):
+		return
+	var center_b: Vector3 = drawn[1][1]
+	var per: float = player.heart_rate.data.bpm_per_damage
+	var src_ok: bool = taken.size() == 1 and taken[0][1] is Vector3 and (taken[0][1] as Vector3).distance_to(center_b) <= BLAST_SAME
+	_ok(src_ok and float(taken[0][0]) > 0.0 and absf(float(taken[0][2]) - float(taken[0][0]) * per) <= 0.01 and int(taken[0][3]) >= 1,
+			"client: its own blast lowered its own heart rate once, with the hit arc at the blast",
+			"%s (damage, source, drop, arcs); centre %s" % [taken, center_b])
+	var b_hand: Array = handovers.filter(func(h: Array) -> bool: return int(h[0]) == b_id)
+	_info("second launch: drawn at %.4f m from the host's centre; handover %s" % [(drawn[1][3] as Vector3).distance_to(center_b),
+			b_hand.map(func(h: Array) -> String: return "%.6f m" % h[1])])
+	_write("b_done", "1")
+	# C: the host's grenade, 2.5 m in front of this player.
+	if not _ok(await _wait_flag("c_done", 90.0), "client: the host launched near this player", ""):
+		return
+	await _wait(func() -> bool: return drawn.size() >= 3, 5.0)
+	await _sleep(0.3)
+	if not _ok(drawn.size() == 3 and not bool(drawn[2][2]), "client: the host's grenade was drawn here and its blast arrived once",
+			"%d blasts, drawn grenades %d" % [drawn.size(), _sync.get_stats()["drawn_grenades"]]):
+		return
+	var center_c: Vector3 = drawn[2][1]
+	var g: GrenadeData = _launcher().projectile
+	var in_reach: bool = Blast.reach(player.get_world_3d().direct_space_state, center_c, Vector3.UP, g).hits.any(func(h: Blast.Hit) -> bool: return h.target == player)
+	_ok(in_reach and taken.size() == 1, "client: this player stood in the host's blast and took no hit (D12)",
+			"in reach %s, %d hits taken in all" % [in_reach, taken.size()])
+	_ok((drawn[2][3] as Vector3).distance_to(center_c) <= DRAWN_NEAR and _sync.get_stats()["drawn_grenades"] == 1,
+			"client: the host's grenade flew here to where the host's went off", "%.4f m" % (drawn[2][3] as Vector3).distance_to(center_c))
+	_ok(_explosions.size() == 3, "client: one explosion per blast here", "%d" % _explosions.size())
+	var worst: float = 0.0
+	for i: int in mini(_explosions.size(), 3):
+		worst = maxf(worst, (_explosions[i][0] as Vector3).distance_to(drawn[i][1]))
+	_ok(worst <= BLAST_SAME, "client: each explosion played at the host's centre", "max %.6f m" % worst)
+	_check_look(0, "client")
+	_ok(_trails.size() == 3 and _trails.all(func(r: Array) -> bool: return bool(r[0])) and bool(_trails[0][1]) and bool(_trails[2][1]),
+			"client: every grenade here was drawn, and the launches across the floor trailed smoke", "%s" % [_trails])
+	_write("client_centers", "\n".join([_vec_text(center_a), _vec_text(center_b), _vec_text(center_c)]))
+	_info("client stats %s" % _sync.get_stats())
+	_write("client_done", "1")
+	await _wait_flag("host_done", 60.0)
+
+
+# ---- part B2: feel (D7, the local hitstop; teammates' shots heard) --------------------------------------------
+
+const SCALE_TOL: float = 0.000001
+const LEFT_LOW: float = 0.02
+const LEFT_HIGH: float = 0.001
+const SPAN_LOW: float = 0.025
+const SPAN_HIGH: float = 0.035
+const MOVE_SLACK: float = 0.1
+const STRAFE_MIN: float = 2.0 / 60.0
+## Fix round 1: the strafing client's speed (m/s; above STRAFE_MIN's 2 m/s) and how far each side's room is measured.
+const STRAFE_SPEED: float = 2.5
+const STRAFE_LOOK: float = 10.0
+const WALK_KEEP: float = 0.5
+const WALK_MIN: float = 0.01
+const WALKER_AWAY: float = 20.0
+const STALL_FRACTION: float = 0.3
+const STALL_ROWS: int = 2
+const VOICE_ACROSS: float = 0.5
+const VOICE_LOW: float = 1.0
+const VOICE_HIGH: float = 2.2
+const PITCH_TOL: float = 0.0001
+const MARKSMAN_PATH: String = "res://assets/data/weapons/marksman_rifle.tres"
+
+## Rows: [usec, Engine.time_scale, PlayerTime multiplier, view time scale, hitstop left, player position, walker position].
+var _rows: Array[Array] = []
+var _walker: EnemyBase = null
+## shot_heard here: [gun id, stream, bus, voice position, teammate position, pitch, shots heard so far].
+var _heard: Array[Array] = []
+var _pt: PlayerTime
+var _shift: ShiftAbility
+var _feel: GunFeel
+
+
+func _feel_setup() -> void:
+	var player: Node = _game.player as Node
+	_pt = player.get_node("PlayerTime") as PlayerTime
+	_shift = player.get_node("ShiftAbility") as ShiftAbility
+	_feel = player.find_child("GunFeel", true, false) as GunFeel
+	var record: Callable = func() -> void:
+		_pin_heart()
+		_rows.append([Time.get_ticks_usec(), Engine.time_scale, _pt.get_delta_multiplier(), _shift.get_view_time_scale(),
+				_shift.get_hitstop_left(), (_game.player as Node3D).global_position,
+				_walker.global_position if is_instance_valid(_walker) else Vector3.INF])
+	if _role == "feel-solo":
+		_tick.on_frame = record
+	else:
+		_tick.on_physics = record
+	var roster: PlayerRoster = _game.get_node_or_null("Players") as PlayerRoster
+	if roster == null or roster.get_remote_players().is_empty():
+		return
+	var remote: RemotePlayer = roster.get_remote_players()[0]
+	_remote = remote
+	remote.shot_heard.connect(func(gun_id: StringName) -> void:
+		var v: AudioStreamPlayer3D = remote.body.get_last_shot_voice()
+		if v == null:
+			_heard.append([gun_id, null, &"", Vector3.INF, remote.global_position, 0.0, remote.body.get_shots_heard()])
+		else:
+			_heard.append([gun_id, v.stream, v.bus, v.global_position, remote.global_position, v.pitch_scale,
+					remote.body.get_shots_heard()]))
+
+
+func _feel_entry(gun_id: StringName) -> GunFeelData:
+	for entry: GunFeelData in _feel.data.guns:
+		if entry.gun_id == gun_id:
+			return entry
+	return null
+
+
+func _row_at(usec: int) -> int:
+	for i: int in _rows.size():
+		if int(_rows[i][0]) >= usec:
+			return i
+	return _rows.size()
+
+
+## Horizontal step of column 5 (the player) or 6 (the walker) from row i - 1 to row i; -1.0 when unknown.
+func _step(i: int, column: int) -> float:
+	if i <= 0 or i >= _rows.size():
+		return -1.0
+	var a: Vector3 = _rows[i - 1][column]
+	var b: Vector3 = _rows[i][column]
+	if not a.is_finite() or not b.is_finite():
+		return -1.0
+	return Vector2(b.x - a.x, b.z - a.z).length()
+
+
+func _median_step(from: int, to: int, column: int) -> float:
+	var steps: Array[float] = []
+	for i: int in range(maxi(from, 1), mini(to, _rows.size())):
+		var s: float = _step(i, column)
+		if s >= 0.0:
+			steps.append(s)
+	if steps.is_empty():
+		return 0.0
+	steps.sort()
+	return steps[steps.size() / 2]
+
+
+## The hitstop seen in rows [from, to): {ts_dev, ts_min, m_min, m_max_dev, left_max, first, end, span}.
+func _scan(from: int, to: int) -> Dictionary:
+	var out: Dictionary = {"ts_dev": 0.0, "ts_min": 1.0, "m_min": 1.0, "m_dev": 0.0, "left_max": 0.0, "first": -1,
+			"end": -1, "span": 0.0}
+	for i: int in range(from, mini(to, _rows.size())):
+		var r: Array = _rows[i]
+		out["ts_dev"] = maxf(float(out["ts_dev"]), absf(float(r[1]) - 1.0))
+		out["ts_min"] = minf(float(out["ts_min"]), float(r[1]))
+		out["m_min"] = minf(float(out["m_min"]), float(r[2]))
+		out["m_dev"] = maxf(float(out["m_dev"]), absf(float(r[2]) - 1.0))
+		out["left_max"] = maxf(float(out["left_max"]), float(r[4]))
+		if float(r[4]) > 0.0 and int(out["first"]) < 0:
+			out["first"] = i
+		if int(out["first"]) >= 0 and int(out["end"]) < 0 and float(r[4]) <= 0.0:
+			out["end"] = i
+	if int(out["first"]) >= 0 and int(out["end"]) > 0:
+		out["span"] = float(int(_rows[int(out["end"])][0]) - int(_rows[int(out["first"])][0])) / 1000000.0
+	return out
+
+
+func _check_span(scan: Dictionary, hs: float, who: String) -> void:
+	_ok(float(scan["left_max"]) >= hs - LEFT_LOW and float(scan["left_max"]) <= hs + LEFT_HIGH
+			and float(scan["span"]) >= hs - SPAN_LOW and float(scan["span"]) <= hs + SPAN_HIGH,
+			"%s: the hitstop runs today's duration on real time" % who,
+			"data %.3f s, peak left %.4f s, real span %.4f s" % [hs, float(scan["left_max"]), float(scan["span"])])
+
+
+## The killer's machine online: its own view and gun paused, Engine.time_scale untouched.
+func _check_local(scan: Dictionary, hs: float, who: String) -> void:
+	var scale: float = _feel.data.hitstop_time_scale
+	_ok(int(scan["first"]) >= 0 and absf(float(scan["m_min"]) - scale) <= SCALE_TOL,
+			"%s: its kill pauses its own view and gun (PlayerTime multiplier = the hitstop scale)" % who,
+			"min multiplier %.6f, scale %.6f" % [float(scan["m_min"]), scale])
+	var gun: Gun = _holder.get_current_gun()
+	var viewmodel: Viewmodel = _feel.viewmodel
+	_ok(gun.player_time == _pt and _feel.get(&"_player_time") == _pt and viewmodel != null
+			and viewmodel.call(&"_current_multiplier") is float,
+			"%s: the gun, the camera feel and the viewmodel read that PlayerTime" % who, "")
+	_ok(float(scan["ts_dev"]) == 0.0, "%s: Engine.time_scale stays 1.0 through its own hitstop" % who,
+			"max |scale - 1| %.6f" % float(scan["ts_dev"]))
+	_check_span(scan, hs, who)
+
+
+## The walker's steps on rows [from, to) against its median over the 20 rows before from.
+func _check_walker(from: int, to: int, only_hitstop: bool, who: String, what: String) -> void:
+	var med: float = _median_step(from - 20, from, 6)
+	var worst: float = INF
+	var n: int = 0
+	for i: int in range(from, mini(to, _rows.size())):
+		if only_hitstop and float(_rows[i][2]) >= 1.0:
+			continue
+		var s: float = _step(i, 6)
+		if s < 0.0:
+			continue
+		worst = minf(worst, s)
+		n += 1
+	_ok(med >= WALK_MIN and n > 0 and worst >= WALK_KEEP * med, "%s: the enemies keep moving during %s" % [who, what],
+			"median step before %.4f m, %d rows, smallest step %.4f m" % [med, n, worst])
+
+
+func _spawn_walker() -> EnemyBase:
+	var me: Vector3 = (_game.player as Node3D).global_position
+	for away: float in [WALKER_AWAY, WALKER_AWAY * 0.75, WALKER_AWAY * 0.6]:
+		for k: int in 16:
+			var a: float = float(k) * TAU / 16.0
+			var want: Vector3 = me + Vector3(cos(a), 0.0, sin(a)) * away
+			var at: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), want)
+			if Vector2(at.x - want.x, at.z - want.z).length() < 0.5:
+				var e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, at, (me - at).normalized())
+				if e != null:
+					e.debug_freeze_ai = false
+				return e
+	return null
+
+
+func _check_heard(expect: Array[StringName], who: String) -> void:
+	var guns: Array[StringName] = []
+	for h: Array in _heard:
+		guns.append(h[0] as StringName)
+	_ok(guns == expect, "%s: each teammate shot is heard once, a grenade launch included" % who,
+			"heard %s, expected %s" % [guns, expect])
+	var config: AudioConfig = _remote.body.audio_config
+	var bad: Array[String] = []
+	for h: Array in _heard:
+		var ga: GunAudioData = config.get_gun_audio(h[0] as StringName)
+		var voice: Vector3 = h[3]
+		var at: Vector3 = h[4]
+		var across: float = Vector2(voice.x - at.x, voice.z - at.z).length()
+		var up: float = voice.y - at.y
+		var pitch: float = float(h[5])
+		var low: float = (1.0 - ga.shot_pitch_variation) * ga.shot_pitch_scale - PITCH_TOL if ga != null else 0.0
+		var high: float = (1.0 + ga.shot_pitch_variation) * ga.shot_pitch_scale + PITCH_TOL if ga != null else 0.0
+		if ga == null or not ga.shot_clips.has(h[1]) or StringName(h[2]) != config.sfx_bus or across > VOICE_ACROSS \
+				or up < VOICE_LOW or up > VOICE_HIGH or pitch < low or pitch > high:
+			bad.append("%s stream %s bus %s across %.3f up %.3f pitch %.4f [%.4f %.4f]" % [h[0], h[1], h[2], across, up,
+					pitch, low, high])
+	_ok(not _heard.is_empty() and bad.is_empty(),
+			"%s: each plays the gun's own shot take in 3D on the SFX bus at the teammate" % who, "%s" % [bad])
+
+
+func _feel_host() -> void:
+	var layout: Array = await _host_layout(EnemyData.Kind.MELEE, false)
+	if layout.is_empty():
+		return
+	_clear_props()
+	_feel_setup()
+	var e1: EnemyBase = layout[0]
+	e1.set(&"_health", 1.0)
+	var death: Array[int] = [0]
+	e1.died.connect(func(_x: EnemyBase) -> void: death[0] = Time.get_ticks_usec())
+	_walker = _spawn_walker()
+	_ok(_walker != null, "host: a walking enemy %d m away" % int(WALKER_AWAY), "")
+	_write("walker", str(_net_id(_walker)))
+	await _sleep(1.0)
+	var start: int = _rows.size()
+	_write("fire1", "1")
+	# A: the client's kill.
+	if not _ok(await _wait_flag("kill1_done", 30.0), "host: the client killed its enemy", ""):
+		return
+	var client_shots: int = int(_read("kill1_done").split(",")[0])
+	var a: Dictionary = _scan(start, _rows.size())
+	_ok(float(a["ts_dev"]) == 0.0, "host: Engine.time_scale stays 1.0 through a client's kill",
+			"max |scale - 1| %.6f over %d rows" % [float(a["ts_dev"]), _rows.size() - start])
+	_ok(float(a["m_dev"]) == 0.0 and float(a["left_max"]) == 0.0, "host: a client's kill gives the host no hitstop",
+			"multiplier dev %.6f, left %.4f" % [float(a["m_dev"]), float(a["left_max"])])
+	var at: int = _row_at(death[0])
+	_ok(death[0] > 0, "host: the client's target died here", "")
+	_check_walker(at, _row_at(death[0] + 250000), false, "host", "a client's kill (0.25 s)")
+	_walker.debug_freeze_ai = true
+	_check_heard(_repeat(StringName(_read("kill1_done").split(",")[1]), client_shots), "host")
+	_ok(int(_sync.get_stats()["accepted"]) == client_shots and _heard.size() == client_shots,
+			"host: heard = the client's shots = requests accepted (none of its own)",
+			"heard %d, client fired %d, accepted %d" % [_heard.size(), client_shots, int(_sync.get_stats()["accepted"])])
+	# B: the host's own kill (marksman rifle, 0.1 s), then one grenade launch.
+	var line: Array = _find_line(NavigationServer3D.map_get_closest_point(_nav_map(), (_game.player as Node3D).global_position))
+	if not _ok(not line.is_empty(), "host: a clear line for its own kill", ""):
+		return
+	_place_local(line[0])
+	var d: Vector3 = line[2]
+	var e3: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, line[1], -d)
+	e3.set(&"_health", 1.0)
+	_holder.give_gun(load(MARKSMAN_PATH) as GunData)
+	_walker = _spawn_walker()
+	_ok(_walker != null, "host: a second walking enemy", "")
+	await _sleep(0.5)
+	_write("walker2", "%d\n%d" % [_net_id(_walker), _net_id(e3)])
+	await _sleep(1.0)
+	var start_b: int = _rows.size()
+	var heard_before: int = _heard.size()
+	var host_guns: Array[StringName] = []
+	var tries: int = 0
+	while is_instance_valid(e3) and not e3.is_dead() and tries < 5:
+		if await _fire_when_ready(e3.global_position + Vector3.UP * CHEST) != 0:
+			host_guns.append(_holder.get_current_gun().data.gun_id)
+		tries += 1
+		await _sleep(0.3)
+	await _sleep(1.0)
+	var b: Dictionary = _scan(start_b, _rows.size())
+	_ok(is_instance_valid(e3) and e3.is_dead(), "host: its own shot killed its enemy", "%d shots" % host_guns.size())
+	_check_local(b, _feel_entry(&"marksman_rifle").hitstop_seconds, "host")
+	_check_walker(start_b, _rows.size(), true, "host", "its own hitstop (rows with its multiplier < 1)")
+	_walker.debug_freeze_ai = true
+	_holder.give_gun(_launcher())
+	await _sleep(1.0)
+	if await _fire_when_ready(line[1] + d * 6.0) != 0:
+		host_guns.append(_holder.get_current_gun().data.gun_id)
+	await _sleep(1.0)
+	_ok(_heard.size() == heard_before, "host: its own shots and launch play nothing on a teammate's body",
+			"%d heard during them" % (_heard.size() - heard_before))
+	_write("host2_done", ",".join(host_guns))
+	_info("host stats %s" % _sync.get_stats())
+	await _wait_flag("client_done", 60.0)
+	_write("host_done", "1")
+
+
+func _repeat(gun_id: StringName, n: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for i: int in n:
+		out.append(gun_id)
+	return out
+
+
+func _feel_client() -> void:
+	var layout: Array = await _client_layout()
+	if layout.is_empty():
+		return
+	_feel_setup()
+	var es: EnemySync = root.get_tree().get_first_node_in_group(EnemySync.GROUP) as EnemySync
+	if not _ok(await _wait_flag("walker", 30.0), "client: the walker is up", ""):
+		return
+	_walker = es.find_enemy(int(_read("walker")))
+	var puppet: EnemyBase = es.find_enemy(int(layout[0]))
+	if not _ok(puppet != null and _walker != null and await _wait_flag("fire1", 30.0), "client: target and walker here", ""):
+		return
+	# A: this machine's kill, strafing right (movement pauses with the view: the choice).
+	var start: int = _rows.size()
+	# Run 1 stood against a wall on its right (no step at all): strafe to the side with 3 m of room.
+	var body: CharacterBody3D = _game.player as CharacterBody3D
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	# Run 3: blocked after 1.4 m (a low obstacle the 1 m ray missed): rays at 0.3 m and 1 m, 4 m out, and a 0.2 s lead.
+	var right: Vector3 = body.global_transform.basis.x.normalized()
+	# Fix round 1: run f1 strafed at 5 m/s past its 4 m of checked room and met a wall at the kill (every step 0
+	# during the hitstop and after it). Now: the free distance on each side (rays at 0.3 m and 1 m, up to STRAFE_LOOK),
+	# the side with more, and a slower strafe (STRAFE_SPEED, this process only) so the run stays inside it.
+	var free: Callable = func(side: Vector3) -> float:
+		var room: float = STRAFE_LOOK
+		for h: float in [0.3, 1.0]:
+			var from: Vector3 = body.global_position + Vector3.UP * h
+			var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + side * STRAFE_LOOK,
+					EnemyBase.LAYER_WORLD)
+			ray.exclude = [body.get_rid()]
+			var hit: Dictionary = space.intersect_ray(ray)
+			if not hit.is_empty():
+				room = minf(room, from.distance_to(hit["position"]))
+		return room
+	var room_right: float = free.call(right)
+	var room_left: float = free.call(-right)
+	var strafe: StringName = &"move_right" if room_right >= room_left else &"move_left"
+	(body as PlayerController).move_speed = STRAFE_SPEED
+	_info("client strafes %s at %.1f m/s (room right %.1f m, left %.1f m)" % [strafe, STRAFE_SPEED, room_right, room_left])
+	Input.action_press(strafe)
+	var p0: Vector3 = body.global_position
+	await _sleep(0.2)
+	var pc: PlayerController = body as PlayerController
+	_info("strafe check: paused %s locked %s vector %s velocity %s physics %s moved %.3f m, rows %d" % [paused,
+			pc.input_locked, Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back"), pc.velocity,
+			pc.is_physics_processing(), p0.distance_to(body.global_position), _rows.size()])
+	var shots: int = 0
+	while is_instance_valid(puppet) and not puppet.is_dead() and shots < 10:
+		if await _fire_when_ready(layout[1] as Vector3) != 0:
+			shots += 1
+		await _wait(func() -> bool: return not is_instance_valid(puppet) or puppet.is_dead(), 0.3)
+	await _sleep(0.4)
+	Input.action_release(strafe)
+	await _sleep(0.6)
+	var a: Dictionary = _scan(start, _rows.size())
+	_check_local(a, _feel_entry(_holder.get_current_gun().data.gun_id).hitstop_seconds, "client")
+	var first: int = int(a["first"])
+	var before: float = _median_step(first - 10, first, 5)
+	# Fix round 1 (engine check): an upper bound alone passed a body stopped by a wall. Every hitstop row's step is
+	# kept: its largest must stay under (scale + slack) x before, and its median must reach 0.5 x scale x before (the
+	# body still moves, at the view's speed). The 10 rows after the hitstop must step >= 0.5 x before again, so the
+	# strafe had room on the sampled rows.
+	var steps: Array[float] = []
+	var last: int = first
+	for i: int in range(maxi(first, 1), _rows.size()):
+		if float(_rows[i][2]) < 1.0:
+			steps.append(_step(i, 5))
+			last = i
+	var worst: float = 0.0
+	for s: float in steps:
+		worst = maxf(worst, s)
+	var sorted: Array[float] = steps.duplicate()
+	sorted.sort()
+	var mid: float = sorted[sorted.size() / 2] if not sorted.is_empty() else 0.0
+	var after: float = _median_step(last + 2, last + 12, 5)
+	var scale: float = _feel.data.hitstop_time_scale
+	_info("client: steps on the %d hitstop rows %s m; before %.4f m, after %.4f m, scale %.3f (expected about %.4f m)"
+			% [steps.size(), steps.map(func(s: float) -> String: return "%.5f" % s), before, after, scale, scale * before])
+	_ok(first > 0 and before >= STRAFE_MIN and after >= 0.5 * before and not steps.is_empty()
+			and worst <= (scale + MOVE_SLACK) * before and mid >= 0.5 * scale * before,
+			"client: its own movement pauses with the view (the choice): slowed to the view's scale, not stopped",
+			"strafe step before %.4f m, hitstop steps median %.5f m (>= %.5f) max %.5f m (<= %.5f), after %.4f m"
+			% [before, mid, 0.5 * scale * before, worst, (scale + MOVE_SLACK) * before, after])
+	_write("kill1_done", "%d,%s" % [shots, _holder.get_current_gun().data.gun_id])
+	# B: the host's kill.
+	if not _ok(await _wait_flag("walker2", 60.0), "client: the second walker is up", ""):
+		return
+	var ids: PackedStringArray = _read("walker2").split("\n")
+	await _wait(func() -> bool: return es.find_enemy(int(ids[0])) != null and es.find_enemy(int(ids[1])) != null, 5.0)
+	_walker = es.find_enemy(int(ids[0]))
+	var e3: EnemyBase = es.find_enemy(int(ids[1]))
+	var start_b: int = _rows.size()
+	if not _ok(e3 != null and await _wait(func() -> bool: return e3.is_dead(), 30.0), "client: the host's target died here", ""):
+		return
+	var dead_at: int = _rows.size()
+	await _wait_flag("host2_done", 30.0)
+	var b: Dictionary = _scan(start_b, _rows.size())
+	_ok(float(b["ts_dev"]) == 0.0 and float(b["m_dev"]) == 0.0 and float(b["left_max"]) == 0.0,
+			"client: the host's kill leaves Engine.time_scale 1.0 and starts no hitstop here",
+			"ts dev %.6f, multiplier dev %.6f, left %.4f" % [float(b["ts_dev"]), float(b["m_dev"]), float(b["left_max"])])
+	var med: float = _median_step(dead_at - 20, dead_at, 6)
+	var run: int = 0
+	var longest: int = 0
+	for i: int in range(dead_at, mini(_row_at(int(_rows[dead_at][0]) + 500000), _rows.size())):
+		if _step(i, 6) < STALL_FRACTION * med:
+			run += 1
+			longest = maxi(longest, run)
+		else:
+			run = 0
+	_ok(med >= WALK_MIN and longest <= STALL_ROWS, "client: its world keeps moving through the host's kill",
+			"walker puppet median step %.4f m, longest slow run %d rows" % [med, longest])
+	var expect: Array[StringName] = []
+	for g: String in _read("host2_done").split(",", false):
+		expect.append(StringName(g))
+	_check_heard(expect, "client")
+	_info("client stats %s" % _sync.get_stats())
+	_write("client_done", "1")
+	await _wait_flag("host_done", 60.0)
+
+
+func _feel_solo() -> void:
+	_ok(_s.start_run() == OK, "feel-solo: start_run() loads the game", "")
+	if not _ok(await _enter_game(), "feel-solo: the game is ready", ""):
+		return
+	if _game.is_wave_held():
+		_game.set_wave_hold(false)
+	await _wait(func() -> bool: return _game.spawner.get_wave() >= 1, 60.0)
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _sleep(1.0)
+	var line: Array = _find_line(NavigationServer3D.map_get_closest_point(_nav_map(), (_game.player as Node3D).global_position))
+	if not _ok(not line.is_empty(), "feel-solo: a clear line of fire", ""):
+		return
+	var e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, line[1], -(line[2] as Vector3))
+	e.set(&"_health", 1.0)
+	_place_local(line[0])
+	_feel_setup()
+	await _sleep(1.0)
+	var start: int = _rows.size()
+	var shots: int = 0
+	while is_instance_valid(e) and not e.is_dead() and shots < 5:
+		if await _fire_when_ready(e.global_position + Vector3.UP * CHEST) != 0:
+			shots += 1
+		await _sleep(0.3)
+	await _sleep(1.0)
+	var s: Dictionary = _scan(start, _rows.size())
+	var scale: float = _feel.data.hitstop_time_scale
+	_ok(not _shift.local_hitstop and absf(float(s["ts_min"]) - scale) <= SCALE_TOL and Engine.time_scale == 1.0,
+			"feel-solo: the kill hitstop sets Engine.time_scale as before, and puts it back",
+			"min %.6f (scale %.6f), now %.3f, local %s" % [float(s["ts_min"]), scale, Engine.time_scale, _shift.local_hitstop])
+	_ok(float(s["m_dev"]) == 0.0, "feel-solo: the PlayerTime multiplier stays 1.0 (the freeze is in the engine delta)",
+			"dev %.6f" % float(s["m_dev"]))
+	_check_span(s, _feel_entry(_holder.get_current_gun().data.gun_id).hitstop_seconds, "feel-solo")

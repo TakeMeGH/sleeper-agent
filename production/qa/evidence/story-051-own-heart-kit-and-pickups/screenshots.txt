@@ -1,0 +1,42 @@
+Story 051 screenshots: two players, one online session, each with their own heart (2026-12-13)
+
+Command (from the repo root; one ENet session, nothing else running):
+  bash .scratch/probes/p051_shot.sh 1
+Each role runs in its own xvfb with a movie writer:
+  xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-driver opengl3 --rendering-method gl_compatibility
+    --resolution 1280x720 --write-movie <run>/<role>_frames/shot.png --fixed-fps 30 --quit-after 40000
+    -s res://.scratch/probes/p051_shot.gd -- shot-host|shot-client dir=<run>
+  Run folder: /tmp/claude-0/s/030045536102/scratchpad/p051_shot-1 (host.log, client.log, host_frames 396 files, client_frames 219 files).
+  Both machines were drawn in the same session (two movie writers kept it alive; no second session was needed).
+  Both exited 0, with 0 script errors.
+
+How the hearts were held: in p051.gd's _pin_heart, called every physics frame from _physics_row, each machine sets its own
+heart rate to a fixed value with HeartRate.change_rate. The host is held at 35.0 bpm, the middle of the data's SLOW band
+((slow_from + normal_from) / 2). The client is held at 145.0 bpm, the middle of FAST ((fast_from + heart_attack_above) / 2).
+The values are pinned by the probe; they are not reached in play.
+
+Scene: the canteen (visit 0), wave 1, with waves stopped and enemies cleared (p051 _quiet_level).
+  SHOT host pair: host (0.0, 0.267401, -8.16) client (5.0, 0.267401, -8.16) (5.00 m), visit 0
+Each player faces the other 5.00 m apart: the probe sets yaw every frame and pitches the head at the teammate's chest.
+The viewmodel is on and the HUD is in its normal play look.
+Both players were placed, then 60 frames and at least 2 s passed for the heart effects to settle. Each machine then logged
+one SHOT line per process frame for 90 frames (PNG index = process frame; drawn == process on every line).
+  SHOT host settled: own 35.0 SLOW, teammate { "peer_id": 1513373832, "heart_rate": 145.0, "zone": "FAST", "danger_reason": &"", "danger_seconds_left": 0.0, "failure": &"", "shift": "READY", "shift_seconds_left": 0.0, "gun_id": &"pistol", "overdosed": false, "magazine": 12, "spare": -1, "substances": { &"coffee": 7, &"cigarette": 3 }, "sequence": 39, "received_msec": 37349 }, pin 35.0
+  SHOT client settled: own 145.0 FAST, teammate { "peer_id": 1, "heart_rate": 35.0, "zone": "SLOW", "danger_reason": &"", "danger_seconds_left": 0.0, "failure": &"", "shift": "READY", "shift_seconds_left": 0.0, "gun_id": &"pistol", "overdosed": false, "magazine": 12, "spare": -1, "substances": { &"coffee": 7, &"cigarette": 3 }, "sequence": 42, "received_msec": 32269 }, pin 145.0
+All 90 logged frames on each machine have the wanted zones: host own SLOW with teammate FAST, client own FAST with teammate
+SLOW. On every one the teammate's body is in the frustum with a clear line (world and props) to its chest. The middle frame
+of each window was chosen.
+
+host-slow-heart.png = host_frames/shot00000339.png
+  SHOT frame process=339 drawn=339 own_rate=35.0 own_zone=SLOW mate_rate=145.0 mate_zone=FAST mate_failed=false mate_in_view=true mate_los=true mate_dist=5.00
+  Shows: the host's own HUD reads 35 BPM in cyan with a cyan ECG trace and "SLOW" under it. The client's body is in the
+  middle of the view, 5 m away, with the "Player 2" name tag (story 047). Pistol viewmodel, coffee 7/9, cigarette 3/5,
+  pistol 12/inf, wave 1, time 00:05. The scene has a dark blue cast.
+client-fast-heart.png = client_frames/shot00000166.png
+  SHOT frame process=166 drawn=166 own_rate=145.0 own_zone=FAST mate_rate=35.0 mate_zone=SLOW mate_failed=false mate_in_view=true mate_los=true mate_dist=5.00
+  Shows: the client's own HUD reads 145 BPM in amber with an amber ECG trace and "FAST" under it. The host's body is in the
+  middle of the view, 5 m away, with the "Player 1" name tag. Same pistol viewmodel and HUD layout, time 00:05. The scene
+  is lighter and warmer, with no strong vignette visible.
+The visible heart difference is the BPM readout, the trace colour and the zone label, clearly different in the two images.
+The overall scene tint also differs (host darker and bluer, client lighter). The players face opposite directions in the
+canteen, so part of that tint difference may come from what each camera faces, not only from the heart-zone screen effect.

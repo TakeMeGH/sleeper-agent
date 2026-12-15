@@ -1,0 +1,22 @@
+#!/bin/bash
+# Story 045: every p045 scenario, ROUNDS times, one combined log. usage: p045_all.sh <out file> [rounds]
+OUT=$1; ROUNDS=${2:-2}
+P=/tmp/claude-0/s/030045536102/scratchpad/p045
+cd /home/user/sleeper-agent
+{
+echo "# Story 045 probe, p045.gd via p045_run.sh: real Session over ENet on localhost, one headless Godot per role."
+echo "# $(date -u +%Y-%m-%dT%H:%M:%SZ), $ROUNDS round(s) of every scenario. Godot $(/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64 --version)"
+TP=0; TF=0
+for r in $(seq 1 $ROUNDS); do
+  for s in solo e b a d c; do
+    .scratch/probes/p045_run.sh $s run$r
+    D=$P/$s-run$r
+    cat $D/probe.txt
+    if [ -s $D/errors.txt ]; then echo "# engine ERROR lines in this scenario:"; sed 's/^/#   /' $D/errors.txt; fi
+    TP=$((TP + $(grep -c '^PROBE PASS' $D/probe.txt))); TF=$((TF + $(grep -c '^PROBE FAIL' $D/probe.txt)))
+    echo
+  done
+done
+echo "# TOTAL over $ROUNDS round(s): PASS=$TP FAIL=$TF"
+} > "$OUT" 2>&1
+echo finished > "$OUT.done"

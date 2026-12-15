@@ -1,0 +1,156 @@
+Story 052 screenshots: the client's screen in one online session (host + client on localhost) (2026-12-14)
+
+Command (from the repo root; one ENet session, nothing else running):
+  bash .scratch/probes/p052_shot.sh 1
+The client is drawn in xvfb with a movie writer, and the host runs headless in the same session:
+  host:   Godot_v4.7.2-stable_linux.x86_64 --headless --path . -s res://.scratch/probes/p052_shot.gd -- shot-host dir=<run>
+  client: xvfb-run -a Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-driver opengl3 --rendering-method gl_compatibility
+            --resolution 1280x720 --write-movie <run>/client_frames/shot.png --fixed-fps 30 --quit-after 40000
+            -s res://.scratch/probes/p052_shot.gd -- shot-client dir=<run>
+  Run folder: /tmp/claude-0/s/030045536102/scratchpad/p052_shot-1 (host.log, client.log, client_frames 316 files).
+  Both exited 0. Every frame was taken with 0 script errors. One engine error came after the last frame: the
+  host quit first, the session ended on the client, and the probe's per-frame facing (p052.gd _face) read the freed
+  player ("Condition !is_inside_tree()"). That error is the probe's, not the game's.
+  p052_shot.gd extends p052.gd (open, setup, the heart pin, the station hold, the card hooks).
+
+What the probe set up:
+  - The scene is the canteen (visit 0), wave 1. Waves were stopped and enemies cleared (p052 _host_open -> _quiet_level).
+  - Both hearts were held at the resting rate (80 bpm, NORMAL) every physics frame (p052 _setup pin).
+  - Slot machine:
+    - The host's wallet was given 3000 points (PointsWallet.earn, as in p052's slot scenario).
+    - The host stood at the machine's front right, 0.95 m right and 0.75 m out.
+    - The client stood 1.5 m in front of the machine and 0.35 m to the left. Its camera was 1.55 m from the machine's
+      middle, inside the 2.0 m reach. Every process frame the probe set the client's position and its look at the
+      machine's middle, 0.9 m up.
+    - The host pulled with the station hold (p052 _hold): "spent 950, bought WeaponBox", state ROLLING, host wallet 2550.
+    - The client logged one SHOT slot line per process frame while its machine was ROLLING (PNG index = process frame,
+      drawn == process on every line).
+  - Cards:
+    - The host restarted the waves (start_delay 0) and killed enemies every 15 frames until wave 1 was cleared
+      (p052 _clear_wave). The round then opened on both machines.
+    - The client logged 40 frames with its cards up while the host was still choosing (phase=before).
+    - Then the host picked.
+    - After the STATUS arrived (the client alone waiting), the client logged 40 more frames (phase=after).
+    - Nobody picked for the client: the timer picked for it.
+
+Frame windows and choices:
+  - Slot: process 60-118, 59 frames. Every one has state=ROLLING, the client's interactor on the machine, refusal
+    IN_USE, the machine in the frustum, and the host's chest in view with a clear line. The middle frame was chosen.
+  - Cards before: process 198-237, 40 frames. Every one has open, accepting, 3 cards, the Waiting line,
+    paused=false and the input held. The middle frame was chosen.
+  - Cards after: only process 244-251 (8 frames) still had the client's cards open and accepting. The xvfb client
+    renders slower than real time while the card timer runs in real seconds, so by then only 1.4-0.1 s were left;
+    the timer picked at frame 264. The middle frame of the 8 was chosen.
+
+client-teammate-at-slot-machine.png = client_frames/shot00000089.png
+  SHOT slot process=89 drawn=89 state=ROLLING target_is_box=true refusal=IN_USE prompt='SLOT MACHINE' in_use_text='IN USE' in_use_here=true box_in_view=true host_in_view=true host_los=true host_dist=1.50
+  Shows:
+  - The slot machine fills the middle of the view with its 3x3 reels mid-roll. The cells differ from frame 64, so
+    the reels are spinning.
+  - The buy prompt reads "SLOT MACHINE 950 PTS" with "IN USE" in red under it (BuyStationData.refuse_in_use_text).
+  - The host's body stands at the machine on the left, close and cut off by the frame edge.
+  - The client's HUD reads 500 points (only the host paid), 80 BPM NORMAL, pistol 12/inf, wave 1, time 00:02.
+  - The reels and the prompt fit in one frame, so no separate prompt frame was needed.
+
+client-cards-waiting.png = client_frames/shot00000218.png
+  SHOT cards phase=before process=218 drawn=218 open=true accepting=true cards=3 waiting_text='Waiting for 1 player: Player 1 (6 s)' seconds_left=5.9 waiting=[1, 232927242] local_done=false paused=false blocking=true
+  Shows:
+  - The client's own three cards under CHOOSE ONE: DEEP DRAG I, HOLLOW POINTS I, DEEP POCKETS I.
+  - At the bottom centre: "Waiting for 1 player: Player 1 (6 s)", meaning the host is still choosing, with the
+    seconds left.
+  - The world is dimmed behind the cards, the HUD is dimmed, and the host's body is at the left.
+  - The game is not paused (SceneTree.paused false on every logged frame). The HUD clock reads 00:07 here and 00:08
+    in the next image.
+  - This is the host-still-choosing moment: the Waiting line shows on the client only then (see below).
+
+client-cards-host-picked.png = client_frames/shot00000248.png
+  SHOT cards phase=after process=248 drawn=248 open=true accepting=true cards=3 waiting_text='' seconds_left=0.7 waiting=[232927242] local_done=false paused=false blocking=true
+  Shows:
+  - The same three cards still up after the host's pick, with the client alone on the waiting list (STATUS received).
+  - No Waiting line, as designed: the line leaves out the player's own name, so it is empty when only this player is
+    still choosing.
+  - The middle card's "2" key hint is visible again.
+  - HUD clock 00:08, game not paused.
+
+Things on screen worth a look:
+  - The brief asked for the Waiting line on the client after the host had picked. By design (story 052 part C) the
+    client's line is empty then; the host's screen shows "Waiting for 1 player: Player 2 (3 s)" after its pick (host
+    log). The client's line shows only while the host is still choosing, as in client-cards-waiting.png.
+  - In client-cards-waiting.png the Waiting line sits over the bottom of the middle card and hides its "2" key hint
+    (compare client-cards-host-picked.png, where "2" shows).
+  - While the machine is in use the prompt still shows the price "950 PTS" next to "IN USE".
+  - The client's machine went from ROLLING straight to CLOSING, with no offer shown. This comes from the movie
+    writer: the client's game clock ran slower than real time, so the host's real-time offer expiry (CLOSE) arrived
+    while the client was still mid-roll. In real-time play both clocks run at the same speed.
+
+Retake after fix round 2 (2026-12-14)
+
+Why: part C moved the Waiting line in src/ui/upgrade_cards/upgrade_offer.tscn because it covered the middle card's
+"2" key hint in client-cards-waiting.png. The %Waiting label is now anchored to the screen centre (offsets left -480,
+right 480, top -276, bottom -240). No code changed. client-cards-waiting.png and client-cards-host-picked.png above are
+kept as they are: they show the bug that was fixed.
+
+Command (from the repo root; one ENet session, nothing else running):
+  bash .scratch/probes/p052_shot.sh 2 cards
+  - "cards" skips the slot shot (shot-host only=cards). The client is drawn as before (xvfb, --write-movie, --fixed-fps
+    30). The host also runs in xvfb (no movie writer, opengl3, 1280x720), so it can save its own screen.
+  - The client's "before" window is 15 frames (was 40), so the host picks sooner.
+  - Each SHOT cards line now also gives the on-screen rows of the Waiting label, the CHOOSE ONE title and the three
+    cards (Control.get_global_rect), and whether the label's rect meets the title, a card or the HUD (y >= 576).
+  Run folder: /tmp/claude-0/s/030045536102/scratchpad/p052_shot-2 (host.log, client.log, client_frames 157 PNGs,
+  host_after_own_pick.png, host_after_client_pick.png). Both exited 0, 0 script errors. The host log has one ALSA
+  "ERR_CANT_OPEN" line: xvfb has no sound device, and Godot fell back to the dummy audio driver.
+
+Layout on every logged frame (viewport 1280x720):
+  - Waiting label rows 84-120, columns 160-1120.
+  - CHOOSE ONE title rows 149-209.
+  - Cards rows 231-571. The key hints are inside the cards.
+  - The HUD starts at row 576.
+  - overlap_title=false, overlap_card=false and overlap_hud=false on all 23 client lines (15 before, 8 after) and on
+    both host screens.
+
+Frame windows:
+  - Cards before: process 97-111, 15 frames. Every one has open, accepting, 3 cards, label_visible=true,
+    "Waiting for 1 player: Player 1 (N s)", paused=false and the input held. The middle frame was chosen.
+  - Cards after: process 118-124, 7 frames. These have the client's cards still open and accepting, with the client
+    alone on the waiting list (STATUS received). The middle frame was chosen.
+    - As in run 1, the slow movie clock left only 1.4-0.0 s of the real-time 20 s timer by then.
+    - At frame 125 the timer picked for the client ("timer": true in the round). The probe's own pick_index(0) came
+      after that.
+
+client-cards-waiting-r2.png = client_frames/shot00000104.png
+  SHOT cards phase=before process=104 drawn=104 open=true accepting=true cards=3 waiting_text='Waiting for 1 player: Player 1 (5 s)' seconds_left=4.5 waiting=[1, 1494527885] local_done=false paused=false blocking=true label_visible=true label_rows=84-120 label_cols=160-1120 title_rows=149-209 cards_rows=231-571 overlap_title=false overlap_card=false overlap_hud=false viewport=(1280.0, 720.0)
+  Shows:
+  - "Waiting for 1 player: Player 1 (5 s)" in white, centred above CHOOSE ONE, with dark gap above and below it.
+  - The client's three cards under the title: QUICK RECOVERY I, LIGHT FEET I, THICK SKIN I.
+  - All three key hints, "1", "2" and "3", show at the bottom of the cards. The middle card's "2" is no longer covered.
+  - The HUD below the cards is dimmed and uncovered (80 BPM NORMAL, wave 1, 500 points).
+
+client-cards-host-picked-r2.png = client_frames/shot00000121.png
+  SHOT cards phase=after process=121 drawn=121 open=true accepting=true cards=3 waiting_text='' seconds_left=0.7 waiting=[1494527885] local_done=false paused=false blocking=true label_visible=false label_rows=84-120 label_cols=160-1120 title_rows=149-209 cards_rows=231-571 overlap_title=false overlap_card=false overlap_hud=false viewport=(1280.0, 720.0)
+  Shows:
+  - The same three cards and title after the host's pick.
+  - No Waiting line. By design the line leaves out the player's own name, so it is empty when only this player is
+    still choosing.
+  - Key hints 1, 2 and 3 are visible, and the HUD is uncovered.
+
+The host's screen (run folder only, not copied here):
+  - host_after_own_pick.png, saved at host process frame 518, 10 frames after the host's own pick:
+    SHOT host screen host_after_own_pick.png saved true: process=518 waiting_text='Waiting for 1 player: Player 2 (1 s)' round_open=true label_visible=true label_rows=84-120 label_cols=160-1120 title_rows=none cards_rows=none overlap_title=false overlap_card=false overlap_hud=false
+    - The cards, the title and the dim are gone: Root hides at the local pick.
+    - "Waiting for 1 player: Player 2 (1 s)" stays on screen at rows 84-120 over the running game, with the
+      crosshair, the hands and the HUD clear.
+  - host_after_client_pick.png, saved 10 frames after the client's pick ended the round:
+    SHOT host screen host_after_client_pick.png saved true: process=537 waiting_text='' round_open=false label_visible=false ...
+    - The round is closed and the line is gone, as designed (_finish hides it). The game view and HUD are clear.
+
+The probe's engine error after the last frame (p052.gd _face reading the freed player):
+  - A one-line guard was added at the top of _face in .scratch/probes/p052.gd:
+      if not is_instance_valid(_pc) or not _pc.is_inside_tree(): return
+  - p052_shot.gd _frame_row now checks is_instance_valid(_pc) instead of _pc != null.
+  - The cards-only run (p052_shot-2) does not face anyone, so it could not show the fix.
+  - A full run, bash .scratch/probes/p052_shot.sh 3 (/tmp/claude-0/s/030045536102/scratchpad/p052_shot-3), did:
+    - Both exits were 0, with 278 client PNGs.
+    - No "!is_inside_tree()" or _face error, and no script error. Run 1's client.log had the error at line 172.
+    - The host's "3 resources still in use at exit" line is in run 1 as well.
+    - All 47 of run 3's SHOT cards lines also show no overlap.

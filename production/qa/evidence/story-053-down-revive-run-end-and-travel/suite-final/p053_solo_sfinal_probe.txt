@@ -1,0 +1,10 @@
+== scenario solo run sfinal: PASS=7 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit solo 0 
+PROBE DONE solo checks=7 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game is ready | scene Game:<Node3D#154702710600>
+PROBE PASS solo: solo: no LifeSync, DownState, Revive, SpectateCamera or CoopOverlay | found []
+PROBE PASS solo: solo: the pass-out ends the run once | [&"passed_out", 1797223034.23291, (0.0, 0.001, -8.16)]; ended [[&"passed_out", 1797223034.23316]]
+PROBE PASS solo: solo: collapse, hold, fade, tip, results as story 018 | stages ["collapse", "hold", "fade", "tip", "results"] tip shown true
+PROBE PASS solo: solo: the solo results show, the tree paused | 8.00 s after the failure; title 'YOUR BODY GAVE OUT'; team panel <null>
+PROBE PASS solo: solo: PLAY AGAIN starts a new run | new scene true paused false heart 79.8
+== errors.txt:

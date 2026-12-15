@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ShotSyncData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/net/shot_sync_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://assets/data/weapons/pistol.tres" id="2_pistol"]
+[ext_resource type="Resource" path="res://assets/data/weapons/revolver.tres" id="3_revolver"]
+[ext_resource type="Resource" path="res://assets/data/weapons/smg.tres" id="4_smg"]
+[ext_resource type="Resource" path="res://assets/data/weapons/shotgun.tres" id="5_shotgun"]
+[ext_resource type="Resource" path="res://assets/data/weapons/assault_rifle.tres" id="6_ar"]
+[ext_resource type="Resource" path="res://assets/data/weapons/marksman_rifle.tres" id="7_marksman"]
+[ext_resource type="Resource" path="res://assets/data/weapons/lmg.tres" id="8_lmg"]
+[ext_resource type="Resource" path="res://assets/data/weapons/grenade_launcher.tres" id="9_gl"]
+
+[resource]
+script = ExtResource("1_data")
+guns = Array[Resource]([ExtResource("2_pistol"), ExtResource("3_revolver"), ExtResource("4_smg"), ExtResource("5_shotgun"), ExtResource("6_ar"), ExtResource("7_marksman"), ExtResource("8_lmg"), ExtResource("9_gl")])
+rate_tolerance = 0.25
+rate_burst_shots = 3.0
+max_origin_offset = 4.0
+eye_height = 1.6
+max_damage_factor = 6.0
+max_pierce_count = 4
+max_pellets = 16
+teammate_hit_radius = 0.35
+teammate_hit_height = 1.8
+pending_timeout_seconds = 5.0
+grenade_timeout_seconds = 6.0
+max_blast_hits = 32
+log_events = false
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

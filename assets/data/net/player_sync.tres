@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PlayerSyncData" format=3]
+
+[ext_resource type="Script" path="res://src/player/player_sync_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+send_rate_hz = 30.0
+interpolation_delay_seconds = 0.1
+buffer_seconds = 1.0
+clock_window_snapshots = 40
+clock_correction_rate = 2.0
+clock_snap_seconds = 0.25
+starve_backoff_seconds = 0.035
+snap_distance = 4.0
+walk_speed_threshold = 0.2
+gun_ids = Array[StringName]([&"pistol", &"revolver", &"smg", &"shotgun", &"assault_rifle", &"marksman_rifle", &"lmg", &"grenade_launcher"])
+consume_kinds = Array[StringName]([&"coffee", &"cigarette"])
+log_events = true
+anomaly_log_interval_seconds = 1.0
+debug_incoming_delay_seconds = 0.0

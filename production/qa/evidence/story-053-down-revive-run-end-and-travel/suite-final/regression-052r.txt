@@ -1,0 +1,86 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE INFO data points start 500 hit 10 kill melee/ranged/boss 60/80/400 calm 60-100 edge 30-170 x1/x1.5/x2
+PROBE INFO data interact hold 0.40 s reach 2.0 m (action 'interact')
+PROBE INFO data prices crate 500 coffee 300 cigarette 300 slot machine 950 tier luck [1500, 2500, 4000, 6000] line luck [1500, 2500, 4000]
+PROBE INFO data slot machine roll 4.0 s offer 8.0 s close 0.4 s
+PROBE PASS B1 a run starts with the data's start points, nothing earned, valid points data | balance 500 earned 0 run earned 0 (data start 500) problems []
+PROBE PASS B2 a run starts with the pistol only in three slots, no door open, slot machine levels 0 | carried [&"pistol"] slots 3 doors 0 tier/line luck 0/0
+PROBE PASS B3 the canteen has one ammo crate, one vending machine, one slot machine with two luck buttons, one door | crates 1 machines 1 slot machines 1 doors 1 luck buttons true/true
+PROBE PASS A1 heart bonus bands as story 024 logged (60-100 x1, 30-170 x1.5, else x2) | 0.00:x2 5.00:x2 29.99:x2 30.00:x1.5 45.00:x1.5 59.99:x1.5 60.00:x1 80.00:x1 100.00:x1 100.01:x1.5 140.00:x1.5 170.00:x1.5 170.01:x2 190.00:x2 250.00:x2
+PROBE PASS A2-0 a hit at 80 bpm pays 10 (story 024) | paid 10 wallet +10 earned +10 signal 10 killed false band CALM x1
+PROBE PASS A2-1 a melee kill at 80 bpm pays 60 (story 024) | paid 60 wallet +60 earned +60 signal 60 killed true band CALM x1
+PROBE PASS A2-2 a ranged kill at 80 bpm pays 80 (story 024) | paid 80 wallet +80 earned +80 signal 80 killed true band CALM x1
+PROBE PASS A2-3 a boss kill at 80 bpm pays 400 (story 024) | paid 400 wallet +400 earned +400 signal 400 killed true band CALM x1
+PROBE PASS A2-4 a melee kill at 45 bpm (x1.5) pays 90 (story 024) | paid 90 wallet +90 earned +90 signal 90 killed true band EDGE x1.5
+PROBE PASS A2-5 a ranged kill at 120 bpm (x1.5) pays 120 (story 024) | paid 120 wallet +120 earned +120 signal 120 killed true band EDGE x1.5
+PROBE PASS A2-6 a boss kill at 175 bpm (x2) pays 800 (story 024) | paid 800 wallet +800 earned +800 signal 800 killed true band DANGER x2
+PROBE PASS A2-7 a hit at 20 bpm (x2) pays 20 (story 024) | paid 20 wallet +20 earned +20 signal 20 killed false band DANGER x2
+PROBE PASS A2-8 a hit at 100 bpm (x1) pays 10 (story 024) | paid 10 wallet +10 earned +10 signal 10 killed false band CALM x1
+PROBE PASS A2-9 a hit at 100.5 bpm (x1.5) pays 15 (story 024) | paid 15 wallet +15 earned +15 signal 15 killed false band EDGE x1.5
+PROBE PASS A2-10 a hit at 30 bpm (x1.5) pays 15 (story 024) | paid 15 wallet +15 earned +15 signal 15 killed false band EDGE x1.5
+PROBE PASS A2-11 a hit at 170 bpm (x1.5) pays 15 (story 024) | paid 15 wallet +15 earned +15 signal 15 killed false band EDGE x1.5
+PROBE PASS A2-12 a hit at 60 bpm (x1) pays 10 (story 024) | paid 10 wallet +10 earned +10 signal 10 killed false band CALM x1
+PROBE PASS A3 a shot pays once: two wounded = 10, three hits then the kill = 60, a kill + a wound = 70, no hit = 0 | 10 / 60 / 70 / 0 (signals for no hit 0)
+PROBE PASS A4 payouts round to whole points: 5 x1.5 -> 8, 7 x1.5 -> 11, 3 x1.5 -> 5, 3 x2 -> 6 | 8 11 5 6
+PROBE PASS W1 spend is all or nothing: 600 of 500 refused, 150 taken, -5 refused, 0/-5 earn ignored, exact to 0, 1 at 0 refused | reset true; 600 false -> 500; 150 true -> 350 earned 0; -5 false; after 0/-5 earn 350; 350 true; 1 false -> 0
+PROBE PASS W2 the wallet signals: refused spends report, spends report, earning counts gains only | ["spend_refused 600", "spent 150", "spend_refused -5", "spent 350", "spend_refused 1"] balance 25 earned 25
+PROBE PASS A5 real pistol shots at a melee enemy (calm heart): each wounding shot pays 10, the killing shot 60 | shots 2 dead true payouts ["10", "60K"] wallet +70 earned +70
+PROBE PASS A6 a gain rolls the HUD counter up (no snap) and it settles on the balance | at rest true 1070; +100: right after 1070, 0.1 s 1123 rolling true, 5 s 1170 at rest true
+PROBE PASS A7 a spend rolls the counter down with the -150 delta and settles | 1170 -> 0.1 s 1091 delta '−150' -> 5 s 1020 (balance 1020)
+PROBE PASS G1 pistol only: slots 1 and 2 empty, the pistol in hand with endless spare | carried [&"pistol"] slots 3 in hand 0
+PROBE PASS G2 a new gun goes into the first empty slot and into the hand: smg -> 1, shotgun -> 2, gun_acquired each | smg slot 1 (hand 1) shotgun slot 2 (hand 2) acquired ["smg:1", "shotgun:2"] carried [&"pistol", &"smg", &"shotgun"]
+PROBE PASS G3 slots full: with the pistol in hand slot 1 is replaced, else the slot in hand; the old gun is tossed | rifle slot 1 marksman slot 2 tossed ["smg:1", "shotgun:2"] acquired ["smg:1", "shotgun:2", "assault_rifle:1", "marksman_rifle:2"] carried [&"pistol", &"assault_rifle", &"marksman_rifle"]
+PROBE PASS C1 the crate in reach: AMMO CRATE, 500; pistol in hand -> refused PISTOL_IN_HAND, nothing charged | 'AMMO CRATE' 500; target true bought at frame -1 events ["refused AmmoCrate PISTOL_IN_HAND"] balance 2000 text 'PISTOL AMMO IS ENDLESS'
+PROBE PASS C2 a full gun in hand -> refused AMMO_FULL, nothing charged | target true bought at frame -1 events ["refused AmmoCrate AMMO_FULL"] gun assault_rifle spare 180/180 text 'AMMO FULL'
+PROBE PASS C3 499 points -> refused CANNOT_AFFORD at the press, nothing charged | target true bought at frame -1 events ["refused AmmoCrate CANNOT_AFFORD"] balance 499 text 'NOT ENOUGH POINTS'
+PROBE PASS C4 half the hold fills 50 %, letting go cancels, nothing charged | progress at 12 frames 0.500 target true bought at frame -1 events ["cancelled AmmoCrate"] balance 1200
+PROBE PASS C5 a full hold buys: 500 taken, the gun's spare filled, the lid opens, then AMMO_FULL | target true bought at frame 25 events ["spent 500", "bought AmmoCrate"] balance 700 spare 180/180 lid open true
+PROBE PASS C6 the real loop: holding the interact action buys after the hold time, not at 0.2 s | bought at 0.2 s false, bought by frame 33 true, balance 0 spare 180/180
+PROBE PASS V1a coffee: COFFEE 300 in reach; one point short -> refused CANNOT_AFFORD, nothing charged | target true bought at frame -1 events ["refused CoffeeButton CANNOT_AFFORD"] count 7/9 text 'NOT ENOUGH POINTS'
+PROBE PASS V1b coffee: a full hold buys one, 300 taken, the item drops in the tray | target true bought at frame 25 events ["spent 300", "bought CoffeeButton"] count 7 -> 8 balance 700 tray true
+PROBE PASS V1c coffee: at the cap -> refused ITEM_FULL, nothing charged | target true bought at frame -1 events ["refused CoffeeButton ITEM_FULL"] count 9/9 text 'CAN'T CARRY MORE COFFEE'
+PROBE PASS V2a cigarette: CIGARETTE 300 in reach; one point short -> refused CANNOT_AFFORD, nothing charged | target true bought at frame -1 events ["refused CigaretteButton CANNOT_AFFORD"] count 3/5 text 'NOT ENOUGH POINTS'
+PROBE PASS V2b cigarette: a full hold buys one, 300 taken, the item drops in the tray | target true bought at frame 25 events ["spent 300", "bought CigaretteButton"] count 3 -> 4 balance 700 tray true
+PROBE PASS V2c cigarette: at the cap -> refused ITEM_FULL, nothing charged | target true bought at frame -1 events ["refused CigaretteButton ITEM_FULL"] count 5/5 text 'CAN'T CARRY MORE CIGARETTES'
+PROBE INFO slot seeds: PAIR on a gun not carried 1 (smg|tier 0|PAIR|count 4|assault_rifle,lmg,smg,smg,smg,lmg,lmg,smg,shotgun)
+PROBE PASS K1 SLOT MACHINE 950 in reach; 949 points -> refused CANNOT_AFFORD, nothing charged | 'SLOT MACHINE' 950; target true bought at frame -1 events ["refused WeaponBox CANNOT_AFFORD"] balance 949
+PROBE PASS K2 a full hold pulls: 950 taken, rolling, the result decided at the buy equals a plain SlotPull (same seed) | target true bought at frame 25 events ["spent 950", "bought WeaponBox"] balance 2050 state ROLLING result smg|tier 0|PAIR|count 4|assault_rifle,lmg,smg,smg,smg,lmg,lmg,smg,shotgun
+PROBE PASS K3 one pull at a time: a press while rolling is refused UNAVAILABLE, nothing charged | target true bought at frame -1 events ["refused WeaponBox UNAVAILABLE"] balance 2050
+PROBE PASS K4 the reels land when the cues end (within roll + 2 s), on the decided gun | roll end 5.99 s (roll 4.0), landed about frame 359 after the buy, ["landed smg"]
+PROBE PASS K5 the offer prompt reads TAKE <GUN>, free, no price line | 'TAKE SMG' price 0 shows price false
+PROBE PASS K6 the take gives the gun with the pulled grade PAIR (damage x1.25, spare x1.5), no charge | target true bought at frame 25 events ["bought WeaponBox"] slot 1 grade PAIR x1.25/x1.50 carried [&"pistol", &"smg", &"marksman_rifle"] balance 2050
+PROBE PASS K7 the machine closes and is idle again, the result cleared | idle after <=300 frames, result null
+PROBE INFO slot seeds: LINE on the carried smg 27 (smg|tier 0|LINE|count 4|smg,assault_rifle,revolver,lmg,smg,lmg,shotgun,smg,smg)
+PROBE PASS K8 a carried gun landing as LINE: UPGRADE <GUN>, upgraded in its slot (x1.5, spare x2), refilled | 'UPGRADE SMG' upgrade true; slot 1 grade LINE x1.50/x2.00 spare 360/360 carried [&"pistol", &"smg", &"marksman_rifle"]
+PROBE INFO slot seeds: JACKPOT on a gun not carried 88 (shotgun|tier 1|JACKPOT|count 5|shotgun,assault_rifle,revolver,smg,shotgun,revolver,shotgun,shotgun,shotgun)
+PROBE PASS K9 a jackpot (2+ lines) offers TAKE OVERDOSED <GUN> and gives it Overdosed (x2, mag x1.5, spare x2.5), full | lines 2 roll end 5.82 s 'TAKE OVERDOSED SHOTGUN'; slot 1 overdosed true x2.00 mag x1.50 spare x2.50 mag 9/9 spare 120/120
+PROBE PASS K10 an untaken offer expires after offer_seconds: closing, the gun not given, no refund | offered true, left on offer 481 frames (data 8.0 s) events ["landed smg", "expired smg"] carried [&"pistol", &"shotgun", &"marksman_rifle"] balance 2050
+PROBE PASS L1 both buttons at level 0: TIER LUCK I 1500 and LINE LUCK I 1500 | 'TIER LUCK I' 1500 'Legendary 0 % → 2 %' / 'LINE LUCK I' 1500 'Line 12 % → 16 %'
+PROBE PASS L2 1499 points: Tier Luck refused CANNOT_AFFORD, no level, nothing charged | target true bought at frame -1 events ["refused TierButton CANNOT_AFFORD"] level 0 balance 1499
+PROBE PASS L3 a Tier Luck buy raises the RunState level to 1; the price goes to 2500, the name to II | target true bought at frame 25 events ["spent 1500", "bought TierButton"] level 1 price 2500 'TIER LUCK II' 'Legendary 2 % → 7 %' balance 18500 raised ["tier_luck:1"]
+PROBE PASS L4 a Line Luck buy raises line_luck to 1; price 2500, LINE LUCK II | target true bought at frame 25 events ["spent 1500", "bought LineButton"] level 1 price 2500 'LINE LUCK II' 'Line 16 % → 20 %' balance 17000
+PROBE PASS L5 Tier Luck to level 4 (2500 + 4000 + 6000), then MAXED: no price, refused UNAVAILABLE 'MAXED', no charge | buys ["2500:true", "4000:true", "6000:true"] level 4 'TIER LUCK' 'MAXED' target true bought at frame -1 events ["refused TierButton UNAVAILABLE"] balance 4500 raised ["tier_luck:1", "line_luck:1", "tier_luck:2", "tier_luck:3", "tier_luck:4"]
+PROBE PASS L6 the next pull reads the run's levels (tier 4, line 1): equals SlotPull at those levels; 40 pulls never tier 1 | pull lmg|tier 4|PLAIN|count 3|lmg,smg,lmg,shotgun,marksman_rifle,marksman_rifle,lmg,revolver,shotgun (expect lmg|tier 4|PLAIN|count 3|lmg,smg,lmg,shotgun,marksman_rifle,marksman_rifle,lmg,revolver,shotgun) tier-1 results in 40: 0
+PROBE PASS D1 a closed door, 750 from its data, with area spawn points outside the rotation | closed true price 750 points 1 rotation 4 lit false key canteen/door_a
+PROBE PASS D2 749 points: refused CANNOT_AFFORD, nothing charged, still closed | target true bought at frame -1 events ["refused Gate CANNOT_AFFORD"] balance 749 closed true
+PROBE PASS D3 a full hold buys: 750 taken, opening, marked in RunState with door_opened, a second buy refused | target true bought at frame 25 events ["spent 750", "bought Gate"] balance 250 state OPENING run open true count 1 signal ["canteen/door_a"] again UNAVAILABLE
+DOOR opened canteen/door_a
+PROBE PASS D4 once passable the area's spawn points join the rotation; the area is lit; the door ends OPEN | passable signals 1 rotation 4 -> 5 (area 1) lit true state OPEN
+WAVE started 1
+WAVE cleared 1
+OFFER open cards=long_shift, hollow_points, bandolier
+PROBE PASS U1 a cleared wave holds the next wave, deals three different cards and pauses the tree | cleared ["1 holding true"] open true paused true cards ["long_shift", "hollow_points", "bandolier"] (seed 7) accepting true started ["1 released 0"]
+OFFER picked long_shift level=1
+OFFER released
+WAVE started 2
+PROBE PASS U2 a pick raises the card's level, releases the hold, unpauses the tree; the next wave starts after it | pick true picked ["long_shift:1"] released 1 paused false holding false started ["1 released 0", "2 released 1"]
+PROBE TOTAL checks=61 pass=61 fail=0
+WARNING: 22 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 9 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

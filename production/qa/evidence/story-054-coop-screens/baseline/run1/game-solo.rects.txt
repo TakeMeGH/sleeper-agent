@@ -1,0 +1,87 @@
+PROBE p054_solo mode=game name=game-solo input=true
+ENGINE 4.7.2-stable (official)
+SOLO session=true online=false
+SOLO start_run err=0 scene=res://src/run/game.tscn
+SCENE res://src/run/game.tscn root=Game shot_frame=120
+VIEW window=(1280, 720) root.size=(1280, 720) visible_rect=[P: (0.0, 0.0), S: (1280.0, 720.0)] content_scale_size=(1280, 720) stretch=1 final_xform=[X: (1.0, 0.0), Y: (0.0, 1.0), O: (0.0, 0.0)]
+STATE heart_rate=73.950 paused=false time_scale=1.000 process_delta=0.016667 physics_delta=0.016667
+DATA bar_height_ratio=0.2000
+WORLD container rect=(0.0000,0.0000 1280.0000x576.0000) end=(1280.0000,576.0000) px=(0.00,0.00 1280.00x576.00)
+WORLD viewport size=(1280, 576)
+VIEWMODEL container rect=(0.0000,0.0000 1280.0000x576.0000) end=(1280.0000,576.0000) px=(0.00,0.00 1280.00x576.00)
+CROSSHAIR rect=(600.0000,248.0000 80.0000x80.0000) end=(680.0000,328.0000) px=(600.00,248.00 80.00x80.00) path=Hud/Crosshair
+BAR rect=(0.0000,576.0000 1280.0000x144.0000) end=(1280.0000,720.0000) px=(0.00,576.00 1280.00x144.00)
+BOXES rect=(9.3330,585.3330 1261.3340x125.3340) end=(1270.6670,710.6670) px=(9.33,585.33 1261.33x125.33) path=Boxes
+BOX SubstancePanel rect=(9.3330,585.3330 227.0000x125.0000) end=(236.3330,710.3330) px=(9.33,585.33 227.00x125.00)
+BOX HeartPanel rect=(241.3330,585.3330 234.0000x125.0000) end=(475.3330,710.3330) px=(241.33,585.33 234.00x125.00)
+BOX FacePanel rect=(480.3330,585.3330 117.0000x125.0000) end=(597.3330,710.3330) px=(480.33,585.33 117.00x125.00)
+BOX RunPanel rect=(602.3330,585.3330 248.0000x125.0000) end=(850.3330,710.3330) px=(602.33,585.33 248.00x125.00)
+BOX GunPanel rect=(855.3330,585.3330 240.0000x125.0000) end=(1095.3330,710.3330) px=(855.33,585.33 240.00x125.00)
+BOX PointsPanel rect=(1100.3330,585.3330 170.0000x125.0000) end=(1270.3330,710.3330) px=(1100.33,585.33 170.00x125.00)
+NODE key=Root path=Root idx=0 class=Control vis=true rect=(0.0000,0.0000 1280.0000x720.0000) end=(1280.0000,720.0000) px=(0.00,0.00 1280.00x720.00)
+NODE key=Root/Banner path=Root/Banner idx=0 class=Label vis=false rect=(0.0000,142.8000 1280.0000x60.0000) end=(1280.0000,202.8000) px=(0.00,142.80 1280.00x60.00) text="PISTOL"
+NODE key=Bar path=Root/Bar idx=1 class=HudFrame(Control) vis=true rect=(0.0000,576.0000 1280.0000x144.0000) end=(1280.0000,720.0000) px=(0.00,576.00 1280.00x144.00)
+NODE key=Bar/Boxes path=Root/Bar/Boxes idx=0 class=HBoxContainer vis=true rect=(9.3330,585.3330 1261.3340x125.3340) end=(1270.6670,710.6670) px=(9.33,585.33 1261.33x125.33)
+NODE key=Boxes/SubstancePanel path=Root/Bar/Boxes/SubstancePanel idx=0 class=HudFrame(Control) vis=true rect=(9.3330,585.3330 227.0000x125.0000) end=(236.3330,710.3330) px=(9.33,585.33 227.00x125.00)
+NODE key=Boxes/SubstancePanel/Content path=Root/Bar/Boxes/SubstancePanel/Content idx=0 class=VBoxContainer vis=true rect=(16.0000,592.0000 213.6660x111.6660) end=(229.6660,703.6660) px=(16.00,592.00 213.67x111.67)
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows idx=0 class=VBoxContainer vis=true rect=(16.0000,595.0000 213.0000x64.0000) end=(229.0000,659.0000) px=(16.00,595.00 213.00x64.00)
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows/Coffee path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows/Coffee idx=0 class=SubstanceRow(HBoxContainer) vis=true rect=(16.0000,595.0000 213.0000x28.0000) end=(229.0000,623.0000) px=(16.00,595.00 213.00x28.00)
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows/Coffee/NameLabel path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows/Coffee/NameLabel idx=0 class=Label vis=true rect=(16.0000,597.0000 139.0000x24.0000) end=(155.0000,621.0000) px=(16.00,597.00 139.00x24.00) text="Coffee"
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows/Coffee/CountRow path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows/Coffee/CountRow idx=1 class=GlyphRow(Control) vis=true rect=(163.6660,595.0000 65.3340x28.0000) end=(229.0000,623.0000) px=(163.67,595.00 65.33x28.00) text="7/9"
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows/Cigarette path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows/Cigarette idx=1 class=SubstanceRow(HBoxContainer) vis=true rect=(16.0000,631.0000 213.0000x28.0000) end=(229.0000,659.0000) px=(16.00,631.00 213.00x28.00)
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows/Cigarette/NameLabel path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows/Cigarette/NameLabel idx=0 class=Label vis=true rect=(16.0000,633.0000 139.0000x24.0000) end=(155.0000,657.0000) px=(16.00,633.00 139.00x24.00) text="Cigarette"
+NODE key=Boxes/SubstancePanel/Content/SubstanceRows/Cigarette/CountRow path=Root/Bar/Boxes/SubstancePanel/Content/SubstanceRows/Cigarette/CountRow idx=1 class=GlyphRow(Control) vis=true rect=(163.6660,631.0000 65.3340x28.0000) end=(229.0000,659.0000) px=(163.67,631.00 65.33x28.00) text="3/5"
+NODE key=Boxes/SubstancePanel/Content/HeldRow path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow idx=1 class=HBoxContainer vis=true rect=(16.0000,667.0000 213.0000x32.0000) end=(229.0000,699.0000) px=(16.00,667.00 213.00x32.00)
+NODE key=Boxes/SubstancePanel/Content/HeldRow/LeftArrow path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/LeftArrow idx=0 class=TextureRect vis=true rect=(16.0000,669.0000 20.0000x28.0000) end=(36.0000,697.0000) px=(16.00,669.00 20.00x28.00) text=hud_glyph_13_left.png
+NODE key=Boxes/SubstancePanel/Content/HeldRow/HeldIcon path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/HeldIcon idx=1 class=TextureRect vis=true rect=(36.0000,667.0000 32.0000x32.0000) end=(68.0000,699.0000) px=(36.00,667.00 32.00x32.00) text=hud_icon_coffee.png
+NODE key=Boxes/SubstancePanel/Content/HeldRow/RightArrow path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/RightArrow idx=2 class=TextureRect vis=true rect=(68.0000,669.0000 20.0000x28.0000) end=(88.0000,697.0000) px=(68.00,669.00 20.00x28.00) text=hud_glyph_14_right.png
+NODE key=Boxes/SubstancePanel/Content/HeldRow/TrackSlot path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot idx=3 class=Control vis=true rect=(88.0000,667.0000 61.0000x32.0000) end=(149.0000,699.0000) px=(88.00,667.00 61.00x32.00)
+NODE key=Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track idx=0 class=HudFrame(Control) vis=true rect=(96.0000,675.6665 45.0000x14.6670) end=(141.0000,690.3335) px=(96.00,675.67 45.00x14.67)
+NODE key=Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/Inner path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/Inner idx=0 class=Control vis=true rect=(97.3330,676.9995 42.3340x12.0010) end=(139.6670,689.0005) px=(97.33,677.00 42.33x12.00)
+NODE key=Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/Inner/HeldFill path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/Inner/HeldFill idx=0 class=ColorRect vis=true rect=(97.3330,676.9995 42.3340x12.0010) end=(139.6670,689.0005) px=(97.33,677.00 42.33x12.00)
+NODE key=Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/TrackBevel path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/TrackSlot/Track/TrackBevel idx=1 class=HudFrame(Control) vis=true rect=(96.0000,675.6665 45.0000x14.6670) end=(141.0000,690.3335) px=(96.00,675.67 45.00x14.67)
+NODE key=Boxes/SubstancePanel/Content/HeldRow/HeldPercent path=Root/Bar/Boxes/SubstancePanel/Content/HeldRow/HeldPercent idx=4 class=Label vis=true rect=(149.0000,671.0000 80.0000x24.0000) end=(229.0000,695.0000) px=(149.00,671.00 80.00x24.00) text="100%"
+NODE key=Boxes/HeartPanel path=Root/Bar/Boxes/HeartPanel idx=1 class=HudFrame(Control) vis=true rect=(241.3330,585.3330 234.0000x125.0000) end=(475.3330,710.3330) px=(241.33,585.33 234.00x125.00)
+NODE key=Boxes/HeartPanel/Content path=Root/Bar/Boxes/HeartPanel/Content idx=0 class=VBoxContainer vis=true rect=(248.0000,592.0000 220.6660x115.0000) end=(468.6660,707.0000) px=(248.00,592.00 220.67x115.00)
+NODE key=Boxes/HeartPanel/Content/HeartRow path=Root/Bar/Boxes/HeartPanel/Content/HeartRow idx=0 class=HBoxContainer vis=true rect=(248.0000,592.0000 220.0000x42.0000) end=(468.0000,634.0000) px=(248.00,592.00 220.00x42.00)
+NODE key=Boxes/HeartPanel/Content/HeartRow/HeartIcon path=Root/Bar/Boxes/HeartPanel/Content/HeartRow/HeartIcon idx=0 class=TextureRect vis=true rect=(259.0000,597.0000 32.0000x32.0000) end=(291.0000,629.0000) px=(259.00,597.00 32.00x32.00) text=hud_icon_heart.png
+NODE key=Boxes/HeartPanel/Content/HeartRow/RateRow path=Root/Bar/Boxes/HeartPanel/Content/HeartRow/RateRow idx=1 class=GlyphRow(Control) vis=true rect=(299.0000,592.0000 95.3340x42.0000) end=(394.3340,634.0000) px=(299.00,592.00 95.33x42.00) text="74"
+NODE key=Boxes/HeartPanel/Content/HeartRow/HeartUnit path=Root/Bar/Boxes/HeartPanel/Content/HeartRow/HeartUnit idx=2 class=Label vis=true rect=(403.0000,601.0000 54.0000x24.0000) end=(457.0000,625.0000) px=(403.00,601.00 54.00x24.00) text="BPM"
+NODE key=Boxes/HeartPanel/Content/Pulse path=Root/Bar/Boxes/HeartPanel/Content/Pulse idx=1 class=HudPulse(Control) vis=true rect=(248.0000,642.0000 220.0000x32.0000) end=(468.0000,674.0000) px=(248.00,642.00 220.00x32.00)
+NODE key=Boxes/HeartPanel/Content/ZoneLabel path=Root/Bar/Boxes/HeartPanel/Content/ZoneLabel idx=2 class=Label vis=true rect=(248.0000,682.0000 220.0000x25.0000) end=(468.0000,707.0000) px=(248.00,682.00 220.00x25.00) text="NORMAL"
+NODE key=Boxes/HeartPanel/ShiftLabel path=Root/Bar/Boxes/HeartPanel/ShiftLabel idx=1 class=Label vis=false rect=(248.0000,592.0000 220.6660x15.0000) end=(468.6660,607.0000) px=(248.00,592.00 220.67x15.00) text="SHIFT READY"
+NODE key=Boxes/FacePanel path=Root/Bar/Boxes/FacePanel idx=2 class=HudFrame(Control) vis=true rect=(480.3330,585.3330 117.0000x125.0000) end=(597.3330,710.3330) px=(480.33,585.33 117.00x125.00)
+NODE key=Boxes/FacePanel/Content path=Root/Bar/Boxes/FacePanel/Content idx=0 class=CenterContainer vis=true rect=(487.0000,592.0000 103.6660x111.6660) end=(590.6660,703.6660) px=(487.00,592.00 103.67x111.67)
+NODE key=Boxes/FacePanel/Content/Face path=Root/Bar/Boxes/FacePanel/Content/Face idx=0 class=TextureRect vis=true rect=(490.0000,599.0000 96.0000x96.0000) end=(586.0000,695.0000) px=(490.00,599.00 96.00x96.00) text=hud_face_0.png
+NODE key=Boxes/RunPanel path=Root/Bar/Boxes/RunPanel idx=3 class=HudFrame(Control) vis=true rect=(602.3330,585.3330 248.0000x125.0000) end=(850.3330,710.3330) px=(602.33,585.33 248.00x125.00)
+NODE key=Boxes/RunPanel/Content path=Root/Bar/Boxes/RunPanel/Content idx=0 class=VBoxContainer vis=true rect=(609.0000,592.0000 234.6660x111.6660) end=(843.6660,703.6660) px=(609.00,592.00 234.67x111.67)
+NODE key=Boxes/RunPanel/Content/EnemiesCaption path=Root/Bar/Boxes/RunPanel/Content/EnemiesCaption idx=0 class=Label vis=true rect=(609.0000,594.0000 234.0000x24.0000) end=(843.0000,618.0000) px=(609.00,594.00 234.00x24.00) text="ENEMIES LEFT"
+NODE key=Boxes/RunPanel/Content/EnemiesRow path=Root/Bar/Boxes/RunPanel/Content/EnemiesRow idx=1 class=GlyphRow(Control) vis=true rect=(678.0000,626.0000 95.3340x42.0000) end=(773.3340,668.0000) px=(678.00,626.00 95.33x42.00) text="8"
+NODE key=Boxes/RunPanel/Content/WaveTimeRow path=Root/Bar/Boxes/RunPanel/Content/WaveTimeRow idx=2 class=HBoxContainer vis=true rect=(609.0000,676.0000 234.0000x24.0000) end=(843.0000,700.0000) px=(609.00,676.00 234.00x24.00)
+NODE key=Boxes/RunPanel/Content/WaveTimeRow/WaveLabel path=Root/Bar/Boxes/RunPanel/Content/WaveTimeRow/WaveLabel idx=0 class=Label vis=true rect=(609.0000,676.0000 117.0000x24.0000) end=(726.0000,700.0000) px=(609.00,676.00 117.00x24.00) text="WAVE 1"
+NODE key=Boxes/RunPanel/Content/WaveTimeRow/TimeLabel path=Root/Bar/Boxes/RunPanel/Content/WaveTimeRow/TimeLabel idx=1 class=Label vis=true rect=(726.0000,676.0000 117.0000x24.0000) end=(843.0000,700.0000) px=(726.00,676.00 117.00x24.00) text="TIME 00:02"
+NODE key=Boxes/GunPanel path=Root/Bar/Boxes/GunPanel idx=4 class=HudFrame(Control) vis=true rect=(855.3330,585.3330 240.0000x125.0000) end=(1095.3330,710.3330) px=(855.33,585.33 240.00x125.00)
+NODE key=Boxes/GunPanel/Content path=Root/Bar/Boxes/GunPanel/Content idx=0 class=VBoxContainer vis=true rect=(862.0000,592.0000 227.0000x111.6660) end=(1089.0000,703.6660) px=(862.00,592.00 227.00x111.67)
+NODE key=Boxes/GunPanel/Content/SlotRow path=Root/Bar/Boxes/GunPanel/Content/SlotRow idx=0 class=HBoxContainer vis=true rect=(862.0000,607.0000 227.0000x30.0000) end=(1089.0000,637.0000) px=(862.00,607.00 227.00x30.00)
+NODE key=Boxes/GunPanel/Content/SlotRow/Slot1 path=Root/Bar/Boxes/GunPanel/Content/SlotRow/Slot1 idx=0 class=GunSlot(Control) vis=true rect=(862.0000,607.0000 73.0000x30.0000) end=(935.0000,637.0000) px=(862.00,607.00 73.00x30.00)
+NODE key=Boxes/GunPanel/Content/SlotRow/Slot1/Label path=Root/Bar/Boxes/GunPanel/Content/SlotRow/Slot1/Label idx=0 class=Label vis=true rect=(863.3330,607.0000 70.3340x30.0000) end=(933.6670,637.0000) px=(863.33,607.00 70.33x30.00) text="1 PISTOL"
+NODE key=Boxes/GunPanel/Content/SlotRow/Slot2 path=Root/Bar/Boxes/GunPanel/Content/SlotRow/Slot2 idx=1 class=GunSlot(Control) vis=true rect=(938.0000,607.0000 74.0000x30.0000) end=(1012.0000,637.0000) px=(938.00,607.00 74.00x30.00)
+NODE key=Boxes/GunPanel/Content/SlotRow/Slot2/Label path=Root/Bar/Boxes/GunPanel/Content/SlotRow/Slot2/Label idx=0 class=Label vis=true rect=(939.3330,607.0000 71.3340x30.0000) end=(1010.6670,637.0000) px=(939.33,607.00 71.33x30.00) text="2 -"
+NODE key=Boxes/GunPanel/Content/SlotRow/Slot3 path=Root/Bar/Boxes/GunPanel/Content/SlotRow/Slot3 idx=2 class=GunSlot(Control) vis=true rect=(1015.0000,607.0000 74.0000x30.0000) end=(1089.0000,637.0000) px=(1015.00,607.00 74.00x30.00)
+NODE key=Boxes/GunPanel/Content/SlotRow/Slot3/Label path=Root/Bar/Boxes/GunPanel/Content/SlotRow/Slot3/Label idx=0 class=Label vis=true rect=(1016.3330,607.0000 71.3340x30.0000) end=(1087.6670,637.0000) px=(1016.33,607.00 71.33x30.00) text="3 -"
+NODE key=Boxes/GunPanel/Content/AmmoRow path=Root/Bar/Boxes/GunPanel/Content/AmmoRow idx=1 class=GlyphRow(Control) vis=true rect=(862.0000,645.0000 226.0020x42.0000) end=(1088.0020,687.0000) px=(862.00,645.00 226.00x42.00) text="12/∞"
+NODE key=Boxes/PointsPanel path=Root/Bar/Boxes/PointsPanel idx=5 class=HudFrame(Control) vis=true rect=(1100.3330,585.3330 170.0000x125.0000) end=(1270.3330,710.3330) px=(1100.33,585.33 170.00x125.00)
+NODE key=Boxes/PointsPanel/Content path=Root/Bar/Boxes/PointsPanel/Content idx=0 class=VBoxContainer vis=true rect=(1107.0000,592.0000 156.6660x111.6660) end=(1263.6660,703.6660) px=(1107.00,592.00 156.67x111.67)
+NODE key=Boxes/PointsPanel/Content/PointsHeader path=Root/Bar/Boxes/PointsPanel/Content/PointsHeader idx=0 class=HBoxContainer vis=true rect=(1107.0000,601.0000 156.0000x24.0000) end=(1263.0000,625.0000) px=(1107.00,601.00 156.00x24.00)
+NODE key=Boxes/PointsPanel/Content/PointsHeader/PointsCaption path=Root/Bar/Boxes/PointsPanel/Content/PointsHeader/PointsCaption idx=0 class=Label vis=true rect=(1107.0000,601.0000 118.0000x24.0000) end=(1225.0000,625.0000) px=(1107.00,601.00 118.00x24.00) text="POINTS"
+NODE key=Boxes/PointsPanel/Content/PointsHeader/PointsDelta path=Root/Bar/Boxes/PointsPanel/Content/PointsHeader/PointsDelta idx=1 class=Label vis=true rect=(1225.0000,601.0000 38.0000x24.0000) end=(1263.0000,625.0000) px=(1225.00,601.00 38.00x24.00) text="-350"
+NODE key=Boxes/PointsPanel/Content/PointsNumber path=Root/Bar/Boxes/PointsPanel/Content/PointsNumber idx=1 class=GlyphRow(Control) vis=true rect=(1118.0000,633.0000 133.3350x28.0000) end=(1251.3350,661.0000) px=(1118.00,633.00 133.33x28.00) text="500"
+NODE key=Boxes/PointsPanel/Content/MultiplierSlot path=Root/Bar/Boxes/PointsPanel/Content/MultiplierSlot idx=2 class=Control vis=true rect=(1107.0000,669.0000 156.0000x24.0000) end=(1263.0000,693.0000) px=(1107.00,669.00 156.00x24.00)
+NODE key=Boxes/PointsPanel/Content/MultiplierSlot/PointsMultiplier path=Root/Bar/Boxes/PointsPanel/Content/MultiplierSlot/PointsMultiplier idx=0 class=Label vis=false rect=(1107.0000,668.0000 156.0000x26.0000) end=(1263.0000,694.0000) px=(1107.00,668.00 156.00x26.00) text="x1.5"
+NODE key=Boxes/PointsPanel/PointsCounter path=Root/Bar/Boxes/PointsPanel/PointsCounter idx=1 class=PointsCounter(Node)
+COOP count=0
+TUTORIAL at_shot active=true wave_held=true
+INPUT esc mouse_mode before=CAPTURED after_press=VISIBLE after_release=VISIBLE frees_mouse=true paused=false
+INPUT w physics_frames=30 move_forward_pressed=true moved_m=2.4167 moves=true input_locked=false
+TUTORIAL after_input active=true wave_held=true
+PROBE END problems=0

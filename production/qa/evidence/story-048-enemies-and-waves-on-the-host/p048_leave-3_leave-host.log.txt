@@ -1,0 +1,17 @@
+PROBE PASS leave-host: host opens a session | port 24565
+PROBE PASS leave-host: a client joins | 
+PROBE PASS leave-host: the host starts the run | 
+ENEMYSYNC host: states at 20 Hz, drawn 150 ms behind
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS leave-host: host: the game and its level are ready | 
+PROBE PASS leave-host: host: the spawner made an EnemySync that sends | 
+WAVE started 1
+PROBE PASS leave-host: host: the client left mid-wave | 
+PROBE PASS leave-host: host: the client is gone, the host's run goes on | players 1
+WAVE cleared 1
+PROBE PASS leave-host: host: after the leave, enemies still spawn and a wave is cleared | spawns 3 -> 6, cleared 0 -> 1, wave 1 -> 1
+PROBE PASS leave-host: host: nothing more is sent to the departed client | 1176 -> 1176 B
+PROBE DONE leave-host checks=9 fails=0
+WARNING: 9 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 4 resources still in use at exit (run with --verbose for details).

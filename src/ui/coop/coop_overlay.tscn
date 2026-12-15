@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/coop/coop_overlay.gd" id="1_overlay"]
+[ext_resource type="Resource" path="res://assets/data/ui/coop_overlay.tres" id="2_data"]
+[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://src/ui/coop/revive_ring.gd" id="4_ring"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.11, 0.11, 0.12, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.46, 0.46, 0.46, 1)
+
+[node name="CoopOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 8
+script = ExtResource("1_overlay")
+data = ExtResource("2_data")
+timer_paused_modulate = Color(1, 1, 1, 0.45)
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("3_theme")
+
+[node name="TopStrip" type="VBoxContainer" parent="Root"]
+editor_description = "Exit counter (story 053; story 054 moved the message line to NetMessages, top-left). Anchored to the top edge, 16 px down, about 30 px tall: it ends above the card screen's Waiting line (y 84-120 at 1280x720, anchored to the centre, so lower still in a taller window) and far above the HUD banner (y 0.24)."
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 16.0
+offset_right = 400.0
+offset_bottom = 16.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ExitCount" type="Label" parent="Root/TopStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudZone"
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "2/3 at the exit"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="RevivePrompt" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+editor_description = "The reviver's prompt (story 053). Same place and look as the buy prompt (centre + 100 px at 1280x720, panel and ring colours of buy_prompt.tres at 2/3 size), which is suppressed while a revive is possible. Sits 60-126 px below the screen centre: under the crosshair (y 0.4 +- 40) and the danger countdown (crosshair + 60), above the HUD bar (y 0.8). Grows sideways for long names."
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 60.0
+offset_right = 180.0
+offset_bottom = 126.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="Row" type="HBoxContainer" parent="Root/RevivePrompt"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="PromptRing" type="Control" parent="Root/RevivePrompt/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_ring")
+ring_width = 5.0
+
+[node name="PromptKey" type="Label" parent="Root/RevivePrompt/Row/PromptRing"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PromptText" type="Label" parent="Root/RevivePrompt/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Hold F to revive Player 2"
+
+[node name="OwnState" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+editor_description = "This machine's own state (story 053): DownBox while down, OutBox while out; never both at runtime (both show here). Bottom-anchored 20 px above the HUD bar and grows upward. The anchors here are solo's bar (y 0.8 = 576 at 1280x720); the script moves them to 1 - Hud.get_bar_height_ratio() (story 054: online 0.74 = 532.8, so the box ends at 512.8 and starts near y 368, below the online crosshair at 226-306). A downed or out player cannot revive, so the reviver's prompt never shows with it."
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.8
+anchor_right = 0.5
+anchor_bottom = 0.8
+offset_left = -400.0
+offset_top = -20.0
+offset_right = 400.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="DownBox" type="VBoxContainer" parent="Root/OwnState"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="DownTitle" type="Label" parent="Root/OwnState/DownBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudBanner"
+theme_override_colors/font_color = Color(1, 0.25, 0.22, 1)
+text = "DOWN"
+horizontal_alignment = 1
+
+[node name="BleedTimer" type="Label" parent="Root/OwnState/DownBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 36
+text = "0:24"
+horizontal_alignment = 1
+
+[node name="ReviverRow" type="HBoxContainer" parent="Root/OwnState/DownBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ReviverRing" type="Control" parent="Root/OwnState/DownBox/ReviverRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_ring")
+ring_width = 4.0
+
+[node name="ReviverText" type="Label" parent="Root/OwnState/DownBox/ReviverRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+text = "Player 1 is reviving you"
+
+[node name="OutBox" type="VBoxContainer" parent="Root/OwnState"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="OutTitle" type="Label" parent="Root/OwnState/OutBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 32
+text = "OUT — watching Player 2"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="OutHint" type="Label" parent="Root/OwnState/OutBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCaption"
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+text = "Click: next player"
+horizontal_alignment = 1
+
+[node name="OutReturn" type="Label" parent="Root/OwnState/OutBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCaption"
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+text = "Back at the next wave"
+horizontal_alignment = 1

@@ -1,0 +1,1982 @@
+extends SceneTree
+## Story 052 probe: the economy online (EconomySync 0x42, SlotSync 0x4D, CardSync 0x43) over real ENet on localhost (the
+## real Session autoload, the real game scene), one headless Godot per role, driven by .scratch/probes/p052_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p052.gd -- <role> dir=<folder>
+## Roles: <points|buy|door|slot|cards>-host / -client, and solo.
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+## Infrastructure (open, flags, _lag / _await_watcher handshake, the heart pin, _find_line) copied from p051.gd; the
+## station hold (_hold, _face) from p052r.gd, except that online it keeps updating after the hold until the host answers.
+## Every heart is pinned (held at a set rate each physics frame) unless a check needs it free, so nothing fails by drift.
+##
+## PASS thresholds, fixed before the first run (never loosened afterwards).
+##   points: each wallet starts at PointsData.start_points (500), earned 0. The client pinned at RATE_FAST (120 bpm), the
+##     host at RATE_NORMAL (80). Every payout on the shooter's machine: amount == PointsData.payout_for(base, pinned rate)
+##     and multiplier == multiplier_for(pinned rate), base = kill_points_for(MELEE) when killed else hit_points; the
+##     shooter's wallet and earned rise by exactly the sum; at least one payout is a kill. The other machine: wallet and
+##     earned unchanged, no payout_made. A grenade (launcher) kill: exactly one payout, killed, on the thrower only.
+##     Ledger: host get_ledger()[client].balance == the client's balance at most earn_report_interval_seconds + EARN_SLACK
+##     (0.1 s) after the client's last payout (wall clock, _lag handshake). HUD: each PointsCounter is not rolling and shows
+##     its own wallet's balance within SETTLE_SECONDS (6 s).
+##   buy: the client's crate buy and vending buy: the client's wallet drops by the station's price exactly once (one
+##     "spent <price>" event), the host's ledger for the client drops by the same price (ledger read when it equals the
+##     client's flagged balance, within 2 s), the client gets the spare filled / +units of the dose; the host's kit
+##     (carried ids, spare per slot, substance counts) is unchanged; on the host the station emits bought_by_teammate once
+##     for the client's peer, and the crate lid is seen > 0 deg / the vending item is seen showing. Voices are INFO.
+##     A buy the client cannot afford: refused CANNOT_AFFORD on the client, nothing taken, the host's stations emit no
+##     refused (the refuse feel is the buyer's only) and the ledger is unchanged. Timeout: with the client's
+##     debug_incoming_delay_seconds = TIMEOUT_DELAY (2.6 s, over the data's 2.0 s timeout) the buy is refused UNAVAILABLE
+##     with net TIMEOUT, 2.0 s +- 0.3 s after the ask; the wallet and the spare do not change; afterwards (delay back to 0)
+##     the host's ledger equals the client's balance (within 3 s) with one return.
+##   door: both hold F (40 frames) on the canteen door from the same wall-clock start. Exactly one machine's wallet pays
+##     750 (the other unchanged); the loser is refused (the host's SHARED refusal, or its own UNAVAILABLE / a cancelled
+##     hold because the door had already started opening: which one is INFO); BuyDoor.opened fires once on each machine
+##     with animated true; both RunStates mark the door open; the host's spawner gains exactly the area's spawn points
+##     (within 10 s). Late: the host travels to the plaza while the client loads it LATE_LOAD (8 s) late, and opens the
+##     plaza door before the client's level is ready; on the client the door is never seen OPENING, ends OPEN, every
+##     opened signal has animated false, RunState marks it, and get_doors_opened has a catch_up entry; the host's
+##     catch-up to the client lists the door's station id.
+##   slot: the client pulls: its wallet -950 exactly, the host's ledger for it -950 exactly. The client's shown result
+##     equals the host's sent result on pull id, puller, tier, gun, grade, jackpot, lines, levels and grid, and both
+##     machines' matches flags are true. Each machine's ROLLING and OFFERING start (first physics frame seen) within
+##     SAME_TIME (0.1 s) of the other's (wall clock). The host's hold while ROLLING and while OFFERING: refused IN_USE,
+##     host wallet and host ledger unchanged. Both pull from the same wall-clock start: exactly one pull is paid (the
+##     two wallets together drop by 950), the other refused or cancelled. The take: the pulled gun in the client's
+##     WeaponHolder, the host's carried ids unchanged. The untaken offer: both machines back to IDLE with a new EXPIRED
+##     close, nobody's carried ids changed. Tier Luck bought by the host: level 1 in both RunStates (client within 2 s),
+##     both tier buttons priced prices[1]; the client's next pull is sent and shown with tier_level 1 on both machines.
+##   cards: wave 1 cleared on the host: both offers open with 3 cards, SceneTree.paused false on both, no wave_started on
+##     the host while the round is open. The host picks first: its Waiting line contains "1 player" (within 2 s); the
+##     client is still open, accepting, not done, waiting peers == [client]. While the client's cards are up: the client
+##     moves < LOCK_MOVE_MAX (0.05 m) in 0.5 s of move_forward, fires 0 shots in 0.3 s of fire, the interactor has no
+##     target and no hold progress at the door; the host (cards closed) moves >= FREE_MOVE_MIN (0.3 m), fires >= 1 shot,
+##     its interactor fills > 0 at the door. The client picks: the host's next wave starts (within 5 s); on each machine
+##     only its own pick's card level rose by one. Round 2, nobody picks: each machine's timer pick (local_picked
+##     by_timer) comes 20 s +- TIMER_TOL (0.25 s) after its round opened; the host's wave starts within WAVE_AFTER_TIMER
+##     (5 s) of its timer pick. Heart: both pinned at RATE_CARDS (90 bpm, NORMAL, off resting) until round_opened, then
+##     free; while CardSync.is_heart_held() the rate stays within HELD_TOL (0.011 bpm) of where it was held; the hold
+##     covers >= 18 s of round 2; it is released within 2 s after the cards close, and 1 s later the rate has moved by
+##     >= DRIFT_MIN (1 bpm). Round 3, the client's heart failed before it: is_heart_held() never true on the client, and
+##     the host's round closes within 3 s of the host's own pick.
+##   solo: no EconomySync, SlotSync or CardSync; a crate buy (-500, spare filled), a slot pull (-950, ROLLING, then the
+##     take gives the gun) and a door (-750, opening, RunState) by the hold as p052r; a cleared wave's offer pauses the
+##     tree and a pick unpauses it.
+##   packets: every rejected / unknown / hash-mismatch counter of PlayerRoster, EnemySync, ShotSync, ZoneSync, PropSync,
+##     PlayerStateSync, PickupSync, EconomySync, SlotSync and CardSync is 0 at the end of each scenario.
+## Fix round 1 (after run 1; no threshold changed):
+##   buy: the client waits for the host's cannot-afford check (h_poor_ok) before it earns again (run 1 raced it).
+##   points: the grenade is aimed at the puppet's feet as p049 did; the client logs its shot_hit / blast_landed and the
+##     host logs the enemy's state after the blast (run 1: no payout for the grenade kill).
+##   door: the host buys the plaza door once its own travel is over (run 1: refused STALE while is_traveling), and the
+##     client loads LATE_LOAD 15 s late so it is still loading then.
+##   cards: _check_heart_row is awaited (run 1 resumed it after the next round's pin had been set); round 2's entries
+##     are the second open / pick / held row on each machine (run 1 read the index after the round had opened);
+##     fire and interact are sent as InputEventAction through Input.parse_input_event (state and event), and the door
+##     press logs its events and the mouse mode.
+## Fix round 2 (before runs 3 and 4; written before running; nothing above loosened except as stated here):
+##   cards wave after the timer: the fixed WAVE_AFTER_TIMER (5 s) is replaced by a limit read at run time:
+##     WaveSpawnerData.delay_between_waves + the measured pick show (the host's timer pick -> its gate's released) +
+##     WAVE_TOL (0.5 s). Run 2's FAIL stays in cards-2.
+##   points grenade: thrown from 7 m (on the checked 10 m line) at the puppet's chest. A miss (blast_landed with no
+##     shot_hit) is the probe's and leaves grenade payouts untested.
+##   shooting (cards): Input.action_press / action_release of fire with Input.mouse_mode set to CAPTURED first, then
+##     WeaponHolder.buffer_fire_press (the holder's own path) when that fired nothing. WeaponHolder fires only while the
+##     mouse is captured: if the mode reads back other than CAPTURED and nothing fired, the check prints
+##     PROBE INCONCLUSIVE (neither PASS nor FAIL). Move and buy are checked apart.
+##   F8 (new): the client presses shift_ability and its dose key (dose_coffee or dose_cigarette, one in stock) at
+##     round_opened, before its cards show, and keeps them pressed. No ShiftAbility.ability_started and no fall of that
+##     dose's count between CardSync.is_blocking_input() turning on and off. After the close the keys are released;
+##     once the Shift cooldown is 0, a tap starts the ability within ABILITY_WAIT (1.0 s) and a held dose key consumes
+##     one within DOSE_WAIT (12 s).
+##   failed during a round (new, round 3): the host picks, then the client's heart fails. A held heart cannot fail (its
+##     process is off), so the probe turns the client's HeartRate process back on and pins it at 5 bpm until it fails.
+##     The host's waiting list loses the client within DROP_MAX (0.5 s) of the failure (wall clock, _lag handshake);
+##     STATUS reaches the client (its statuses count rises and its own id leaves its waiting list) within STATUS_MAX
+##     (1.0 s); the round closes within CLOSE_AFTER_DROP (1.0 s) of the drop and within CLOSE_BEFORE (15 s) of opening
+##     (5 s before the 20 s timer); failed_not_waited +1. With two players the client that gets the STATUS is the failed
+##     one itself.
+##   failed before a round (round 4, was round 3): the client is not on the waiting list within DROP_MAX of the open,
+##     failed_not_waited +1, the round closes within 3 s of the host's pick, and the client's heart is never held.
+## Fix round 3 (after runs 3 and 4; no threshold changed):
+##   points ledger: the lag was measured from the payout to when the host first saw the client's flag, and the client
+##     writes the flag after its own 0.3 s / 0.5 s settle sleeps (runs 3-4: 0.527 / 0.524 s for the grenade, about the
+##     sleep). The host now records its ledger for the client every physics frame; the lag is the first frame the ledger
+##     shows the client's balance minus the payout's time. Same limit (earn_report_interval_seconds + 0.1 s).
+##   F8: Shift starts only in the SLOW or FAST zone (ShiftAbility.try_activate), and runs 3-4 held the client in NORMAL,
+##     so their "no ability while the cards were up" was vacuous for Shift and the "works again" tap failed. The client
+##     is now pinned at RATE_FAST (120) for round 1 and for the after-close tap; the zone at the press is logged. The
+##     round-1 heart-hold check compares with the round's own pin (RATE_FAST for the client) instead of RATE_CARDS;
+##     round 2 stays at RATE_CARDS.
+
+const LOCAL: String = "127.0.0.1"
+const GL_PATH: String = "res://assets/data/weapons/grenade_launcher.tres"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const COFFEE: StringName = &"coffee"
+const CIG: StringName = &"cigarette"
+const LOAD_WAIT: float = 120.0
+const CHEST: float = 1.2
+const RANGE: float = 10.0
+const BEHIND: float = 2.5
+const ENEMY_MUZZLE: float = 0.9
+const PATH_MASK: int = 0xFFFFF & ~(2 | 1024)
+const DT: float = 1.0 / 60.0
+const RATE_NORMAL: float = 80.0
+const RATE_FAST: float = 120.0
+const RATE_CARDS: float = 90.0
+const EARN_SLACK: float = 0.1
+const SETTLE_SECONDS: float = 6.0
+const SAME_TIME: float = 0.1
+const TIMER_TOL: float = 0.25
+const WAVE_AFTER_TIMER: float = 5.0
+const HELD_TOL: float = 0.011
+const DRIFT_MIN: float = 1.0
+const LOCK_MOVE_MAX: float = 0.05
+const FREE_MOVE_MIN: float = 0.3
+const TIMEOUT_DELAY: float = 2.6
+const LATE_LOAD: float = 15.0
+const WAVE_TOL: float = 0.5
+const ABILITY_WAIT: float = 1.0
+const DOSE_WAIT: float = 12.0
+const DROP_MAX: float = 0.5
+const STATUS_MAX: float = 1.0
+const CLOSE_AFTER_DROP: float = 1.0
+const CLOSE_BEFORE: float = 15.0
+const RESULT_KEYS: Array[String] = ["pull_id", "puller", "tier", "gun", "grade", "jackpot", "lines", "tier_level",
+	"line_level", "grid"]
+
+var _role: String = ""
+var _scn: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _s: SessionService
+var _game: LevelRotation
+var _tick: Node
+var _holder: WeaponHolder
+var _remote: RemotePlayer
+var _es: EnemySync
+var _econ: EconomySync
+var _slot: SlotSync
+var _cards: CardSync
+var _pc: PlayerController
+var _head: Node3D
+var _camera: Camera3D
+var _interactor: Interactor
+var _inv: SubstanceInventory
+var _rs: RunState
+var _wallet: PointsWallet
+var _earner: PointsEarner
+var _eye: float = 1.6
+var _me: int = 0
+var _mate: int = 0
+var _pin_on: bool = false
+var _pin_rate: float = RATE_NORMAL
+var _unpin_on_open: bool = false
+var _events: Array[String] = []
+var _event_msec: Array[int] = []
+var _payouts: Array[Dictionary] = []
+var _door_events: Array[Array] = []
+var _voices: Array[Array] = []
+var _box: WeaponBox
+var _box_last: int = -1
+var _box_trace: Array[Array] = []
+var _lid_max: float = 0.0
+var _crate: AmmoCrate
+var _vm: VendingMachine
+var _item_seen: bool = false
+var _door_watch: BuyDoor
+var _door_states: Array[int] = []
+var _held_was: bool = false
+var _held_rows: Array[Dictionary] = []
+var _held_cur: Dictionary = {}
+var _shift: ShiftAbility
+var _press_on_open: bool = false
+var _f8_events: Array[Array] = []
+var _f8_dose: StringName = &""
+var _f8_count: int = -1
+var _block_was: bool = false
+var _block_times: Array[Array] = []
+var _ledger_hist: Array[Array] = []
+var _ledger_last: int = -2
+var _f8_zone: String = ""
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	_scn = _role.split("-")[0]
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	node_added.connect(_on_node_added)
+	if _role == "solo":
+		await _solo()
+	elif _role.ends_with("-host"):
+		if await _host_open():
+			await _setup(true)
+			await call("_%s_host" % _scn)
+			await _finish()
+	elif _role.ends_with("-client"):
+		if await _client_open():
+			await _setup(false)
+			await call("_%s_client" % _scn)
+			await _finish()
+	else:
+		_ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers (p051) ------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _inconclusive(check: String, detail: String) -> void:
+	print("PROBE INCONCLUSIVE %s: %s | %s" % [_role, check, detail])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _sleep(seconds: float) -> void:
+	await _wait(func() -> bool: return false, seconds)
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _has_flag(name: String) -> bool:
+	return FileAccess.file_exists("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return _has_flag(name), seconds)
+
+
+func _vec_text(v: Vector3) -> String:
+	return "%.6f %.6f %.6f" % [v.x, v.y, v.z]
+
+
+func _text_vec(s: String) -> Vector3:
+	var f: PackedStringArray = s.split(" ", false)
+	return Vector3(float(f[0]), float(f[1]), float(f[2]))
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _player() -> CharacterBody3D:
+	return _game.player as CharacterBody3D
+
+
+func _pin_heart() -> void:
+	if is_instance_valid(_game) and _game.heart != null and not _game.heart.has_ended():
+		_game.heart.change_rate(_pin_rate - _game.heart.get_rate())
+
+
+func _enter_game() -> bool:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, LOAD_WAIT):
+		return false
+	_game = current_scene as LevelRotation
+	await _wait(func() -> bool: return _game.is_level_ready(), 60.0)
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _physics_row
+	_tick.on_frame = _frame_row
+	_bind_player()
+	_find_syncs()
+	return true
+
+
+func _find_syncs() -> void:
+	_es = _game.spawner.get_net_sync() if _game.spawner != null else null
+	_econ = get_first_node_in_group(EconomySync.GROUP) as EconomySync
+	_slot = get_first_node_in_group(SlotSync.GROUP) as SlotSync
+	_cards = get_first_node_in_group(CardSync.GROUP) as CardSync
+
+
+func _bind_player() -> void:
+	_pc = _game.player as PlayerController
+	_head = _pc.get_node("Head") as Node3D
+	_camera = _pc.get_node("Head/Camera3D") as Camera3D
+	_interactor = _pc.get_node("Head/Camera3D/Interactor") as Interactor
+	_inv = _pc.get_node("SubstanceInventory") as SubstanceInventory
+	_holder = _pc.weapon_holder
+	_rs = _game.run_state
+	_wallet = _rs.get_wallet()
+	_eye = _camera.global_position.y - _pc.global_position.y
+	_interactor.bought.connect(func(s: BuyStation) -> void: _event("bought %s" % s.name))
+	_interactor.refused.connect(func(s: BuyStation, r: BuyStation.Refusal) -> void:
+		_event("refused %s %s" % [s.name, BuyStation.Refusal.keys()[r]]))
+	_interactor.hold_cancelled.connect(func(s: BuyStation) -> void: _event("cancelled %s" % (s.name if s != null else "?")))
+	_wallet.points_spent.connect(func(a: int) -> void: _event("spent %d" % a))
+	for n: Node in _game.find_children("*", "", true, false):
+		if n is PointsEarner:
+			_earner = n as PointsEarner
+	if _earner != null:
+		_earner.payout_made.connect(func(amount: int, killed: bool, band: PointsData.Band, mult: float) -> void:
+			_payouts.append({"amount": amount, "killed": killed, "band": int(band), "mult": mult, "t": _now(),
+				"rate": _game.heart.get_rate()}))
+
+
+func _event(text: String) -> void:
+	_events.append(text)
+	_event_msec.append(Time.get_ticks_msec())
+
+
+func _place_local(p: Vector3) -> void:
+	_player().global_position = p + Vector3.UP * 0.05
+	_player().velocity = Vector3.ZERO
+
+
+func _nav_map() -> RID:
+	return _player().get_world_3d().navigation_map
+
+
+func _nav(p: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(_nav_map(), p)
+
+
+func _find_line(center: Vector3) -> Array:
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var line: Array = _find_line_at(_nav(center + Vector3(cos(ang), 0.0, sin(ang)) * r))
+			if not line.is_empty():
+				return line
+	return []
+
+
+func _find_line_at(center: Vector3) -> Array:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	for k: int in 32:
+		var a: float = float(k) * TAU / 32.0
+		var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+		var shooter: Vector3 = _nav(center - d * RANGE)
+		var behind: Vector3 = _nav(center + d * (BEHIND + 1.0))
+		if shooter.distance_to(center - d * RANGE) > 0.4 or behind.distance_to(center + d * (BEHIND + 1.0)) > 0.4:
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(shooter + Vector3.UP * 1.5,
+				center + d * (BEHIND + 1.0) + Vector3.UP * CHEST, PATH_MASK)
+		q.exclude = [_player().get_rid()]
+		var low: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(center + Vector3.UP * ENEMY_MUZZLE,
+				shooter + Vector3.UP * ENEMY_MUZZLE, PATH_MASK)
+		low.exclude = q.exclude
+		if space.intersect_ray(q).is_empty() and space.intersect_ray(low).is_empty():
+			return [shooter, center, d]
+	return []
+
+
+func _clear_path(from: Vector3, dir: Vector3, length: float) -> bool:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	for k: int in int(ceil(length)) + 1:
+		var p: Vector3 = from + dir * minf(float(k), length)
+		var n: Vector3 = _nav(p)
+		if _flat(n - p).length() > 0.3 or absf(n.y - from.y) > 0.3:
+			return false
+	for h: float in [0.3, 1.0, 1.6]:
+		var a: Vector3 = from + Vector3.UP * h
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a, a + dir * length, PATH_MASK, [_player().get_rid()])
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+## A spot near this player with a clear 3 m walk, and its direction. [] when none.
+func _find_walk() -> Array:
+	var me: Vector3 = _nav(_player().global_position)
+	for r: float in [0.0, 3.0, 6.0, 9.0]:
+		for b: int in (1 if r == 0.0 else 8):
+			var ang: float = float(b) * TAU / 8.0
+			var st: Vector3 = _nav(me + Vector3(cos(ang), 0.0, sin(ang)) * r)
+			for k: int in 8:
+				var a: float = float(k) * TAU / 8.0
+				var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+				if _clear_path(st, d, 3.0):
+					return [st, d]
+	return []
+
+
+func _spawn_still(kind: EnemyData.Kind, at: Vector3, d: Vector3) -> EnemyBase:
+	for entry: WaveEnemyEntry in _game.spawner.data.entries:
+		if entry.enemy != null and entry.enemy.kind == kind:
+			var e: EnemyBase = _game.spawner.spawn_enemy(entry.enemy, at, 1)
+			e.debug_freeze_ai = true
+			e.global_rotation = Vector3(0.0, atan2(d.x, d.z), 0.0)
+			return e
+	return null
+
+
+func _net_id(e: EnemyBase) -> int:
+	return int(e.get_meta(EnemySync.META_NET_ID, 0)) if e != null else 0
+
+
+func _fire_at(target: Vector3) -> int:
+	var gun: Gun = _holder.get_current_gun()
+	var cam: Camera3D = _holder.camera
+	cam.look_at(target, Vector3.UP)
+	gun.spread_multiplier = 0.0
+	gun.tremor_degrees = Vector2.ZERO
+	var exclude: Array[RID] = [_player().get_rid()]
+	if not gun.try_fire(cam, exclude):
+		return 0
+	return maxi(int(_holder.get(&"_next_shot_id")), 1)
+
+
+func _fire_when_ready(target: Vector3) -> int:
+	var box: Array[int] = [0]
+	await _wait(func() -> bool:
+		box[0] = _fire_at(target)
+		return box[0] != 0, 10.0)
+	return box[0]
+
+
+# ---- open (p051) -----------------------------------------------------------------------------------------------
+
+func _host_open() -> bool:
+	_ok(_s.host() == OK, "host opens a session", "")
+	_write("host_up", "1")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins", ""):
+		return false
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	if not _ok(await _enter_game(), "host: the game is ready", ""):
+		return false
+	await _quiet_level()
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0]
+	await _sleep(1.0)
+	return true
+
+
+func _quiet_level() -> void:
+	var sp: WaveSpawner = _game.spawner
+	await _wait(func() -> bool: return sp.get_wave() >= 1, 60.0)
+	sp.stop()
+	_game.debug_kill_enemies()
+
+
+func _client_open() -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "client: the host is up", ""):
+		return false
+	_ok(_s.join(LOCAL) == OK, "client: joins", "")
+	if not _ok(await _enter_game(), "client: the game is ready", ""):
+		return false
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_remote = roster.get_remote_players()[0] if not roster.get_remote_players().is_empty() else null
+	return true
+
+
+func _side() -> String:
+	return "solo" if _role == "solo" else _role.split("-")[1]
+
+
+func _setup(host: bool) -> void:
+	_find_syncs()
+	_me = _s.get_local_peer_id()
+	_mate = _remote.get_peer_id() if is_instance_valid(_remote) else 0
+	_pin_rate = RATE_NORMAL
+	_pin_on = true
+	_ok(_econ != null and _econ.is_active() and _econ.is_host_side() == host and _slot != null and _slot.is_active()
+			and _slot.is_host_side() == host and _cards != null and _cards.is_active() and _cards.is_host_side() == host,
+			"%s: EconomySync, SlotSync and CardSync run on this side" % _side(),
+			"econ %s slot %s cards %s; me %d mate %d" % [_econ != null, _slot != null, _cards != null, _me, _mate])
+	var level: LevelBase = _game.get_level()
+	_crate = _first(level, "AmmoCrate") as AmmoCrate
+	_vm = _first(level, "VendingMachine") as VendingMachine
+	_box = _first(level, "WeaponBox") as WeaponBox
+
+
+func _first(level: Node, type_name: String) -> Node:
+	var found: Array[Node] = level.find_children("*", type_name, true, false)
+	return found[0] if found.size() > 0 else null
+
+
+func _finish() -> void:
+	_check_counters()
+	_info("econ stats %s" % (_econ.get_stats() if _econ != null else {}))
+	_info("slot stats %s" % (_slot.get_stats() if _slot != null else {}))
+	_info("card stats %s" % (_cards.get_stats() if _cards != null else {}))
+	if _econ != null and _econ.is_host_side():
+		_info("host ledger %s" % _econ.get_ledger())
+	var side: String = _side()
+	_write("%s_end" % side, "1")
+	await _wait_flag(("client" if side == "host" else "host") + "_end", 120.0)
+	await _sleep(0.5)
+
+
+func _counters() -> Dictionary:
+	var out: Dictionary = {}
+	_find_syncs()
+	var roster: PlayerRoster = _game.get_node_or_null("Players") as PlayerRoster
+	out["roster_rejected"] = roster.get_rejected_packet_count() if roster != null else -1
+	if _es != null:
+		out["enemy_rejected"] = int(_es.get(&"_rejected_packets"))
+		out["enemy_unknown"] = int(_es.get(&"_unknown_records"))
+	var shots: ShotSync = _game.get_node_or_null("Players/ShotSync") as ShotSync
+	if shots != null:
+		out["shot_rejected"] = int(shots.get_stats().get("rejected", 0))
+	var zs: ZoneSync = get_first_node_in_group(ZoneSync.GROUP) as ZoneSync
+	if zs != null:
+		out["zone_rejected"] = int(zs.get_stats().get("rejected", 0))
+	var ps: PropSync = get_first_node_in_group(PropSync.GROUP) as PropSync
+	if ps != null:
+		out["prop_rejected"] = int(ps.get(&"_rejected_packets"))
+		out["prop_unknown"] = int(ps.get(&"_unknown_records"))
+	var pss: PlayerStateSync = PlayerStateSync.find_for(_game)
+	if pss != null:
+		out["pss_rejected"] = int(pss.get_stats().get("rejected", 0))
+		out["pss_unknown_origin"] = int(pss.get_stats().get("unknown_origin", 0))
+	var pks: PickupSync = get_first_node_in_group(PickupSync.GROUP) as PickupSync
+	if pks != null:
+		out["pks_rejected"] = int(pks.get_stats().get("rejected", 0))
+		out["pks_removes_unknown"] = int(pks.get_stats().get("removes_unknown", 0))
+	if _econ != null:
+		var st: Dictionary = _econ.get_stats()
+		out["econ_rejected"] = int(st.get("rejected", 0))
+		out["econ_unknown"] = int(st.get("unknown", 0))
+		out["econ_hash_mismatches"] = int(st.get("hash_mismatches", 0))
+	if _slot != null:
+		var st2: Dictionary = _slot.get_stats()
+		out["slot_rejected"] = int(st2.get("rejected", 0))
+		out["slot_unknown"] = int(st2.get("unknown", 0))
+		out["slot_hash_mismatches"] = int(st2.get("hash_mismatches", 0))
+	if _cards != null:
+		out["card_rejected"] = _cards.get_rejected_count()
+		out["card_unknown"] = _cards.get_unknown_count()
+	return out
+
+
+func _check_counters() -> void:
+	var c: Dictionary = _counters()
+	var bad: bool = c.values().any(func(v: Variant) -> bool: return int(v) != 0)
+	_ok(c.size() >= 19 and not bad, "%s: no stream rejected, failed to read or hash-mismatched a packet (10 streams)" % _side(), "%s" % c)
+
+
+func _mark(flag: String, extra: String, t: float = -1.0) -> void:
+	_write(flag, "%.6f\n%s" % [t if t >= 0.0 else _now(), extra])
+
+
+func _extra(flag: String) -> String:
+	var rows: PackedStringArray = _read(flag).split("\n")
+	return rows[1] if rows.size() > 1 else ""
+
+
+## Watcher side of a timed pair (p051): writes watching_<flag>, waits for the flag, then polls cond every frame; returns
+## seconds from the flag's time to cond, INF if never.
+func _lag(flag: String, cond: Callable, seconds: float = 5.0) -> float:
+	_write("watching_%s" % flag, "1")
+	if not await _wait_flag(flag, 120.0):
+		return INF
+	var t0: float = float(_read(flag).split("\n")[0])
+	if not await _wait(cond, seconds):
+		return INF
+	return _now() - t0
+
+
+func _await_watcher(flag: String) -> bool:
+	return await _wait_flag("watching_%s" % flag, 120.0)
+
+
+func _dget(d: Dictionary, k: String) -> Variant:
+	return d.get(k, d.get(StringName(k), null))
+
+
+func _ledger_of(peer: int) -> Dictionary:
+	if _econ == null:
+		return {}
+	var l: Dictionary = _econ.get_ledger()
+	return l[peer] if l.has(peer) else {}
+
+
+func _ledger_balance(peer: int) -> int:
+	var l: Dictionary = _ledger_of(peer)
+	return int(l["balance"]) if not l.is_empty() else -1
+
+
+# ---- per-frame watch -------------------------------------------------------------------------------------------
+
+func _on_node_added(n: Node) -> void:
+	if n is BuyDoor:
+		var door: BuyDoor = n as BuyDoor
+		door.opened.connect(func(d: BuyDoor, animated: bool) -> void:
+			_door_events.append([d.get_key(), animated, _now(), int(d.get_state())]))
+	elif n is AudioStreamPlayer3D or n is AudioStreamPlayer:
+		_voices.append([String(n.get_path()), _now()])
+	elif n is CardSync and _unpin_on_open:
+		pass
+
+
+func _physics_row() -> void:
+	if _pin_on:
+		_pin_heart()
+	if _econ != null and is_instance_valid(_econ) and _econ.is_host_side() and _mate != 0:
+		var lb: int = _ledger_balance(_mate)
+		if lb != _ledger_last:
+			_ledger_hist.append([lb, _now()])
+			_ledger_last = lb
+	if is_instance_valid(_box):
+		var s: int = int(_box.get_state())
+		if s != _box_last:
+			_box_trace.append([s, _now()])
+			_box_last = s
+	if is_instance_valid(_crate):
+		_lid_max = maxf(_lid_max, _crate.get_lid_degrees())
+	if is_instance_valid(_vm) and _vm.is_item_showing():
+		_item_seen = true
+	if is_instance_valid(_door_watch):
+		var ds: int = int(_door_watch.get_state())
+		if _door_states.is_empty() or _door_states[-1] != ds:
+			_door_states.append(ds)
+	if _cards != null and is_instance_valid(_cards) and is_instance_valid(_game) and _game.heart != null:
+		var held: bool = _cards.is_heart_held()
+		var r: float = _game.heart.get_rate()
+		if held and not _held_was:
+			_held_cur = {"start": _now(), "rate0": r, "min": r, "max": r}
+		if held:
+			_held_cur["min"] = minf(float(_held_cur["min"]), r)
+			_held_cur["max"] = maxf(float(_held_cur["max"]), r)
+		if not held and _held_was:
+			_held_cur["end"] = _now()
+			_held_rows.append(_held_cur.duplicate())
+		_held_was = held
+		var b: bool = _cards.is_blocking_input()
+		if b != _block_was:
+			_block_times.append([b, _now()])
+			_block_was = b
+	if _f8_dose != &"" and is_instance_valid(_inv):
+		var cnt: int = _inv.get_count(_f8_dose)
+		if _f8_count >= 0 and cnt < _f8_count:
+			_f8_events.append(["dose", _now()])
+		_f8_count = cnt
+
+
+func _frame_row() -> void:
+	pass
+
+
+# ---- the station hold (p052r) ----------------------------------------------------------------------------------
+
+func _face(from: Vector3, target: Vector3) -> void:
+	if not is_instance_valid(_pc) or not _pc.is_inside_tree():
+		return
+	_pc.global_position = from
+	_pc.velocity = Vector3.ZERO
+	var dir: Vector3 = target - (from + Vector3(0.0, _eye, 0.0))
+	_pc.rotation.y = atan2(-dir.x, -dir.z)
+	_head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+
+
+## Holds interact on [param station] for up to [param frames] physics frames by hand (the interactor's own loop off),
+## standing at from and looking at at; online it then keeps updating (not held) until the host has answered, up to
+## [param answer_wait] s. Returns {target, bought, refused (reason name or ""), cancelled, asked, ask_msec,
+## answer_msec, events}.
+func _hold(station: BuyStation, from: Vector3, at: Vector3, frames: int, answer_wait: float = 3.5) -> Dictionary:
+	_events.clear()
+	_event_msec.clear()
+	var out: Dictionary = {"target": false, "asked": false, "ask_msec": -1, "answer_msec": -1}
+	_interactor.set_process(false)
+	_interactor.set_physics_process(false)
+	await physics_frame
+	_face(from, at)
+	_interactor.update(DT, false, true)
+	out["target"] = _interactor.get_target() == station
+	for f: int in frames:
+		await physics_frame
+		_face(from, at)
+		_interactor.update(DT, true, true)
+		if _interactor.is_waiting_for_host() and not bool(out["asked"]):
+			out["asked"] = true
+			out["ask_msec"] = Time.get_ticks_msec()
+		if _answered(station):
+			break
+	await physics_frame
+	_face(from, at)
+	_interactor.update(DT, false, true)
+	var deadline: int = Time.get_ticks_msec() + roundi(answer_wait * 1000.0)
+	while _interactor.is_waiting_for_host() and not _answered(station) and Time.get_ticks_msec() < deadline:
+		await physics_frame
+		_interactor.update(DT, false, true)
+	_interactor.set_process(true)
+	_interactor.set_physics_process(true)
+	out["events"] = _events.duplicate()
+	out["bought"] = _events.has("bought %s" % station.name)
+	out["cancelled"] = _events.has("cancelled %s" % station.name)
+	out["refused"] = ""
+	var tag: String = "refused %s " % station.name
+	for i: int in _events.size():
+		if _events[i].begins_with(tag):
+			out["refused"] = _events[i].substr(tag.length())
+			out["answer_msec"] = _event_msec[i]
+		elif _events[i] == "bought %s" % station.name:
+			out["answer_msec"] = _event_msec[i]
+	return out
+
+
+func _answered(station: BuyStation) -> bool:
+	for e: String in _events:
+		if e == "bought %s" % station.name or e.begins_with("refused %s " % station.name):
+			return true
+	return false
+
+
+func _hold_text(h: Dictionary) -> String:
+	return "target %s asked %s bought %s refused '%s' cancelled %s events %s" % [h["target"], h["asked"], h["bought"],
+		h["refused"], h["cancelled"], h["events"]]
+
+
+func _kit() -> String:
+	var spares: Array[int] = []
+	for g: Gun in _holder.guns:
+		spares.append(g.spare if g != null else -1)
+	return "%s %s %d %d" % [_holder.get_carried_ids(), spares, _inv.get_count(COFFEE), _inv.get_count(CIG)]
+
+
+func _settle_counter() -> void:
+	var list: Array[Node] = _game.find_children("*", "PointsCounter", true, false)
+	if not _ok(not list.is_empty(), "%s: the HUD PointsCounter exists" % _side(), ""):
+		return
+	var pc: PointsCounter = list[0] as PointsCounter
+	var ok: bool = await _wait(func() -> bool: return not pc.is_rolling() and pc.get_displayed_value() == _wallet.get_balance(),
+			SETTLE_SECONDS)
+	_ok(ok, "%s: the HUD PointsCounter settles on this player's own balance" % _side(),
+			"shows %d rolling %s, wallet %d" % [pc.get_displayed_value(), pc.is_rolling(), _wallet.get_balance()])
+
+
+func _check_start_points() -> void:
+	var pd: PointsData = _rs.points_data
+	_ok(pd.start_points == 500 and _wallet.get_balance() == pd.start_points and _wallet.get_earned() == 0,
+			"%s: this player starts with 500 points, nothing earned" % _side(),
+			"balance %d earned %d data start %d" % [_wallet.get_balance(), _wallet.get_earned(), pd.start_points])
+
+
+# ---- points (criterion 1) --------------------------------------------------------------------------------------
+
+## [ok, total, text]: every payout as the solo formula at [param rate], at least one kill.
+func _payouts_ok(list: Array[Dictionary], rate: float, kind: EnemyData.Kind) -> Array:
+	var pd: PointsData = _rs.points_data
+	var ok: bool = not list.is_empty() and list.any(func(p: Dictionary) -> bool: return bool(p["killed"]))
+	var total: int = 0
+	var rows: PackedStringArray = PackedStringArray()
+	for p: Dictionary in list:
+		var base: int = pd.kill_points_for(kind) if bool(p["killed"]) else pd.hit_points
+		var want: int = pd.payout_for(base, rate)
+		ok = ok and int(p["amount"]) == want and is_equal_approx(float(p["mult"]), pd.multiplier_for(rate))
+		total += int(p["amount"])
+		rows.append("%d%s x%s (want %d, rate %.2f)" % [p["amount"], " kill" if bool(p["killed"]) else "",
+			PointsData.format_multiplier(float(p["mult"])), want, p["rate"]])
+	return [ok, total, ", ".join(rows)]
+
+
+func _wait_enemy(id: int) -> EnemyBase:
+	var box: Array[EnemyBase] = [null]
+	await _wait(func() -> bool:
+		box[0] = _es.find_enemy(id) if _es != null else null
+		return box[0] != null, 8.0)
+	return box[0]
+
+
+func _shoot_until_kill(target: EnemyBase, max_shots: int) -> Array[Dictionary]:
+	var p0: int = _payouts.size()
+	var gun: Gun = _holder.get_current_gun()
+	for i: int in max_shots:
+		if not is_instance_valid(target) or _payouts.slice(p0).any(func(p: Dictionary) -> bool: return bool(p["killed"])):
+			break
+		if gun.magazine <= 0:
+			gun.magazine = gun.get_magazine_size()
+		var n: int = _payouts.size()
+		var aim: Vector3 = target.global_position + Vector3.UP * CHEST
+		await _fire_when_ready(aim)
+		await _wait(func() -> bool: return _payouts.size() > n, 1.0)
+	await _sleep(0.3)
+	var out: Array[Dictionary] = []
+	out.assign(_payouts.slice(p0))
+	return out
+
+
+func _points_host() -> void:
+	var pd: PointsData = _rs.points_data
+	_check_start_points()
+	var l0: Dictionary = _ledger_of(_mate)
+	_ok(l0.is_empty() or int(l0["balance"]) == pd.start_points, "host: the ledger starts the client at 500", "%s" % l0)
+	var line: Array = _find_line(_player().global_position)
+	if not _ok(not line.is_empty(), "host: a clear 10 m firing line", ""):
+		_write("line", "none")
+		return
+	var shooter: Vector3 = line[0]
+	var center: Vector3 = line[1]
+	var d: Vector3 = line[2]
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	_write("line", "%s\n%s\n%s" % [_vec_text(shooter), _vec_text(center), _vec_text(d)])
+	_place_local(_nav(center - d * 5.0 + side * 6.0))
+	var w0: int = _wallet.get_balance()
+	var e0: int = _wallet.get_earned()
+	var p0: int = _payouts.size()
+	await _wait_flag("c_placed", 60.0)
+	var e1: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, center, -d)
+	await _sleep(0.5)
+	_write("e1", str(_net_id(e1)))
+	var interval: float = _econ.data.earn_report_interval_seconds
+	var lag_a: float = await _ledger_lag("c_bal_a")
+	_ok(lag_a <= interval + EARN_SLACK, "host: the ledger for the client matches its balance within one EARN interval (pistol)",
+			"lag %.3f s (max %.3f) ledger %s client '%s'" % [lag_a, interval + EARN_SLACK, _ledger_of(_mate), _extra("c_bal_a")])
+	_ok(_wallet.get_balance() == w0 and _wallet.get_earned() == e0 and _payouts.size() == p0,
+			"host: the client's pistol kill moved neither the host's wallet nor its earned count",
+			"wallet %d -> %d earned %d -> %d payouts here %d" % [w0, _wallet.get_balance(), e0, _wallet.get_earned(), _payouts.size() - p0])
+	# B: the client's grenade.
+	var e2: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, center, -d)
+	await _sleep(0.5)
+	_write("e2", str(_net_id(e2)))
+	var lag_b: float = await _ledger_lag("c_bal_b")
+	_ok(lag_b <= interval + EARN_SLACK, "host: the ledger for the client matches its balance within one EARN interval (grenade)",
+			"lag %.3f s ledger %s client '%s'" % [lag_b, _ledger_of(_mate), _extra("c_bal_b")])
+	_info("grenade: the host's enemy valid %s health %s" % [is_instance_valid(e2), e2.get(&"health") if is_instance_valid(e2) else "-"])
+	_ok(_wallet.get_balance() == w0 and _wallet.get_earned() == e0 and _payouts.size() == p0,
+			"host: the client's grenade kill paid nothing here", "wallet %d earned %d payouts here %d" % [_wallet.get_balance(),
+			_wallet.get_earned(), _payouts.size() - p0])
+	# C: the reverse. The host FAST, the client NORMAL.
+	_pin_rate = RATE_FAST
+	_write("swap", "1")
+	await _wait_flag("c_swapped", 30.0)
+	_place_local(shooter)
+	var e3: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, center, -d)
+	await _sleep(0.8)
+	var wc0: int = _wallet.get_balance()
+	var ec0: int = _wallet.get_earned()
+	var got: Array[Dictionary] = await _shoot_until_kill(e3, 20)
+	var r: Array = _payouts_ok(got, RATE_FAST, EnemyData.Kind.MELEE)
+	_ok(bool(r[0]) and _wallet.get_balance() - wc0 == int(r[1]) and _wallet.get_earned() - ec0 == int(r[1])
+			and not is_equal_approx(pd.multiplier_for(RATE_FAST), pd.multiplier_for(RATE_NORMAL)),
+			"host: the host's pistol kill paid the host as solo, with the host's own heart bonus (FAST)",
+			"%s; wallet +%d earned +%d" % [r[2], _wallet.get_balance() - wc0, _wallet.get_earned() - ec0])
+	_write("h_c_done", "1")
+	_pin_rate = RATE_NORMAL
+	await _settle_counter()
+	await _wait_flag("c_points_done", 60.0)
+
+
+## Host: seconds from the client's payout (the flag's time) to the first physics frame whose ledger showed the client's
+## flagged balance; INF if never.
+func _ledger_lag(flag: String) -> float:
+	_write("watching_%s" % flag, "1")
+	if not await _wait_flag(flag, 120.0):
+		return INF
+	var t0: float = float(_read(flag).split("\n")[0])
+	var want: int = int(_extra(flag).split(" ")[0])
+	if not await _wait(func() -> bool: return _ledger_balance(_mate) == want, 10.0):
+		return INF
+	await physics_frame
+	for row: Array in _ledger_hist:
+		if int(row[0]) == want and float(row[1]) >= t0 - 0.001:
+			return float(row[1]) - t0
+	return INF
+
+
+func _ledger_matches(flag: String) -> bool:
+	var parts: PackedStringArray = _extra(flag).split(" ")
+	return parts.size() >= 1 and _ledger_balance(_mate) == int(parts[0])
+
+
+func _points_client() -> void:
+	_check_start_points()
+	_pin_rate = RATE_FAST
+	if not await _wait_flag("line", 60.0) or _read("line") == "none":
+		_ok(false, "client: a firing line from the host", "")
+		return
+	var rows: PackedStringArray = _read("line").split("\n")
+	var shooter: Vector3 = _text_vec(rows[0])
+	var center: Vector3 = _text_vec(rows[1])
+	var d: Vector3 = _text_vec(rows[2])
+	var side: Vector3 = d.cross(Vector3.UP).normalized()
+	_place_local(shooter)
+	_write("c_placed", "1")
+	await _wait_flag("e1", 30.0)
+	var puppet: EnemyBase = await _wait_enemy(int(_read("e1")))
+	if not _ok(puppet != null, "client: the host's enemy is here", "id %s" % _read("e1")):
+		return
+	await _await_watcher("c_bal_a")
+	_place_local(shooter)
+	await _sleep(0.3)
+	var w0: int = _wallet.get_balance()
+	var e0: int = _wallet.get_earned()
+	var got: Array[Dictionary] = await _shoot_until_kill(puppet, 20)
+	var t_last: float = float(got[-1]["t"]) if not got.is_empty() else _now()
+	_mark("c_bal_a", "%d %d" % [_wallet.get_balance(), _wallet.get_earned()], t_last)
+	var r: Array = _payouts_ok(got, RATE_FAST, EnemyData.Kind.MELEE)
+	var pd: PointsData = _rs.points_data
+	_ok(bool(r[0]) and _wallet.get_balance() - w0 == int(r[1]) and _wallet.get_earned() - e0 == int(r[1])
+			and is_equal_approx(pd.multiplier_for(RATE_FAST), 1.5),
+			"client: the client's pistol kill paid the client as solo, with the client's own heart bonus (FAST x1.5)",
+			"%s; wallet %d -> %d earned +%d" % [r[2], w0, _wallet.get_balance(), _wallet.get_earned() - e0])
+	# B: a grenade.
+	await _wait_flag("e2", 30.0)
+	var p2: EnemyBase = await _wait_enemy(int(_read("e2")))
+	if not _ok(p2 != null, "client: the host's second enemy is here", ""):
+		return
+	_holder.give_gun(load(GL_PATH) as GunData)
+	await _sleep(0.8)
+	await _await_watcher("c_bal_b")
+	_place_local(_nav(center - d * 7.0))
+	await _sleep(0.3)
+	var wb: int = _wallet.get_balance()
+	var pb: int = _payouts.size()
+	var diag: Array[String] = []
+	var on_hit: Callable = func(_p: Vector3, _n: Vector3, col: Object, dmg: bool, killed: bool, _d: Vector3) -> void:
+		diag.append("hit %s dmg %s killed %s" % [col, dmg, killed])
+	var on_blast: Callable = func(_g: GunData, pos: Vector3) -> void: diag.append("blast_landed at %s" % pos)
+	_holder.shot_hit.connect(on_hit)
+	_holder.blast_landed.connect(on_blast)
+	var fired: int = await _fire_when_ready(p2.global_position + Vector3.UP * CHEST)
+	await _wait(func() -> bool: return _payouts.size() > pb, 10.0)
+	_holder.shot_hit.disconnect(on_hit)
+	_holder.blast_landed.disconnect(on_blast)
+	_info("grenade: puppet valid %s; signals here %s" % [is_instance_valid(p2), diag])
+	await _sleep(0.5)
+	var gb: Array[Dictionary] = []
+	gb.assign(_payouts.slice(pb))
+	_mark("c_bal_b", "%d %d" % [_wallet.get_balance(), _wallet.get_earned()], float(gb[-1]["t"]) if not gb.is_empty() else _now())
+	var rb: Array = _payouts_ok(gb, RATE_FAST, EnemyData.Kind.MELEE)
+	_ok(fired != 0 and gb.size() == 1 and bool(rb[0]) and _wallet.get_balance() - wb == int(rb[1]),
+			"client: the grenade kill paid its thrower once, as solo (FAST)", "fired %d gun %s; %s; wallet %d -> %d" % [fired,
+			_holder.get_current_gun().data.gun_id, rb[2], wb, _wallet.get_balance()])
+	# C: the reverse.
+	await _wait_flag("swap", 60.0)
+	_pin_rate = RATE_NORMAL
+	_place_local(_nav(center - d * 5.0 - side * 6.0))
+	var wc: int = _wallet.get_balance()
+	var ec: int = _wallet.get_earned()
+	var pc0: int = _payouts.size()
+	_write("c_swapped", "1")
+	await _wait_flag("h_c_done", 90.0)
+	await _sleep(0.5)
+	_ok(_wallet.get_balance() == wc and _wallet.get_earned() == ec and _payouts.size() == pc0,
+			"client: the host's kill moved neither the client's wallet nor its earned count",
+			"wallet %d -> %d earned %d -> %d payouts here %d" % [wc, _wallet.get_balance(), ec, _wallet.get_earned(), _payouts.size() - pc0])
+	await _settle_counter()
+	_write("c_points_done", "1")
+
+
+# ---- buy (criterion 2) -----------------------------------------------------------------------------------------
+
+func _crate_spot() -> Array:
+	var from: Vector3 = _crate.to_global(Vector3(0.0, 0.0, -1.2))
+	from.y = _crate.global_position.y
+	return [from, _crate.global_position + Vector3(0.0, 0.3, 0.0)]
+
+
+func _button_spot(button: VendingButton) -> Array:
+	var local: Vector3 = _vm.to_local(button.global_position)
+	var from: Vector3 = _vm.to_global(Vector3(local.x, 0.0, -1.3))
+	from.y = _vm.global_position.y
+	return [from, button.global_position]
+
+
+func _buy_host() -> void:
+	if not _ok(_crate != null and _vm != null, "host: the canteen has the crate and the vending machine", ""):
+		_write("h_ready", "none")
+		return
+	var teammate: Array[Array] = []
+	var refused_here: Array[String] = []
+	for st: BuyStation in [_crate, _vm.coffee_button, _vm.cigarette_button]:
+		st.bought_by_teammate.connect(func(s: BuyStation, peer: int) -> void: teammate.append([s.name, peer]))
+		st.refused.connect(func(s: BuyStation, r: BuyStation.Refusal) -> void: refused_here.append("%s %s" % [s.name,
+			BuyStation.Refusal.keys()[r]]))
+	# Stand well away from both stations.
+	_place_local(_nav(_crate.global_position + (_crate.global_position - _vm.global_position).normalized() * 8.0))
+	var kit0: String = _kit()
+	_write("h_ready", "1")
+	# Crate.
+	await _wait_flag("c_pre", 60.0)
+	var led0: int = _ledger_balance(_mate)
+	_lid_max = 0.0
+	var v0: int = _voices.size()
+	_write("h_pre", "1")
+	await _wait_flag("c_crate", 60.0)
+	var c: PackedStringArray = _read("c_crate").split(" ")
+	await _wait(func() -> bool: return _ledger_balance(_mate) == int(c[1]), 2.0)
+	var led1: int = _ledger_balance(_mate)
+	_ok(led0 - led1 == _crate.get_price() and int(c[0]) - int(c[1]) == _crate.get_price() and led1 == int(c[1]),
+			"host: the client's crate buy: the ledger and the client's wallet both dropped by the price, once",
+			"ledger %d -> %d, client wallet %s -> %s, price %d, grants %s" % [led0, led1, c[0], c[1], _crate.get_price(),
+			_ledger_of(_mate).get("grants", -1)])
+	_ok(teammate == [[_crate.name, _mate]] and _lid_max > 0.0 and _kit() == kit0,
+			"host: the host saw the crate lid open and heard the teammate's buy (bought_by_teammate once); its kit unchanged",
+			"teammate %s lid max %.1f deg voices +%d kit '%s' -> '%s'" % [teammate, _lid_max, _voices.size() - v0, kit0, _kit()])
+	_info("voices added during the crate buy: %s" % [_voices.slice(v0).map(func(v: Array) -> String: return v[0])])
+	# Cannot afford.
+	await _wait_flag("c_poor", 60.0)
+	_ok(refused_here.is_empty() and _ledger_balance(_mate) == led1 and teammate.size() == 1,
+			"host: the client's unaffordable buy played no refuse feel here, and the ledger is unchanged",
+			"refused here %s ledger %d teammate buys %d" % [refused_here, _ledger_balance(_mate), teammate.size()])
+	_write("h_poor_ok", "1")
+	# Vending.
+	await _wait_flag("c_rich", 60.0)
+	var rich: int = int(_read("c_rich"))
+	await _wait(func() -> bool: return _ledger_balance(_mate) == rich, 2.0)
+	var led2: int = _ledger_balance(_mate)
+	_item_seen = false
+	var v1: int = _voices.size()
+	_write("h_rich", "1")
+	await _wait_flag("c_vend", 60.0)
+	var vv: PackedStringArray = _read("c_vend").split(" ")
+	await _wait(func() -> bool: return _ledger_balance(_mate) == int(vv[1]), 2.0)
+	var led3: int = _ledger_balance(_mate)
+	var button: VendingButton = _vm.coffee_button if vv[2] == "coffee" else _vm.cigarette_button
+	_ok(led2 == rich and led2 - led3 == button.get_price() and int(vv[0]) - int(vv[1]) == button.get_price(),
+			"host: the client's vending buy: the ledger and the client's wallet both dropped by the price, once",
+			"ledger %d -> %d, client wallet %s -> %s, price %d" % [led2, led3, vv[0], vv[1], button.get_price()])
+	_ok(teammate.size() == 2 and teammate[1] == [button.name, _mate] and _item_seen and _kit() == kit0,
+			"host: the host saw the vending drop and heard the buy (bought_by_teammate once); its kit unchanged",
+			"teammate %s item seen %s voices +%d kit '%s'" % [teammate, _item_seen, _voices.size() - v1, _kit()])
+	# Timeout.
+	await _wait_flag("c_timeout", 60.0)
+	var to: int = int(_read("c_timeout"))
+	var settled: bool = await _wait(func() -> bool: return _ledger_balance(_mate) == to, 3.0)
+	_ok(settled and int(_ledger_of(_mate).get("returns", -1)) == 1,
+			"host: after the timed-out buy the ledger agrees with the client's wallet (the late grant returned once)",
+			"ledger %s client wallet %d" % [_ledger_of(_mate), to])
+	_ok(refused_here.is_empty(), "host: no refuse feel played on the host's stations in the whole scenario", "%s" % [refused_here])
+	_write("h_buy_done", "1")
+
+
+func _buy_client() -> void:
+	await _wait_flag("h_ready", 60.0)
+	if _read("h_ready") == "none" or _crate == null:
+		return
+	var tp: Array = _crate_spot()
+	_holder.give_gun(load(SMG) as GunData)
+	await _sleep(0.6)
+	var gun: Gun = _holder.get_current_gun()
+	gun.spare = 0
+	var w0: int = _wallet.get_balance()
+	_write("c_pre", str(w0))
+	await _wait_flag("h_pre", 30.0)
+	var h1: Dictionary = await _hold(_crate, tp[0], tp[1], 40)
+	await _sleep(0.3)
+	_ok(bool(h1["bought"]) and _wallet.get_balance() == w0 - _crate.get_price() and _events.count("spent %d" % _crate.get_price()) == 1
+			and gun.spare == gun.get_max_spare(), "client: the crate buy took the price once and filled the gun's spare",
+			"%s wallet %d -> %d spare %d/%d" % [_hold_text(h1), w0, _wallet.get_balance(), gun.spare, gun.get_max_spare()])
+	_write("c_crate", "%d %d" % [w0, _wallet.get_balance()])
+	# Cannot afford (the wallet is at 0 now).
+	var kind: StringName = COFFEE if _inv.get_count(COFFEE) < _inv.get_max_count(COFFEE) else CIG
+	var button: VendingButton = _vm.coffee_button if kind == COFFEE else _vm.cigarette_button
+	var bp: Array = _button_spot(button)
+	var wp: int = _wallet.get_balance()
+	var h2: Dictionary = await _hold(button, bp[0], bp[1], 3)
+	_ok(wp < button.get_price() and h2["refused"] == "CANNOT_AFFORD" and _wallet.get_balance() == wp and not bool(h2["asked"]),
+			"client: a buy the client cannot afford is refused CANNOT_AFFORD here, nothing taken",
+			"%s wallet %d price %d" % [_hold_text(h2), _wallet.get_balance(), button.get_price()])
+	_write("c_poor", "1")
+	await _wait_flag("h_poor_ok", 30.0)
+	# Vending.
+	_wallet.earn(1000)
+	await _sleep(0.6)
+	_write("c_rich", str(_wallet.get_balance()))
+	await _wait_flag("h_rich", 30.0)
+	var w1: int = _wallet.get_balance()
+	var n0: int = _inv.get_count(kind)
+	var h3: Dictionary = await _hold(button, bp[0], bp[1], 40)
+	await _sleep(0.3)
+	_ok(bool(h3["bought"]) and _wallet.get_balance() == w1 - button.get_price() and _events.count("spent %d" % button.get_price()) == 1
+			and _inv.get_count(kind) == n0 + button.item_data.units,
+			"client: the vending buy took the price once and gave the dose", "%s wallet %d -> %d %s %d -> %d" % [_hold_text(h3),
+			w1, _wallet.get_balance(), kind, n0, _inv.get_count(kind)])
+	_write("c_vend", "%d %d %s" % [w1, _wallet.get_balance(), kind])
+	# Timeout: the host's answer is held past the data's timeout.
+	_holder.switch_to(1)
+	await _sleep(0.4)
+	gun = _holder.get_current_gun()
+	gun.spare = 0
+	_econ.data.debug_incoming_delay_seconds = TIMEOUT_DELAY
+	var w2: int = _wallet.get_balance()
+	var h4: Dictionary = await _hold(_crate, tp[0], tp[1], 40, 3.5)
+	var waited: float = float(int(h4["answer_msec"]) - int(h4["ask_msec"])) / 1000.0
+	await _sleep(TIMEOUT_DELAY + 0.5)
+	_econ.data.debug_incoming_delay_seconds = 0.0
+	await _sleep(1.0)
+	var reqs: Array[Dictionary] = _econ.get_requests()
+	var nets: Array = reqs.slice(maxi(reqs.size() - 3, 0)).map(func(e: Dictionary) -> String: return "%s/%s/%s" % [e["outcome"],
+		e["reason"], e["net_reason"]])
+	var timeout_s: float = _econ.data.request_timeout_seconds
+	_ok(h4["refused"] == "UNAVAILABLE" and absf(waited - timeout_s) <= 0.3 and nets.any(func(x: String) -> bool: return x.contains("TIMEOUT"))
+			and _wallet.get_balance() == w2 and gun.spare == 0,
+			"client: a buy answered after the timeout is refused (UNAVAILABLE, TIMEOUT) and nothing is taken",
+			"%s answered after %.2f s (timeout %.1f) requests %s wallet %d -> %d spare %d; stats returns_sent %s" % [_hold_text(h4),
+			waited, timeout_s, nets, w2, _wallet.get_balance(), gun.spare, _econ.get_stats().get("returns_sent", -1)])
+	_write("c_timeout", str(_wallet.get_balance()))
+	await _wait_flag("h_buy_done", 60.0)
+
+
+# ---- door (criterion 4) ----------------------------------------------------------------------------------------
+
+func _door_spot(door: BuyDoor, offset: float) -> Array:
+	var from: Vector3 = door.global_position + door.global_basis.z * 1.6 + door.global_basis.x * offset
+	from.y = door.global_position.y
+	return [from, door.global_position + Vector3(0.0, 1.3, 0.0)]
+
+
+func _door_both(host: bool) -> Dictionary:
+	var level: LevelBase = _game.get_level()
+	var door: BuyDoor = level.get_doors()[0]
+	_door_watch = door
+	var spot: Array = _door_spot(door, 0.6 if host else -0.6)
+	_wallet.earn(500)
+	await _sleep(0.6)
+	_place_local(spot[0])
+	var w0: int = _wallet.get_balance()
+	var d0: int = _door_events.size()
+	_write("%s_door_ready" % _side(), "1")
+	await _wait_flag("door_go", 60.0)
+	var t: float = float(_read("door_go"))
+	await _wait(func() -> bool: return _now() >= t, 10.0)
+	var h: Dictionary = await _hold(door, spot[0], spot[1], 40)
+	await _sleep(2.5)
+	var evs: Array = _door_events.slice(d0).filter(func(e: Array) -> bool: return e[0] == door.get_key())
+	var out: Dictionary = {"paid": w0 - _wallet.get_balance(), "bought": h["bought"], "refused": h["refused"],
+		"cancelled": h["cancelled"], "opened": evs.size(), "animated": evs.all(func(e: Array) -> bool: return bool(e[1])),
+		"state": BuyDoor.State.keys()[door.get_state()], "run": _rs.is_door_open(level.level_id, door.door_id),
+		"events": h["events"]}
+	_ok(evs.size() == 1 and bool(out["animated"]) and door.get_state() != BuyDoor.State.CLOSED and bool(out["run"]),
+			"%s: the door opened once here, animated, and this RunState marks it open" % _side(), "%s" % out)
+	return out
+
+
+func _door_host() -> void:
+	var level: LevelBase = _game.get_level()
+	if not _ok(not level.get_doors().is_empty(), "host: the canteen has a door", ""):
+		_write("door_go", "0")
+		return
+	var door: BuyDoor = level.get_doors()[0]
+	var area: DoorArea = door.get_parent() as DoorArea
+	var pts: int = area.get_spawn_points().size() if area != null else -1
+	var n0: int = _game.spawner.get_spawn_point_count()
+	await _wait_flag("client_door_ready", 60.0)
+	_write("door_go", "%.6f" % (_now() + 2.0))
+	_write("host_door_ready", "1")
+	var mine: Dictionary = await _door_both(true)
+	await _wait_flag("c_door", 30.0)
+	var theirs: Dictionary = str_to_var(_read("c_door")) as Dictionary
+	var price: int = door.get_price()
+	var payers: int = (1 if int(mine["paid"]) == price else 0) + (1 if int(theirs["paid"]) == price else 0)
+	var loser: Dictionary = theirs if int(mine["paid"]) == price else mine
+	var refusals: Array = _econ.get_refusals().map(func(e: Dictionary) -> String: return "peer %d %s/%s" % [e["peer"], e["reason"], e["net_reason"]])
+	_ok(payers == 1 and int(loser["paid"]) == 0 and (loser["refused"] != "" or bool(loser["cancelled"])),
+			"host: two holds on the door in the same window: exactly one wallet paid 750, the other was refused",
+			"host %s / client %s; host refusals %s" % [mine, theirs, refusals])
+	_info("door: the loser was %s, refused '%s' cancelled %s; the host's SHARED refusal recorded: %s" % ["the host" if loser == mine
+		else "the client", loser["refused"], loser["cancelled"], refusals.any(func(x: String) -> bool: return x.contains("SHARED"))])
+	await _wait(func() -> bool: return _game.spawner.get_spawn_point_count() == n0 + pts, 10.0)
+	_ok(pts > 0 and _game.spawner.get_spawn_point_count() == n0 + pts and _econ.get_doors_opened().size() == 1,
+			"host: the host's spawner gained the door's spawn points", "rotation %d -> %d (area %d) doors opened %s" % [n0,
+			_game.spawner.get_spawn_point_count(), pts, _econ.get_doors_opened()])
+	# Late: the plaza, loaded late by the client.
+	_write("travel", "1")
+	await _wait_flag("c_meta", 30.0)
+	_game.debug_force_visit_cleared()
+	_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
+	if not _ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0),
+			"host: travelled to the next level", ""):
+		_write("late_door", "none")
+		return
+	_find_syncs()
+	_bind_late()
+	var doors: Array[BuyDoor] = _game.get_level().get_doors()
+	if not _ok(not doors.is_empty(), "host: the next level has a door for the late check", "%s" % _game.get_level().level_id):
+		_write("late_door", "none")
+		return
+	var pd: BuyDoor = doors[0]
+	_wallet.earn(2000)
+	var t_tr: float = _now()
+	var tr_done: bool = await _wait(func() -> bool: return not _game.is_traveling(), 20.0)
+	_info("late: the host's travel over %s after %.2f s" % [tr_done, _now() - t_tr])
+	await _sleep(0.3)
+	var visit: int = _game.get_visit_index()
+	var ready_before: int = _es.get_ready_visit(_mate) if _es != null else -99
+	var ans: Array[Array] = []
+	_econ.request_buy(pd, pd.get_price(), _interactor.make_context(), func(id: int, granted: bool, reason: int) -> void:
+		ans.append([id, granted, reason]))
+	await _wait(func() -> bool: return not ans.is_empty(), 3.0)
+	_ok(not ans.is_empty() and bool(ans[0][1]) and pd.get_state() != BuyDoor.State.CLOSED and ready_before < visit,
+			"host: the host opened the next level's door before the client had loaded it",
+			"answer %s state %s client ready visit %d (visit %d)" % [ans, BuyDoor.State.keys()[pd.get_state()], ready_before, visit])
+	_write("late_door", pd.get_key())
+	var sid: int = _econ.get_station_id(pd)
+	var caught: bool = await _wait(func() -> bool:
+		var cu: Dictionary = _econ.get_last_catch_up()
+		return not cu.is_empty() and int(_dget(cu, "visit")) == visit and int(_dget(cu, "peer")) == _mate, 40.0)
+	var cu1: Dictionary = _econ.get_last_catch_up()
+	var ids: Variant = _dget(cu1, "ids")
+	_ok(caught and ids != null and (ids as Array).has(sid), "host: the late client's catch-up carried the open door",
+			"station id %d catch-up %s" % [sid, cu1])
+	await _wait_flag("c_late_done", 60.0)
+
+
+func _bind_late() -> void:
+	_rs = _game.run_state
+	_wallet = _rs.get_wallet()
+
+
+func _door_client() -> void:
+	await _wait_flag("host_door_ready", 0.1)
+	if _game.get_level().get_doors().is_empty():
+		_ok(false, "client: the canteen has a door", "")
+		return
+	_write("c_door", var_to_str(await _door_both(false)))
+	await _wait_flag("travel", 60.0)
+	_game.set_meta(LevelRotation.META_DEBUG_LOAD_SECONDS, LATE_LOAD)
+	var d0: int = _door_events.size()
+	_door_watch = null
+	_door_states.clear()
+	_write("c_meta", "1")
+	if not _ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 120.0),
+			"client: loaded the next level (late)", ""):
+		return
+	_find_syncs()
+	_bind_late()
+	var doors: Array[BuyDoor] = _game.get_level().get_doors()
+	if not doors.is_empty():
+		_door_watch = doors[0]
+	await _wait_flag("late_door", 60.0)
+	var key: String = _read("late_door")
+	if key == "none" or doors.is_empty():
+		_ok(false, "client: a door to check after the late load", key)
+		return
+	var door: BuyDoor = doors[0]
+	for dd: BuyDoor in doors:
+		if dd.get_key() == key:
+			door = dd
+			_door_watch = dd
+	var open: bool = await _wait(func() -> bool: return door.get_state() == BuyDoor.State.OPEN, 10.0)
+	await _sleep(0.5)
+	var evs: Array = _door_events.slice(d0).filter(func(e: Array) -> bool: return e[0] == key)
+	var opened: Array[Dictionary] = _econ.get_doors_opened()
+	var last: Dictionary = opened[-1] if not opened.is_empty() else {}
+	_ok(open and not _door_states.has(int(BuyDoor.State.OPENING)) and evs.all(func(e: Array) -> bool: return not bool(e[1]))
+			and _rs.is_door_open(_game.get_level().level_id, door.door_id) and bool(last.get("catch_up", false)),
+			"client: after the late load the door is open, without animation, and marked in RunState",
+			"key %s states seen %s opened signals %s run open %s doors opened %s" % [key, _door_states.map(func(s: int) -> String:
+			return BuyDoor.State.keys()[s]), evs, _rs.is_door_open(_game.get_level().level_id, door.door_id), opened])
+	_write("c_late_done", "1")
+
+
+# ---- slot (criterion 3) ----------------------------------------------------------------------------------------
+
+func _box_spot(offset: float) -> Array:
+	var from: Vector3 = _box.to_global(Vector3(offset, 0.0, -1.5))
+	from.y = _box.global_position.y
+	return [from, _box.global_position + Vector3(0.0, 0.9, 0.0)]
+
+
+func _wait_box(state: WeaponBox.State, seconds: float) -> bool:
+	return await _wait(func() -> bool: return _box.get_state() == state, seconds)
+
+
+func _result_text(which: String) -> String:
+	var mid: int = _econ.get_station_id(_box)
+	var all: Dictionary = _slot.get_last_results()
+	if not all.has(mid):
+		return "{}"
+	var r: Dictionary = all[mid].get(which, {})
+	var out: Dictionary = {}
+	for k: String in RESULT_KEYS:
+		out[k] = r.get(k, null)
+	return JSON.stringify(out, "", true)
+
+
+func _result_matches() -> bool:
+	var mid: int = _econ.get_station_id(_box)
+	var all: Dictionary = _slot.get_last_results()
+	return all.has(mid) and bool(all[mid].get("matches", false))
+
+
+func _trace_since(i0: int) -> Dictionary:
+	var out: Dictionary = {}
+	for row: Array in _box_trace.slice(i0):
+		var name: String = WeaponBox.State.keys()[int(row[0])]
+		if not out.has(name):
+			out[name] = float(row[1])
+	return out
+
+
+func _tier_level() -> int:
+	return _rs.get_slot_upgrade_level(&"tier_luck")
+
+
+func _slot_host() -> void:
+	if not _ok(_box != null and _box.tier_button != null, "host: the canteen has the slot machine with its luck buttons", ""):
+		_write("h_ready", "none")
+		return
+	var hs: Array = _box_spot(0.6)
+	_wallet.earn(3000)
+	await _sleep(0.6)
+	_place_local(hs[0])
+	var kit0: Array[StringName] = _holder.get_carried_ids()
+	_write("h_ready", "1")
+	# Pull 1 by the client.
+	await _wait_flag("c_pre1", 60.0)
+	var led0: int = _ledger_balance(_mate)
+	var tr0: int = _box_trace.size()
+	_write("h_pre1", "1")
+	_ok(await _wait_box(WeaponBox.State.ROLLING, 15.0), "host: the client's pull rolls here", "")
+	var hw0: int = _wallet.get_balance()
+	var hl0: int = _ledger_balance(SessionService.HOST_PEER_ID)
+	var hr: Dictionary = await _hold(_box, hs[0], hs[1], 40)
+	_ok(hr["refused"] == "IN_USE" and _wallet.get_balance() == hw0 and _ledger_balance(SessionService.HOST_PEER_ID) == hl0
+			and _box.get_state() == WeaponBox.State.ROLLING, "host: the host's pull while the client's rolls is refused IN USE, nothing paid",
+			"%s prompt '%s' refusal text '%s' wallet %d -> %d ledger %d -> %d" % [_hold_text(hr), _box.get_prompt_text(),
+			_box.get_refusal_text(BuyStation.Refusal.IN_USE), hw0, _wallet.get_balance(), hl0, _ledger_balance(SessionService.HOST_PEER_ID)])
+	_ok(await _wait_box(WeaponBox.State.OFFERING, 30.0), "host: the client's pull offers its gun here", "")
+	var ho: Dictionary = await _hold(_box, hs[0], hs[1], 40)
+	_ok(ho["refused"] == "IN_USE" and _wallet.get_balance() == hw0 and _holder.get_carried_ids() == kit0,
+			"host: the host cannot take the client's gun (IN USE), nothing paid or given",
+			"%s prompt '%s' carried %s" % [_hold_text(ho), _box.get_prompt_text(), _holder.get_carried_ids()])
+	_write("h_offer_tried", "1")
+	await _wait_flag("c_took", 60.0)
+	await _wait_box(WeaponBox.State.IDLE, 15.0)
+	_ok(led0 - _ledger_balance(_mate) == _box.box_data.price and _holder.get_carried_ids() == kit0,
+			"host: the pull took 950 from the client's ledger once; the host's WeaponHolder is unchanged by the take",
+			"ledger %d -> %d carried %s gun given %s" % [led0, _ledger_balance(_mate), _holder.get_carried_ids(), _slot.get_guns_given()])
+	_write("h_result1", "%s\n%s" % [_result_text("sent"), var_to_str(_trace_since(tr0))])
+	_ok(_result_matches(), "host: the host's box played what it decided (matches)", _result_text("shown"))
+	await _wait_flag("c_trace1", 60.0)
+	var ct: Dictionary = str_to_var(_read("c_trace1")) as Dictionary
+	var ht: Dictionary = _trace_since(tr0)
+	var dr: float = absf(float(ct.get("ROLLING", INF)) - float(ht.get("ROLLING", -INF)))
+	var dof: float = absf(float(ct.get("OFFERING", INF)) - float(ht.get("OFFERING", -INF)))
+	_ok(dr <= SAME_TIME and dof <= SAME_TIME, "host: ROLLING and OFFERING started at about the same time on both machines",
+			"ROLLING diff %.3f s OFFERING diff %.3f s (max %.2f); host %s client %s; lead %s" % [dr, dof, SAME_TIME, ht, ct,
+			_slot.get_stats().get("lead_seconds_last", "-")])
+	# Two pulls at once.
+	var hw1: int = _wallet.get_balance()
+	var closes0: int = _slot.get_closes().size()
+	_write("go2", "%.6f" % (_now() + 2.0))
+	await _wait(func() -> bool: return _now() >= float(_read("go2")), 10.0)
+	var h2: Dictionary = await _hold(_box, hs[0], hs[1], 40)
+	await _wait_flag("c_go2", 30.0)
+	var c2: Dictionary = str_to_var(_read("c_go2")) as Dictionary
+	var paid: int = (hw1 - _wallet.get_balance()) + int(c2["paid"])
+	var host_won: bool = bool(h2["bought"])
+	var loser_ok: bool = (c2["refused"] != "" or bool(c2["cancelled"])) if host_won else (h2["refused"] != "" or bool(h2["cancelled"]))
+	_ok(paid == _box.box_data.price and (host_won != bool(c2["bought"])) and loser_ok,
+			"host: two pulls at once: one granted, the other refused, 950 paid once",
+			"host %s paid %d / client %s; slot refusals %s" % [_hold_text(h2), hw1 - _wallet.get_balance(), c2, _slot.get_refusals()])
+	var expired: bool = await _wait(func() -> bool: return _box.get_state() == WeaponBox.State.IDLE and _slot.get_closes().size() > closes0, 40.0)
+	var closes: Array[Dictionary] = _slot.get_closes()
+	_ok(expired and closes[-1]["reason"] == "EXPIRED" and _holder.get_carried_ids() == kit0,
+			"host: the untaken offer closed here (EXPIRED), nobody got the gun", "closes %s carried %s" % [closes.slice(closes0),
+			_holder.get_carried_ids()])
+	_write("h_idle2", "1")
+	# Tier Luck by the host.
+	var tb: SlotUpgradeButton = _box.tier_button
+	var front: Vector3 = -_box.global_basis.z
+	var tf: Vector3 = tb.global_position + front * 1.2
+	tf.y = _box.global_position.y
+	var lv0: int = _tier_level()
+	var h3: Dictionary = await _hold(tb, tf, tb.global_position, 40)
+	var prices: Array = _box.box_data.tier_upgrade.prices
+	_ok(bool(h3["bought"]) and _tier_level() == lv0 + 1 and tb.get_price() == int(prices[lv0 + 1]),
+			"host: Tier Luck bought by the host raised the level here; the button shows the new price",
+			"%s level %d -> %d price %d (prices %s)" % [_hold_text(h3), lv0, _tier_level(), tb.get_price(), prices])
+	_place_local(hs[0])
+	_write("h_luck", "%d %d" % [_tier_level(), tb.get_price()])
+	# The client's next pull reads it.
+	_ok(await _wait_box(WeaponBox.State.ROLLING, 30.0), "host: the client's third pull rolls here", "")
+	var sent: Dictionary = JSON.parse_string(_result_text("sent")) as Dictionary
+	_ok(sent != null and int(sent.get("tier_level", -1)) == _tier_level(), "host: the client's next pull was decided with the new Tier Luck level",
+			"sent %s" % [sent])
+	await _wait_box(WeaponBox.State.IDLE, 40.0)
+	await _wait_flag("c_slot_done", 60.0)
+
+
+func _slot_client() -> void:
+	await _wait_flag("h_ready", 60.0)
+	if _read("h_ready") == "none" or _box == null:
+		return
+	var cs: Array = _box_spot(-0.6)
+	_wallet.earn(3000)
+	await _sleep(0.6)
+	_place_local(cs[0])
+	var w0: int = _wallet.get_balance()
+	var tr0: int = _box_trace.size()
+	_write("c_pre1", "1")
+	await _wait_flag("h_pre1", 30.0)
+	var h1: Dictionary = await _hold(_box, cs[0], cs[1], 40)
+	_ok(bool(h1["bought"]) and _wallet.get_balance() == w0 - _box.box_data.price and _box.get_state() == WeaponBox.State.ROLLING,
+			"client: the pull took 950 from the client's wallet once and rolls", "%s wallet %d -> %d state %s" % [_hold_text(h1), w0,
+			_wallet.get_balance(), WeaponBox.State.keys()[_box.get_state()]])
+	_ok(await _wait_box(WeaponBox.State.OFFERING, 30.0), "client: the pull offers its gun here", "")
+	await _wait_flag("h_offer_tried", 60.0)
+	var ids0: Array[StringName] = _holder.get_carried_ids()
+	var h2: Dictionary = await _hold(_box, cs[0], cs[1], 40)
+	await _sleep(0.3)
+	var given: Array[Dictionary] = _slot.get_guns_given()
+	var gid: StringName = StringName(str(given[-1]["gun"])) if not given.is_empty() else &""
+	_ok(bool(h2["bought"]) and gid != &"" and _holder.carries(gid) and bool(given[-1]["here"]) and _wallet.get_balance() == w0 - _box.box_data.price,
+			"client: only the puller takes the gun: it is in the client's WeaponHolder", "%s given %s carried %s -> %s" % [_hold_text(h2),
+			given, ids0, _holder.get_carried_ids()])
+	var kit1: Array[StringName] = _holder.get_carried_ids()
+	_write("c_took", "1")
+	await _wait_box(WeaponBox.State.IDLE, 15.0)
+	await _wait_flag("h_result1", 60.0)
+	var host_sent: String = _read("h_result1").split("\n")[0]
+	var mine: String = _result_text("shown")
+	var my_sent: String = _result_text("sent")
+	_ok(mine == host_sent and my_sent == host_sent and _result_matches(),
+			"client: the client showed the host's result (grid, tier, gun, grade, lines, levels)", "host %s | shown %s" % [host_sent, mine])
+	_write("c_trace1", var_to_str(_trace_since(tr0)))
+	# Two pulls at once.
+	await _wait_flag("go2", 60.0)
+	var w1: int = _wallet.get_balance()
+	await _wait(func() -> bool: return _now() >= float(_read("go2")), 10.0)
+	var h3: Dictionary = await _hold(_box, cs[0], cs[1], 40)
+	_write("c_go2", var_to_str({"paid": w1 - _wallet.get_balance(), "bought": h3["bought"], "refused": h3["refused"],
+		"cancelled": h3["cancelled"], "events": h3["events"]}))
+	await _wait_flag("h_idle2", 60.0)
+	await _wait_box(WeaponBox.State.IDLE, 10.0)
+	var closes: Array[Dictionary] = _slot.get_closes()
+	_ok(_box.get_state() == WeaponBox.State.IDLE and not closes.is_empty() and closes[-1]["reason"] == "EXPIRED"
+			and _holder.get_carried_ids() == kit1, "client: the untaken offer closed here too, nobody got the gun",
+			"closes %s carried %s" % [closes, _holder.get_carried_ids()])
+	# Tier Luck from the host.
+	await _wait_flag("h_luck", 60.0)
+	var hl: PackedStringArray = _read("h_luck").split(" ")
+	var tb: SlotUpgradeButton = _box.tier_button
+	var got: bool = await _wait(func() -> bool: return _tier_level() == int(hl[0]) and tb.get_price() == int(hl[1]), 2.0)
+	_ok(got, "client: the host's Tier Luck raised the level here and the button shows the new price",
+			"level %d price %d (host %s) luck levels %s" % [_tier_level(), tb.get_price(), hl, _slot.get_luck_levels()])
+	var h4: Dictionary = await _hold(_box, cs[0], cs[1], 40)
+	await _sleep(0.3)
+	var shown: Dictionary = JSON.parse_string(_result_text("shown")) as Dictionary
+	var sent: Dictionary = JSON.parse_string(_result_text("sent")) as Dictionary
+	_ok(bool(h4["bought"]) and shown != null and sent != null and int(shown.get("tier_level", -1)) == int(hl[0])
+			and int(sent.get("tier_level", -1)) == int(hl[0]), "client: the client's next pull read the new Tier Luck level",
+			"%s sent %s shown %s" % [_hold_text(h4), sent, shown])
+	await _wait_box(WeaponBox.State.IDLE, 40.0)
+	_write("c_slot_done", "1")
+
+
+# ---- cards (criterion 5) ---------------------------------------------------------------------------------------
+
+var _opened_t: Array[float] = []
+var _picks_local: Array[Array] = []
+var _released_t: Array[float] = []
+var _closed_t: Array[Array] = []
+var _waves_started: Array[Array] = []
+var _waves_cleared: Array[int] = []
+
+
+func _hook_cards() -> void:
+	_cards.round_opened.connect(func(_r: int, _p: Array[int]) -> void:
+		_opened_t.append(_now())
+		if _press_on_open:
+			_press_on_open = false
+			Input.action_press(ShiftAbility.INPUT_ACTION)
+			Input.action_press(StringName("dose_%s" % _f8_dose))
+			_f8_events.append(["pressed", _now()])
+			_f8_zone = "%s at %.1f bpm" % [HeartRate.Zone.keys()[_game.heart.get_zone()], _game.heart.get_rate()]
+		if _unpin_on_open:
+			_pin_on = false)
+	_cards.round_closed.connect(func(r: int, reason: int) -> void: _closed_t.append([r, reason, _now()]))
+	_game.gate.local_picked.connect(func(c: UpgradeCardData, lv: int, by_timer: bool) -> void:
+		_picks_local.append([String(c.id), lv, by_timer, _now()]))
+	_game.gate.released.connect(func() -> void: _released_t.append(_now()))
+	if _game.spawner != null:
+		_game.spawner.wave_started.connect(func(w: int) -> void: _waves_started.append([w, _now()]))
+		_game.spawner.wave_cleared.connect(func(w: int) -> void: _waves_cleared.append(w))
+
+
+func _clear_wave() -> bool:
+	var n0: int = _waves_cleared.size()
+	var f: Array[int] = [0]
+	return await _wait(func() -> bool:
+		f[0] += 1
+		if f[0] % 15 == 0:
+			_game.debug_kill_enemies()
+		return _waves_cleared.size() > n0, 120.0)
+
+
+func _offer_up() -> bool:
+	var o: UpgradeOffer = _game.gate
+	return o.is_open() and o.is_accepting() and o.get_cards().size() == 3
+
+
+func _levels_of(ids: Array) -> Array[int]:
+	var ru: RunUpgrades = _game.get_node("RunUpgrades") as RunUpgrades
+	var out: Array[int] = []
+	for id: Variant in ids:
+		out.append(ru.get_level(StringName(str(id))))
+	return out
+
+
+func _card_ids() -> Array[String]:
+	var out: Array[String] = []
+	for c: UpgradeCardData in _game.gate.get_cards():
+		out.append(String(c.id))
+	return out
+
+
+## Walk, fire and the interactor at the door, for [param seconds]: [moved m, shots, max hold progress, target seen].
+func _try_act() -> Array:
+	var spot: Array = _find_walk()
+	var moved: float = -1.0
+	if not spot.is_empty():
+		_place_local(spot[0])
+		_player().global_rotation = Vector3(0.0, atan2(-(spot[1] as Vector3).x, -(spot[1] as Vector3).z), 0.0)
+		await _sleep(0.2)
+		var a: Vector3 = _player().global_position
+		Input.action_press(&"move_forward")
+		await _sleep(0.5)
+		Input.action_release(&"move_forward")
+		await _sleep(0.1)
+		moved = _flat(_player().global_position - a).length()
+	var shoot: Dictionary = await _shoot_test()
+	var door: BuyDoor = _game.get_level().get_doors()[0] if not _game.get_level().get_doors().is_empty() else null
+	var prog: float = 0.0
+	var target: bool = false
+	if door != null:
+		var ds: Array = _door_spot(door, 0.0)
+		_face(ds[0], ds[1])
+		_events.clear()
+		_act_event(_interactor.action, true)
+		var t_end: int = Time.get_ticks_msec() + 250
+		while Time.get_ticks_msec() < t_end:
+			await physics_frame
+			_face(ds[0], ds[1])
+			prog = maxf(prog, _interactor.get_hold_progress())
+			target = target or _interactor.get_target() == door
+		_act_event(_interactor.action, false)
+		await _sleep(0.2)
+	return [moved, shoot, prog, target, _events.duplicate()]
+
+
+## Fire through Input.action_press (mouse mode set to CAPTURED first), then WeaponHolder.buffer_fire_press when nothing
+## fired. {shots, mode (read back after the set), path}.
+func _shoot_test() -> Dictionary:
+	var shots: Array[int] = [0]
+	var on_shot: Callable = func(_d: GunData) -> void: shots[0] += 1
+	_holder.shot_fired.connect(on_shot)
+	var gun: Gun = _holder.get_current_gun()
+	gun.magazine = gun.get_magazine_size()
+	var mode0: int = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await _sleep(0.15)
+	var mode: int = Input.mouse_mode
+	Input.action_press(&"fire")
+	await _sleep(0.3)
+	Input.action_release(&"fire")
+	await _sleep(0.1)
+	var path: String = "Input.action_press"
+	if shots[0] == 0:
+		path = "Input.action_press, then WeaponHolder.buffer_fire_press"
+		_holder.buffer_fire_press()
+		await _sleep(0.3)
+	_holder.shot_fired.disconnect(on_shot)
+	Input.mouse_mode = mode0 as Input.MouseMode
+	return {"shots": shots[0], "mode": mode, "path": path}
+
+
+func _shoot_verdict(r: Dictionary, should: bool, check: String) -> void:
+	var detail: String = "%s" % r
+	var captured: bool = int(r["mode"]) == Input.MOUSE_MODE_CAPTURED
+	if int(r["shots"]) == 0 and not captured:
+		_inconclusive(check, "%s; headless: the mouse mode reads back %d, and WeaponHolder fires only while it is captured" % [
+			detail, int(r["mode"])])
+		return
+	_ok((int(r["shots"]) >= 1) == should, check, detail)
+
+
+func _act_event(action: StringName, pressed: bool) -> void:
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = action
+	ev.pressed = pressed
+	ev.strength = 1.0 if pressed else 0.0
+	Input.parse_input_event(ev)
+
+
+func _held_summary() -> String:
+	return "%s" % [_held_rows.map(func(r: Dictionary) -> String: return "%.2f s at %.3f (min %.3f max %.3f)" % [
+		float(r.get("end", _now())) - float(r["start"]), r["rate0"], r["min"], r["max"]])]
+
+
+## Round-hold checks on this machine for the held row [param row] (rate fixed while held; released after the cards close).
+func _check_heart_row(row: Dictionary, closed_t: float, tag: String, min_seconds: float, pin: float = RATE_CARDS) -> void:
+	var span: float = float(row.get("end", _now())) - float(row.get("start", _now()))
+	_ok(not row.is_empty() and float(row["max"]) - float(row["rate0"]) <= HELD_TOL and float(row["rate0"]) - float(row["min"]) <= HELD_TOL
+			and span >= min_seconds and absf(float(row["rate0"]) - pin) < 30.0,
+			"%s: the chooser's heart was held while its cards were up (%s)" % [_side(), tag],
+			"held %.2f s at %.3f (min %.3f max %.3f), CardSync.is_heart_held during it" % [span, float(row.get("rate0", -1.0)),
+			float(row.get("min", -1.0)), float(row.get("max", -1.0))])
+	var rel: float = float(row.get("end", INF)) - closed_t
+	var r0: float = _game.heart.get_rate()
+	await _sleep(1.0)
+	var moved: float = absf(_game.heart.get_rate() - r0)
+	_ok(row.has("end") and rel <= 2.0 and not _cards.is_heart_held() and moved >= DRIFT_MIN,
+			"%s: the heart was released when the cards closed and drifts again (%s)" % [_side(), tag],
+			"released %.3f s after the close; rate %.2f -> %.2f in 1 s" % [rel, r0, _game.heart.get_rate()])
+
+
+func _cards_host() -> void:
+	_hook_cards()
+	var sp: WaveSpawner = _game.spawner
+	_pin_rate = RATE_CARDS
+	_unpin_on_open = true
+	_wallet.earn(1000)
+	sp.start_delay = 0.0
+	sp.start(1)
+	_write("h_cards_ready", "1")
+	# Round 1.
+	if not _ok(await _clear_wave(), "host: wave cleared", ""):
+		return
+	var started0: int = _waves_started.size()
+	var up: bool = await _wait(_offer_up, 10.0)
+	_ok(up and not paused and _cards.is_round_open(), "host: a cleared wave opened the host's own three cards; the tree is not paused",
+			"cards %s paused %s round %s" % [_card_ids(), paused, _cards.get_round()])
+	var host_ids: Array[String] = _card_ids()
+	var lv_before: Array[int] = _levels_of(host_ids)
+	await _wait_flag("c_open1", 20.0)
+	await _sleep(1.0)
+	_ok(_waves_started.size() == started0 and _cards.get_waiting_peers().size() == 2,
+			"host: the host's spawner does not start the next wave while both choose", "waves started %s waiting %s" % [
+			_waves_started.slice(started0), _cards.get_waiting_peers()])
+	_game.gate.pick_index(0)
+	var wt: bool = await _wait(func() -> bool: return _game.gate.get_waiting_text().contains("1 player"), 2.0)
+	_ok(wt and _game.gate.is_local_pick_done(), "host: after its pick the host's screen says it waits for 1 player",
+			"'%s'" % _game.gate.get_waiting_text())
+	_write("h_picked1", "1")
+	await _wait(func() -> bool: return not _cards.is_blocking_input() and not _held_rows.is_empty(), 5.0)
+	var r1: Dictionary = _held_rows[0] if not _held_rows.is_empty() else {}
+	_info("host held rows after its pick: %s" % _held_summary())
+	await _wait_flag("c_locked_done", 60.0)
+	var act: Array = await _try_act()
+	_ok(float(act[0]) >= FREE_MOVE_MIN and float(act[2]) > 0.0,
+			"host: the host (cards closed) can move and buy while the client chooses",
+			"moved %.3f m hold progress %.2f target %s events %s" % [act[0], act[2], act[3], act[4]])
+	_shoot_verdict(act[1], true, "host: the host (cards closed) can shoot while the client chooses")
+	_write("h_free_done", "1")
+	var w_ok: bool = await _wait(func() -> bool: return _waves_started.size() > started0, 30.0)
+	var cpick: PackedStringArray = _read("c_picked1").split(" ") if _has_flag("c_picked1") else PackedStringArray(["", "0"])
+	var lv_after: Array[int] = _levels_of(host_ids)
+	var cid_level_host: int = _levels_of([cpick[0]])[0] if cpick[0] != "" else -1
+	_ok(w_ok and _waves_started[-1][0] == sp.get_wave(), "host: the client's pick started the next wave",
+			"waves %s" % [_waves_started])
+	_ok(lv_after[0] == lv_before[0] + 1 and lv_after[1] == lv_before[1] and lv_after[2] == lv_before[2]
+			and (cpick[0] == host_ids[0] or cid_level_host == _levels_of([cpick[0]])[0]) and (cpick[0] in host_ids or cid_level_host == 0),
+			"host: the picks changed only their own player here (the host's card +1, the client's card not taken here)",
+			"host cards %s levels %s -> %s; client picked %s (level here %d)" % [host_ids, lv_before, lv_after, cpick, cid_level_host])
+	await _check_heart_row(r1, _picks_local[0][3] if not _picks_local.is_empty() else _now(), "round 1, until its pick", 0.5)
+	# Round 2: nobody picks.
+	_pin_rate = RATE_CARDS
+	_pin_on = true
+	await _wait_flag("c_f8_done", 120.0)
+	if not _ok(await _clear_wave(), "host: wave 2 cleared", ""):
+		return
+	var o2: int = 1
+	var p2: int = 1
+	var s2: int = _waves_started.size()
+	var h2: int = 1
+	await _wait(func() -> bool: return _picks_local.size() > p2, 30.0)
+	var timer_pick: Array = _picks_local[p2] if _picks_local.size() > p2 else []
+	var dt: float = float(timer_pick[3]) - _opened_t[o2] if not timer_pick.is_empty() and _opened_t.size() > o2 else INF
+	var tsec: float = _cards.data.pick_timeout_seconds
+	_ok(not timer_pick.is_empty() and bool(timer_pick[2]) and absf(dt - tsec) <= TIMER_TOL,
+			"host: nobody picked: the timer picked a random card here at the data's timer",
+			"picked %s after %.3f s (timer %.1f)" % [timer_pick, dt, tsec])
+	var w2: bool = await _wait(func() -> bool: return _waves_started.size() > s2, 20.0)
+	var wdt: float = float(_waves_started[-1][1]) - float(timer_pick[3]) if w2 and not timer_pick.is_empty() else INF
+	await _wait(func() -> bool: return _released_t.size() > 1, 5.0)
+	var show: float = (_released_t[1] - float(timer_pick[3])) if _released_t.size() > 1 and not timer_pick.is_empty() else INF
+	var wave_limit: float = _game.spawner.data.delay_between_waves + show + WAVE_TOL
+	_info("wave after the timer: %.3f s; limit %.3f s = delay_between_waves %.2f + pick show %.3f + %.1f" % [wdt, wave_limit,
+		_game.spawner.data.delay_between_waves, show, WAVE_TOL])
+	var picks: Array[Dictionary] = _cards.get_picks()
+	_ok(w2 and wdt <= wave_limit and picks.size() == 2 and picks.all(func(p: Dictionary) -> bool: return bool(p["timer"])),
+			"host: after the timer both players had a card and the next wave started",
+			"wave %.3f s after the timer pick; picks %s; close reason %s; round opened -> wave %.3f s" % [wdt, picks,
+			_cards.get_round().get("close_reason", -1), float(_waves_started[-1][1]) - _opened_t[o2] if w2 and _opened_t.size() > o2 else INF])
+	await _wait(func() -> bool: return _held_rows.size() > h2, 5.0)
+	await _check_heart_row(_held_rows[h2] if _held_rows.size() > h2 else {}, float(timer_pick[3]) if not timer_pick.is_empty() else _now(),
+			"round 2, 20 s", 18.0)
+	_write("h_round2_done", "1")
+	# Round 3: the client's heart fails during the round, after the host's pick.
+	await _wait_flag("c_r3_ready", 120.0)
+	_pin_rate = RATE_NORMAL
+	_pin_on = true
+	var fnw0: int = int(_cards.get_stats().get("failed_not_waited", 0))
+	if not _ok(await _clear_wave(), "host: wave 3 cleared", ""):
+		return
+	await _wait(_offer_up, 10.0)
+	var t_open3: float = _opened_t[2] if _opened_t.size() > 2 else _now()
+	_game.gate.pick_index(0)
+	await _wait(func() -> bool: return _game.gate.is_local_pick_done(), 3.0)
+	var w3: Array[int] = _cards.get_waiting_peers()
+	_write("r3_host_picked", "1")
+	var lag3: float = await _lag("c_failed3", func() -> bool: return not _cards.get_waiting_peers().has(_mate), 15.0)
+	var t_drop: float = float(_read("c_failed3").split("\n")[0]) + lag3
+	await _wait(func() -> bool: return not _cards.is_round_open(), 3.0)
+	var c3: Array = _closed_t.filter(func(c: Array) -> bool: return int(c[0]) == 3)
+	var t_close3: float = float(c3[0][2]) if not c3.is_empty() else INF
+	var fnw1: int = int(_cards.get_stats().get("failed_not_waited", 0))
+	_ok(lag3 <= DROP_MAX, "host: a client whose heart failed during the round left the waiting list at once",
+			"%.3f s after its failure (max %.1f); waiting after the host's pick %s" % [lag3, DROP_MAX, w3])
+	_ok(t_close3 - t_drop <= CLOSE_AFTER_DROP and t_close3 - t_open3 <= CLOSE_BEFORE and fnw1 - fnw0 == 1,
+			"host: the round closed once the rest had picked, well before the timer; failed_not_waited +1",
+			"closed %.3f s after the drop, %.3f s after the open (max %.1f / %.1f); reason %s; failed_not_waited %d -> %d" % [
+			t_close3 - t_drop, t_close3 - t_open3, CLOSE_AFTER_DROP, CLOSE_BEFORE, c3[0][1] if not c3.is_empty() else -1, fnw0, fnw1])
+	_write("r3_done", "1")
+	# Round 4: the client's heart failed before the round.
+	await _wait_flag("c_r4_ready", 120.0)
+	var fnw2: int = int(_cards.get_stats().get("failed_not_waited", 0))
+	if not _ok(await _clear_wave(), "host: wave 4 cleared", ""):
+		return
+	var t_open4: float = _opened_t[3] if _opened_t.size() > 3 else _now()
+	var off: bool = await _wait(func() -> bool: return _cards.is_round_open() and not _cards.get_waiting_peers().has(_mate), 2.0)
+	var t_off: float = _now() - t_open4
+	_write("r4_open", "1")
+	_ok(off and t_off <= DROP_MAX and int(_cards.get_stats().get("failed_not_waited", 0)) - fnw2 == 1,
+			"host: a client whose heart failed before the round is not on the waiting list from the start",
+			"off the list %.3f s after the open; round %s; failed_not_waited %d -> %d" % [t_off, _cards.get_round(), fnw2,
+			int(_cards.get_stats().get("failed_not_waited", 0))])
+	await _wait(_offer_up, 10.0)
+	var tp: float = _now()
+	_game.gate.pick_index(0)
+	var c0: int = _closed_t.size()
+	var closed: bool = await _wait(func() -> bool: return not _cards.is_round_open(), 10.0)
+	_ok(closed and _now() - tp <= 3.0, "host: a player whose heart failed is not waited on (the round closed after the host's pick)",
+			"closed %s after %.2f s; round %s" % [closed, _now() - tp, _cards.get_round()])
+	_info("host round closes %s" % [_closed_t.slice(c0)])
+	_write("r4_done", "1")
+	await _wait_flag("c_cards_done", 60.0)
+
+
+func _cards_client() -> void:
+	_hook_cards()
+	_pin_rate = RATE_FAST
+	_unpin_on_open = true
+	await _wait_flag("h_cards_ready", 60.0)
+	_shift = _pc.get_node("ShiftAbility") as ShiftAbility
+	_shift.ability_started.connect(func(_k: StringName) -> void: _f8_events.append(["ability", _now()]))
+	_f8_dose = COFFEE if _inv.get_count(COFFEE) > 0 else CIG
+	if _inv.get_count(_f8_dose) == 0:
+		_inv.add_substance(_f8_dose, 1)
+	_f8_count = _inv.get_count(_f8_dose)
+	_press_on_open = true
+	var up: bool = await _wait(_offer_up, 120.0)
+	var ids: Array[String] = _card_ids()
+	var lv_before: Array[int] = _levels_of(ids)
+	var wt_before: String = _game.gate.get_waiting_text()
+	_ok(up and not paused, "client: the cleared wave opened the client's own three cards; the tree is not paused",
+			"cards %s paused %s waiting '%s'" % [ids, paused, wt_before])
+	_ok(wt_before.contains("1 player"), "client: before anyone picks, the client's screen waits for 1 player (the host)", "'%s'" % wt_before)
+	_write("c_open1", "1")
+	await _wait_flag("h_picked1", 60.0)
+	await _sleep(0.3)
+	_ok(_offer_up() and not _game.gate.is_local_pick_done() and _cards.get_waiting_peers() == [_me] and _cards.is_blocking_input(),
+			"client: after the host's pick the client is still choosing (its cards up, it alone waited on)",
+			"open %s done %s waiting %s text '%s'" % [_offer_up(), _game.gate.is_local_pick_done(), _cards.get_waiting_peers(),
+			_game.gate.get_waiting_text()])
+	var act: Array = await _try_act()
+	_ok(float(act[0]) >= 0.0 and float(act[0]) < LOCK_MOVE_MAX and float(act[2]) == 0.0 and not bool(act[3]),
+			"client: while its cards are up the client cannot move or buy",
+			"moved %.3f m hold progress %.2f target %s events %s" % [act[0], act[2], act[3], act[4]])
+	_shoot_verdict(act[1], false, "client: while its cards are up the client cannot shoot")
+	_write("c_locked_done", "1")
+	await _wait_flag("h_free_done", 60.0)
+	var held_now: bool = _cards.is_heart_held()
+	_game.gate.pick_index(0)
+	_write("c_picked1", "%s 1" % ids[0])
+	await _sleep(1.5)
+	var lv_after: Array[int] = _levels_of(ids)
+	_ok(lv_after[0] == lv_before[0] + 1 and lv_after[1] == lv_before[1] and lv_after[2] == lv_before[2],
+			"client: the client's pick changed only the client's own upgrades", "cards %s levels %s -> %s" % [ids, lv_before, lv_after])
+	_ok(held_now, "client: CardSync.is_heart_held() was true while the client's cards were up", "")
+	await _check_heart_row(_held_rows[0] if not _held_rows.is_empty() else {}, _picks_local[0][3] if not _picks_local.is_empty() else _now(),
+			"round 1, until its pick", 5.0, RATE_FAST)
+	await _f8_after()
+	_write("c_f8_done", "1")
+	# Round 2: nobody picks.
+	_pin_rate = RATE_CARDS
+	_pin_on = true
+	var o2: int = 1
+	var p2: int = 1
+	var h2: int = 1
+	await _wait(func() -> bool: return _opened_t.size() > o2, 120.0)
+	await _wait(func() -> bool: return _picks_local.size() > p2, 30.0)
+	var timer_pick: Array = _picks_local[p2] if _picks_local.size() > p2 else []
+	var dt: float = float(timer_pick[3]) - _opened_t[o2] if not timer_pick.is_empty() and _opened_t.size() > o2 else INF
+	_ok(not timer_pick.is_empty() and bool(timer_pick[2]) and absf(dt - _cards.data.pick_timeout_seconds) <= TIMER_TOL,
+			"client: nobody picked: the timer picked a random card here at the data's timer",
+			"picked %s after %.3f s" % [timer_pick, dt])
+	await _wait(func() -> bool: return _held_rows.size() > h2, 5.0)
+	await _check_heart_row(_held_rows[h2] if _held_rows.size() > h2 else {}, float(timer_pick[3]) if not timer_pick.is_empty() else _now(),
+			"round 2, 20 s", 18.0)
+	await _wait_flag("h_round2_done", 60.0)
+	# Round 3: this heart fails during the round, after the host's pick.
+	_pin_rate = RATE_CARDS
+	_pin_on = true
+	_write("c_r3_ready", "1")
+	var up3: bool = await _wait(_offer_up, 120.0)
+	await _wait_flag("r3_host_picked", 30.0)
+	await _await_watcher("c_failed3")
+	var st0: int = int(_cards.get_stats().get("statuses", 0))
+	_game.heart.process_mode = Node.PROCESS_MODE_INHERIT
+	_pin_rate = 5.0
+	_pin_on = true
+	var failed: bool = await _wait(func() -> bool: return _game.heart.has_ended(), _game.heart.data.pass_out_seconds + 10.0)
+	var tf: float = _now()
+	_pin_on = false
+	_mark("c_failed3", "", tf)
+	var gone: bool = await _wait(func() -> bool: return (int(_cards.get_stats().get("statuses", 0)) > st0
+			and not _cards.get_waiting_peers().has(_me)), STATUS_MAX + 2.0)
+	var st_lag: float = _now() - tf
+	_ok(up3 and failed and gone and st_lag <= STATUS_MAX,
+			"client: its heart failed during the round; the host's STATUS reached it and it is no longer waited on",
+			"failed %s (%s); STATUS after %.3f s (max %.1f); statuses %d -> %d; waiting here %s" % [failed,
+			_game.heart.get_failure_reason(), st_lag, STATUS_MAX, st0, int(_cards.get_stats().get("statuses", 0)),
+			_cards.get_waiting_peers()])
+	await _wait_flag("r3_done", 60.0)
+	# Round 4: this heart failed before the round.
+	_write("c_r4_ready", "1")
+	await _wait_flag("r4_open", 120.0)
+	var ever: Array[bool] = [false]
+	await _wait(func() -> bool:
+		ever[0] = ever[0] or _cards.is_heart_held()
+		return _has_flag("r4_done"), 30.0)
+	_ok(not ever[0], "client: a heart that failed before the cards is not held", "held seen %s round %s" % [ever[0], _cards.get_round()])
+	_write("c_cards_done", "1")
+
+
+## F8: nothing fired between the block's on and off; then the keys work again.
+func _f8_after() -> void:
+	Input.action_release(ShiftAbility.INPUT_ACTION)
+	Input.action_release(StringName("dose_%s" % _f8_dose))
+	var on: float = INF
+	var off: float = INF
+	for row: Array in _block_times:
+		if bool(row[0]) and on == INF:
+			on = float(row[1])
+		elif not bool(row[0]) and on != INF and off == INF:
+			off = float(row[1])
+	var inside: Array = _f8_events.filter(func(e: Array) -> bool: return e[0] != "pressed" and float(e[1]) >= on and float(e[1]) <= off)
+	_ok(on != INF and off != INF and inside.is_empty() and _f8_events.any(func(e: Array) -> bool: return e[0] == "pressed"),
+			"client: Shift and the %s key held from before the cards: no ability and no dose while the cards were up" % _f8_dose,
+			"zone at the press %s; blocked %.3f s; events (relative to the block on) %s" % [_f8_zone, off - on,
+			_f8_events.map(func(e: Array) -> String: return "%s %+.3f" % [e[0], float(e[1]) - on])])
+	_pin_rate = RATE_FAST
+	_pin_on = true
+	await _sleep(0.3)
+	await _wait(func() -> bool: return _shift.get_cooldown_left() <= 0.0 and not _shift.is_active(), 40.0)
+	var a0: int = _f8_events.size()
+	Input.action_press(ShiftAbility.INPUT_ACTION)
+	await _sleep(0.1)
+	Input.action_release(ShiftAbility.INPUT_ACTION)
+	var ab: bool = await _wait(func() -> bool: return _f8_events.slice(a0).any(func(e: Array) -> bool: return e[0] == "ability"), ABILITY_WAIT)
+	var c0: int = _inv.get_count(_f8_dose)
+	if c0 == 0:
+		_inv.add_substance(_f8_dose, 1)
+		c0 = _inv.get_count(_f8_dose)
+	var action: StringName = StringName("dose_%s" % _f8_dose)
+	Input.action_press(action)
+	var dosed: bool = await _wait(func() -> bool: return _inv.get_count(_f8_dose) < c0, DOSE_WAIT)
+	Input.action_release(action)
+	_ok(ab and dosed, "client: after the cards closed, Shift and the %s key work again" % _f8_dose,
+			"zone %s; ability started %s (cooldown %.2f, active %s); %s %d -> %d" % [HeartRate.Zone.keys()[_game.heart.get_zone()],
+			ab, _shift.get_cooldown_left(), _shift.is_active(),
+			_f8_dose, c0, _inv.get_count(_f8_dose)])
+	await _sleep(0.5)
+
+
+# ---- solo --------------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	if not _ok(await _enter_game(), "solo: the game is ready", ""):
+		return
+	if _game.is_wave_held():
+		_game.set_wave_hold(false)
+	await _quiet_level()
+	_pin_rate = RATE_NORMAL
+	_pin_on = true
+	_find_syncs()
+	_ok(_econ == null and _slot == null and _cards == null, "solo: no EconomySync, SlotSync or CardSync",
+			"econ %s slot %s cards %s" % [_econ, _slot, _cards])
+	var level: LevelBase = _game.get_level()
+	_crate = _first(level, "AmmoCrate") as AmmoCrate
+	_box = _first(level, "WeaponBox") as WeaponBox
+	_wallet.reset(5000)
+	_holder.give_gun(load(SMG) as GunData)
+	await _sleep(0.6)
+	var gun: Gun = _holder.get_current_gun()
+	gun.spare = 0
+	var cp: Array = _crate_spot()
+	var h1: Dictionary = await _hold(_crate, cp[0], cp[1], 40)
+	_ok(bool(h1["bought"]) and not bool(h1["asked"]) and _wallet.get_balance() == 4500 and gun.spare == gun.get_max_spare(),
+			"solo: a crate buy works as today (500 taken here, spare filled)", "%s wallet %d" % [_hold_text(h1), _wallet.get_balance()])
+	_holder.switch_to(0)
+	await _sleep(0.4)
+	var bs: Array = _box_spot(0.0)
+	var h2: Dictionary = await _hold(_box, bs[0], bs[1], 40)
+	_ok(bool(h2["bought"]) and _wallet.get_balance() == 3550 and _box.get_state() == WeaponBox.State.ROLLING,
+			"solo: a pull works as today (950 taken, rolling)", "%s wallet %d" % [_hold_text(h2), _wallet.get_balance()])
+	await _wait_box(WeaponBox.State.OFFERING, 30.0)
+	var gid: StringName = _box.get_result().entry.gun.gun_id if _box.get_result() != null else &""
+	var h3: Dictionary = await _hold(_box, bs[0], bs[1], 40)
+	_ok(bool(h3["bought"]) and gid != &"" and _holder.carries(gid), "solo: the take gives the pulled gun as today",
+			"%s gun %s carried %s" % [_hold_text(h3), gid, _holder.get_carried_ids()])
+	await _wait_box(WeaponBox.State.IDLE, 15.0)
+	var door: BuyDoor = level.get_doors()[0]
+	var dsp: Array = _door_spot(door, 0.0)
+	var w0: int = _wallet.get_balance()
+	var h4: Dictionary = await _hold(door, dsp[0], dsp[1], 40)
+	_ok(bool(h4["bought"]) and _wallet.get_balance() == w0 - 750 and door.get_state() != BuyDoor.State.CLOSED
+			and _rs.is_door_open(level.level_id, door.door_id), "solo: a door works as today (750, opening, RunState)",
+			"%s wallet %d -> %d state %s" % [_hold_text(h4), w0, _wallet.get_balance(), BuyDoor.State.keys()[door.get_state()]])
+	# The card offer pauses the tree.
+	_waves_cleared.clear()
+	_game.spawner.wave_cleared.connect(func(w: int) -> void: _waves_cleared.append(w))
+	_game.spawner.start_delay = 0.0
+	_game.spawner.start(1)
+	_ok(await _clear_wave(), "solo: wave cleared", "")
+	var up: bool = await _wait(func() -> bool: return _game.gate.is_open() and _game.gate.is_accepting(), 15.0)
+	_ok(up and paused, "solo: the card offer pauses the tree as today", "open %s paused %s" % [up, paused])
+	_game.gate.pick_index(0)
+	var unp: bool = await _wait(func() -> bool: return not paused, 10.0)
+	_ok(unp, "solo: a pick unpauses the tree", "paused %s" % paused)

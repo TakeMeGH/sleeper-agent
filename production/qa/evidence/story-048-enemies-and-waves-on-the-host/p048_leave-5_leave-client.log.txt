@@ -1,0 +1,12 @@
+PROBE PASS leave-client: client: the host is up | 
+PROBE PASS leave-client: client: joins | 
+ENEMYSYNC client: states at 20 Hz, drawn 150 ms behind
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+ENEMYSYNC level ready: visit 0; 0 stale packet(s) dropped so far {  }
+PROBE PASS leave-client: client: the game and its level are ready | 
+PROBE PASS leave-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+PROBE PASS leave-client: client: puppets are shown mid-wave | 3
+PROBE PASS leave-client: client: the session ended after leaving | 
+PROBE DONE leave-client checks=6 fails=0

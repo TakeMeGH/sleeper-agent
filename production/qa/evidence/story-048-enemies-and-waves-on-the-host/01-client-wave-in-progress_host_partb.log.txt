@@ -1,0 +1,68 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+SHOT host opens: OK
+SESSION player joined: Player 2 (slot 2, id 567232733)
+SESSION run started with 2 player(s)
+SHOT host starts the run: OK
+ENEMYSYNC host: states at 20 Hz, drawn 150 ms behind
+PLAYERS teammate added: Player 2 (slot 2, id 567232733)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+ENEMYSYNC client 567232733 has loaded visit 0
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+PLAYERS anomaly: teammate 567232733 starved: drawn 16.4 ms past the newest snapshot; clock offset 2.7398 -> 2.7912 s
+PLAYERS anomaly: teammate 567232733 starved: drawn 14.7 ms past the newest snapshot; clock offset 3.6083 -> 3.6580 s (+17 more since the last line)
+WaveSpawner: wave 1 sized for 2 players: 9 enemies (solo 6)
+WAVE started 1
+SHOT host wave 1 started, sized for 2 players: 9 enemies
+PLAYERS anomaly: teammate 567232733 starved: drawn 15.2 ms past the newest snapshot; clock offset 4.4671 -> 4.5173 s (+18 more since the last line)
+PLAYERS anomaly: teammate 567232733 starved: drawn 15.1 ms past the newest snapshot; clock offset 5.3736 -> 5.4237 s (+18 more since the last line)
+PLAYERS anomaly: teammate 567232733 starved: drawn 18.1 ms past the newest snapshot; clock offset 6.2690 -> 6.3221 s (+18 more since the last line)
+PLAYERS anomaly: teammate 567232733 starved: drawn 3.2 ms past the newest snapshot; clock offset 7.1163 -> 7.1545 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 15.1 ms past the newest snapshot; clock offset 8.0242 -> 8.0742 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 14.6 ms past the newest snapshot; clock offset 8.9082 -> 8.9578 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 11.2 ms past the newest snapshot; clock offset 9.7618 -> 9.8080 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 1.1 ms past the newest snapshot; clock offset 10.6101 -> 10.6462 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 15.4 ms past the newest snapshot; clock offset 11.4414 -> 11.4918 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 14.9 ms past the newest snapshot; clock offset 12.3243 -> 12.3742 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 11.4 ms past the newest snapshot; clock offset 13.1956 -> 13.2420 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 12.0 ms past the newest snapshot; clock offset 14.0635 -> 14.1106 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 0.6 ms past the newest snapshot; clock offset 14.9580 -> 14.9936 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 19.1 ms past the newest snapshot; clock offset 15.8410 -> 15.8951 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 22.1 ms past the newest snapshot; clock offset 16.6909 -> 16.7480 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 0.5 ms past the newest snapshot; clock offset 17.5742 -> 17.6097 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 16.8 ms past the newest snapshot; clock offset 18.4407 -> 18.4925 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 18.5 ms past the newest snapshot; clock offset 19.2741 -> 19.3276 s (+16 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 17.9 ms past the newest snapshot; clock offset 20.1573 -> 20.2102 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 6.6 ms past the newest snapshot; clock offset 21.0245 -> 21.0661 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+PLAYERS anomaly: teammate 567232733 starved: drawn 1.0 ms past the newest snapshot; clock offset 21.8739 -> 21.9099 s (+18 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 14.9 ms past the newest snapshot; clock offset 22.7405 -> 22.7905 s (+17 more since the last line)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-2.75, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 567232733: 15.00 damage from (-3.04, 0.00, -8.35)
+PLAYERS anomaly: teammate 567232733 starved: drawn 11.5 ms past the newest snapshot; clock offset 23.5942 -> 23.6407 s (+17 more since the last line)
+SHOT host done: wave 1, enemies left 9

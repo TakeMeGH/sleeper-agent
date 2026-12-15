@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_data")
 bar_height_ratio = 0.2
+team_bar_height_ratio = 0.26
 face_path_format = "res://assets/art/ui/hud/hud_face_%d.png"
 icon_path_format = "res://assets/art/ui/hud/hud_icon_%s.png"
 face_danger_steps = PackedFloat32Array(0.25, 0.5, 0.75)

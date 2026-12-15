@@ -1,0 +1,59 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+NAV baked polygons=54 vertices=46
+PROBE wave=1 mix={ &"melee": 6 } total=6 melee_scale=h1.00 s1.00 d1.00
+PROBE wave=2 mix={ &"melee": 8, &"ranged_pistol": 2 } total=10 melee_scale=h1.10 s1.03 d1.10
+PROBE wave=3 mix={ &"melee": 10, &"ranged_pistol": 3, &"ranged_shotgun": 1 } total=14 melee_scale=h1.20 s1.06 d1.20
+PROBE wave=4 mix={ &"boss": 1, &"melee": 4, &"ranged_pistol": 1, &"ranged_shotgun": 1 } total=7 melee_scale=h1.30 s1.09 d1.30
+PROBE wave=5 mix={ &"melee": 14, &"ranged_pistol": 5, &"ranged_shotgun": 3, &"ranged_smg": 1 } total=23 melee_scale=h1.40 s1.12 d1.40
+PROBE wave=6 mix={ &"melee": 16, &"ranged_pistol": 6, &"ranged_shotgun": 4, &"ranged_smg": 2 } total=28 melee_scale=h1.50 s1.15 d1.50
+PROBE wave=7 mix={ &"melee": 18, &"ranged_pistol": 6, &"ranged_shotgun": 4, &"ranged_smg": 3 } total=31 melee_scale=h1.60 s1.18 d1.60
+PROBE wave=8 mix={ &"boss": 1, &"melee": 4, &"ranged_pistol": 1, &"ranged_shotgun": 1 } total=7 melee_scale=h1.70 s1.21 d1.70
+PROBE boss start health=600.0 armour=300.0 plates=5
+PROBE boss hit40 #1 health 600.0->588.0 armour 300.0->272.0 broken=false plates=5
+PROBE boss hit40 #2 health 588.0->576.0 armour 272.0->244.0 broken=false plates=5
+PROBE boss hit40 #11 health 480.0->460.0 armour 20.0->0.0 broken=true plates=0
+PROBE boss after break hit40 health 460.0->420.0 (full damage=true)
+PROBE boss plates after break=0
+PROBE pushback dir=(8,0,0) knockback=(4.8, 0.0, 0.0) health=49.0/50.0
+PROBE kill: dead=true enemy_killed=1 left 2->1 events=[1] runstate.enemies_left=1
+PROBE roll melee rolls(0.1,0.1,0.1,0.1)=[&"coffee"] rolls(0.9,0.9,0.9,0.9)=[] rolls(0.2,0.9,0.4,0.8)=[&"cigarette"]
+PROBE roll boss=[&"coffee", &"coffee", &"cigarette", &"cigarette", &"max_ammo"]
+PROBE pickup smg collect=false substance -1->-1 ammo_changed=[]
+PROBE pickup shotgun collect=false substance -1->-1 ammo_changed=[]
+PROBE pickup coffee collect=true substance 7->8 ammo_changed=[]
+PROBE pickup cigarette collect=true substance 3->4 ammo_changed=[]
+PROBE boss death drops spawned=[&"smg", &"shotgun", &"coffee", &"coffee", &"coffee", &"cigarette", &"cigarette"]
+SCRIPT ERROR: Invalid access to property or key 'kind' on a base object of type 'Nil'.
+          at: _new_enemy (res://src/waves/wave_spawner.gd:269)
+          GDScript backtrace (most recent call first):
+              [0] _new_enemy (res://src/waves/wave_spawner.gd:269)
+              [1] spawn_enemy (res://src/waves/wave_spawner.gd:236)
+              [2] _run (res://.scratch/probes/p008_script.gd:96)
+              [3] _frames (res://.scratch/probes/p008_script.gd:22)
+SCRIPT ERROR: Invalid access to property or key 'id' on a base object of type 'Nil'.
+          at: WaveSpawner.spawn_enemy (res://src/waves/wave_spawner.gd:237)
+          GDScript backtrace (most recent call first):
+              [0] spawn_enemy (res://src/waves/wave_spawner.gd:237)
+              [1] _run (res://.scratch/probes/p008_script.gd:96)
+              [2] _frames (res://.scratch/probes/p008_script.gd:22)
+SCRIPT ERROR: Invalid access to property or key 'kind' on a base object of type 'Nil'.
+          at: _new_enemy (res://src/waves/wave_spawner.gd:269)
+          GDScript backtrace (most recent call first):
+              [0] _new_enemy (res://src/waves/wave_spawner.gd:269)
+              [1] spawn_enemy (res://src/waves/wave_spawner.gd:236)
+              [2] _run (res://.scratch/probes/p008_script.gd:97)
+              [3] _frames (res://.scratch/probes/p008_script.gd:22)
+SCRIPT ERROR: Invalid access to property or key 'id' on a base object of type 'Nil'.
+          at: WaveSpawner.spawn_enemy (res://src/waves/wave_spawner.gd:237)
+          GDScript backtrace (most recent call first):
+              [0] spawn_enemy (res://src/waves/wave_spawner.gd:237)
+              [1] _run (res://.scratch/probes/p008_script.gd:97)
+              [2] _frames (res://.scratch/probes/p008_script.gd:22)
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_line_of_fire' in base 'Nil'.
+          at: _run (res://.scratch/probes/p008_script.gd:99)
+          GDScript backtrace (most recent call first):
+              [0] _run (res://.scratch/probes/p008_script.gd:99)
+              [1] _frames (res://.scratch/probes/p008_script.gd:22)

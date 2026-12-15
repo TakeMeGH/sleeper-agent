@@ -1,0 +1,34 @@
+== scenario hits run s053final: PASS=25 FAIL=0 script-errors=0
+PROBE DONE hits-client checks=11 fails=0
+PROBE PASS hits-client: client: the host is up | 
+PROBE PASS hits-client: client: joins | 
+PROBE PASS hits-client: client: the game is ready | 
+PROBE PASS hits-client: client: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1528264941 mate 1
+PROBE PASS hits-client: client: no heart has failed (before phase A) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-client: client: no heart has failed (after phase A) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-client: client: each hit (3 enemy bullets, 1 melee swing) lowered this heart by damage x bpm_per_damage, the heart beating at each | want damages [6.0, 6.0, 6.0, 15.0] x 1.00; taken [damage, drop, heart ended] [[6.0, 6.0, false], [6.0, 6.0, false], [6.0, 6.0, false], [15.0, 15.0, false]]
+PROBE PASS hits-client: client: no heart has failed (before phase B) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-client: client: no heart has failed (after phase B) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-client: client: the client's heart did not move for the host's hits | hit_taken [] largest step down 0.050 bpm
+PROBE PASS hits-client: client: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO hits-client: pss stats { "states_sent": 152, "states_sent_reliable": 0, "packets_sent": 152, "send_failed": 0, "states_received": 153, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "failures_not_loaded": 0, "sent_bytes": 4408, "received_bytes": 4437, "teammates": 1 }
+PROBE INFO hits-client: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 0, "catch_up_pickups": 0, "carry_received": 0, "spawns_received": 1, "copies_shown": 1, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 1, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 1, "queued": 0, "sent_bytes": 10, "received_bytes": 31 }
+PROBE DONE hits-host checks=14 fails=0
+PROBE PASS hits-host: host opens a session | 
+PROBE PASS hits-host: a client joins | 
+PROBE PASS hits-host: the host starts the run | 
+PROBE PASS hits-host: host: the game is ready | 
+PROBE PASS hits-host: host: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1 mate 1528264941
+PROBE PASS hits-host: host: a clear 10 m line for the enemy shots | 
+PROBE PASS hits-host: host: no heart has failed (before phase A) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-host: host: no heart has failed (after phase A) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-host: host: 3 enemy bullets struck the client's body here and a melee swing landed on it (HIT) | placed true struck [6.0, 6.0, 6.0] swung [15.0] melee damage 15.00
+PROBE PASS hits-host: host: the host's heart did not move for the client's hits | hit_taken [] largest step down 0.050 bpm
+PROBE PASS hits-host: host: no heart has failed (before phase B) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE PASS hits-host: host: no heart has failed (after phase B) | own ended false rate 80.0; teammate failed false; host failures []
+PROBE INFO hits-host: host phase B: hit_taken [[6.0, 6.0, false], [6.0, 6.0, false], [6.0, 6.0, false], [15.0, 15.0, false]] (melee damage 15.00)
+PROBE PASS hits-host: host: each hit (3 enemy bullets, 1 melee swing) lowered this heart by damage x bpm_per_damage, the heart beating at each | want damages [6.0, 6.0, 6.0, 15.0] x 1.00; taken [damage, drop, heart ended] [[6.0, 6.0, false], [6.0, 6.0, false], [6.0, 6.0, false], [15.0, 15.0, false]]
+PROBE PASS hits-host: host: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO hits-host: pss stats { "states_sent": 153, "states_sent_reliable": 0, "packets_sent": 153, "send_failed": 0, "states_received": 152, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "failures_not_loaded": 0, "sent_bytes": 4437, "received_bytes": 4408, "teammates": 1 }
+PROBE INFO hits-host: pks stats { "spawned": 1, "spawns_sent": 1, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 1, "catch_up_pickups": 0, "carry_received": 1, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 0, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 1, "queued": 0, "sent_bytes": 31, "received_bytes": 10 }
+== errors.txt:

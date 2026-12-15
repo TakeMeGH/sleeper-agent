@@ -10,6 +10,8 @@ extends Node3D
 ## Node layout: DropPickup (resting point) > Visual (bob) > Spin (turn) > model; Visual > Glow.
 ## Story 037: inside a slow-motion zone its bob, spin, blink and lifetime run at the zone's time (TimeZones, asked once
 ## per physics frame); collecting it is never slowed (the player is).
+## Story 051 (online, PickupSync): the host decides who takes it. A host pickup is net_decided (PickupSync tests every
+## player and calls collect, or offers it to a teammate); a client's copy (spawn_copy) only shows. Solo is unchanged.
 
 signal collected(kind: StringName)
 ## Emitted when a Max Ammo is collected: filled maps slot (int) to the rounds added there (int).
@@ -35,6 +37,18 @@ var _player: Node3D
 ## Max Ammo extras: the light, the pillar (both blink with the case) and the vanishing puff's origin.
 var _max_light: OmniLight3D
 var _max_pillar: MeshInstance3D
+## Story 051 (online): the stream id of this pickup (PickupSync; 0 in solo).
+var net_id: int = 0
+## Story 051 (online): PickupSync decides who takes this pickup; it never collects by itself. False in solo.
+var net_decided: bool = false
+## Story 051: a client's copy of a host pickup (spawn_copy). It goes on the host's REMOVE, or by itself net_expiry_grace
+## seconds after its lifetime should that never come.
+var net_copy: bool = false
+## Story 051: seconds (the pickup's own time) a client's copy outlives its lifetime waiting for the host's REMOVE.
+var net_expiry_grace: float = 0.0
+## Story 051 (host): true while PickupSync has offered it to a teammate; it neither expires nor falls to the cap until
+## the answer. False in solo.
+var expiry_held: bool = false
 
 
 ## Creates a pickup of the given kind over world_position under parent: snapped to the floor below (or
@@ -47,6 +61,35 @@ static func spawn(parent: Node, pickup_kind: StringName, world_position: Vector3
 	pickup.global_position = pickup._snap_to_floor(world_position) + Vector3(0.0, drop_data.hover_height, 0.0)
 	pickup._enforce_cap()
 	return pickup
+
+
+## Story 051 (a client, PickupSync): a copy of the host's pickup [param id] at the host's resting point (no floor probe:
+## the host already snapped it; no cap: the host's REMOVE takes an evicted one), [param age] seconds old so its bob,
+## spin and blink match the host's. It never collects (net_decided) and outlives its lifetime by [param expiry_grace]
+## seconds waiting for the host's REMOVE.
+static func spawn_copy(parent: Node, pickup_kind: StringName, rest_position: Vector3, drop_data: DropData, id: int,
+		age: float, expiry_grace: float) -> DropPickup:
+	var pickup: DropPickup = DropPickup.new()
+	pickup.kind = pickup_kind
+	pickup._data = drop_data
+	pickup.net_id = id
+	pickup.net_decided = true
+	pickup.net_copy = true
+	pickup.net_expiry_grace = maxf(expiry_grace, 0.0)
+	pickup._age = maxf(age, 0.0)
+	parent.add_child(pickup)
+	pickup.global_position = rest_position
+	return pickup
+
+
+## True for an ammo kind (the general &"ammo", or the legacy smg/shotgun kinds).
+static func kind_is_ammo(pickup_kind: StringName) -> bool:
+	return pickup_kind == &"ammo" or pickup_kind == &"smg" or pickup_kind == &"shotgun"
+
+
+## True for the Max Ammo power-up kind (story 034).
+static func kind_is_max_ammo(pickup_kind: StringName) -> bool:
+	return pickup_kind == &"max_ammo"
 
 
 ## True for ammo pickups (the general &"ammo", or the legacy smg/shotgun kinds).
@@ -79,6 +122,11 @@ func get_rest_position() -> Vector3:
 	return global_position
 
 
+## The look and reach values this pickup uses.
+func get_drop_data() -> DropData:
+	return _data
+
+
 func _ready() -> void:
 	add_to_group(GROUP_MAX_AMMO if is_max_ammo() else (GROUP_AMMO if is_ammo() else GROUP_DOSE))
 	_build_visual()
@@ -89,12 +137,16 @@ func _physics_process(delta: float) -> void:
 	if _time_zones == null or not is_instance_valid(_time_zones):
 		_time_zones = TimeZones.find_for(self)
 	_age += delta * (1.0 if _time_zones == null else _time_zones.time_scale_at(global_position))
-	if _age >= _data.get_lifetime(kind):
+	if _age >= _data.get_lifetime(kind) + (net_expiry_grace if net_copy else 0.0) and not expiry_held:
 		set_physics_process(false)
 		if is_max_ammo():
 			_vanish_effects()
 		expired.emit(kind)
 		queue_free()
+		return
+	if net_decided:
+		# Story 051: online, PickupSync decides who takes it (host) or this copy only shows (client).
+		_present()
 		return
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as Node3D
@@ -111,25 +163,9 @@ func _physics_process(delta: float) -> void:
 
 ## Gives the pickup to the player. Returns false (pickup stays) when nothing could be added, for example full inventory.
 func collect(player: Node) -> bool:
-	var added: int = 0
-	var filled: Dictionary = {}
-	if is_max_ammo():
-		var max_holder: WeaponHolder = player.get("weapon_holder") as WeaponHolder
-		if max_holder != null:
-			filled = max_holder.fill_all_spare()
-			for slot_amount: Variant in filled.values():
-				added += slot_amount as int
-	elif is_ammo():
-		var holder: WeaponHolder = player.get("weapon_holder") as WeaponHolder
-		if holder != null:
-			if kind == &"ammo":
-				added = holder.add_general_ammo()
-			else:
-				added = holder.add_spare_ammo(kind, _data.smg_rounds if kind == &"smg" else _data.shotgun_rounds)
-	else:
-		var inventory: SubstanceInventory = player.get_node_or_null("SubstanceInventory") as SubstanceInventory
-		if inventory != null:
-			added = inventory.add_substance(kind, _data.dose_amount)
+	var result: Dictionary = add_kind_to(player, kind, _data)
+	var added: int = int(result["added"])
+	var filled: Dictionary = result["filled"] as Dictionary
 	if added <= 0:
 		return false
 	_play_pickup_sound()
@@ -143,6 +179,68 @@ func collect(player: Node) -> bool:
 	remove_from_group(GROUP_DOSE)
 	queue_free()
 	return true
+
+
+## Adds one pickup of [param pickup_kind] to [param player]'s own kit, as collecting it does (story 051: also a client's
+## own player, told by the host): Max Ammo fills every carried non-pistol gun, ammo adds the general share (or the
+## legacy smg/shotgun rounds), a dose adds dose_amount within the inventory's limit. Returns {added: int (rounds or
+## doses added; 0 = nothing fit), filled: Dictionary (Max Ammo: slot -> rounds added)}. No sound, no banner.
+static func add_kind_to(player: Node, pickup_kind: StringName, drop_data: DropData) -> Dictionary:
+	var added: int = 0
+	var filled: Dictionary = {}
+	if player == null or drop_data == null:
+		return {"added": added, "filled": filled}
+	if kind_is_max_ammo(pickup_kind):
+		var max_holder: WeaponHolder = player.get("weapon_holder") as WeaponHolder
+		if max_holder != null:
+			filled = max_holder.fill_all_spare()
+			for slot_amount: Variant in filled.values():
+				added += slot_amount as int
+	elif kind_is_ammo(pickup_kind):
+		var holder: WeaponHolder = player.get("weapon_holder") as WeaponHolder
+		if holder != null:
+			if pickup_kind == &"ammo":
+				added = holder.add_general_ammo()
+			else:
+				added = holder.add_spare_ammo(pickup_kind,
+						drop_data.smg_rounds if pickup_kind == &"smg" else drop_data.shotgun_rounds)
+	else:
+		var inventory: SubstanceInventory = player.get_node_or_null("SubstanceInventory") as SubstanceInventory
+		if inventory != null:
+			added = inventory.add_substance(pickup_kind, drop_data.dose_amount)
+	return {"added": added, "filled": filled}
+
+
+## Story 051 (PickupSync): takes this pickup off the ground without collecting it: out of its groups, no more frames,
+## freed. With [param vanish] a Max Ammo plays its expiry fizzle and puff where it was (the host's expiry, drawn here).
+func remove_from_ground(vanish: bool) -> void:
+	set_physics_process(false)
+	if vanish and is_max_ammo() and _visual != null:
+		_vanish_effects()
+	remove_from_group(GROUP_MAX_AMMO)
+	remove_from_group(GROUP_AMMO)
+	remove_from_group(GROUP_DOSE)
+	queue_free()
+
+
+## Story 051: plays this pickup's pickup sound at its resting point in 3D (a teammate took it, so it is not this
+## player's own sound); [param unit_size] and [param max_distance] as AudioStreamPlayer3D's.
+func play_pickup_sound_at_rest(unit_size: float, max_distance: float) -> void:
+	var stream: AudioStream = _data.get_pickup_sound(kind)
+	var host: Node = get_parent()
+	if stream == null or host == null:
+		return
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.name = "PickupSound"
+	voice.stream = stream
+	voice.bus = _data.pickup_sound_bus
+	voice.volume_db = linear_to_db(maxf(_data.get_pickup_volume(kind), 0.0001))
+	voice.unit_size = unit_size
+	voice.max_distance = max_distance
+	host.add_child(voice)
+	voice.global_position = global_position
+	voice.finished.connect(voice.queue_free)
+	voice.play()
 
 
 # The per-frame look (Unity DoseDrops.Present / AmmoDrops.Present): bob, spin, blink.
@@ -182,15 +280,22 @@ func _snap_to_floor(position_over_floor: Vector3) -> Vector3:
 
 
 func _play_pickup_sound() -> void:
-	var stream: AudioStream = _data.get_pickup_sound(kind)
-	var host: Node = get_parent()
-	if stream == null or host == null:
+	play_pickup_sound_on(get_parent(), kind, _data)
+
+
+## The flat (non-spatial) pickup sound of [param pickup_kind] under [param host], as collecting plays it (for Max Ammo
+## the sting). Story 051: also the taker's machine, and every machine for a Max Ammo.
+static func play_pickup_sound_on(host: Node, pickup_kind: StringName, drop_data: DropData) -> void:
+	if host == null or drop_data == null:
+		return
+	var stream: AudioStream = drop_data.get_pickup_sound(pickup_kind)
+	if stream == null:
 		return
 	var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 	voice.name = "PickupSound"
 	voice.stream = stream
-	voice.bus = _data.pickup_sound_bus
-	voice.volume_db = linear_to_db(maxf(_data.get_pickup_volume(kind), 0.0001))
+	voice.bus = drop_data.pickup_sound_bus
+	voice.volume_db = linear_to_db(maxf(drop_data.get_pickup_volume(pickup_kind), 0.0001))
 	host.add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()
@@ -206,7 +311,7 @@ func _enforce_cap() -> void:
 		var oldest: DropPickup = null
 		for m: Node in members:
 			var p: DropPickup = m as DropPickup
-			if p != null and (oldest == null or p._age > oldest._age):
+			if p != null and not p.expiry_held and (oldest == null or p._age > oldest._age):
 				oldest = p
 		if oldest == null:
 			break
@@ -375,31 +480,36 @@ func _box(size: Vector3, color: Color, emission_energy: float) -> MeshInstance3D
 
 # The big centred "MAX AMMO" banner: its own CanvasLayer under the pickup's parent, punching in then fading out.
 func _show_max_ammo_banner() -> void:
-	var host: Node = get_parent()
-	if host == null:
+	show_max_ammo_banner_on(get_parent(), _data)
+
+
+## The big centred "MAX AMMO" banner as its own CanvasLayer under [param host], punching in then fading out. Story 051
+## (D5): every machine shows it when anyone takes a Max Ammo.
+static func show_max_ammo_banner_on(host: Node, drop_data: DropData) -> void:
+	if host == null or drop_data == null or not host.is_inside_tree():
 		return
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.name = "MaxAmmoBanner"
-	layer.layer = _data.max_ammo_banner_layer
+	layer.layer = drop_data.max_ammo_banner_layer
 	var label: Label = Label.new()
-	label.text = _data.max_ammo_banner_text
+	label.text = drop_data.max_ammo_banner_text
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
-	label.add_theme_font_size_override(&"font_size", roundi(viewport_size.y * _data.max_ammo_banner_size_ratio))
-	label.add_theme_color_override(&"font_color", _data.max_ammo_banner_color)
-	label.add_theme_color_override(&"font_outline_color", _data.max_ammo_banner_outline_color)
-	label.add_theme_constant_override(&"outline_size", _data.max_ammo_banner_outline)
+	var viewport_size: Vector2 = host.get_viewport().get_visible_rect().size
+	label.add_theme_font_size_override(&"font_size", roundi(viewport_size.y * drop_data.max_ammo_banner_size_ratio))
+	label.add_theme_color_override(&"font_color", drop_data.max_ammo_banner_color)
+	label.add_theme_color_override(&"font_outline_color", drop_data.max_ammo_banner_outline_color)
+	label.add_theme_constant_override(&"outline_size", drop_data.max_ammo_banner_outline)
 	label.pivot_offset = viewport_size * 0.5
-	label.scale = Vector2.ONE * _data.max_ammo_banner_punch_scale
+	label.scale = Vector2.ONE * drop_data.max_ammo_banner_punch_scale
 	layer.add_child(label)
 	host.add_child(layer)
 	var tween: Tween = label.create_tween()
-	tween.tween_property(label, "scale", Vector2.ONE, _data.max_ammo_banner_punch_seconds)
-	tween.tween_interval(maxf(_data.max_ammo_banner_seconds - _data.max_ammo_banner_punch_seconds, 0.0))
-	tween.tween_property(label, "modulate:a", 0.0, _data.max_ammo_banner_fade_seconds)
+	tween.tween_property(label, "scale", Vector2.ONE, drop_data.max_ammo_banner_punch_seconds)
+	tween.tween_interval(maxf(drop_data.max_ammo_banner_seconds - drop_data.max_ammo_banner_punch_seconds, 0.0))
+	tween.tween_property(label, "modulate:a", 0.0, drop_data.max_ammo_banner_fade_seconds)
 	tween.tween_callback(layer.queue_free)
 
 

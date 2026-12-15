@@ -1,0 +1,43 @@
+== scenario time run sf054: PASS=32 FAIL=0 script-errors=0
+PROBE DONE time-client checks=16 fails=0
+PROBE PASS time-client: client: the host is up | 
+PROBE PASS time-client: client: joins | 
+PROBE PASS time-client: client: the game is ready | 
+PROBE PASS time-client: client: told where to stand | 
+PROBE INFO time-client: client: puppet melee_1:<CharacterBody3D#240534948882> at (-0.571326, 0.000918, -7.842669), aiming at 0.000000 1.467401 -8.160000 from (3.901261, 0.000943, 0.78109)
+PROBE INFO time-client: client: shot_hit ["melee_1:<CharacterBody3D#240534948882> at (-0.387166, 1.217389, -7.487584) killed true"]; shot stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 1, "handovers": 1, "handover_lateral_max": 0.0, "handover_seconds_max": 0.016307, "results": 1, "landed": 1, "refused": 0, "timed_out": 0, "impacts_drawn": 0, "struck_applied": 0, "drawn_shots": 0, "ends": 1, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 0, "loadout_resends": 1, "pending": 0, "pending_grenades": 0, "received_bytes": 157 }
+PROBE PASS time-client: client: its shots killed the enemy | 1 shots
+PROBE PASS time-client: client: the killer's own view held still for its hitstop (PlayerTime multiplier and view scale < 1) | min multiplier 0.050
+PROBE PASS time-client: client: ShiftAbility.get_view_time_scale < 1 during it | min 0.050 over 3 rows
+PROBE PASS time-client: client: the world goes on during it (the walker keeps stepping here) | walker median step 0.0582 m before, 0.0579 m during (3 rows)
+PROBE PASS time-client: client: a clear straight run for the superspeed walks (props included) | 
+PROBE INFO time-client: superspeed run: 15.0 m clear along (-1.0, 0.0, 0.0) from (7.411301, 0.267401, 0.78109), walks of 1.12 s
+PROBE INFO time-client: walk: 7.367 m in 1.1 s along (-1.0, 0.0, 0.0) (input_locked was false)
+PROBE PASS time-client: client: superspeed started | superspeed
+PROBE INFO time-client: walk: 13.260 m in 1.1 s along (-1.0, 0.0, 0.0) (input_locked was false)
+PROBE PASS time-client: client: its player runs at the superspeed speed (x1.80) | 11.712 m/s under superspeed, 6.493 m/s before: x1.8038
+PROBE PASS time-client: client: the walker's puppet steps as before during its superspeed | 0.0584 m before, 0.0583 m during
+PROBE PASS time-client: client: its bullet under superspeed flies at shot.speed | per-frame travel / shot.speed = 1.0000 over 7 frames (shot.speed 120.0)
+PROBE PASS time-client: client: Engine.time_scale is exactly 1.0 on every physics frame | max |scale - 1| 0.000000 over 714 frames
+PROBE PASS time-client: client: WorldTimeScale wrote nothing online (D7) | { "writes": 0, "online_writes": 0, "refused": 0, "last_source": &"", "time_scale": 1.0 }
+PROBE PASS time-client: client: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0 }
+PROBE DONE time-host checks=16 fails=0
+PROBE PASS time-host: host opens a session | 
+PROBE PASS time-host: a client joins | 
+PROBE PASS time-host: the host starts the run | 
+PROBE PASS time-host: host: the game is ready | 
+PROBE PASS time-host: host: a clear line | 
+PROBE INFO time-host: host: e1 damaged 25.00, 0.00 left
+PROBE INFO time-host: host: after the client's shots: e1 alive false, health -24.0, at (-0.602834, 0.000918, -7.903419); the client's RemotePlayer at (3.901261, 0.000943, 0.78109) (line start (3.901261, 0.267401, 0.78109)); shot stats { "requests": 1, "accepted": 1, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 1, "ends_sent": 1, "impacts_sent": 1, "results_sent": 1, "landed_sent": 1, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 1, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 1, "loadout_resends": 0, "pending": 0, "pending_grenades": 0, "received_bytes": 85 }
+PROBE PASS time-host: host: the client's kill happened here | 
+PROBE PASS time-host: host: a client's kill gives the host no hitstop | min multiplier 1.000
+PROBE PASS time-host: host: its own shot killed its enemy | 1 shots
+PROBE PASS time-host: host: the killer's own view held still for its hitstop (PlayerTime multiplier and view scale < 1) | min multiplier 0.050
+PROBE PASS time-host: host: ShiftAbility.get_view_time_scale < 1 during it | min 0.050 over 6 rows
+PROBE PASS time-host: host: the world goes on during it (the walker keeps stepping here) | walker median step 0.0583 m before, 0.0583 m during (6 rows)
+PROBE PASS time-host: host: the client's RemotePlayer runs at the superspeed speed (x1.80) | 11.703 m/s under superspeed, 6.530 m/s before: x1.7921
+PROBE PASS time-host: host: the walker's step is unchanged by the client's superspeed | 0.0583 m before, 0.0583 m during
+PROBE PASS time-host: host: Engine.time_scale is exactly 1.0 on every physics frame | max |scale - 1| 0.000000 over 719 frames
+PROBE PASS time-host: host: WorldTimeScale wrote nothing online (D7) | { "writes": 0, "online_writes": 0, "refused": 0, "last_source": &"", "time_scale": 1.0 }
+PROBE PASS time-host: host: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "prop_hash_mismatches": 0 }
+== errors.txt:

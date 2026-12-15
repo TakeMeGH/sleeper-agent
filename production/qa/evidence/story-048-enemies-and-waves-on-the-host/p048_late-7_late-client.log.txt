@@ -1,0 +1,26 @@
+PROBE PASS late-client: client: the host is up | 
+PROBE PASS late-client: client: joins | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS late-client: client: the game and its level are ready | 
+PROBE PASS late-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+ENEMYSYNC travel received: level 1 visit 1
+ENEMYSYNC anomaly: a WAVE packet for visit 0 was dropped (this machine has loaded visit -1)
+ENEMYSYNC anomaly: a WAVE packet for visit 1 was dropped (this machine has loaded visit -1) (+1 more since the last line)
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=1
+ENEMYSYNC level ready: visit 1; 5 stale packet(s) dropped so far { "WAVE": 4, "DOOR": 1 }
+ENEMYSYNC probe: LEVEL_READY for visit 1 dropped on purpose
+WAVE started 4
+PROBE PASS late-client: client: the host finished the plaza's first wave | 
+PROBE INFO late-client: client stream stats { &"bytes": 25165, &"records": 1012, &"unknown_records": 0, &"spawns": 14, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 11, &"stale": 5, &"stale_by_kind": { "WAVE": 4, "DOOR": 1 }, &"ready_visit": 1, &"catch_up_known": 1, &"level_ready_sends": 1, &"level_ready_dropped": 1 }
+PROBE PASS late-client: client: its first plaza LEVEL_READY was dropped and the resend got through | dropped 1, sent 1 for visit 1
+PROBE INFO late-client: stale packets dropped while loading: 5 { "WAVE": 4, "DOOR": 1 }
+PROBE PASS late-client: client: every enemy living on the host at the catch-up appears exactly once | 1 caught up, 0 not exactly once
+PROBE PASS late-client: client: every plaza enemy (caught up and later) appears exactly once | host 11, client 11, missing 0 [], duplicates 0, extra 0; catch-up spawns already known 1
+PROBE PASS late-client: client: the doors open on the host at the catch-up open here | host had 1 open at the catch-up; 4 door opens here since the plaza loaded
+PROBE PASS late-client: client: the wave counter matches the host's | client 4, host 4
+PROBE DONE late-client checks=10 fails=0
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 4 resources still in use at exit (run with --verbose for details).

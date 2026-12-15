@@ -3,6 +3,14 @@ extends CanvasLayer
 ## Results screen shown over the frozen game when the run ends: how it ended, time survived, wave, kills,
 ## session best, and a PLAY AGAIN button (or the `restart_run` action). Runs in PROCESS_MODE_ALWAYS so it
 ## works while the tree is paused.
+##
+## Online (story 053): set_team_results() before the shared run end turns the same panel into the team results: the
+## online title, time and wave as solo, then RunEndTeamPanel (one row per player, the host's Restart and Menu or a
+## client's "Waiting for the host" and Leave). Those choices only emit restart_chosen, menu_chosen and leave_chosen;
+## the session acts on them, the screen never reloads online. Solo never calls it, so nothing above changes.
+
+## Group the screen joins, so online code can find it.
+const GROUP: StringName = &"run_end_screen"
 
 ## Emitted the moment the run ends, before the optional delay (story 018 plays its collapse/fade sequence
 ## between this and `results_shown`; raise `RunEndData.show_delay_seconds` to make room for it).
@@ -11,6 +19,12 @@ signal run_end_requested(reason: StringName)
 signal results_shown(reason: StringName)
 ## Emitted just before the run scene reloads.
 signal restart_started
+## Online (story 053): the host chose Restart on the team results (after the restart input guard).
+signal restart_chosen
+## Online: the host chose Menu on the team results (after the guard).
+signal menu_chosen
+## Online: a client chose Leave on the team results (after the guard).
+signal leave_chosen
 
 @export var data: RunEndData
 @export var run_state: RunState
@@ -18,6 +32,8 @@ signal restart_started
 @export var screen_fade: ScreenFade
 ## False when RunFlow (story 018) shows the results at the end of the death sequence instead.
 @export var show_on_run_end: bool = true
+## Online (story 053): the team results, instanced into the panel by set_team_results().
+@export var team_panel_scene: PackedScene
 
 var _shown: bool = false
 var _restarting: bool = false
@@ -35,11 +51,18 @@ var _points_value: Label
 var _best_label: Label
 var _new_best_label: Label
 var _button: Button
+var _box: VBoxContainer
+var _title_label: Label
+## What the team results hide: the reason line, kills, points, session best, NEW BEST, PLAY AGAIN and its prompt.
+var _solo_only: Array[Control] = []
+## Online: the team results in the panel (null in solo).
+var _team_panel: RunEndTeamPanel
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	add_to_group(GROUP)
 	if data == null or run_state == null:
 		push_error("RunEndScreen needs data and run_state assigned.")
 		return
@@ -49,10 +72,30 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _shown and event.is_action_pressed(&"restart_run") and not event.is_echo():
+	# Online the team results' buttons take the choice (the focused one answers Enter / A); the key never reloads.
+	if _shown and _team_panel == null and event.is_action_pressed(&"restart_run") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		if _guard_passed():
 			restart_run()
+
+
+## Online (story 053): shows the team results when the run ends, instead of this machine's own. [param rows] has
+## one entry per player: {peer_id: int, name: String, color: Color, kills: int, points: int, reason: StringName,
+## bled_out: bool, is_local: bool}. The host ([param local_is_host]) gets Restart and Menu, a client "Waiting for the
+## host" and Leave. Call it before RunState ends the run; calling it again refills the rows.
+func set_team_results(rows: Array[Dictionary], local_is_host: bool) -> void:
+	if _box == null:
+		return
+	if _team_panel == null:
+		_team_panel = team_panel_scene.instantiate() as RunEndTeamPanel
+		_box.add_child(_team_panel)
+		_team_panel.restart_pressed.connect(_on_team_pressed.bind(restart_chosen))
+		_team_panel.menu_pressed.connect(_on_team_pressed.bind(menu_chosen))
+		_team_panel.leave_pressed.connect(_on_team_pressed.bind(leave_chosen))
+	_title_label.text = data.online_title
+	for node: Control in _solo_only:
+		node.visible = false
+	_team_panel.show_results(data, rows, local_is_host)
 
 
 ## True while the results screen is visible.
@@ -71,7 +114,7 @@ func restart_run() -> void:
 		await screen_fade.fade_to_black(screen_fade.data.restart_fade_out_seconds)
 		if not is_inside_tree():
 			return
-	Engine.time_scale = 1.0
+	WorldTimeScale.set_scale(1.0, &"run_end_screen")
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -88,6 +131,8 @@ func show_results() -> void:
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _team_panel != null:
+		_team_panel.focus_first_choice()
 	results_shown.emit(run_state.get_end_reason())
 
 
@@ -123,6 +168,11 @@ func _on_button_pressed() -> void:
 		restart_run()
 
 
+func _on_team_pressed(chosen: Signal) -> void:
+	if _guard_passed():
+		chosen.emit()
+
+
 func _fill() -> void:
 	var reason: StringName = run_state.get_end_reason()
 	_reason_label.text = data.reason_heart_attack if reason == HeartRate.REASON_HEART_ATTACK else data.reason_passed_out
@@ -136,7 +186,7 @@ func _fill() -> void:
 		"wave": int(best.get("wave", 0)),
 		"kills": int(best.get("kills", 0)),
 	})]
-	_new_best_label.visible = run_state.was_new_best()
+	_new_best_label.visible = run_state.was_new_best() and _team_panel == null
 
 
 ## Formats seconds as m:ss.
@@ -170,21 +220,24 @@ func _build_ui() -> void:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", _s(data.row_spacing))
 	_panel.add_child(box)
+	_box = box
 
-	box.add_child(_make_label(data.title, _s(data.title_font_size), data.title_color))
+	_title_label = _make_label(data.title, _s(data.title_font_size), data.title_color)
+	box.add_child(_title_label)
 	_reason_label = _make_label("", _s(data.reason_font_size), data.reason_color)
 	box.add_child(_reason_label)
 	box.add_child(_spacer(_s(data.section_spacing) - _s(data.row_spacing)))
 	_time_value = _add_stat(box, data.time_label)
 	_wave_value = _add_stat(box, data.wave_label)
-	_kills_value = _add_stat(box, data.kills_label)
-	_points_value = _add_stat(box, data.points_label)
+	_kills_value = _add_stat(box, data.kills_label, true)
+	_points_value = _add_stat(box, data.points_label, true)
 	box.add_child(_spacer(_s(data.section_spacing) - _s(data.row_spacing)))
 	_best_label = _make_label("", _s(data.best_font_size), data.best_color)
 	box.add_child(_best_label)
 	_new_best_label = _make_label(data.new_best_text, _s(data.new_best_font_size), data.new_best_color)
 	box.add_child(_new_best_label)
-	box.add_child(_spacer(_s(data.section_spacing) - _s(data.row_spacing)))
+	var button_gap: Control = _spacer(_s(data.section_spacing) - _s(data.row_spacing))
+	box.add_child(button_gap)
 
 	_button = Button.new()
 	_button.text = data.restart_button
@@ -203,6 +256,7 @@ func _build_ui() -> void:
 	var prompt: Label = _make_label(data.restart_prompt, _s(data.prompt_font_size), data.prompt_color)
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(prompt)
+	_solo_only.append_array([_reason_label, _best_label, _new_best_label, button_gap, _button, prompt])
 
 
 ## Scales a reference-canvas size (Unity 1080p) to the current viewport height.
@@ -210,10 +264,14 @@ func _s(value: int) -> int:
 	return maxi(roundi(float(value) * _scale), 1)
 
 
-func _add_stat(box: VBoxContainer, label_text: String) -> Label:
-	box.add_child(_make_label(label_text, _s(data.label_font_size), data.label_color))
+## Adds a caption and its value line; [param solo_only]: the team results hide both.
+func _add_stat(box: VBoxContainer, label_text: String, solo_only: bool = false) -> Label:
+	var caption: Label = _make_label(label_text, _s(data.label_font_size), data.label_color)
+	box.add_child(caption)
 	var value: Label = _make_label("", _s(data.value_font_size), data.value_color)
 	box.add_child(value)
+	if solo_only:
+		_solo_only.append_array([caption, value])
 	return value
 
 

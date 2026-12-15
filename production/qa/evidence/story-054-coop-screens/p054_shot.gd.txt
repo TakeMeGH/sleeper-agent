@@ -1,0 +1,162 @@
+extends "res://.scratch/probes/p054.gd"
+## Story 054 screenshots: one online session on localhost (real ENet), four players. The host is drawn in xvfb (opengl3,
+## gl_compatibility, 1280x720) and saves its own screen (the root viewport image after the frame is drawn) in short
+## bursts: <dir>/frames/host-<shot>-<k>.png, each with "SHOT host <shot> frame=..." (menu, messages, panel lines,
+## pause, time scale, mouse, item rects and pulse, message rects) and "SHOT ... layout" (every visible text Control's
+## drawn rect, off-screen ones and overlapping pairs on one canvas layer; p053_shot _layout_text). Clients c1..c3 are
+## headless (canvas 1280x720 by content scale, as in p054.gd). Reuses p054.gd / p053.gd helpers.
+##   host:    xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
+##            --resolution 1280x720 -s res://.scratch/probes/p054_shot.gd -- shot-host dir=<folder>
+##   clients: godot --headless --path . -s res://.scratch/probes/p054_shot.gd -- shot-c1|shot-c2|shot-c3 dir=<folder>
+## Order:
+##   lobby     every machine loads the main menu; the host hosts; c1, c2, c3 join one after another: host burst lobby
+##             when its NetMessages shows 3 "joined" lines (lobby-joined.png; risk 9: the stack vs the menu panel).
+##   name_tag  in the run (canteen, wave 1 stopped, p053 _host_open): the host stands 3 m from c1's body looking at its
+##             name tag: burst name_tag (name-tag-font.png).
+##   panel     c3 passes out (5 bpm pin) at T, c2 at T + 20 s; once c3 is OUT and c2 DOWN, c1 is pinned at 195 bpm
+##             (HIGH, danger) for 3.5 s: host burst panel when c1's item pulses (teammate-panel-3.png: Player 2 pulsing,
+##             Player 3 DOWN with time, Player 4 OUT).
+##   messages  c1 passes out while the host revives c2 (3 s hold), then c3 leaves: host burst messages when the stack
+##             holds "<c1> is down", "<host> revived <c2>", "<c3> left" (message-stack.png).
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "shot-host"
+	_scn = "shot"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_shot54.call_deferred()
+
+
+func _sides() -> Array[String]:
+	var out: Array[String] = ["host", "c1", "c2", "c3"]
+	return out
+
+
+func _shot54() -> void:
+	await process_frame
+	await process_frame
+	_xv = DisplayServer.get_name() != "headless"
+	DirAccess.make_dir_recursive_absolute("%s/frames" % _dir)
+	if not _xv:
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		root.content_scale_size = Vector2i(1280, 720)
+	_s = root.get_node("Session") as SessionService
+	_s.session_ended.connect(func(reason: String) -> void: _session_end.append([reason, _now()]))
+	_s.player_left.connect(func(p: SessionPlayer) -> void: _left.append([p.peer_id, _now()]))
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	_tick.on_physics = _physics_row
+	_tick.on_frame = _frame54
+	_info("display %s canvas %s" % [DisplayServer.get_name(), root.get_visible_rect().size])
+	if _side() == "host":
+		await _shot_host54()
+	else:
+		await _shot_client54()
+	await _finish54()
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _shot_host54() -> void:
+	_ok(await _to_menu(), "host: the main menu loads", "")
+	_ok(_s.host() == OK, "host: hosts", "")
+	_write("host_up", "1")
+	var three: bool = await _wait(func() -> bool:
+		return _nm() != null and _nm().get_visible_lines().filter(func(l: String) -> bool: return l.ends_with("joined")).size() >= 3, 30.0)
+	_ok(three, "host: three joined lines in the lobby", "lines %s" % [_nm().get_visible_lines()])
+	await _burst54("lobby", 3, 6)
+	var panel: Control = current_scene.get_node_or_null("Center/Panel") as Control
+	var hits: Array[String] = []
+	for r: Rect2 in _nm().get_visible_rects():
+		if panel != null and r.intersects(panel.get_global_rect(), false):
+			hits.append("%s ~ %s" % [_rt(r), _rt(r.intersection(panel.get_global_rect()))])
+	_info("lobby: message lines over the menu panel %s (engine-check risk 9): %s" % [_rt(panel.get_global_rect()) if panel != null else "-", hits])
+	await _wait(func() -> bool: return _s.get_player_count() == 4, 30.0)
+	await _sleep(3.5)
+	_ok(_s.start_run() == OK, "host: starts the run", "")
+	if not await _enter_game(4):
+		return
+	await _quiet_level()
+	var c1: int = await _peer_of("c1")
+	var c2: int = await _peer_of("c2")
+	var c3: int = await _peer_of("c3")
+	# name_tag
+	_stand_by(c1, 3.0)
+	await _sleep(0.2)
+	var body: RemotePlayer = _remote_of(c1)
+	_face(_player().global_position - Vector3.UP * 0.05, body.global_position + Vector3.UP * 1.5)
+	await _sleep(0.5)
+	var tag: PlayerNameTag = body.name_label
+	_info("name tag: text '%s' font %s (hud_theme default %s) size %d outline %d modulate %s; panel name colour %s" % [tag.text.replace("\n", "/"),
+			tag.font, (load("res://assets/data/ui/hud_theme.tres") as Theme).default_font, tag.font_size, tag.outline_size, tag.modulate,
+			(_item(c1).get(&"_name_label") as Label).get_theme_color(&"font_color")])
+	await _burst54("name_tag", 3, 6)
+	# panel
+	var t0: float = _now()
+	_mark("s_fail3", "", t0)
+	var out: Array = await _wait_row(c3, RunState.Life.OUT, t0, 60.0)
+	var down2: bool = await _wait(func() -> bool: return _life_of(c2) == RunState.Life.DOWN, 20.0)
+	_ok(not out.is_empty() and down2, "host: (precondition) c3 OUT and c2 DOWN", "out %s c2 down %s" % [out, down2])
+	_write("hot", "1")
+	var pulsing: bool = await _wait(func() -> bool: return _item(c1) != null and _item(c1).is_pulsing(), 3.0)
+	_ok(pulsing, "host: (precondition) c1's item pulses", "lines %s" % [_panel().get_lines()])
+	await _sleep(0.3)
+	await _burst54("panel", 3, 12)
+	await _wait_flag("c1_cool", 10.0)
+	# messages
+	var tp: float = _now()
+	_mark("pre_hold", "", tp)
+	_stand_by(c2, REVIVE_DIST)
+	await _wait(func() -> bool: return _now() >= tp + 3.3, 5.0)
+	var h: Dictionary = await _hold_revive(c2, 0.0, 6.0)
+	_write("h_revived", "1")
+	var ld: LifeSyncData = _life.data
+	var nmd: NetMessagesData = load(NetMessages.DATA_PATH) as NetMessagesData
+	var want3: Array[String] = [ld.down_message_text.format({"name": _name(c1)}),
+			ld.revived_message_text.format({"reviver": _name(_me), "target": _name(c2)}),
+			nmd.left_text.format({"name": "Player 4"})]
+	var all3: bool = await _wait(func() -> bool: return _nm().get_visible_lines() == want3, 3.0)
+	_ok(all3, "host: (precondition) the stack holds is down, revived, left", "lines %s want %s; hold %s" % [_nm().get_visible_lines(), want3, h])
+	await _burst54("messages", 3, 6)
+	_check_counters()
+
+
+func _shot_client54() -> void:
+	_ok(await _to_menu(), "%s: the main menu loads" % _side(), "")
+	await _wait_flag("host_up", 60.0)
+	await _join_in_order()
+	if not await _enter_game(4):
+		return
+	await _wait_flag("s_fail3", 120.0)
+	var t0: float = _flag_t("s_fail3")
+	match _side():
+		"c3":
+			await _fail_heart(RATE_LOW)
+			await _wait_flag("h_revived", 120.0)
+			_s.leave()
+			await _wait(_in_menu_scene, MENU_MAX)
+		"c2":
+			await _wait(func() -> bool: return _now() >= t0 + 20.0, 30.0)
+			await _fail_heart(RATE_LOW)
+			await _wait_row(_me, RunState.Life.PLAYING, _now(), 60.0)
+			await _wait(func() -> bool: return not _pc.input_locked, 4.0)
+			_repin()
+			await _wait_flag("h_revived", 30.0)
+			await _sleep(2.0)
+		"c1":
+			await _wait_flag("hot", 90.0)
+			_pin_rate = RATE_DANGER
+			_pin_on = true
+			await _sleep(3.5)
+			_pin_rate = RATE_NORMAL
+			_mark("c1_cool", "")
+			await _wait_flag("pre_hold", 30.0)
+			await _fail_heart(RATE_LOW)
+			await _wait_flag("h_revived", 30.0)
+			await _sleep(2.0)

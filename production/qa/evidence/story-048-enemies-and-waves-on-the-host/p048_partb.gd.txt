@@ -1,0 +1,1056 @@
+extends SceneTree
+## Story 048 part A probe: enemies and waves on the host, puppets on the client, over real ENet on localhost (the real
+## Session autoload, the real game scene), one headless Godot per role, driven by .scratch/probes/p048_run.sh.
+##   godot --headless --path . -s res://.scratch/probes/p048.gd -- <role> dir=<folder>
+## Roles: solo | hc-host hc-client (waves 1-2, exit, travel) | travel-host travel-client (a slow client load)
+##        | boss-host boss-client | leave-host leave-client | target-host target-client (part B: targeting, hits, D9)
+## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
+##
+## PASS thresholds, fixed before the first run (an enemy body is a capsule of about 0.35-0.4 m radius, a run is about
+## 5 m/s, states go out at 20 Hz):
+##   position error of a living puppet at the client's drawn time, against the host's enemy at that same host physics
+##   time: mean <= 0.10 m (a seventh of a body width; 20 ms of clock error at a run) and max <= 0.35 m (half a body
+##   width: the straight line between two states 50 ms apart cuts a turn, and an enemy that starts moving after rest
+##   is held until one interval before its first new state, up to 0.25 m at a run).
+##   bandwidth to the client over waves 1-2 <= 16000 B/s of payload (EnemySyncData's budget: a full wave of 24 moving
+##   enemies is about 11.4 KB/s; 16 KB/s leaves room for events and keep-alives).
+##   every animation state the host's enemies showed (walk/run, aim, attack, reload, stagger) is seen on the client.
+## The probe drives the host's enemies: a light hit at 3 s and 6 s after a spawn (stagger), a kill at 12 s (melee) or
+## 20 s (ranged, once it has reloaded; at most 60 s), and both machines keep their heart rate at 80 bpm.
+
+const LOCAL: String = "127.0.0.1"
+const LOAD_WAIT: float = 120.0
+const MAX_MEAN_ERROR: float = 0.10
+const MAX_ERROR: float = 0.35
+const MAX_BYTES_PER_SECOND: float = 16000.0
+const HEART_PIN: float = 80.0
+const HIT_FRAMES: Array[int] = [180, 360]
+const KILL_FRAMES_MELEE: int = 720
+const KILL_FRAMES_RANGED: int = 1200
+## A ranged enemy is kept until it has reloaded once (so the reload pose is exercised), at most this long.
+const KILL_FRAMES_RANGED_MAX: int = 3600
+## A ranged enemy that has not reloaded by this age is put through its reload path (RangedEnemy's own three steps).
+const FORCE_RELOAD_FRAMES: int = 240
+## The client's extra load time in the travel scenario (LevelRotation.META_DEBUG_LOAD_SECONDS).
+const SLOW_LOAD_SECONDS: float = 2.0
+const STATES: Array[String] = ["walk", "run", "aim", "attack", "reload", "stagger"]
+
+var _role: String = ""
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _s: SessionService
+var _game: LevelRotation
+var _tick: Node
+# host
+var _h_enemies: Dictionary = {}
+var _h_born: Dictionary = {}
+var _h_reloaded: Dictionary = {}
+var _h_spawns: PackedStringArray = PackedStringArray()
+var _h_deaths: PackedStringArray = PackedStringArray()
+var _truth: PackedStringArray = PackedStringArray()
+var _seen: Dictionary = {}
+var _door_opens: int = 0
+var _cleared: int = 0
+## [usec, bytes to the client] each second while waves run; the busiest second and the wave-window rate come from it.
+var _byte_samples: Array[PackedInt64Array] = []
+var _bytes_client: int = 0
+var _bytes_on: bool = false
+# client
+var _puppets: Array[EnemyBase] = []
+var _c_known: Dictionary = {}
+var _c_spawns: PackedStringArray = PackedStringArray()
+var _c_deaths: PackedStringArray = PackedStringArray()
+var _drawn: PackedStringArray = PackedStringArray()
+var _faded: int = 0
+var _capped: int = 0
+var _non_puppets: int = 0
+var _think_on_client: int = 0
+var _nav_on_client: int = 0
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "solo"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	Engine.max_fps = 60
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	match _role:
+		"solo": await _solo()
+		"hc-host": await _hc_host()
+		"hc-client": await _hc_client()
+		"boss-host": await _boss_host()
+		"boss-client": await _boss_client()
+		"travel-host": await _travel_host()
+		"travel-client": await _travel_client()
+		"leave-host": await _leave_host()
+		"leave-client": await _leave_client()
+		"target-host": await _target_host()
+		"target-client": await _target_client()
+		_: _ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- helpers -------------------------------------------------------------------------------------------------
+
+func _ok(cond: bool, check: String, detail: String = "") -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s: %s" % [_role, text])
+
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+
+func _flag(name: String) -> void:
+	_write(name, "1")
+
+
+func _write(name: String, text: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _read(name: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s" % [_dir, name])
+
+
+func _has_flag(name: String) -> bool:
+	return FileAccess.file_exists("%s/%s" % [_dir, name])
+
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return _has_flag(name), seconds)
+
+
+func _enter_game() -> LevelRotation:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, LOAD_WAIT):
+		return null
+	var game: LevelRotation = current_scene as LevelRotation
+	await _wait(func() -> bool: return game.is_level_ready(), 60.0)
+	_tick = (load("res://.scratch/probes/p048_tick.gd") as GDScript).new() as Node
+	_tick.process_mode = Node.PROCESS_MODE_ALWAYS
+	_tick.process_physics_priority = 200
+	_tick.process_priority = 200
+	root.add_child(_tick)
+	return game
+
+
+func _pin_heart() -> void:
+	if is_instance_valid(_game) and _game.heart != null and not _game.heart.has_ended():
+		_game.heart.change_rate(HEART_PIN - _game.heart.get_rate())
+
+
+func _stamp() -> int:
+	return (Engine.get_physics_frames() * EnemySync.TIME_UNITS_PER_SECOND / Engine.physics_ticks_per_second) & 0xFFFFFFFF
+
+
+func _observe(enemy: EnemyBase) -> void:
+	var v: EnemyVisual = enemy.get_visual()
+	if v == null or enemy.is_dead() or not enemy.visible:
+		return
+	var loco: String = String(v.get_locomotion_state())
+	if loco == "walk" or loco == "run":
+		_seen[loco] = int(_seen.get(loco, 0)) + 1
+	if v.is_aim_requested():
+		_seen["aim"] = int(_seen.get("aim", 0)) + 1
+	if v.is_attack_playing():
+		_seen["attack"] = int(_seen.get("attack", 0)) + 1
+	if v.is_reloading():
+		_seen["reload"] = int(_seen.get("reload", 0)) + 1
+	if v.is_staggering():
+		_seen["stagger"] = int(_seen.get("stagger", 0)) + 1
+
+
+func _seen_text(seen: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for k: String in STATES:
+		parts.append("%s=%d" % [k, int(seen.get(k, 0))])
+	return " ".join(parts)
+
+
+func _watch_doors(game: LevelRotation) -> void:
+	for node: Node in game.get_level().find_children("*", "SpawnDoor", true, false):
+		(node as SpawnDoor).moved.connect(func(opening: bool) -> void:
+			if opening:
+				_door_opens += 1)
+
+
+# ---- host side ---------------------------------------------------------------------------------------------------
+
+func _host_open() -> bool:
+	_ok(_s.host() == OK, "host opens a session", "port %d" % _s.data.port)
+	_flag("host_up")
+	if not _ok(await _wait(func() -> bool: return _s.get_player_count() == 2), "a client joins", ""):
+		return false
+	_ok(_s.start_run() == OK, "the host starts the run", "")
+	_game = await _enter_game()
+	if not _ok(_game != null and _game.is_level_ready(), "host: the game and its level are ready", ""):
+		return false
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	_ok(sync != null and sync.is_sender(), "host: the spawner made an EnemySync that sends", "")
+	_game.spawner.enemy_spawned.connect(_on_host_spawned)
+	_watch_doors(_game)
+	_game.spawner.wave_cleared.connect(func(_n: int) -> void: _cleared += 1)
+	return true
+
+
+func _on_host_spawned(enemy: EnemyBase) -> void:
+	var id: int = int(enemy.get_meta(EnemySync.META_NET_ID, 0))
+	_h_enemies[id] = enemy
+	_h_born[id] = Engine.get_physics_frames()
+	_h_spawns.append("%d %s %s" % [id, enemy.name, enemy.data.id])
+	enemy.died.connect(func(_e: EnemyBase) -> void: _h_deaths.append(str(id)))
+
+
+## After every other physics step: the truth rows (stamped as EnemySync stamps), the hits and kills, the heart pin.
+func _host_physics(drive: bool) -> void:
+	_pin_heart()
+	if is_instance_valid(_game) and _game.gate != null and _game.gate.is_accepting():
+		_game.gate.pick_index(0)
+	var stamp: int = _stamp()
+	for id: int in _h_enemies:
+		var obj: Variant = _h_enemies[id]
+		if not is_instance_valid(obj):
+			continue
+		var e: EnemyBase = obj as EnemyBase
+		if not e.is_inside_tree():
+			continue
+		_truth.append("%d %d %.4f %.4f %.4f %d" % [stamp, id, e.global_position.x, e.global_position.y, e.global_position.z,
+				1 if e.is_dead() else 0])
+		if not drive or e.is_dead():
+			continue
+		var age: int = Engine.get_physics_frames() - int(_h_born[id])
+		var away: Vector3 = e.global_position - _game.player.global_position
+		away.y = 0.0
+		var dir: Vector3 = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
+		if HIT_FRAMES.has(age):
+			e.take_hit(1.0, dir * 2.0)
+		if e is RangedEnemy and age == FORCE_RELOAD_FRAMES and not _h_reloaded.has(id):
+			# RangedEnemy's own reload steps (as _think takes them when the magazine runs dry).
+			e.set(&"_magazine", 0)
+			e.set(&"_reload_timer", e.data.reload_seconds)
+			if e.get_visual() != null:
+				e.get_visual().set_reloading(true)
+			e.call(&"_set_state", RangedEnemy.STATE_RELOAD)
+			_info("ranged enemy %d put through its reload path at %.1f s (%.1f s reload)" % [id, age / 60.0, e.data.reload_seconds])
+		var kill: int = KILL_FRAMES_MELEE
+		if e is RangedEnemy:
+			kill = KILL_FRAMES_RANGED if _h_reloaded.has(id) else KILL_FRAMES_RANGED_MAX
+		if age >= kill and not e is BossEnemy:
+			e.take_hit(1000000.0, dir * 3.0)
+
+
+func _host_frame() -> void:
+	for id: int in _h_enemies:
+		var obj: Variant = _h_enemies[id]
+		if is_instance_valid(obj) and (obj as EnemyBase).is_inside_tree():
+			_observe(obj as EnemyBase)
+			var v: EnemyVisual = (obj as EnemyBase).get_visual()
+			if v != null and v.is_reloading():
+				_h_reloaded[id] = true
+	_sample_bytes()
+
+
+## One ranged enemy at the first spawn point when the waves under test have none (aim and reload need one).
+func _ensure_ranged(waves: Array[int]) -> void:
+	for w: int in waves:
+		var mix: Dictionary = _game.spawner.get_wave_mix(w)
+		_info("wave %d mix %s" % [w, mix])
+		for id: StringName in mix:
+			var d: EnemyData = _game.spawner.data.get_enemy_data(id)
+			if d != null and d.kind == EnemyData.Kind.RANGED:
+				return
+	for entry: WaveEnemyEntry in _game.spawner.data.entries:
+		if entry.enemy != null and entry.enemy.kind == EnemyData.Kind.RANGED:
+			var points: Array[Node] = get_nodes_in_group(WaveSpawner.GROUP_SPAWN)
+			var at: Vector3 = (points[0] as Node3D).global_position if not points.is_empty() else Vector3.ZERO
+			_game.spawner.spawn_enemy(entry.enemy, at, 1)
+			_info("waves 1-2 have no ranged enemy: one %s spawned on the host at %s" % [entry.enemy.id, at])
+			return
+
+
+func _sample_bytes() -> void:
+	if not _bytes_on or not is_instance_valid(_game):
+		return
+	var now: int = Time.get_ticks_usec()
+	if _byte_samples.is_empty() or now - _byte_samples[_byte_samples.size() - 1][0] >= 1000000:
+		_byte_samples.append(PackedInt64Array([now, _game.spawner.get_net_sync().get_sent_bytes_to(_bytes_client)]))
+
+
+func _hc_host() -> void:
+	if not await _host_open():
+		return
+	_tick.on_physics = _host_physics.bind(true)
+	_tick.on_frame = _host_frame
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	var client_id: int = _s.get_players()[1].peer_id
+	if not _ok(await _wait(func() -> bool: return _game.spawner.get_wave() >= 1, 60.0), "host: wave 1 starts", ""):
+		return
+	_bytes_client = client_id
+	_bytes_on = true
+	_ensure_ranged([1, 2])
+	var both: bool = await _wait(func() -> bool: return _cleared >= 2, 240.0)
+	_ok(both, "host: waves 1 and 2 cleared (the probe kills each enemy)", "cleared %d, wave %d" % [_cleared, _game.spawner.get_wave()])
+	_game.spawner.stop()
+	_sample_bytes()
+	_bytes_on = false
+	var first: PackedInt64Array = _byte_samples[0]
+	var last: PackedInt64Array = _byte_samples[_byte_samples.size() - 1]
+	var seconds: float = (last[0] - first[0]) / 1000000.0
+	var bytes: int = last[1] - first[1]
+	var rate: float = bytes / maxf(seconds, 0.001)
+	var peak: int = 0
+	for i: int in range(1, _byte_samples.size()):
+		peak = maxi(peak, _byte_samples[i][1] - _byte_samples[i - 1][1])
+	_info("busiest second of the waves: %d B to the client; whole session so far %d B in %.1f s" % [peak, sync.get_sent_bytes_to(client_id), sync.get_send_seconds()])
+	var st: Dictionary = sync.get_host_stats()
+	_info("sent to client %d: %d B in %.1f s = %.0f B/s payload (~%.0f B/s with ~40 B/packet of UDP/ENet headers); %d state packets, %d records (%.1f a packet), %d event packets"
+			% [client_id, bytes, seconds, rate, rate + 40.0 * (st[&"state_packets"] + st[&"event_packets"]) / maxf(seconds, 0.001),
+			st[&"state_packets"], st[&"records"], float(st[&"records"]) / maxf(st[&"state_packets"], 1.0), st[&"event_packets"]])
+	_ok(rate <= MAX_BYTES_PER_SECOND and peak <= MAX_BYTES_PER_SECOND, "host: enemy stream to the client <= %.0f B/s over waves 1-2" % MAX_BYTES_PER_SECOND, "%.0f B/s mean, busiest second %d B" % [rate, peak])
+	_ok(_door_opens > 0, "host: an enemy door opened", "%d opens" % _door_opens)
+	_info("host spawns %d, deaths %d; animation frames seen on the host: %s" % [_h_spawns.size(), _h_deaths.size(), _seen_text(_seen)])
+	# The client's corpses fade before the visit is ended here (that removes every body).
+	await _wait_flag("client_faded", 45.0)
+	_game.debug_force_visit_cleared()
+	_ok(_game.is_exit_open(), "host: the exit opens", "")
+	_flag("host_exit_open")
+	_ok(await _wait_flag("client_exit_seen", 20.0), "host: the client saw the exit open", "")
+	var exit: LevelExit = _game.get_level().get_exit()
+	_game.player.global_position = exit.global_position + Vector3(0.0, 0.1, 0.0)
+	var there: bool = await _wait(func() -> bool: return not _game.is_traveling() and _game.is_level_ready() and _game.get_current_level_id() == &"plaza", 60.0)
+	_ok(there, "host: walking into the exit travels to the plaza", "level %s visit %d" % [_game.get_current_level_id(), _game.get_visit_index()])
+	_write("host_truth.txt", "\n".join(_truth))
+	_write("host_spawns.txt", "\n".join(_h_spawns))
+	_write("host_deaths.txt", "\n".join(_h_deaths))
+	var seen_rows: PackedStringArray = PackedStringArray()
+	for k: String in STATES:
+		seen_rows.append("%s %d" % [k, int(_seen.get(k, 0))])
+	_write("host_seen.txt", "\n".join(seen_rows))
+	_write("host_doors.txt", str(_door_opens))
+	_flag("host_written")
+	_ok(await _wait_flag("client_done", 120.0), "host: the client finished its checks", "")
+
+
+## Travel with a slow client: the host ends the canteen visit at once and walks into the exit; the client takes
+## SLOW_LOAD_SECONDS longer to load the plaza. The host must hold the plaza's first wave until the client has loaded it.
+func _travel_host() -> void:
+	if not await _host_open():
+		return
+	_tick.on_physics = _host_physics.bind(false)
+	_tick.on_frame = _host_frame
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	var client_id: int = _s.get_players()[1].peer_id
+	await _wait(func() -> bool: return _game.spawner.get_wave() >= 1, 60.0)
+	await _wait(func() -> bool: return _h_spawns.size() >= 2, 30.0)
+	_game.debug_force_visit_cleared()
+	var plaza_loaded: Array[int] = [0]
+	var first_spawn: Array[int] = [0]
+	var ready_at_first_spawn: Array[int] = [-1]
+	_game.level_loaded.connect(func(_id: StringName, visit: int) -> void:
+		if visit == 1:
+			_h_spawns.clear()
+			plaza_loaded[0] = Time.get_ticks_msec())
+	_game.spawner.enemy_spawned.connect(func(_e: EnemyBase) -> void:
+		if plaza_loaded[0] > 0 and first_spawn[0] == 0:
+			first_spawn[0] = Time.get_ticks_msec()
+			ready_at_first_spawn[0] = sync.get_ready_visit(client_id))
+	_game.player.global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
+	var there: bool = await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0)
+	_ok(there, "host: travelled to the plaza (visit 1)", "level %s" % _game.get_current_level_id())
+	var held: bool = _game.is_wave_held()
+	_ok(held, "host: the plaza's first wave is held while the client is still loading", "client loaded visit %d" % sync.get_ready_visit(client_id))
+	var released: bool = await _wait(func() -> bool: return not _game.is_wave_held(), 30.0)
+	_ok(released and sync.get_ready_visit(client_id) >= 1, "host: the hold is released once the client has loaded the plaza",
+			"released %s after %d ms; client loaded visit %d" % [released, Time.get_ticks_msec() - plaza_loaded[0], sync.get_ready_visit(client_id)])
+	var wave: int = _game.get_next_first_wave()
+	var total: int = 0
+	var mix: Dictionary = _game.spawner.get_wave_mix(_game.spawner.get_wave() if _game.spawner.get_wave() > 0 else wave)
+	await _wait(func() -> bool: return _game.spawner.get_wave() >= 1 and first_spawn[0] > 0, 30.0)
+	# Part B (D9): the wave is sized for the players at its start.
+	mix = _game.spawner.get_scaled_wave_mix(_game.spawner.get_wave(), _game.spawner.get_wave_players())
+	for id: StringName in mix:
+		total += int(mix[id])
+	var all: bool = await _wait(func() -> bool: return _h_spawns.size() >= total, 90.0)
+	_ok(all and total > 0, "host: the plaza's first wave (wave %d) spawned in full" % _game.spawner.get_wave(), "%d of %d, mix %s" % [_h_spawns.size(), total, mix])
+	_ok(ready_at_first_spawn[0] >= 1, "host: its first plaza enemy spawned only after the client had loaded the plaza",
+			"client's loaded visit at the first spawn: %d; first spawn %d ms after the plaza loaded here" % [ready_at_first_spawn[0], first_spawn[0] - plaza_loaded[0]])
+	await _wait(func() -> bool: return false, 1.0)
+	_write("host_spawns.txt", "\n".join(_h_spawns))
+	_flag("host_written")
+	_ok(await _wait_flag("client_done", 60.0), "host: the client finished its checks", "")
+
+
+func _travel_client() -> void:
+	if not await _client_open():
+		return
+	_game.set_meta(LevelRotation.META_DEBUG_LOAD_SECONDS, SLOW_LOAD_SECONDS)
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	var timing: Array[int] = [0, 0]
+	_game.travel_started.connect(func(_id: StringName) -> void: timing[0] = Time.get_ticks_msec())
+	_game.level_ready.connect(func(_id: StringName, visit: int) -> void:
+		if visit == 1:
+			timing[1] = Time.get_ticks_msec())
+	_game.level_loaded.connect(func(_id: StringName, visit: int) -> void:
+		if visit == 1:
+			_c_spawns.clear())
+	if not _ok(await _wait_flag("host_written", 180.0), "client: the host spawned the plaza's first wave", ""):
+		return
+	await _wait(func() -> bool: return false, 1.0)
+	_info("client travel: %d ms from the travel to the plaza loaded (with the %.1f s probe delay)" % [timing[1] - timing[0], SLOW_LOAD_SECONDS])
+	_ok(_game.get_visit_index() == 1 and _game.get_current_level_id() == &"plaza", "client: followed to the plaza (visit 1)", "")
+	var st: Dictionary = sync.get_client_stats()
+	_info("client stream stats %s" % st)
+	_info("stale packets dropped (another visit than the one loaded): %d %s" % [int(st[&"stale"]), st[&"stale_by_kind"]])
+	_ok(int(st[&"duplicate_spawns"]) == 0 and int(st[&"ready_visit"]) == 1, "client: no duplicate spawn; the stream accepts visit 1", "%s" % st)
+	var host: PackedStringArray = _read("host_spawns.txt").split("\n", false)
+	var missing: PackedStringArray = PackedStringArray()
+	var dupes: PackedStringArray = PackedStringArray()
+	for row: String in host:
+		var n: int = 0
+		for mine: String in _c_spawns:
+			if mine == row:
+				n += 1
+		if n == 0:
+			missing.append(row)
+		elif n > 1:
+			dupes.append(row)
+	var extra: PackedStringArray = PackedStringArray()
+	for mine: String in _c_spawns:
+		if not host.has(mine):
+			extra.append(mine)
+	_ok(not host.is_empty() and missing.is_empty() and dupes.is_empty() and extra.is_empty(),
+			"client: every plaza first-wave enemy appears exactly once", "host %d, client %d, missing %d %s, duplicates %d, extra %d %s"
+			% [host.size(), _c_spawns.size(), missing.size(), missing, dupes.size(), extra.size(), extra])
+	var leftovers: int = 0
+	for node: Node in get_nodes_in_group(&"enemies"):
+		var e: EnemyBase = node as EnemyBase
+		if e != null and not host.has("%d %s %s" % [int(e.get_meta(EnemySync.META_NET_ID, 0)), e.name, e.data.id]):
+			leftovers += 1
+	_ok(leftovers == 0, "client: no enemy left over from the canteen, none outside the host's list", "%d" % leftovers)
+	_flag("client_done")
+
+
+func _boss_host() -> void:
+	if not await _host_open():
+		return
+	_tick.on_physics = _host_physics.bind(false)
+	_tick.on_frame = _host_frame
+	await _wait(func() -> bool: return _game.spawner.get_wave() >= 1, 60.0)
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	var boss_data: EnemyData = _game.spawner.data.boss.enemy
+	var points: Array[Node] = get_nodes_in_group(WaveSpawner.GROUP_SPAWN)
+	var at: Vector3 = (points[0] as Node3D).global_position if not points.is_empty() else Vector3.ZERO
+	var boss: BossEnemy = _game.spawner.spawn_enemy(boss_data, at, 1) as BossEnemy
+	if not _ok(boss != null, "host: a boss spawned on the host", "%s at %s" % [boss_data.id if boss_data else &"?", at]):
+		return
+	_ok(await _wait_flag("boss_seen", 30.0), "host: the client shows the boss with its plates", "")
+	var hits: int = 0
+	while is_instance_valid(boss) and not boss.is_armour_broken() and hits < 400:
+		boss.take_hit(20.0, Vector3.FORWARD)
+		hits += 1
+		await physics_frame
+		await physics_frame
+	_ok(is_instance_valid(boss) and boss.is_armour_broken() and not boss.is_dead(), "host: the boss's armour broke (alive)",
+			"%d hits, health %.0f" % [hits, boss.get_health() if is_instance_valid(boss) else -1.0])
+	_ok(is_instance_valid(boss) and boss.get_plate_count() == 0, "host: no plates left on the host's boss", "")
+	var boss_hp: float = boss_data.health * float(_game.spawner.get_wave_scaling(1, boss_data.id)["health"]) * 2.0
+	_ok(is_instance_valid(boss) and is_equal_approx(boss.get_max_health(), boss_hp), "host: a 2-player boss has 2x health (D9)",
+			"max %.1f, want %.1f (sized for %d players)" % [boss.get_max_health() if is_instance_valid(boss) else -1.0, boss_hp,
+			_game.spawner.get_wave_players()])
+	_flag("boss_broken")
+	_ok(await _wait_flag("client_done", 60.0), "host: the client finished its checks", "")
+
+
+func _leave_host() -> void:
+	if not await _host_open():
+		return
+	_tick.on_physics = _host_physics.bind(true)
+	_tick.on_frame = _host_frame
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	var client_id: int = _s.get_players()[1].peer_id
+	if not _ok(await _wait_flag("client_left", 120.0), "host: the client left mid-wave", ""):
+		return
+	var spawns_then: int = _h_spawns.size()
+	var cleared_then: int = _cleared
+	var wave_then: int = _game.spawner.get_wave()
+	await _wait(func() -> bool: return _s.get_player_count() == 1, 15.0)
+	_ok(_s.get_player_count() == 1 and _s.is_host() and is_instance_valid(_game) and current_scene == _game,
+			"host: the client is gone, the host's run goes on", "players %d" % _s.get_player_count())
+	await _wait(func() -> bool: return true, 2.0)
+	var bytes_then: int = sync.get_sent_bytes_to(client_id)
+	var going: bool = await _wait(func() -> bool: return _h_spawns.size() > spawns_then and _cleared > cleared_then, 120.0)
+	_ok(going, "host: after the leave, enemies still spawn and a wave is cleared",
+			"spawns %d -> %d, cleared %d -> %d, wave %d -> %d" % [spawns_then, _h_spawns.size(), cleared_then, _cleared, wave_then, _game.spawner.get_wave()])
+	_ok(sync.get_sent_bytes_to(client_id) == bytes_then, "host: nothing more is sent to the departed client",
+			"%d -> %d B" % [bytes_then, sync.get_sent_bytes_to(client_id)])
+	_flag("host_done")
+
+
+# ---- client side -------------------------------------------------------------------------------------------------
+
+func _client_open() -> bool:
+	if not _ok(await _wait_flag("host_up", 60.0), "client: the host is up", ""):
+		return false
+	_ok(_s.join(LOCAL) == OK, "client: joins", "")
+	_game = await _enter_game()
+	if not _ok(_game != null and _game.is_level_ready(), "client: the game and its level are ready", ""):
+		return false
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	_ok(sync != null and not sync.is_sender(), "client: the spawner made an EnemySync that receives", "")
+	_game.spawner.enemy_spawned.connect(func(e: EnemyBase) -> void: _puppets.append(e))
+	_watch_doors(_game)
+	_tick.on_physics = _pin_heart
+	_tick.on_frame = _client_frame
+	return true
+
+
+func _client_frame() -> void:
+	if not is_instance_valid(_game):
+		return
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	for node: Node in get_nodes_in_group(&"enemies"):
+		var e: EnemyBase = node as EnemyBase
+		if e != null and not e.is_puppet():
+			_non_puppets += 1
+	var stamp: int = sync.render_time_to_stamp(sync.get_render_time()) if sync != null else 0
+	for obj: Variant in _puppets:
+		if not is_instance_valid(obj):
+			continue
+		var e: EnemyBase = obj as EnemyBase
+		if not e.is_inside_tree():
+			continue
+		var id: int = int(e.get_meta(EnemySync.META_NET_ID, 0))
+		if not _c_known.has(e.get_instance_id()):
+			_c_known[e.get_instance_id()] = id
+			_c_spawns.append("%d %s %s" % [id, e.name, e.data.id])
+			e.died.connect(func(_x: EnemyBase) -> void: _c_deaths.append(str(id)))
+			var look: EnemyVisualData = e.data.visual
+			e.tree_exiting.connect(func() -> void:
+				if e.is_dead() and look != null:
+					if e.get_corpse_age() >= look.corpse_linger + look.corpse_fade - 0.05:
+						_faded += 1
+						if _faded == 1:
+							_flag("client_faded")
+					else:
+						_capped += 1)
+		_think_on_client += e.get_think_count()
+		if e.find_children("*", "NavigationAgent3D", true, false).size() > 0:
+			_nav_on_client += 1
+		if e.visible:
+			_drawn.append("%d %d %.4f %.4f %.4f %d" % [stamp, id, e.global_position.x, e.global_position.y,
+					e.global_position.z, 1 if e.is_dead() else 0])
+			_observe(e)
+	var live: Array[EnemyBase] = []
+	for obj: Variant in _puppets:
+		if is_instance_valid(obj):
+			live.append(obj as EnemyBase)
+	_puppets = live
+
+
+func _hc_client() -> void:
+	if not await _client_open():
+		return
+	var sync: EnemySync = _game.spawner.get_net_sync()
+	if not _ok(await _wait_flag("host_exit_open", 300.0), "client: the host reached the exit", ""):
+		return
+	_ok(await _wait(func() -> bool: return _game.is_exit_open(), 10.0), "client: the exit shows open", "")
+	_flag("client_exit_seen")
+	var there: bool = await _wait(func() -> bool: return not _game.is_traveling() and _game.is_level_ready() and _game.get_current_level_id() == &"plaza", 60.0)
+	_ok(there and _game.get_visit_index() == 1, "client: followed the host to the plaza (visit 1)",
+			"level %s visit %d" % [_game.get_current_level_id(), _game.get_visit_index()])
+	_ok(_game.spawner.get_wave() == 0 and not _game.spawner.is_running(), "client: its own spawner never ran",
+			"wave %d running %s; HUD wave %d" % [_game.spawner.get_wave(), _game.spawner.is_running(), _game.run_state.wave])
+	_ok(_think_on_client == 0 and _nav_on_client == 0 and _non_puppets == 0, "client: no enemy thinks, navigates or is not a puppet",
+			"think calls %d, frames with a nav agent %d, non-puppet frames %d" % [_think_on_client, _nav_on_client, _non_puppets])
+	if not _ok(await _wait_flag("host_written", 90.0), "client: the host wrote its records", ""):
+		return
+	var st: Dictionary = sync.get_client_stats()
+	_info("client stream stats %s" % st)
+	_ok(int(st[&"duplicate_spawns"]) == 0 and int(st[&"rejected"]) == 0, "client: no spawn announced twice, no packet rejected", "%s" % st)
+	_check_spawns()
+	_check_error()
+	_check_seen()
+	var host_deaths: PackedStringArray = _read("host_deaths.txt").split("\n", false)
+	var missing: PackedStringArray = PackedStringArray()
+	for id: String in host_deaths:
+		if not _c_deaths.has(id):
+			missing.append(id)
+	_ok(not host_deaths.is_empty() and missing.is_empty(), "client: every host death tipped over on the client",
+			"host %d, client %d, missing %s" % [host_deaths.size(), _c_deaths.size(), missing])
+	_ok(_faded > 0, "client: bodies fade and are removed as in solo", "%d faded, %d removed early (corpse cap or visit end)" % [_faded, _capped])
+	var host_doors: int = int(_read("host_doors.txt"))
+	_ok(host_doors > 0 and _door_opens == host_doors, "client: every enemy door the host opened opened here", "host %d, client %d" % [host_doors, _door_opens])
+	_flag("client_done")
+
+
+func _check_spawns() -> void:
+	var host: PackedStringArray = _read("host_spawns.txt").split("\n", false)
+	var bad: PackedStringArray = PackedStringArray()
+	for row: String in host:
+		var n: int = 0
+		for mine: String in _c_spawns:
+			if mine == row:
+				n += 1
+		if n != 1:
+			bad.append("%s x%d" % [row, n])
+	var extra: int = 0
+	for mine: String in _c_spawns:
+		if not host.has(mine):
+			extra += 1
+	_ok(not host.is_empty() and bad.is_empty() and extra == 0, "client: every host enemy appears once, same id, name and kind",
+			"host %d, client %d, wrong %s, extra %d" % [host.size(), _c_spawns.size(), bad, extra])
+
+
+func _check_error() -> void:
+	var truth: Dictionary = {}
+	for row: String in _read("host_truth.txt").split("\n", false):
+		var f: PackedStringArray = row.split(" ")
+		var id: int = int(f[1])
+		if not truth.has(id):
+			truth[id] = []
+		(truth[id] as Array).append([int(f[0]), Vector3(float(f[2]), float(f[3]), float(f[4]))])
+	var errors: PackedFloat64Array = PackedFloat64Array()
+	var worst: Array[Array] = []
+	var skipped: int = 0
+	for row: String in _drawn:
+		var f: PackedStringArray = row.split(" ")
+		if int(f[5]) == 1:
+			continue
+		var list: Array = truth.get(int(f[1]), [])
+		var stamp: int = int(f[0])
+		var at: Vector3 = Vector3(float(f[2]), float(f[3]), float(f[4]))
+		var true_pos: Variant = _truth_at(list, stamp)
+		if true_pos == null:
+			skipped += 1
+			continue
+		var e: float = at.distance_to(true_pos as Vector3)
+		errors.append(e)
+		worst.append([e, int(f[1]), stamp])
+	worst.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var sorted: PackedFloat64Array = errors.duplicate()
+	sorted.sort()
+	var mean: float = 0.0
+	for e: float in errors:
+		mean += e
+	mean /= maxf(errors.size(), 1.0)
+	var mx: float = sorted[sorted.size() - 1] if not sorted.is_empty() else INF
+	var p99: float = sorted[mini(sorted.size() - 1, int(sorted.size() * 0.99))] if not sorted.is_empty() else INF
+	var top: PackedStringArray = PackedStringArray()
+	for i: int in mini(5, worst.size()):
+		top.append("%.3f m (enemy %d, stamp %d)" % worst[i])
+	_info("position error over %d drawn living-puppet frames (%d outside the host's record): mean %.4f m, p99 %.4f m, max %.4f m; worst %s"
+			% [errors.size(), skipped, mean, p99, mx, ", ".join(top)])
+	_ok(errors.size() > 300 and mean <= MAX_MEAN_ERROR, "client: mean puppet position error <= %.2f m" % MAX_MEAN_ERROR, "%.4f m over %d frames" % [mean, errors.size()])
+	_ok(errors.size() > 300 and mx <= MAX_ERROR, "client: max puppet position error <= %.2f m" % MAX_ERROR, "%.4f m" % mx)
+
+
+func _truth_at(list: Array, stamp: int) -> Variant:
+	if list.is_empty() or stamp < int(list[0][0]) or stamp > int(list[list.size() - 1][0]):
+		return null
+	var lo: int = 0
+	var hi: int = list.size() - 1
+	while hi - lo > 1:
+		var mid: int = (lo + hi) / 2
+		if int(list[mid][0]) <= stamp:
+			lo = mid
+		else:
+			hi = mid
+	var a: Array = list[lo]
+	var b: Array = list[hi]
+	var span: float = float(int(b[0]) - int(a[0]))
+	var f: float = clampf(float(stamp - int(a[0])) / span, 0.0, 1.0) if span > 0.0 else 0.0
+	return (a[1] as Vector3).lerp(b[1] as Vector3, f)
+
+
+func _check_seen() -> void:
+	var host: Dictionary = {}
+	for row: String in _read("host_seen.txt").split("\n", false):
+		var f: PackedStringArray = row.split(" ")
+		host[f[0]] = int(f[1])
+	var missing: PackedStringArray = PackedStringArray()
+	for k: String in STATES:
+		if int(host.get(k, 0)) > 0 and int(_seen.get(k, 0)) == 0:
+			missing.append(k)
+	_info("animation frames: host %s | client %s" % [_seen_text(host), _seen_text(_seen)])
+	_ok(missing.is_empty(), "client: every animation state the host showed is seen on the client", "missing %s" % missing)
+	var shown_host: PackedStringArray = PackedStringArray()
+	for k: String in STATES:
+		if int(host.get(k, 0)) == 0:
+			shown_host.append(k)
+	_ok(int(host.get("reload", 0)) > 0 and int(_seen.get("reload", 0)) > 0, "host and client: the reload pose is shown on both",
+			"reload frames host %d, client %d" % [int(host.get("reload", 0)), int(_seen.get("reload", 0))])
+	_ok(int(host.get("walk", 0)) + int(host.get("run", 0)) > 0 and int(host.get("attack", 0)) > 0 and int(host.get("stagger", 0)) > 0,
+			"host: walk/run, attack and stagger happened (so the client check means something)", "not on the host: %s" % shown_host)
+
+
+func _boss_client() -> void:
+	if not await _client_open():
+		return
+	var found: Array[BossEnemy] = []
+	await _wait(func() -> bool:
+		for obj: Variant in _puppets:
+			if is_instance_valid(obj) and obj is BossEnemy and (obj as BossEnemy).visible:
+				found.append(obj as BossEnemy)
+				return true
+		return false, 60.0)
+	var boss: BossEnemy = found[0] if not found.is_empty() else null
+	if not _ok(boss != null and boss.is_puppet(), "client: the host's boss appears as a puppet", ""):
+		return
+	var plates: int = boss.get_plate_count()
+	_ok(plates > 0 and not boss.is_armour_broken(), "client: the boss shows its plates", "%d plates" % plates)
+	_flag("boss_seen")
+	var broke: bool = await _wait(func() -> bool: return is_instance_valid(boss) and boss.is_armour_broken(), 30.0)
+	var cue: bool = false
+	for node: Node in current_scene.find_children("*", "", true, false):
+		if node is ArmourBreakCue:
+			cue = true
+	_ok(broke and boss.get_plate_count() == 0 and cue and not boss.is_dead(), "client: the armour break is seen (plates gone, the cue plays, boss alive)",
+			"broken %s plates %d cue %s" % [broke, boss.get_plate_count() if is_instance_valid(boss) else -1, cue])
+	_ok(boss.get_think_count() == 0 and boss.find_children("*", "NavigationAgent3D", true, false).is_empty(), "client: the boss puppet never thinks or navigates", "")
+	_flag("client_done")
+	await _wait(func() -> bool: return true, 1.0)
+
+
+func _leave_client() -> void:
+	if not await _client_open():
+		return
+	var three: bool = await _wait(func() -> bool:
+		var n: int = 0
+		for obj: Variant in _puppets:
+			if is_instance_valid(obj) and (obj as EnemyBase).visible:
+				n += 1
+		return n >= 3, 120.0)
+	_ok(three, "client: puppets are shown mid-wave", "%d" % _puppets.size())
+	var ended: Array[bool] = [false]
+	_s.session_ended.connect(func(_r: String) -> void: ended[0] = true)
+	_s.leave()
+	_flag("client_left")
+	_ok(await _wait(func() -> bool: return ended[0], 15.0), "client: the session ended after leaving", "")
+	await _wait(func() -> bool: return true, 2.0)
+
+
+# ---- part B: targeting, hits on a teammate, wave sizes ----------------------------------------------------------
+## PASS thresholds, fixed before the first run: a target switch within the re-check interval (CoopScalingData) + 0.1 s
+## of the host knowing the client's new position; a re-pick after a leave or untargetable within 2 physics frames; an
+## untargetable client targeted on 0 frames; each hit's heart-rate drop on the client = damage x bpm_per_damage +-0.01.
+
+var _t_enemies: Array[EnemyBase] = []
+var _t_remote: RemotePlayer
+var _t_watch: bool = false
+var _t_bad_frames: int = 0
+var _t_watched_frames: int = 0
+var _t_switch_frames: Dictionary = {}
+var _t_host_hits: int = 0
+var _t_sent: PackedStringArray = PackedStringArray()
+
+
+func _target_physics() -> void:
+	_pin_heart()
+	for i: int in _t_enemies.size():
+		var e: EnemyBase = _t_enemies[i]
+		if not is_instance_valid(e) or e.is_dead():
+			continue
+		if is_instance_valid(_t_remote) and e.get_target() == _t_remote and not _t_switch_frames.has(i):
+			_t_switch_frames[i] = Engine.get_physics_frames()
+		if _t_watch:
+			_t_watched_frames += 1
+			if is_instance_valid(_t_remote) and e.get_target() == _t_remote:
+				_t_bad_frames += 1
+
+
+func _nav_map() -> RID:
+	return (_game.player as Node3D).get_world_3d().navigation_map
+
+
+func _path_length(from: Vector3, to: Vector3) -> float:
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(_nav_map(), from, to, true)
+	if path.is_empty() or path[path.size() - 1].distance_to(to) > 0.5:
+		return INF
+	var n: float = 0.0
+	for i: int in range(1, path.size()):
+		n += path[i - 1].distance_to(path[i])
+	return n
+
+
+## A navigation-mesh point about [param radius] m (flat) from [param center], on its floor, with a near-straight
+## path to it (open floor). Tries 32 bearings from [param bearing]. Vector3.INF when there is none.
+func _ring_point(center: Vector3, radius: float, bearing: float) -> Vector3:
+	for k: int in 32:
+		var a: float = bearing + float(k) * TAU / 32.0 * (1.0 if k % 2 == 0 else -1.0)
+		var p: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), center + Vector3(cos(a), 0.0, sin(a)) * radius)
+		if absf(Vector2(p.x - center.x, p.z - center.z).length() - radius) > 0.4 or absf(p.y - center.y) > 0.4:
+			continue
+		if _path_length(center, p) <= radius * 1.25:
+			return p
+	return Vector3.INF
+
+
+func _place_local(p: Vector3) -> void:
+	var body: CharacterBody3D = _game.player as CharacterBody3D
+	body.global_position = p + Vector3.UP * 0.05
+	body.velocity = Vector3.ZERO
+
+
+func _vec_text(v: Vector3) -> String:
+	return "%f %f %f" % [v.x, v.y, v.z]
+
+
+func _text_vec(s: String) -> Vector3:
+	var f: PackedStringArray = s.split(" ", false)
+	return Vector3(float(f[0]), float(f[1]), float(f[2]))
+
+
+## The client stands at [param p]; returns once the host's newest copy of the client is there.
+func _client_to(step: String, p: Vector3) -> bool:
+	_write(step, _vec_text(p))
+	var there: Callable = func() -> bool: return is_instance_valid(_t_remote) and _t_remote.get_latest_position().distance_to(p) < 0.5
+	return await _wait(there, 20.0)
+
+
+func _wave_table(sp: WaveSpawner) -> void:
+	var c: CoopScalingData = sp.coop_scaling
+	_ok(is_equal_approx(c.enemies_per_extra_player, 0.5) and is_equal_approx(c.boss_health_per_player, 1.0),
+			"D9 factors in data", "enemies +%.2f per extra player, boss health +%.2f per extra player (coop_scaling.tres)"
+			% [c.enemies_per_extra_player, c.boss_health_per_player])
+	_info("WAVE TABLE enemies per wave by players (each kind x (1 + 0.5 x extra players), rounded half up; boss stays 1)")
+	_info("WAVE TABLE wave | 1p | 2p | 3p | 4p | 1p mix")
+	var good: bool = true
+	for w: int in range(1, 9):
+		var row: PackedStringArray = PackedStringArray()
+		var mix: Dictionary = sp.data.get_wave_mix(w)
+		for n: int in range(1, 5):
+			var total: int = sp.get_wave_total_for(w, n)
+			var expect: int = 0
+			for id: StringName in mix:
+				var boss: bool = sp.data.is_boss_wave(w) and id == sp.data.boss.enemy.id
+				expect += int(mix[id]) if boss else floori(float(mix[id]) * (1.0 + 0.5 * float(n - 1)) + 0.5)
+			good = good and total == expect and (n > 1 or total == sp.data.get_wave_total(w))
+			row.append(str(total))
+		_info("WAVE TABLE %d | %s | %s" % [w, " | ".join(row), mix])
+	_ok(good, "wave sizes for 1-4 players follow D9; 1 player is today's table", "waves 1-8")
+	var boss_data: EnemyData = sp.data.boss.enemy
+	var hp: PackedStringArray = PackedStringArray()
+	var boss_good: bool = true
+	for n: int in range(1, 5):
+		boss_good = boss_good and is_equal_approx(sp.get_boss_health_factor(n), float(n))
+		hp.append("%dp x%.1f = %.0f" % [n, sp.get_boss_health_factor(n),
+				boss_data.health * float(sp.get_wave_scaling(4, boss_data.id)["health"]) * sp.get_boss_health_factor(n)])
+	_info("WAVE TABLE boss health at wave 4: %s" % ", ".join(hp))
+	_ok(boss_good, "boss health x the player count for 1-4 players", ", ".join(hp))
+
+
+func _target_host() -> void:
+	if not await _host_open():
+		return
+	var sp: WaveSpawner = _game.spawner
+	_tick.on_physics = _target_physics
+	_wave_table(sp)
+	var expect_w1: int = sp.get_wave_total_for(1, 2)
+	await _wait(func() -> bool: return sp.get_wave() >= 1, 60.0)
+	await _wait(func() -> bool: return _h_spawns.size() >= expect_w1 or sp.get_wave() > 1, 60.0)
+	await _wait(func() -> bool: return false, 3.0)
+	_ok(sp.get_wave_players() == 2 and sp.get_wave() == 1 and _h_spawns.size() == expect_w1,
+			"host: a real 2-player wave 1 spawns the table's count", "spawned %d, table %d (solo %d), sized for %d players"
+			% [_h_spawns.size(), expect_w1, sp.data.get_wave_total(1), sp.get_wave_players()])
+	sp.stop()
+	_game.debug_kill_enemies()
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
+	_t_remote = roster.get_remote_players()[0]
+	var melee: EnemyData = null
+	for entry: WaveEnemyEntry in sp.data.entries:
+		if entry.enemy != null and entry.enemy.kind == EnemyData.Kind.MELEE:
+			melee = entry.enemy
+			break
+	# The enemy spot: the host's start, where the floor is open; the players are put on a ring around it.
+	var center: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), (_game.player as Node3D).global_position)
+	var b: float = 0.0
+	var h_near: Vector3 = _ring_point(center, 3.0, b)
+	var c_far: Vector3 = _ring_point(center, 8.0, b + PI)
+	var h_far: Vector3 = _ring_point(center, 6.0, b)
+	var c_near: Vector3 = _ring_point(center, 2.0, b + PI)
+	if not _ok(h_near != Vector3.INF and c_far != Vector3.INF and h_far != Vector3.INF and c_near != Vector3.INF,
+			"host: open floor for the targeting layout", "center %s" % center):
+		return
+	await _wait(func() -> bool: return false, 1.0)
+	var recheck: float = EnemyBase.COOP_DEFAULT.target_recheck_seconds
+	for k: int in 3:
+		var at: Vector3 = center if k == 0 else _ring_point(center, 1.2, b + PI * 0.5 * (1.0 if k == 1 else -1.0))
+		var e: EnemyBase = sp.spawn_enemy(melee, at, 1)
+		e.debug_freeze_ai = true
+		_t_enemies.append(e)
+	_place_local(h_near)
+	_ok(await _client_to("at1", c_far), "host: the client stands 8 m from the enemies, the host 3 m", "")
+	await _wait(func() -> bool: return false, recheck + 0.5)
+	var all_host: bool = _t_enemies.all(func(e: EnemyBase) -> bool: return e.get_target() == _game.player)
+	_ok(all_host, "host: every enemy targets the nearer host", "checks %s" % [_t_enemies.map(func(e: EnemyBase) -> int: return e.get_target_check_count())])
+	# The client walks closer than the host.
+	_t_switch_frames.clear()
+	_place_local(h_far)
+	var ok_at2: bool = await _client_to("at2", c_near)
+	var known: int = Engine.get_physics_frames()
+	var switched: bool = await _wait(func() -> bool: return _t_switch_frames.size() == 3, recheck + 1.0)
+	var waits: PackedStringArray = PackedStringArray()
+	var worst: float = 0.0
+	for i: int in _t_switch_frames:
+		var s: float = float(int(_t_switch_frames[i]) - known) / 60.0
+		worst = maxf(worst, s)
+		waits.append("%.2f s" % s)
+	_ok(ok_at2 and switched and worst <= recheck + 0.1, "host: enemies switch to the client within the re-check interval",
+			"client 2 m, host 6 m; switched after %s (interval %.1f s, from the host knowing the client's position)" % [", ".join(waits), recheck])
+	var frames: Dictionary = {}
+	for i: int in _t_switch_frames:
+		frames[_t_switch_frames[i]] = true
+	_ok(frames.size() == 3, "host: the three enemies' checks fell on different frames (staggered)", "frames %s" % [_t_switch_frames.values()])
+	# Untargetable: dropped at once, never picked.
+	_t_remote.set_targetable(false)
+	await physics_frame
+	await physics_frame
+	_ok(_t_enemies.all(func(e: EnemyBase) -> bool: return e.get_target() == _game.player),
+			"host: an untargetable client is dropped at once (within 2 physics frames)", "")
+	var extra: EnemyBase = sp.spawn_enemy(melee, _ring_point(c_near, 1.0, 0.0), 1)
+	extra.debug_freeze_ai = true
+	_t_enemies.append(extra)
+	_t_bad_frames = 0
+	_t_watched_frames = 0
+	_t_watch = true
+	await _wait(func() -> bool: return false, recheck * 2.0 + 0.5)
+	_t_watch = false
+	_ok(_t_bad_frames == 0 and extra.get_target() == _game.player, "host: an untargetable client is never targeted",
+			"0 of %d enemy-frames expected, %d seen over %.1f s; a new enemy 1 m from the client targets the host"
+			% [_t_watched_frames, _t_bad_frames, recheck * 2.0 + 0.5])
+	_t_remote.set_targetable(true)
+	_t_enemies.pop_back().take_hit(1000000.0, Vector3.FORWARD)
+	for k: int in [2, 1]:
+		_t_enemies[k].take_hit(1000000.0, Vector3.FORWARD)
+		_t_enemies.remove_at(k)
+	var swinger: EnemyBase = _t_enemies[0]
+	_ok(await _wait(func() -> bool: return swinger.get_target() == _t_remote, recheck + 0.5),
+			"host: targetable again, the enemy goes back to the client", "")
+	# A melee swing at the client lands on the client's machine, not on the host's player.
+	var hit_ok: Array[bool] = [true]
+	swinger.hit_teammate.connect(func(t: Node3D, dmg: float, _d: Vector3, o: Vector3) -> void:
+		hit_ok[0] = hit_ok[0] and t == _t_remote
+		_t_sent.append("%.4f" % dmg)
+		_info("host: swing at the client: %.2f damage from %s, client at %s" % [dmg, o, _t_remote.get_latest_position()]))
+	(_game.player as PlayerController).hit_taken.connect(func(_dmg: float, _s: Variant) -> void: _t_host_hits += 1)
+	var sync: EnemySync = sp.get_net_sync()
+	# Wave 1's enemies already swung at both players; only this phase's hits are compared.
+	var sent_before: int = int(sync.get_hit_counts()[&"sent"])
+	_flag("swing_start")
+	await _wait(func() -> bool: return false, 0.5)
+	swinger.debug_freeze_ai = false
+	_ok(await _wait(func() -> bool: return _t_sent.size() >= 2, 30.0) and hit_ok[0],
+			"host: the melee enemy's swings at the client are sent to the client", "%d swings landed" % _t_sent.size())
+	swinger.debug_freeze_ai = true
+	await _wait(func() -> bool: return false, 1.0)
+	_ok(_t_host_hits == 0 and int(sync.get_hit_counts()[&"sent"]) - sent_before == _t_sent.size(), "host: the host's player is not hit",
+			"host hits %d; HIT packets this phase %d (%d in wave 1, before)" % [_t_host_hits,
+			int(sync.get_hit_counts()[&"sent"]) - sent_before, sent_before])
+	_write("hits_sent", "\n".join(_t_sent))
+	_flag("swings_done")
+	_ok(await _wait_flag("hits_checked", 30.0), "host: the client checked its hits", "")
+	# The client leaves: its enemies pick the host at once.
+	swinger.debug_freeze_ai = false
+	var removed: Array[int] = [-1]
+	var repick: Array[int] = [-1]
+	roster.remote_player_removed.connect(func(_id: int) -> void: removed[0] = Engine.get_physics_frames())
+	_tick.on_physics = func() -> void:
+		_pin_heart()
+		if removed[0] >= 0 and repick[0] < 0 and is_instance_valid(swinger) and swinger.get_target() == _game.player:
+			repick[0] = Engine.get_physics_frames()
+	_flag("leave_now")
+	await _wait(func() -> bool: return repick[0] >= 0, 20.0)
+	_ok(removed[0] >= 0 and repick[0] >= 0 and repick[0] - removed[0] <= 2, "host: the client left; its enemy picks the host at once",
+			"teammate removed on physics frame %d, the host targeted on frame %d" % [removed[0], repick[0]])
+
+
+func _target_client() -> void:
+	if not await _client_open():
+		return
+	var player: PlayerController = _game.player as PlayerController
+	var rates: Array[float] = [player.heart_rate.get_rate(), player.heart_rate.get_rate()]
+	player.heart_rate.heart_rate_changed.connect(func(r: float) -> void:
+		rates[0] = rates[1]
+		rates[1] = r)
+	var hits: Array[PackedFloat32Array] = []
+	player.hit_taken.connect(func(d: float, _src: Variant) -> void: hits.append(PackedFloat32Array([d, rates[0] - rates[1]])))
+	for step: String in ["at1", "at2"]:
+		if not _ok(await _wait_flag(step, 240.0), "client: told where to stand (%s)" % step, ""):
+			return
+		_place_local(_text_vec(_read(step)))
+	if not _ok(await _wait_flag("swing_start", 120.0), "client: the host's swing phase starts", ""):
+		return
+	_info("client: %d hits from wave 1 before the swing phase (not compared)" % hits.size())
+	hits.clear()
+	if not _ok(await _wait_flag("swings_done", 120.0), "client: the host's swings are done", ""):
+		return
+	await _wait(func() -> bool: return false, 1.0)
+	var sent: PackedStringArray = _read("hits_sent").split("\n", false)
+	var per: float = player.heart_rate.data.bpm_per_damage
+	var good: bool = hits.size() == sent.size() and not hits.is_empty()
+	var rows: PackedStringArray = PackedStringArray()
+	for i: int in hits.size():
+		var want: float = float(sent[i]) * per if i < sent.size() else -1.0
+		good = good and i < sent.size() and absf(hits[i][0] - float(sent[i])) < 0.001 and absf(hits[i][1] - want) < 0.01
+		rows.append("%.2f dmg -> -%.2f bpm (want -%.2f)" % [hits[i][0], hits[i][1], want])
+	_ok(good, "client: each swing the host landed on the client hit this machine's player by its damage, as in solo",
+			"%d sent, %d taken: %s; HIT %s" % [sent.size(), hits.size(), "; ".join(rows), _game.spawner.get_net_sync().get_hit_counts()])
+	_flag("hits_checked")
+	if not _ok(await _wait_flag("leave_now", 60.0), "client: told to leave", ""):
+		return
+	_s.leave()
+	await _wait(func() -> bool: return false, 2.0)
+
+
+# ---- solo ----------------------------------------------------------------------------------------------------
+
+func _solo() -> void:
+	_ok(_s.start_run() == OK, "solo start_run() loads the game", "")
+	_game = await _enter_game()
+	if not _ok(_game != null and _game.is_level_ready(), "solo: the game scene and its level are ready", ""):
+		return
+	_tick.on_physics = _pin_heart
+	_ok(not _s.is_online() and _s.is_authority(), "solo: no peer, this machine decides", "")
+	if _game.is_wave_held():
+		_info("solo: the tutorial holds the first wave (today's solo behaviour); the probe releases it")
+		_game.set_wave_hold(false)
+	_ok(_game.spawner.get_net_sync() == null and _game.spawner.get_node_or_null("EnemySync") == null,
+			"solo: no enemy stream exists (nothing can be sent)", "")
+	var first: Array[EnemyBase] = []
+	_game.spawner.enemy_spawned.connect(func(e: EnemyBase) -> void: first.append(e))
+	if not _ok(await _wait(func() -> bool: return not first.is_empty(), 60.0), "solo: wave 1 spawns enemies", ""):
+		return
+	await _wait(func() -> bool: return false, 3.0)
+	var e: EnemyBase = first[0]
+	_ok(is_instance_valid(e) and not e.is_puppet() and e.get_think_count() > 0 and e.visible
+			and e.find_children("*", "NavigationAgent3D", true, false).size() == 1 and e.get_target() == _game.player,
+			"solo: enemies think, navigate and target the player as today",
+			"think %d" % (e.get_think_count() if is_instance_valid(e) else -1))
+	_ok(_game.spawner.is_running() and _game.spawner.get_wave() == 1, "solo: the spawner runs wave 1", "")
+	_ok(not e.has_meta(EnemySync.META_NET_ID), "solo: no stream id was given (no EnemySync)", "")

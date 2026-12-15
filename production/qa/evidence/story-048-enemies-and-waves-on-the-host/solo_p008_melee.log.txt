@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+NAV baked polygons=54 vertices=46
+PROBE melee states=["chase@0 d=7.94", "windup@110 d=1.58", "swing@136 d=1.58", "recover@186 d=1.58", "chase@220 d=1.58", "windup@221 d=1.58", "swing@247 d=1.58", "recover@297 d=1.58", "chase@331 d=1.58", "windup@332 d=1.58", "swing@358 d=1.58"]
+PROBE melee player heart jumps (take_hit -> apply_hit, damage 15.0)=["f137 72.9->57.9", "f248 52.4->37.3", "f359 31.8->16.8"]

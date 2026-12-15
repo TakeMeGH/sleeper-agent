@@ -1,0 +1,4 @@
+43c43
+< PASS  F1 plaza late wave + LMG then shotgun at full rate: average frame under 16.7 ms (CPU only, headless) | avg 2.305 ms, worst 7.300 ms, peak live 30, enemy bullets 180
+---
+> PASS  F1 plaza late wave + LMG then shotgun at full rate: average frame under 16.7 ms (CPU only, headless) | avg 2.059 ms, worst 4.089 ms, peak live 29, enemy bullets 180

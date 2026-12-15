@@ -1,0 +1,190 @@
+extends "res://.scratch/probes/p051.gd"
+## Story 051 screenshots: two players in one online session (real ENet on localhost), each machine drawn in its own xvfb
+## with --write-movie, so each PNG folder is that player's own screen. It reuses p051.gd's helpers (open, setup, pin,
+## teammate state) by extending it.
+##   godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720
+##         --write-movie <folder>/<role>_frames/shot.png --fixed-fps 30 -s res://.scratch/probes/p051_shot.gd
+##         -- shot-host|shot-client dir=<folder>
+## Scene: the canteen (visit 0), waves stopped and enemies cleared (p051's _quiet_level). The host's heart is held in
+## the middle of the data's SLOW band and the client's in the middle of FAST: the rate is set every physics frame
+## (p051 _pin_heart through _physics_row). The two players stand 4-6 m apart on one floor with a clear line between
+## them at 1.0 and 1.5 m, each facing the other (yaw every frame, head pitched at the teammate's chest). After both are
+## placed, 60 frames and 2 s settle, then each machine logs one SHOT line per process frame for LOG_FRAMES frames
+## (PNG index = process frame, as in p049_shot / p050_shot): process and drawn frame, own rate and zone, the teammate's
+## rate and zone from PlayerStateSync.get_state(mate), and whether the teammate's body is in the camera's frustum with
+## a clear line (world and props) to its chest.
+
+const SPOT_DISTANCES: Array[float] = [5.0, 4.5, 5.5, 4.0, 6.0]
+const SETTLE_FRAMES: int = 60
+const SETTLE_SECONDS: float = 2.0
+const LOG_FRAMES: int = 90
+const AIM_HEIGHT: float = 1.2
+
+var _cam: Camera3D = null
+var _logging: bool = false
+var _hold_dir: Vector3 = Vector3.ZERO
+var _mate_at: Vector3 = Vector3.INF
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "shot-host"
+	_scn = "shot"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_shot_run.call_deferred()
+
+
+func _shot_run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	node_added.connect(_on_node_added)
+	if _role.ends_with("-host"):
+		if await _host_open():
+			_setup(true)
+			await _shot_host()
+	elif await _client_open():
+		_setup(false)
+		await _shot_client()
+	_info("pss stats %s" % (_pss.get_stats() if _pss != null else {}))
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit()
+
+
+func _frames_wait(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+
+func _sight(from: Vector3, to: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, PATH_MASK, [_player().get_rid()])
+	return space.intersect_ray(q).is_empty()
+
+
+func _nav_at(want: Vector3, floor_y: float) -> Vector3:
+	var at: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), want)
+	if _flat(at - want).length() > 0.3 or absf(at.y - floor_y) > 0.3:
+		return Vector3.INF
+	return at
+
+
+## Two spots SPOT_DISTANCES m apart on one floor near the host, with a clear line between them at 1.0 and 1.5 m and
+## 1 m clear behind each (so neither camera sits in a wall): [host spot, client spot] or [].
+func _find_pair() -> Array:
+	var me: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position)
+	for dist: float in SPOT_DISTANCES:
+		for r: float in [0.0, 3.0, 6.0, 9.0, 12.0]:
+			for k: int in (1 if r == 0.0 else 12):
+				var ang: float = float(k) * TAU / 12.0
+				var a: Vector3 = _nav_at(me + Vector3(cos(ang), 0.0, sin(ang)) * r, me.y)
+				if not a.is_finite():
+					continue
+				for j: int in 16:
+					var t: float = float(j) * TAU / 16.0
+					var d: Vector3 = Vector3(cos(t), 0.0, sin(t))
+					var b: Vector3 = _nav_at(a + d * dist, a.y)
+					if not b.is_finite():
+						continue
+					var ok: bool = true
+					for h: float in [1.0, 1.5]:
+						ok = ok and _sight(a + Vector3.UP * h, b + Vector3.UP * h)
+						ok = ok and _sight(a + Vector3.UP * h, a + Vector3.UP * h - d * 1.0)
+						ok = ok and _sight(b + Vector3.UP * h, b + Vector3.UP * h + d * 1.0)
+					if ok:
+						return [a, b]
+	return []
+
+
+func _zone_name(z: int) -> String:
+	return str(HeartRate.Zone.find_key(z))
+
+
+## Every process frame (p048_tick on_frame): keep facing the teammate, and log the SHOT line while logging.
+func _frame_row() -> void:
+	if not is_instance_valid(_game) or _game.player == null or _cam == null:
+		return
+	var p: PlayerController = _game.player as PlayerController
+	if _hold_dir != Vector3.ZERO:
+		_face(_hold_dir)
+		var target: Vector3 = _mate_at + Vector3.UP * AIM_HEIGHT
+		if is_instance_valid(_remote):
+			target = _remote.global_position + Vector3.UP * AIM_HEIGHT
+		var eye: Vector3 = _cam.global_position
+		var flat: float = _flat(target - eye).length()
+		if p.head != null and flat > 0.5:
+			p.head.rotation.x = atan2(target.y - eye.y, flat)
+	if not _logging:
+		return
+	var m: PlayerStateSync.TeammateState = _ms()
+	var in_view: bool = false
+	var los: bool = false
+	var dist: float = -1.0
+	if is_instance_valid(_remote):
+		var chest: Vector3 = _remote.global_position + Vector3.UP * AIM_HEIGHT
+		in_view = _cam.is_position_in_frustum(chest)
+		los = _sight(_cam.global_position, chest)
+		dist = _flat(_remote.global_position - _player().global_position).length()
+	print("SHOT frame process=%d drawn=%d own_rate=%.1f own_zone=%s mate_rate=%s mate_zone=%s mate_failed=%s mate_in_view=%s mate_los=%s mate_dist=%.2f" % [
+			Engine.get_process_frames(), Engine.get_frames_drawn(), _game.heart.get_rate(), _zone_name(_game.heart.get_zone()),
+			"%.1f" % m.heart_rate if m != null else "none", _zone_name(m.zone) if m != null else "none",
+			m.is_failed() if m != null else false, in_view, los, dist])
+
+
+## Both machines: wait for the other to be placed, settle, log LOG_FRAMES frames, then wait for the other to finish.
+func _shot_common() -> void:
+	var side: String = _side()
+	var other: String = "client" if side == "host" else "host"
+	await _frames_wait(10)
+	_write("placed_%s" % side, "1")
+	await _wait_flag("placed_%s" % other, 180.0)
+	var t0: int = Time.get_ticks_msec()
+	await _frames_wait(SETTLE_FRAMES)
+	await _wait(func() -> bool: return Time.get_ticks_msec() - t0 >= roundi(SETTLE_SECONDS * 1000.0), 10.0)
+	print("SHOT %s settled: own %.1f %s, teammate %s, pin %.1f" % [side, _game.heart.get_rate(), _zone_name(_game.heart.get_zone()),
+			_ms().to_dictionary() if _ms() != null else {}, _pin_rate])
+	_logging = true
+	await _frames_wait(LOG_FRAMES)
+	_logging = false
+	_write("done_%s" % side, "1")
+	await _wait_flag("done_%s" % other, 300.0)
+	await _frames_wait(5)
+
+
+func _shot_host() -> void:
+	_cam = _holder.camera
+	var hd: HeartRateData = _game.heart.data
+	_pin_rate = (hd.slow_from + hd.normal_from) * 0.5
+	_pin_on = true
+	var pair: Array = _find_pair()
+	if pair.is_empty():
+		print("SHOT host: no spot pair found")
+		_write("pair", "none")
+		return
+	var a: Vector3 = pair[0]
+	var b: Vector3 = pair[1]
+	print("SHOT host pair: host %s client %s (%.2f m), visit %d" % [a, b, _flat(b - a).length(), _game.get_visit_index()])
+	_write("pair", "%s\n%s" % [_vec_text(a), _vec_text(b)])
+	_mate_at = b
+	_hold_dir = _flat(b - a).normalized()
+	_place_local(a)
+	await _shot_common()
+
+
+func _shot_client() -> void:
+	_cam = _holder.camera
+	var hd: HeartRateData = _game.heart.data
+	_pin_rate = (hd.fast_from + hd.heart_attack_above) * 0.5
+	_pin_on = true
+	if not await _wait_flag("pair", 240.0) or _read("pair") == "none":
+		print("SHOT client: no pair")
+		return
+	var rows: PackedStringArray = _read("pair").split("\n")
+	var a: Vector3 = _text_vec(rows[0])
+	var b: Vector3 = _text_vec(rows[1])
+	_mate_at = a
+	_hold_dir = _flat(a - b).normalized()
+	_place_local(b)
+	await _shot_common()

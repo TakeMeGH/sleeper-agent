@@ -10,6 +10,18 @@ extends Node3D
 signal level_loaded(level_id: StringName, visit_index: int)
 signal exit_opened(level_id: StringName)
 signal travel_started(from_level_id: StringName)
+## Story 048: this machine finished loading the level of [param visit_index] (its collision and navmesh are in).
+signal level_ready(level_id: StringName, visit_index: int)
+## Story 053: release_fade_in let go of the fade-ins up to [param visit_index].
+signal fade_in_released(visit_index: int)
+
+## Shown over the first moments of an online run: who has loaded and who has not (story 045).
+const WAITING_SCENE: PackedScene = preload("res://src/ui/main_menu/waiting_overlay.tscn")
+## The meta TutorialHost.META_ENABLED reads (the same string; TutorialHost is an autoload and is not named here).
+const TUTORIAL_META_ENABLED: StringName = &"tutorial_enabled"
+## Probe-only (story 048): seconds a travel waits before loading the next level, as a slow machine would. Read only
+## when a probe has set it on this node; the game never sets it.
+const META_DEBUG_LOAD_SECONDS: StringName = &"debug_travel_load_seconds"
 
 @export var data: LevelRotationData
 @export var notice_data: LevelNoticeData
@@ -77,10 +89,33 @@ var _notice_token: int = 0
 ## While true the visit's waves are not started (tutorial opening); they start on release.
 var _wave_hold: bool = false
 var _wave_start_pending: bool = false
+## Story 048: the visit whose first wave the host holds until every client has loaded it (-1 = none).
+var _client_hold_visit: int = -1
+var _client_hold_msec: int = 0
+## Story 053 (online; LifeSync sets it): asked by travel_from_exit, returns true when a walk-in may travel now. Empty
+## (solo) = travel at once.
+var exit_gate: Callable = Callable()
+## Story 053: the highest visit whose travel fade-in is held, and the highest one released.
+var _fade_hold_visit: int = -1
+var _fade_released_visit: int = -1
+
+
+func _enter_tree() -> void:
+	# Story 045: the main scene is the menu now, so TutorialHost's "this is the main scene" test no longer matches
+	# game.tscn and the solo tutorial would silently stop. Set the meta it already honours, for the real game scene
+	# played solo (online the tutorial is off, D11). This runs before TutorialHost sees the node (node_added comes
+	# after _enter_tree). A one-line change in tutorial_host.gd would be cleaner; that file is outside this story.
+	var session: SessionService = _session()
+	if session != null and scene_file_path == session.data.game_scene and not session.is_online():
+		set_meta(TUTORIAL_META_ENABLED, true)
 
 
 func _ready() -> void:
 	_build_overlay()
+	_hold_for_players()
+	var sync: EnemySync = spawner.get_net_sync() if spawner != null else null
+	if sync != null:
+		sync.clients_ready.connect(_on_clients_ready)
 	spawner.wave_cleared.connect(_on_wave_cleared)
 	run_state.run_ended.connect(_on_run_ended)
 	if log_events:
@@ -126,6 +161,38 @@ func _physics_process(_delta: float) -> void:
 			dive.try_start(debug_dive_input, speed_multiplier)
 	if debug_keep_heart_rate > 0.0 and heart != null and heart.get_rate() < debug_keep_heart_rate:
 		heart.change_rate(debug_keep_heart_rate - heart.get_rate())
+
+
+## Online, the first wave waits until every player's machine has loaded the level (story 045): hold now, before the
+## first level loads, release when the Session says everybody has. Solo, and a run everyone already loaded, are untouched.
+func _hold_for_players() -> void:
+	var session: SessionService = _session()
+	if session == null or not session.is_online() or session.are_all_loaded():
+		return
+	set_wave_hold(true)
+	session.all_players_loaded.connect(_on_all_players_loaded, CONNECT_ONE_SHOT)
+	add_child(WAITING_SCENE.instantiate())
+
+
+func _on_all_players_loaded() -> void:
+	set_wave_hold(false)
+
+
+## The Session autoload, fetched by path: a script that names the autoload cannot be compiled by a `-s` probe, and
+## every probe and capture scene loads this one (see SessionService). Null when a scene is built without the
+## autoload: callers then behave as solo (no meta change, no hold, no report).
+func _session() -> SessionService:
+	return get_node_or_null("/root/Session") as SessionService
+
+
+## Colour slot (1-4) of this machine's player, whose start marker it is placed at (story 047). 1 in solo, without the
+## Session, and for a client not yet accepted.
+func _local_slot() -> int:
+	var session: SessionService = _session()
+	if session == null:
+		return 1
+	var me: SessionPlayer = session.get_local_player()
+	return me.slot if me != null else 1
 
 
 ## Holds (true) or releases (false) the start of the visit's waves. While held, a level load only
@@ -221,23 +288,134 @@ func debug_force_visit_cleared() -> void:
 
 ## Leaves the current level through the exit: fade out, load the next level, fade in, start its waves.
 ## The next visit's first wave is the last cleared wave + 1. Does nothing in an endless run.
+## Story 048: the one place a travel is decided. Solo and the host travel (the host first tells every client to load
+## the same level and visit); a client ignores it and follows the host instead (follow_host_travel). Story 053: the
+## exit's walk-in comes through travel_from_exit (every living player at the exit); this stays ungated.
 func travel_to_next_level() -> void:
 	if _traveling:
 		return
 	if _run_over or data.endless:
 		return
+	if not _is_authority():
+		return
+	var next_index: int = (_level_index + 1) % data.level_ids.size()
+	var sync: EnemySync = spawner.get_net_sync() if spawner != null else null
+	if sync != null:
+		sync.send_travel(next_index, _visit_index + 1)
+	await _travel_to(next_index, _visit_index + 1)
+
+
+## Story 053: the exit's walk-in (LevelExit). Solo travels at once; online exit_gate decides (the host travels when
+## every living player is inside, a client never by itself). travel_to_next_level stays ungated for cheats and probes.
+func travel_from_exit() -> void:
+	if exit_gate.is_valid() and not bool(exit_gate.call()):
+		return
+	travel_to_next_level()
+
+
+## Story 053 (online): the fade-in of the travel to [param visit] waits for release_fade_in(visit), at most
+## [param max_seconds] (real time). Nothing is held when that visit was already released (the host's GO came first).
+func hold_fade_in(visit: int, max_seconds: float) -> void:
+	if visit <= _fade_released_visit:
+		return
+	_fade_hold_visit = maxi(_fade_hold_visit, visit)
+	get_tree().create_timer(maxf(max_seconds, 0.0), true, false, true).timeout.connect(release_fade_in.bind(visit))
+
+
+## Story 053 (online): the fade-ins of the travels up to [param visit] may start (the host's GO, or the hold's limit).
+func release_fade_in(visit: int) -> void:
+	if visit <= _fade_released_visit:
+		return
+	_fade_released_visit = visit
+	fade_in_released.emit(visit)
+
+
+## Story 053: puts this machine's player at its slot's start of the current level, facing the start's way, at rest.
+## The level load does it; a player returning after bleeding out gets it too.
+func place_local_player_at_start() -> void:
+	if _level == null:
+		return
+	var start: Transform3D = _level.get_player_start_transform(_local_slot())
+	player.global_position = start.origin + Vector3(0.0, 0.05, 0.0)
+	player.global_rotation = Vector3(0.0, start.basis.get_euler().y, 0.0)
+	player.velocity = Vector3.ZERO
+
+
+## Story 048: a client loads the level the host travelled to, as the same visit. Ignored on the host and in solo,
+## and for a visit this machine already reached.
+## Returns true when the travel has started here; false (logged) when it is refused, and this machine stays on its level.
+func follow_host_travel(level_index: int, visit_index: int) -> bool:
+	var refused: String = ""
+	if _is_authority():
+		refused = "this machine decides its own travel"
+	elif _run_over:
+		refused = "the run is over"
+	elif _traveling:
+		refused = "a travel is already under way"
+	elif visit_index <= _visit_index:
+		refused = "visit %d is not newer than this machine's visit %d" % [visit_index, _visit_index]
+	elif level_index < 0 or level_index >= data.level_ids.size():
+		refused = "this machine has no level %d" % level_index
+	if not refused.is_empty():
+		push_warning("LevelRotation: the host's travel to level %d visit %d was refused: %s" % [level_index, visit_index, refused])
+		return false
+	_travel_to(level_index, visit_index)
+	return true
+
+
+## Story 048: online, the host holds a new visit's first wave until every client has loaded its level (EnemySync's
+## LEVEL_READY), so no client is sent an enemy, a door or a state before its level is there. Solo (no EnemySync), a
+## client, and a visit every client has already loaded do not hold.
+func _hold_for_clients(visit: int) -> void:
+	var sync: EnemySync = spawner.get_net_sync() if spawner != null else null
+	if sync == null or not sync.is_sender() or not sync.wait_for_clients(visit):
+		return
+	_client_hold_visit = visit
+	_client_hold_msec = Time.get_ticks_msec()
+	set_wave_hold(true)
+	if log_events:
+		print("WAVE hold: visit %d waits for every client to load %s" % [visit, data.level_ids[_level_index]])
+
+
+func _on_clients_ready(visit: int) -> void:
+	if visit != _client_hold_visit:
+		return
+	_client_hold_visit = -1
+	if log_events:
+		print("WAVE hold released for visit %d after %d ms (every client loaded it, or the hold timed out)"
+				% [visit, Time.get_ticks_msec() - _client_hold_msec])
+	set_wave_hold(false)
+
+
+## True where the run is decided: solo (no Session, or no peer) and the host.
+func _is_authority() -> bool:
+	var session: SessionService = _session()
+	return session == null or session.is_authority()
+
+
+func _travel_to(level_index: int, visit_index: int) -> void:
 	_traveling = true
 	travel_started.emit(get_current_level_id())
 	spawner.stop()
 	_free_dynamic_nodes()
 	await _fade_to(1.0, data.travel_fade_out_seconds)
+	if has_meta(META_DEBUG_LOAD_SECONDS):
+		await get_tree().create_timer(float(get_meta(META_DEBUG_LOAD_SECONDS))).timeout
 	if _run_over:
 		_traveling = false
 		return
-	_level_index = (_level_index + 1) % data.level_ids.size()
-	_visit_index += 1
+	_level_index = level_index
+	_visit_index = visit_index
+	_hold_for_clients(visit_index)
 	_load_level(_level_index)
 	await _wait_level_ready()
+	if _run_over:
+		_traveling = false
+		return
+	level_ready.emit(get_current_level_id(), _visit_index)
+	# Story 053, online: every machine fades in together (the host's GO, or the hold's limit).
+	while _fade_hold_visit >= visit_index and _fade_released_visit < visit_index:
+		await fade_in_released
 	if _run_over:
 		_traveling = false
 		return
@@ -280,10 +458,7 @@ func _load_level(index: int) -> void:
 	_wire_boxes()
 	if _level.get_exit() != null:
 		_level.get_exit().close()
-	var start: Transform3D = _level.get_player_start_transform()
-	player.global_position = start.origin + Vector3(0.0, 0.05, 0.0)
-	player.global_rotation = Vector3(0.0, start.basis.get_euler().y, 0.0)
-	player.velocity = Vector3.ZERO
+	place_local_player_at_start()
 	_waves_cleared_in_visit = 0
 	_visit_start_wave = _last_cleared_wave + 1
 	if log_events:
@@ -398,6 +573,11 @@ func _fade_to(alpha: float, seconds: float) -> void:
 ## anyway, so the player is never stuck on black.
 func _fade_in_first_level() -> void:
 	await _wait_level_ready()
+	if is_inside_tree():
+		level_ready.emit(get_current_level_id(), _visit_index)
+	var session: SessionService = _session()
+	if session != null and is_inside_tree():
+		session.report_loaded()
 	if screen_fade == null or debug_hold_level_black or _run_over or not is_inside_tree():
 		return
 	await screen_fade.fade_clear(screen_fade.data.level_fade_in_seconds)

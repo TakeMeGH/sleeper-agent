@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/main_menu/waiting_overlay.gd" id="1_overlay"]
+[ext_resource type="Theme" path="res://assets/data/ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://src/ui/main_menu/lobby_player_row.tscn" id="3_row"]
+
+[node name="WaitingOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 25
+script = ExtResource("1_overlay")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 48.0
+offset_right = 280.0
+offset_bottom = 48.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Panel"]
+layout_mode = 2
+theme_type_variation = &"MenuStack"
+
+[node name="Title" type="Label" parent="Root/Panel/Column"]
+layout_mode = 2
+theme_type_variation = &"MenuHeading"
+text = "WAITING FOR PLAYERS"
+horizontal_alignment = 1
+
+[node name="Row1" parent="Root/Panel/Column" instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row2" parent="Root/Panel/Column" instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row3" parent="Root/Panel/Column" instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row4" parent="Root/Panel/Column" instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2

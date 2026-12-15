@@ -87,7 +87,7 @@ func _build_pool() -> void:
 	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if hud != null and hud.data != null:
-		_area.anchor_bottom = 1.0 - hud.data.bar_height_ratio
+		_area.anchor_bottom = 1.0 - hud.get_bar_height_ratio()
 	else:
 		push_warning("ScreenBlood: hud not set, splats may cover the HUD bar.")
 	_area.offset_bottom = 0.0

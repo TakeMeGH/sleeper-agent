@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/teammate_panel.gd" id="1_panel"]
+[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="2_theme"]
+[ext_resource type="Resource" path="res://assets/data/ui/teammate_panel.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://src/ui/hud/teammate_item.tscn" id="4_item"]
+
+[node name="TeammatePanel" type="Control"]
+editor_description = "The teammate row of the status bar (story 054), online only: the Hud shows it above the boxes and calls setup. 38 px tall; three 412 px items fit at 1280 px. The placeholders are freed when the game runs."
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 38.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_panel")
+data = ExtResource("3_data")
+item_scene = ExtResource("4_item")
+
+[node name="Items" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="PlaceholderTeammate2" parent="Items" instance=ExtResource("4_item")]
+layout_mode = 2
+
+[node name="PlaceholderTeammate3" parent="Items" instance=ExtResource("4_item")]
+layout_mode = 2
+
+[node name="PlaceholderTeammate4" parent="Items" instance=ExtResource("4_item")]
+layout_mode = 2

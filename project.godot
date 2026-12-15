@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="sleeper-agent"
-run/main_scene="res://src/run/game.tscn"
+config/name="Sleeper Agent"
+run/main_scene="res://src/ui/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -19,6 +19,8 @@ config/icon="res://icon.svg"
 
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 TutorialHost="*res://src/tutorial/tutorial_host.gd"
+SteamService="*res://src/net/steam_service.gd"
+Session="*res://src/net/session.gd"
 
 [display]
 
@@ -150,6 +152,7 @@ cheat_freeze_heart={
 
 3d_physics/layer_9="people_barrier"
 3d_physics/layer_10="player_barrier"
+3d_physics/layer_11="teammate_body"
 
 [physics]
 

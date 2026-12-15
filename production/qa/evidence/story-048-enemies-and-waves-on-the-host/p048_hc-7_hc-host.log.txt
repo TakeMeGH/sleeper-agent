@@ -1,0 +1,64 @@
+PROBE PASS hc-host: host opens a session | port 24565
+PROBE PASS hc-host: a client joins | 
+PROBE PASS hc-host: the host starts the run | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS hc-host: host: the game and its level are ready | 
+PROBE PASS hc-host: host: the spawner made an EnemySync that sends | 
+ENEMYSYNC client 1899500835 has loaded visit 0
+WAVE started 1
+PROBE PASS hc-host: host: wave 1 starts | 
+PROBE INFO hc-host: wave 1 mix { &"melee": 6 }
+PROBE INFO hc-host: wave 2 mix { &"melee": 8, &"ranged_pistol": 2 }
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-3.04, 0.00, -8.35)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-2.75, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-3.05, 0.00, -8.36)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-2.78, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-3.05, 0.00, -8.36)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-2.87, 0.00, -9.14)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-3.06, 0.00, -8.35)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-2.76, 0.00, -9.10)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-3.06, 0.00, -8.35)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-2.76, 0.00, -9.10)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-3.06, 0.00, -8.35)
+ENEMYSYNC hit sent to teammate 1899500835: 15.00 damage from (-2.76, 0.00, -9.10)
+WAVE cleared 1
+WAVE started 2
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-3.05, 0.00, -8.36)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-1.72, 0.00, -6.60)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-2.76, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-3.07, 0.00, -8.36)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-1.81, 0.00, -6.61)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-2.78, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-3.07, 0.00, -8.36)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-1.82, 0.00, -6.64)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-2.86, 0.00, -9.13)
+PROBE INFO hc-host: ranged enemy 22 put through its reload path at 4.0 s (2.2 s reload)
+PROBE INFO hc-host: ranged enemy 23 put through its reload path at 4.0 s (2.2 s reload)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-3.04, 0.00, -8.35)
+PROBE INFO hc-host: ranged enemy 24 put through its reload path at 4.0 s (2.2 s reload)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-1.82, 0.00, -6.64)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-2.77, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-3.04, 0.00, -8.35)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-2.77, 0.00, -9.11)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-3.04, 0.00, -8.35)
+ENEMYSYNC hit sent to teammate 1899500835: 16.50 damage from (-2.77, 0.00, -9.11)
+WAVE cleared 2
+PROBE PASS hc-host: host: waves 1 and 2 cleared (the probe kills each enemy) | cleared 2, wave 2
+PROBE INFO hc-host: busiest second of the waves: 4599 B to the client; whole session so far 91134 B in 52.3 s
+PROBE INFO hc-host: sent to client 1899500835: 89956 B in 51.4 s = 1750 B/s payload (~2573 B/s with ~40 B/packet of UDP/ENet headers); 890 state packets, 3562 records (4.0 a packet), 167 event packets
+PROBE PASS hc-host: host: enemy stream to the client <= 16000 B/s over waves 1-2 | 1750 B/s mean, busiest second 4599 B
+PROBE PASS hc-host: host: an enemy door opened | 8 opens
+PROBE INFO hc-host: host spawns 24, deaths 24; animation frames seen on the host: walk=823 run=6806 aim=849 attack=4960 reload=665 stagger=864
+EXIT open level=canteen
+PROBE PASS hc-host: host: the exit opens | 
+PROBE PASS hc-host: host: the client saw the exit open | 
+ENEMYSYNC travel sent: level 1 visit 1
+WAVE hold: visit 1 waits for every client to load plaza
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=4
+ENEMYSYNC client 1899500835 has loaded visit 1
+WAVE hold released for visit 1 after 130 ms (every client loaded it, or the hold timed out)
+PROBE PASS hc-host: host: walking into the exit travels to the plaza | level plaza visit 1
+PROBE PASS hc-host: host: the client finished its checks | 
+PROBE DONE hc-host checks=13 fails=0

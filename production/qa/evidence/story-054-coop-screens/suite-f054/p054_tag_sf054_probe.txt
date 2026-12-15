@@ -1,0 +1,22 @@
+== scenario tag: PASS 12 FAIL 0
+PROBE DONE tag-client checks=6 fails=0
+PROBE INFO tag-client: display headless
+PROBE INFO tag-client: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS tag-client: client: the host is up | 
+PROBE PASS tag-client: client: joins | 
+PROBE PASS tag-client: client: accepted | slot 2
+PROBE PASS tag-client: client: the game is ready | scene Game:<Node3D#157907158877>
+PROBE PASS tag-client: client: the teammate's name tag uses the HUD font and the panel's name colour | font (res://assets/data/ui/hud_theme.tres::FontVariation_uuq7j):<FontVariation#-9223371904214103873> (theme default (res://assets/data/ui/hud_theme.tres::FontVariation_uuq7j):<FontVariation#-9223371904214103873>); tag rgb (0.9, 0.62, 0.0, 1.0); panel name (0.9, 0.62, 0.0, 1.0); slot (0.9, 0.62, 0.0, 1.0); size 48 outline 14
+PROBE PASS tag-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO tag-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 0 }
+PROBE DONE tag-host checks=6 fails=0
+PROBE INFO tag-host: display headless
+PROBE INFO tag-host: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS tag-host: host opens a session | 
+PROBE PASS tag-host: 2 players join | 
+PROBE PASS tag-host: the host starts the run | 
+PROBE PASS tag-host: host: the game is ready | scene Game:<Node3D#157923936092>
+PROBE PASS tag-host: host: the teammate's name tag uses the HUD font and the panel's name colour | font (res://assets/data/ui/hud_theme.tres::FontVariation_uuq7j):<FontVariation#-9223371904197326658> (theme default (res://assets/data/ui/hud_theme.tres::FontVariation_uuq7j):<FontVariation#-9223371904197326658>); tag rgb (0.34, 0.71, 0.91, 1.0); panel name (0.34, 0.71, 0.91, 1.0); slot (0.34, 0.71, 0.91, 1.0); size 48 outline 14
+PROBE PASS tag-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO tag-host: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 1, "stats_received": 0, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 0 }
+== errors.txt:

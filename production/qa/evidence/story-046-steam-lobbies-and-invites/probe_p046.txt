@@ -1,0 +1,118 @@
+PROBE PASS unit: no Steam client in the cloud: has_steam() is false | SteamService available=false
+PROBE PASS unit: 4.7.2 passes '+connect_lobby <id>' through OS.get_cmdline_args() and it parses | ["-s", "res://.scratch/probes/p046.gd", "+connect_lobby", "109775241021923456"]
+PROBE PASS unit: launched with +connect_lobby and no Steam: the menu gets the Steam-not-running invite message | 
+PROBE PASS unit: parse ["+connect_lobby", "123"] -> 123 | got 123
+PROBE PASS unit: parse ["--path", ".", "+connect_lobby", "109775241021923456"] -> 109775241021923456 | got 109775241021923456
+PROBE PASS unit: parse ["+connect_lobby"] -> 0 | got 0
+PROBE PASS unit: parse ["+connect_lobby", "abc"] -> 0 | got 0
+PROBE PASS unit: parse ["+connect_lobby", "0"] -> 0 | got 0
+PROBE PASS unit: parse ["+connect_lobby", "-5"] -> 0 | got 0
+PROBE PASS unit: parse [] -> 0 | got 0
+PROBE PASS unit: parse ["connect_lobby", "5"] -> 0 | got 0
+PROBE PASS unit: parse ["+connect_lobby", " 77 "] -> 77 | got 77
+PROBE PASS unit: Host on Steam without Steam: refused with the plain message, still solo | "Steam is not running. Start Steam to play with friends."
+PROBE PASS unit: joining a Steam lobby without Steam: refused, still solo | 
+PROBE PASS unit: menu without Steam: Steam host hidden, the 'Steam is not running' line shown | 
+PROBE PASS unit: menu without Steam: Solo, and Host / Join under the 'LAN / direct' label | "LAN / direct (development)"
+PROBE PASS unit: LAN host from the menu (ENet): the one lobby screen says LAN / direct, no Invite | 
+PROBE PASS unit: LAN host alone, ready by default: Start enabled | 
+PROBE PASS unit: item 8: ready: the toggle reads the 'on' text, pressed, in the LobbyReadyButton look | "Ready ✓"
+PROBE INFO unit: the menu font has U+2713: false
+PROBE PASS unit: the host un-readies: Start disabled | 
+PROBE PASS unit: item 8: not ready: the toggle reads 'Ready', not pressed | "Ready"
+PROBE PASS unit: item 9: Start disabled while it had focus: focus moves to Ready | ReadyButton:<Button#72410466150>
+PROBE PASS unit: the host readies again: Start enabled | 
+PROBE PASS unit: item 5: Ready set to the value it already has: no change raised, nothing sent | 0
+PROBE PASS unit: attach_steam(fake): Steam on, the Steam transport opens asynchronously | 
+PROBE PASS unit: item 3: a second attach_steam is ignored | 
+PROBE PASS unit: item 3: SteamTransport.detach() disconnects its three Steam signals | 3 -> 0
+PROBE PASS unit: item 3: a freed Session leaves no Steam signal connected | 2 -> 0
+PROBE PASS unit: Host on Steam: opening, not online yet | 
+PROBE PASS unit: createLobby(friends only = 1, max players 4) | ["createLobby(1,4)"]
+PROBE PASS unit: session_opening says a lobby is being created | ["Creating a Steam lobby ..."]
+PROBE PASS unit: lobby_created OK -> host peer made (host_with_lobby path), session open as host | 
+PROBE PASS unit: Steam label, Invite available | 
+PROBE PASS unit: the host's record has its Steam ID and starts ready | 
+PROBE PASS unit: lobby screen: Steam label and Invite friends | 
+PROBE PASS unit: the host's row asked for its avatar: getPlayerAvatar(medium = 2, id) | 
+PROBE PASS unit: item 1: the host's own lobby_joined is kept | 
+PROBE PASS unit: item 1: a stray lobby_joined while hosting is left, the host's lobby kept | 
+PROBE PASS unit: Invite friends -> activateGameOverlayInviteDialog(lobby), no message | 
+PROBE PASS unit: overlay off: the menu says to invite from the friends list | 
+PROBE PASS unit: avatar_loaded -> a 4x4 texture, cached, avatar_ready raised | 
+PROBE PASS unit: the host's row shows the avatar | 
+PROBE PASS unit: a malformed avatar buffer is ignored | 
+PROBE PASS unit: item 6: after a bad buffer the avatar is asked for again | 2 asks
+PROBE PASS unit: mark_run_started: the host marks the lobby as running (D2) | 
+PROBE PASS unit: Leave: leaveLobby(lobby), solo, back to the main page | 
+PROBE PASS unit: item 7: after the Steam session the transport is LAN / direct again | 
+PROBE PASS unit: item 7: a plain host() now opens ENet at once | 
+PROBE PASS unit: lobby_created fails: plain message, solo | ["Steam could not create a lobby (code 2)."]
+PROBE PASS unit: the failure shows on the menu's message line, main page back | 
+PROBE PASS unit: Leave while the lobby is being created: solo at once | 
+PROBE PASS unit: the lobby Steam creates after that Leave is left at once | 
+PROBE PASS unit: item 1: two creates abandoned, a third asked: the first late lobby_created is left, not taken | 
+PROBE PASS unit: item 1: the second late answer (a failure) is swallowed, still opening | 
+PROBE PASS unit: item 1: the third answer is taken as the new lobby | 
+PROBE PASS unit: item 1: joins seen while creating: a stray one is left, the new lobby's own early join kept | 
+PROBE PASS unit: item 1: a stray lobby_joined while joining another lobby is left, still joining | 
+PROBE PASS unit: item 2: Host on Steam pressed again while opening: ignored, no 'Could not host' | "Creating a Steam lobby ..."
+PROBE PASS unit: item 2: a join request while opening: ignored (logged), no session_ended | 
+PROBE PASS unit: item 2: a +connect_lobby join while opening: ignored, no session_ended | 
+PROBE PASS unit: item 4: the host names by getFriendPersonaName, else the cleaned claimed name, else 'Player N' | "Friend B" "claimed" "Player 2" 24 chars
+PROBE PASS unit: join_requested (invite / Join game) -> joinLobby(that lobby), opening | 
+PROBE PASS unit: a full lobby (response 4): plain message, solo | ["That lobby is full."]
+PROBE PASS unit: a lobby that is gone (response 2): plain message, solo | ["That lobby no longer exists."]
+PROBE PASS unit: another refusal (response 5): message with the code, solo | ["Could not join the Steam lobby (code 5)."]
+PROBE PASS unit: a run already under way (D2): refused before connecting, lobby left, solo | ["The host has already started the run."]
+PROBE PASS unit: joined a lobby with no owner: 'gone', lobby left, solo | ["That lobby no longer exists."]
+PROBE PASS unit: lobby_joined OK -> client peer made (connect_to_lobby path), connecting to the host | 
+PROBE PASS unit: a new join request while in a lobby: the old lobby is left, the new one asked for | 
+PROBE PASS unit: a join that succeeds after Leave is left at once (never half-joined) | 
+PROBE PASS unit: Steam never answers: timeout message, solo | ["Steam did not answer. Check that Steam is online and try again."]
+PROBE PASS unit: Steam's getLaunchCommandLine '+connect_lobby <id>' -> joins that lobby once the scene is up | 
+PROBE PASS unit: the real command line '+connect_lobby <id>' with Steam -> joinLobby(id), lobby screen shown | 
+PROBE PASS unit: Leave while joining: solo, main page | 
+PROBE PASS unit: item 4: list entries with a wrong-typed or missing field are skipped | [1, 12]
+PROBE PASS unit: item 4: the slot is clamped to 1..max, the name cleaned and cut | slot 4, 24 chars
+PROBE PASS unit: and the session ends cleanly, lobby left | 
+PROBE DONE unit checks=77 fails=0
+PROBE PASS host: menu with Steam: 'Host on Steam' plus the LAN / direct block | 
+PROBE PASS host: Host on Steam button -> createLobby(friends only, 4) | 
+PROBE PASS host: lobby screen up as the Steam host | 
+PROBE PASS host: the client joins through the Steam path: 2 players | 
+PROBE PASS host: item 4: the host names the client by getFriendPersonaName(Steam ID read from the connection) | "Friend B" 76561190000000002
+PROBE PASS host: the host's lobby asked for the client's avatar | 
+PROBE PASS host: item 9: Start disabled by the join: focus is on Ready, not on Start | ReadyButton:<Button#72561461096>
+PROBE PASS host: client not ready: Start disabled | 
+PROBE PASS host: rows: host 'ready', client 'not ready' | "ready" / "not ready"
+PROBE PASS host: the client presses Ready: the host sees everyone ready | 
+PROBE PASS host: every member ready: Start enabled, row 2 'ready' | 
+PROBE PASS host: the client un-readies | 
+PROBE PASS host: Start disabled again | 
+PROBE PASS host: the client readies again | 
+PROBE PASS host: the host un-readies itself: Start disabled | 
+PROBE PASS host: the host readies: Start enabled | 
+PROBE PASS host: Start: the run starts (story 045 path) and the lobby is marked running | 
+PROBE PASS host: the host loads the game scene | 
+PROBE PASS host: the client loaded the run too | 
+PROBE PASS host: item 5: the client's 3 real changes arrived; its 2 repeated 'ready' calls changed nothing | 3 changes
+PROBE INFO host: quitting without a goodbye (the client must see a lost connection)
+PROBE DONE host checks=20 fails=0
+PROBE PASS client: the host's lobby is up | 
+PROBE PASS client: join_requested (an invite) -> joinLobby, the lobby screen shows, 'Joining the Steam lobby ...' | 
+PROBE PASS client: accepted into the host's lobby | slot 2
+PROBE PASS client: client lobby: Ready shown, no Start, Invite friends shown | 
+PROBE PASS client: the client sees the host as ready | 
+PROBE PASS client: item 4: the client's own entry carries the name the host got from Steam | "Friend B"
+PROBE PASS client: Ready reaches the host and comes back in its list | 
+PROBE PASS client: item 8: the toggle now shows the 'on' text, pressed | "Ready ✓"
+PROBE PASS client: un-ready comes back in the list | 
+PROBE PASS client: the host's Start starts the run here too | 
+PROBE PASS client: the client loads the game scene | 
+PROBE PASS client: the host vanishes: 'The connection to the host was lost.' | ["The connection to the host was lost."]
+PROBE PASS client: solo again and the Steam lobby left | 
+PROBE PASS client: back at the menu | 
+PROBE PASS client: the menu shows the message | 
+PROBE DONE client checks=15 fails=0
+# TOTAL: PASS=112 FAIL=0 engine-errors=0

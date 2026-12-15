@@ -1,0 +1,41 @@
+== scenario state run sfinal: PASS=28 FAIL=0 script-errors=0
+PROBE DONE state-client checks=13 fails=0
+PROBE PASS state-client: client: the host is up | 
+PROBE PASS state-client: client: joins | 
+PROBE PASS state-client: client: the game is ready | 
+PROBE PASS state-client: client: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 413376844 mate 1
+PROBE PASS state-client: client: the heart starts at the resting rate in NORMAL with no countdown (at its ready) | { "rate": 80.0, "zone": 2, "countdown": 0.0, "coffee": 7, "cig": 3, "coffee_max": 9, "cig_max": 5 } (data resting 80.0)
+PROBE PASS state-client: client: substance counts and caps start as the data's | data coffee 7/9 cigarette 3/5
+PROBE PASS state-client: client: its zone change to FAST went reliable | reliable states 0 -> 1 zone FAST
+PROBE PASS state-client: client: the host's SLOW zone and rate show here within the send interval; the client's heart stays FAST | lag 0.039 s rate 35.0 (host 35.0) own 145.0
+PROBE PASS state-client: client: the host's rate change inside SLOW shows here within the send interval | lag 0.106 s rate 32.0 (host 32.0)
+PROBE INFO state-client: client: the smg is in hand true (marked the frame it showed)
+PROBE INFO state-client: consumed coffee with action dose_coffee: 7 -> 6
+PROBE PASS state-client: client: a coffee consumed here | coffee 7 -> 6
+PROBE INFO state-client: bandwidth client: sent 290.0 B/s received 290.0 B/s (figure 290)
+PROBE PASS state-client: client: teammate state bandwidth within the data's figure | sent 290.0 B/s figure 290
+PROBE PASS state-client: client: the host's counts, gun in hand, ammo, rate and zone show here; own heart FAST | host ["7", "3", "pistol", "12", "-1", "32.00"]; here { "peer_id": 1, "heart_rate": 32.0, "zone": "SLOW", "danger_reason": &"", "danger_seconds_left": 0.0, "failure": &"", "shift": "READY", "shift_seconds_left": 0.0, "gun_id": &"pistol", "overdosed": false, "magazine": 12, "spare": -1, "substances": { &"coffee": 7, &"cigarette": 3 }, "sequence": 123, "received_msec": 13708 }
+PROBE PASS state-client: client: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO state-client: pss stats { "states_sent": 123, "states_sent_reliable": 1, "packets_sent": 123, "send_failed": 0, "states_received": 123, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "sent_bytes": 3567, "received_bytes": 3567, "teammates": 1 }
+PROBE INFO state-client: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 0, "catch_up_pickups": 0, "carry_received": 0, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 2, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 20, "received_bytes": 0 }
+PROBE DONE state-host checks=15 fails=0
+PROBE PASS state-host: host opens a session | 
+PROBE PASS state-host: a client joins | 
+PROBE PASS state-host: the host starts the run | 
+PROBE PASS state-host: host: the game is ready | 
+PROBE PASS state-host: host: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1 mate 413376844
+PROBE PASS state-host: host: the heart starts at the resting rate in NORMAL with no countdown (at its ready) | { "rate": 80.0, "zone": 2, "countdown": 0.0, "coffee": 7, "cig": 3, "coffee_max": 9, "cig_max": 5 } (data resting 80.0)
+PROBE PASS state-host: host: substance counts and caps start as the data's | data coffee 7/9 cigarette 3/5
+PROBE PASS state-host: host: the client's FAST zone and rate show here within the send interval; the host's heart stays NORMAL | lag 0.044 s (max 0.150) rate 145.0 (client 145.0) own 80.0 NORMAL
+PROBE PASS state-host: host: its zone change to SLOW went reliable | reliable states 0 -> 1 zone SLOW
+PROBE PASS state-host: host: the client's rate change inside FAST shows here within the send interval | lag 0.094 s rate 151.0 (client 151.0)
+PROBE PASS state-host: host: the client's gun in hand and its ammo show here within the send interval | lag 0.093 s; client ["smg", "30", "90"]; here smg 30 90
+PROBE PASS state-host: host: the client's coffee consumed shows here within the send interval; the host's count did not move | lag 0.077 s; client ["6", "3"]; here { &"coffee": 6, &"cigarette": 3 }; host coffee 7 -> 7
+PROBE INFO state-host: bandwidth host: sent 290.0 B/s received 290.0 B/s (figure 290 B/s per player)
+PROBE PASS state-host: host: teammate state bandwidth within the data's figure | sent 290.0 received 290.0 B/s, figure 290
+PROBE PASS state-host: host: the two hearts moved independently (own SLOW, teammate FAST) | { "peer_id": 413376844, "heart_rate": 151.0, "zone": "FAST", "danger_reason": &"", "danger_seconds_left": 0.0, "failure": &"", "shift": "READY", "shift_seconds_left": 0.0, "gun_id": &"smg", "overdosed": false, "magazine": 30, "spare": 90, "substances": { &"coffee": 6, &"cigarette": 3 }, "sequence": 122, "received_msec": 13602 }
+PROBE INFO state-host: host's view of the client { "peer_id": 413376844, "heart_rate": 151.0, "zone": "FAST", "danger_reason": &"", "danger_seconds_left": 0.0, "failure": &"", "shift": "READY", "shift_seconds_left": 0.0, "gun_id": &"smg", "overdosed": false, "magazine": 30, "spare": 90, "substances": { &"coffee": 6, &"cigarette": 3 }, "sequence": 122, "received_msec": 13602 }
+PROBE PASS state-host: host: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO state-host: pss stats { "states_sent": 122, "states_sent_reliable": 1, "packets_sent": 122, "send_failed": 0, "states_received": 122, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "sent_bytes": 3538, "received_bytes": 3538, "teammates": 1 }
+PROBE INFO state-host: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 1, "catch_up_pickups": 0, "carry_received": 2, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 0, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 0, "received_bytes": 20 }
+== errors.txt:

@@ -1,0 +1,32 @@
+#!/bin/bash
+# Story 045 probe driver. usage: p045_run.sh <solo|e|b|a|d|c> [run-number]
+# Starts one headless Godot per role (real ENet on localhost), waits for them, prints their PROBE lines and a total.
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+P=/tmp/claude-0/s/030045536102/scratchpad/p045
+cd /home/user/sleeper-agent || exit 2
+S=$1; N=${2:-1}
+D=$P/$S-$N; rm -rf "$D"; mkdir -p "$D"
+CEIL=${CEIL:-240}
+declare -A PID
+start() { local role=$1; timeout $CEIL $G --headless --path . -s res://.scratch/probes/p045.gd -- "$role" dir=$D > "$D/$role.log" 2>&1 & PID[$role]=$!; }
+waitfor() { for r in "$@"; do wait "${PID[$r]}"; echo "exit $r $?" >> "$D/exits.txt"; done; }
+# PID[] holds the timeout wrapper; the Godot process is its child, so it has to be killed first.
+killrole() { pkill -9 -P "${PID[$1]}" 2>/dev/null; kill -9 "${PID[$1]}" 2>/dev/null; }
+flagwait() { local n=0; while [ ! -e "$D/$1" ] && [ $n -lt 2400 ]; do sleep 0.1; n=$((n+1)); done; }
+case $S in
+  solo) start solo; waitfor solo ;;
+  e) start e-dead; waitfor e-dead; start e-busy; waitfor e-busy ;;
+  b) start b-host; start b-client; waitfor b-host b-client ;;
+  a) start a-host; start a-client; waitfor a-host a-client ;;
+  d) start d-host; for r in d-c1 d-c2 d-c3 d-c4 d-late; do start $r; done; waitfor d-host d-c1 d-c2 d-c3 d-c4 d-late ;;
+  c) start c-host; start c-c1; start c-c2
+     flagwait c_host_in_game; flagwait c_c1_in_game; flagwait c_c2_in_game
+     date +%s.%N > "$D/c1_kill_time"; killrole c-c1
+     flagwait c_host_saw_drop
+     date +%s.%N > "$D/host_kill_time"; killrole c-host
+     waitfor c-c2 ;;
+esac
+for r in "${!PID[@]}"; do killrole $r; done
+cat "$D"/*.log | grep -h "^PROBE" | sort -s -k3,3 > "$D/probe.txt"
+cat "$D"/*.log | grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" | grep -v "resources still in use" > "$D/errors.txt"
+echo "== scenario $S run $N: PASS=$(grep -c '^PROBE PASS' $D/probe.txt) FAIL=$(grep -c '^PROBE FAIL' $D/probe.txt) script-errors=$(wc -l < $D/errors.txt)"

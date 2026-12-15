@@ -23,6 +23,8 @@ signal group_spawning(spawn_point: Node3D, group_size: int)
 const GROUP: StringName = &"wave_spawner"
 
 const GROUP_SPAWN: StringName = &"spawn_point"
+## Story 048 part B: co-op wave scaling (D9), used when coop_scaling is not set.
+const COOP_SCALING_PATH: String = "res://assets/data/net/coop_scaling.tres"
 
 @export var data: WaveData
 @export var drop_data: DropData
@@ -42,6 +44,10 @@ const GROUP_SPAWN: StringName = &"spawn_point"
 ## Optional gate (story 038: the upgrade offer). After a cleared wave the spawner waits while gate.is_holding(),
 ## then runs delay_between_waves. Empty = no wait (test arenas and capture scenes).
 @export var gate: UpgradeOffer
+## Story 048 part B (D9): how waves and the boss's health grow with the player count. Empty = COOP_SCALING_PATH.
+@export var coop_scaling: CoopScalingData
+## Print wave sizing lines. Off in the game; probes turn it on.
+@export var log_events: bool = false
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -62,10 +68,28 @@ var _extra_points: Array[Node3D] = []
 var _replan_pending: bool = false
 ## Story 034: true once a chance Max Ammo dropped in the running wave; cleared when the next wave starts.
 var _max_ammo_dropped: bool = false
+## Story 048: the enemy stream, made only online (null in solo).
+var _net_sync: EnemySync = null
+## Story 048 part B: the session's player count read at the current wave's start (1 in solo).
+var _wave_players: int = 1
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if coop_scaling == null:
+		coop_scaling = load(COOP_SCALING_PATH) as CoopScalingData
+	if coop_scaling == null:
+		push_error("WaveSpawner: %s is missing or not CoopScalingData; waves do not grow with players." % COOP_SCALING_PATH)
+		coop_scaling = CoopScalingData.new()
+		coop_scaling.enemies_per_extra_player = 0.0
+		coop_scaling.boss_health_per_player = 0.0
+	# Story 048 (D1): online, the host runs the waves and sends them; a client only shows them (EnemySync).
+	var session: SessionService = get_node_or_null("/root/Session") as SessionService
+	if session != null and session.is_online():
+		_net_sync = EnemySync.new()
+		_net_sync.name = "EnemySync"
+		_net_sync.spawner = self
+		add_child(_net_sync)
 	if rng_seed != 0:
 		rng.seed = rng_seed
 	else:
@@ -78,6 +102,9 @@ func _ready() -> void:
 ## wave_limit > 0 stops the spawner after that many waves have been cleared (a level visit);
 ## 0 keeps spawning forever (test arenas).
 func start(first_wave: int = -1, wave_limit: int = 0) -> void:
+	# Story 048: a client never runs waves; the host's come through EnemySync.
+	if not is_authority():
+		return
 	_wave = (first_wave if first_wave > 0 else start_wave) - 1
 	_wave_limit = wave_limit
 	_waves_done = 0
@@ -91,6 +118,9 @@ func start(first_wave: int = -1, wave_limit: int = 0) -> void:
 ## Stops spawning; living enemies stay. Every open door closes as soon as its doorway holds no living enemy (story 040:
 ## never on an enemy; SpawnDoor.close_when_clear keeps a two-tick minimum, so an enemy spawned this frame is seen).
 func stop() -> void:
+	# Story 048: a client's spawner never ran; its doors and HUD counters follow the host (EnemySync).
+	if not is_authority():
+		return
 	_running = false
 	_run_id += 1
 	_queue.clear()
@@ -155,10 +185,48 @@ func get_wave_scaling(wave: int, id: StringName) -> Dictionary:
 	return data.get_scaling(wave, id)
 
 
-## Builds the spawn queue for a wave: mix order (wave table order), no shuffle.
-func build_wave_queue(wave: int) -> Array[EnemyData]:
-	var out: Array[EnemyData] = []
+## Story 048 part B (D9): a wave's {enemy id: count} for [param players] players: each kind's count scaled by
+## CoopScalingData.scale_enemy_count (rounded half up); a boss wave's boss stays one. One player: get_wave_mix.
+func get_scaled_wave_mix(wave: int, players: int) -> Dictionary:
 	var mix: Dictionary = data.get_wave_mix(wave)
+	if players <= 1:
+		return mix
+	var boss_id: StringName = &""
+	if data.is_boss_wave(wave) and data.boss.enemy != null:
+		boss_id = data.boss.enemy.id
+	var out: Dictionary = {}
+	for id: StringName in mix:
+		out[id] = int(mix[id]) if id == boss_id else coop_scaling.scale_enemy_count(int(mix[id]), players)
+	return out
+
+
+## Story 048 part B: enemies in a wave for [param players] players (the count the host spawns).
+func get_wave_total_for(wave: int, players: int) -> int:
+	return build_wave_queue(wave, players).size()
+
+
+## Story 048 part B: the boss's health multiplier for [param players] players (D9: the player count).
+func get_boss_health_factor(players: int) -> float:
+	return coop_scaling.boss_health_factor(players)
+
+
+## Story 048 part B: players in the session now (1 in solo, or with no Session); waves read it at their start.
+func get_session_player_count() -> int:
+	var session: SessionService = get_node_or_null("/root/Session") as SessionService
+	if session == null or not session.is_online():
+		return 1
+	return maxi(session.get_player_count(), 1)
+
+
+## Story 048 part B: the player count the current wave was sized for.
+func get_wave_players() -> int:
+	return _wave_players
+
+
+## Builds the spawn queue for a wave: mix order (wave table order), no shuffle. [param players] > 1 scales it (D9).
+func build_wave_queue(wave: int, players: int = 1) -> Array[EnemyData]:
+	var out: Array[EnemyData] = []
+	var mix: Dictionary = get_scaled_wave_mix(wave, players)
 	for id: StringName in mix:
 		var enemy_data: EnemyData = data.get_enemy_data(id)
 		for i: int in int(mix[id]):
@@ -204,9 +272,9 @@ static func build_spawn_plan(ids: Array[StringName], size: int, within_seconds: 
 ## Spawn plan of a wave with the data's group size and timings. point_count < 0 uses the number of
 ## spawn_point markers in the tree. first_group is the round-robin offset (the live spawner continues
 ## across waves; 0 restarts at the first point).
-func get_spawn_plan(wave: int, point_count: int = -1, first_group: int = 0) -> Array[Dictionary]:
+func get_spawn_plan(wave: int, point_count: int = -1, first_group: int = 0, players: int = 1) -> Array[Dictionary]:
 	var ids: Array[StringName] = []
-	for enemy_data: EnemyData in build_wave_queue(wave):
+	for enemy_data: EnemyData in build_wave_queue(wave, players):
 		ids.append(enemy_data.id)
 	var points: int = point_count if point_count >= 0 else _get_points().size()
 	return build_spawn_plan(ids, data.group_size, data.group_spawn_interval, data.spawn_interval, points, first_group)
@@ -222,19 +290,18 @@ static func jitter_offset(member: int, radius: float) -> Vector3:
 
 ## Spawns one enemy of the given type at a world position with the wave's scaling applied.
 func spawn_enemy(enemy_data: EnemyData, world_position: Vector3, wave: int) -> EnemyBase:
-	var enemy: EnemyBase
-	match enemy_data.kind:
-		EnemyData.Kind.RANGED:
-			enemy = RangedEnemy.new()
-		EnemyData.Kind.BOSS:
-			enemy = BossEnemy.new()
-		_:
-			enemy = MeleeEnemy.new()
+	if not is_authority():
+		push_warning("WaveSpawner: spawn_enemy on a client is ignored (the host spawns; story 048)")
+		return null
+	var enemy: EnemyBase = _new_enemy(enemy_data)
 	var scaling: Dictionary = data.get_scaling(wave, enemy_data.id)
 	enemy.name = "%s_%d" % [enemy_data.id, _kills + _alive.size() + 1]
 	enemy.data = enemy_data
 	enemy.drop_data = drop_data
 	enemy.health_multiplier = scaling["health"]
+	if enemy_data.kind == EnemyData.Kind.BOSS:
+		# Story 048 part B (D9): boss health x the player count at this wave's start (1 in solo).
+		enemy.health_multiplier *= coop_scaling.boss_health_factor(_wave_players)
 	enemy.speed_multiplier = scaling["speed"]
 	enemy.damage_multiplier = scaling["damage"]
 	var parent: Node = enemy_parent if enemy_parent != null else get_parent()
@@ -244,6 +311,47 @@ func spawn_enemy(enemy_data: EnemyData, world_position: Vector3, wave: int) -> E
 	_alive.append(enemy)
 	enemy_spawned.emit(enemy)
 	return enemy
+
+
+## Story 048: a client's puppet of a host enemy (EnemySync calls this): the same kind of enemy, named as on the host,
+## at the host's position and facing, under the same parent. No scaling, no drops, no wave count: the host keeps those.
+func spawn_puppet(enemy_data: EnemyData, enemy_name: String, world_position: Vector3, yaw: float) -> EnemyBase:
+	var enemy: EnemyBase = _new_enemy(enemy_data)
+	enemy.make_puppet()
+	enemy.name = enemy_name
+	enemy.data = enemy_data
+	var parent: Node = enemy_parent if enemy_parent != null else get_parent()
+	parent.add_child(enemy)
+	enemy.global_position = world_position
+	enemy.rotation = Vector3(0.0, yaw, 0.0)
+	enemy_spawned.emit(enemy)
+	return enemy
+
+
+static func _new_enemy(enemy_data: EnemyData) -> EnemyBase:
+	match enemy_data.kind:
+		EnemyData.Kind.RANGED:
+			return RangedEnemy.new()
+		EnemyData.Kind.BOSS:
+			return BossEnemy.new()
+		_:
+			return MeleeEnemy.new()
+
+
+## Story 048: true where waves are decided: solo (no Session, or no peer) and the host.
+func is_authority() -> bool:
+	var session: SessionService = get_node_or_null("/root/Session") as SessionService
+	return session == null or session.is_authority()
+
+
+## Story 048: the enemy stream (null in solo).
+func get_net_sync() -> EnemySync:
+	return _net_sync
+
+
+## True while waves are being run (never on a client).
+func is_running() -> bool:
+	return _running
 
 
 func _is_current(id: int) -> bool:
@@ -271,13 +379,18 @@ func _run(id: int) -> void:
 func _run_wave(id: int) -> void:
 	_queue_wave = _wave
 	_max_ammo_dropped = false
-	_queue = build_wave_queue(_wave)
+	# Story 048 part B (D9): the wave is sized for the players in the session at its start.
+	_wave_players = get_session_player_count()
+	_queue = build_wave_queue(_wave, _wave_players)
+	if _wave_players > 1 and log_events:
+		print("WaveSpawner: wave %d sized for %d players: %d enemies (solo %d)" % [_wave, _wave_players, _queue.size(),
+				data.get_wave_total(_wave)])
 	# Story 065: with areas the plan only times the spawns; each group's point is chosen as the group starts, and the
 	# chosen point's door opens then, its first member coming through door.get_open_lead() seconds later.
 	var level: LevelBase = LevelBase.find_current(get_tree())
 	var by_distance: bool = level != null and not level.get_areas().is_empty()
 	var first_group: int = _group_counter
-	var plan: Array[Dictionary] = get_spawn_plan(_wave, -1, _group_counter)
+	var plan: Array[Dictionary] = get_spawn_plan(_wave, -1, _group_counter, _wave_players)
 	_group_counter += split_groups(plan.size(), data.group_size).size()
 	var doors: Array[SpawnDoor] = []
 	if not by_distance:
@@ -509,6 +622,9 @@ func _prune() -> void:
 
 
 func _publish() -> void:
+	# Story 048: on a client the wave counter and enemies left come from the host (EnemySync's WAVE event).
+	if not is_authority():
+		return
 	var left: int = get_enemies_left()
 	if run_state != null:
 		run_state.wave = _wave

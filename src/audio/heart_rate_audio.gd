@@ -2,6 +2,9 @@ class_name HeartRateAudio
 extends AudioEmitter
 ## Two heart loops: low (rate below the normal band) and high (above it). Silent while the rate is in the
 ## band, rising to full volume at the end rates; follows the rate with smoothing and fades out on run end.
+## Story 053 (D4, online only): a heart that fails without ending the run (HeartRate.ends_run_on_failure false: the
+## player is down) fades out the same way, and follows the rate again once HeartRate.revived. Solo is unchanged (there
+## the failure ends the run and on_run_ended fades it).
 
 @export var config: AudioConfig
 @export var heart: HeartRate
@@ -10,6 +13,8 @@ var _low: LoopVoice
 var _high: LoopVoice
 var _rate: float = 80.0
 var _ended: bool = false
+## Story 053: true while the heart is down online (failed, not revived yet).
+var _down: bool = false
 
 
 ## Loop level 0-1 for a rate: x = low loop, y = high loop (fractions of each loop's full volume).
@@ -40,6 +45,8 @@ func _ready() -> void:
 	if heart != null:
 		heart.heart_rate_changed.connect(on_heart_rate_changed)
 		heart.run_ended.connect(on_run_ended)
+		heart.failed.connect(_on_heart_failed)
+		heart.revived.connect(_on_heart_revived)
 		_rate = heart.get_rate()
 		var start: Vector2 = levels_for_rate(_rate, config)
 		_low.follow(start.x, 0.001)
@@ -52,7 +59,7 @@ func _process(delta: float) -> void:
 
 ## Moves both loops toward the volumes for the current rate. real_delta is in real seconds.
 func tick(real_delta: float) -> void:
-	if not _ended:
+	if not _ended and not _down:
 		var target: Vector2 = levels_for_rate(_rate, config)
 		_low.follow(target.x, config.heart_response_seconds)
 		_high.follow(target.y, config.heart_response_seconds)
@@ -71,6 +78,29 @@ func on_run_ended(_reason: StringName) -> void:
 	_low.fade_to(0.0, config.heart_end_fade_seconds)
 	_high.fade_to(0.0, config.heart_end_fade_seconds)
 	_record(&"heart_run_ended", null, _low.get_volume_db())
+
+
+## Story 053: true while the loops are faded out for a heart that is down online.
+func is_down() -> bool:
+	return _down
+
+
+# Story 053, online only: the heart failed without ending the run (solo's run_ended does the fade there).
+func _on_heart_failed(_reason: StringName) -> void:
+	if heart.ends_run_on_failure or _ended or _down:
+		return
+	_down = true
+	_low.fade_to(0.0, config.heart_end_fade_seconds)
+	_high.fade_to(0.0, config.heart_end_fade_seconds)
+	_record(&"heart_down", null, _low.get_volume_db())
+
+
+func _on_heart_revived(rate: float) -> void:
+	if not _down:
+		return
+	_down = false
+	_rate = rate
+	_record(&"heart_revived", null, _low.get_volume_db())
 
 
 ## Low loop level 0-1 (relative to its full volume).

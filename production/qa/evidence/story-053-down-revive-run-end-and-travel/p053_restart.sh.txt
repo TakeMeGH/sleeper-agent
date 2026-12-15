@@ -1,0 +1,16 @@
+#!/bin/bash
+# Story 053 repro driver for p053_restart.gd (a client starting a restarted run DOWN). One ENet run at a time.
+# usage: p053_restart.sh <client-fps-during-the-restart> <run-name>   (each run-name a new folder; nothing is deleted)
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+D=/tmp/claude-0/s/030045536102/scratchpad/p053_restart/fps$1-$2
+cd /home/user/sleeper-agent || exit 2
+if [ -e "$D" ]; then echo "$D exists; use a new run name"; exit 2; fi
+mkdir -p "$D"
+timeout 240 $G --headless --path . -s res://.scratch/probes/p053_restart.gd -- restart-host dir=$D fps=$1 > "$D/host.log" 2>&1 &
+HP=$!
+timeout 240 $G --headless --path . -s res://.scratch/probes/p053_restart.gd -- restart-client dir=$D fps=$1 > "$D/client.log" 2>&1 &
+CP=$!
+wait $HP; echo "host exit $?" >> "$D/exits.txt"
+wait $CP; echo "client exit $?" >> "$D/exits.txt"
+echo "== client fps $1 run $2: $(tr '\n' ' ' < "$D/exits.txt")"
+grep -h "^PROBE FAIL\|starts the restarted\|SCRIPT ERROR" "$D"/*.log | cut -c1-420

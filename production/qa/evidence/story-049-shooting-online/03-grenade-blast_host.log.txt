@@ -1,0 +1,74 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+PROBE PASS host: host opens a session | 
+SESSION player joined: Player 2 (slot 2, id 123093553)
+PROBE PASS host: a client joins | 
+SESSION run started with 2 player(s)
+PROBE PASS host: the host starts the run | 
+PLAYERS teammate added: Player 2 (slot 2, id 123093553)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+PROBE PASS host: host: the game is ready | 
+PROBE PASS host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.1 ms past the newest snapshot; clock offset 2.5998 -> 2.6499 s
+PLAYERS anomaly: teammate 123093553 starved: drawn 16.7 ms past the newest snapshot; clock offset 3.4351 -> 3.4868 s (+17 more since the last line)
+WAVE started 1
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.8 ms past the newest snapshot; clock offset 4.3081 -> 4.3589 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.7 ms past the newest snapshot; clock offset 5.1890 -> 5.2398 s (+18 more since the last line)
+SHOT host line 22 of 32 (16 door boxes)
+PROBE PASS host: host: a clear 10 m line of fire on open floor | 
+PLAYERS anomaly: teammate 123093553 starved: drawn 1.4 ms past the newest snapshot; clock offset 6.0487 -> 6.0850 s (+18 more since the last line)
+PROBE PASS host: host: the client stands at the start of the line | 
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.5 ms past the newest snapshot; clock offset 6.9472 -> 6.9977 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 5.5 ms past the newest snapshot; clock offset 7.5839 -> 7.6244 s (+16 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.3 ms past the newest snapshot; clock offset 8.4646 -> 8.5149 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.6 ms past the newest snapshot; clock offset 9.3501 -> 9.3997 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 13.9 ms past the newest snapshot; clock offset 10.2179 -> 10.2669 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 1.6 ms past the newest snapshot; clock offset 11.1332 -> 11.1698 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.7 ms past the newest snapshot; clock offset 11.9997 -> 12.0494 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.9 ms past the newest snapshot; clock offset 12.8995 -> 12.9494 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.7 ms past the newest snapshot; clock offset 13.7997 -> 13.8494 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 18.3 ms past the newest snapshot; clock offset 14.6669 -> 14.7201 s (+17 more since the last line)
+SHOT host fired 1 (pistol)
+SHOT host fired 2 (pistol)
+PLAYERS anomaly: teammate 123093553 starved: drawn 2.7 ms past the newest snapshot; clock offset 15.6165 -> 15.6542 s (+19 more since the last line)
+SHOT host fired 3 (pistol)
+SHOT host fired 4 (pistol)
+SHOT host fired 5 (pistol)
+PLAYERS anomaly: teammate 123093553 starved: drawn 0.9 ms past the newest snapshot; clock offset 16.5328 -> 16.5687 s (+18 more since the last line)
+SHOT host fired 6 (pistol)
+SHOT host fired 7 (pistol)
+SHOT host fired 8 (pistol)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.1 ms past the newest snapshot; clock offset 17.4170 -> 17.4662 s (+18 more since the last line)
+SHOT host fired 9 (pistol)
+SHOT host fired 10 (pistol)
+SHOT host fired 11 (pistol)
+PLAYERS anomaly: teammate 123093553 starved: drawn 2.2 ms past the newest snapshot; clock offset 18.2995 -> 18.3367 s (+17 more since the last line)
+SHOT host fired 12 (pistol)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.4 ms past the newest snapshot; clock offset 19.1999 -> 19.2493 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 1.6 ms past the newest snapshot; clock offset 20.1162 -> 20.1528 s (+18 more since the last line)
+SHOT host launched: 12
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.1 ms past the newest snapshot; clock offset 20.9993 -> 21.0493 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.1 ms past the newest snapshot; clock offset 21.8678 -> 21.9169 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 3.8 ms past the newest snapshot; clock offset 22.7659 -> 22.8046 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 0.4 ms past the newest snapshot; clock offset 23.6825 -> 23.7179 s (+18 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 15.1 ms past the newest snapshot; clock offset 24.5659 -> 24.6159 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 10.5 ms past the newest snapshot; clock offset 25.4368 -> 25.4823 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 10.2 ms past the newest snapshot; clock offset 26.3037 -> 26.3489 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 11.1 ms past the newest snapshot; clock offset 27.1866 -> 27.2328 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 13.5 ms past the newest snapshot; clock offset 28.0670 -> 28.1155 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 14.1 ms past the newest snapshot; clock offset 28.9502 -> 28.9993 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 13.4 ms past the newest snapshot; clock offset 29.8506 -> 29.8990 s (+17 more since the last line)
+PLAYERS anomaly: teammate 123093553 starved: drawn 13.8 ms past the newest snapshot; clock offset 30.7333 -> 30.7821 s (+17 more since the last line)
+PROBE DONE host checks=7 fails=0
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,108 @@
+Story 052 engine and GDScript check (report only, no files edited, no ENet probes run).
+
+**Verdict: no hard blocker found.** Nothing gives an item for free or charges twice on the normal paths. Two money/shared-state findings (F1, F2) should be fixed before the story closes. The rest are risks or style.
+
+How I checked: I read all of economy_sync.gd, slot_sync.gd, card_sync.gd, weapon_box.gd, upgrade_offer.gd and the base-vs-current diffs of the other changed files. I did not read card_sync_data.gd, economy_sync_data.gd, slot_sync_data.gd or the full buy_door.gd and slot_upgrade_button.gd (diffs only). I did not run anything, so everything below comes from reading the code.
+
+Engine API check: `docs/engine-reference/godot/` has no entries for any API these files use. I grepped for send_bytes, peer_packet, ENetPacketPeer, get_statistic, action_release, process_priority, process_mode and find_key, and found none. I checked each one from memory. None of them looks removed or renamed in 4.x, but none is verified against the reference.
+- Used: SceneMultiplayer.send_bytes, peer_packet and get_peers; ENetMultiplayerPeer.get_peer; ENetPacketPeer.get_statistic(PEER_ROUND_TRIP_TIME); the PackedByteArray encode/decode calls; typed Dictionary; enum find_key; Input.action_release; Node.process_mode.
+- Project symbols the new code calls all exist: `heart_rate`, `local_heart_failed`, `get_failure`, `travel_started`, `level_ready`, `is_level_ready`, `get_ready_visit`, `get_net_sync`, `mark_door_open`, `raise_slot_upgrade`, `SlotEvaluation.grade` and `full_lines`.
+- I checked the GDScript operator precedence of `x == y & 0xFFFF`, and it is correct.
+
+## Findings
+
+### F1. A shared grant the buyer cannot apply leaves the door closed on that machine (risk, fix before close)
+- **Where:** src/net/economy_sync.gd:596-600 (`_settle_own_grant`) and 662-668 (late grant).
+- **What is wrong:** the host has already opened the door for everyone and charged the ledger. If the buyer's `apply_grant` fails, the code only counts `grant_unpaid` and logs. Failures can be a wallet that dropped during the round trip, or `_check_goods` failing. The door then never opens on the buyer's machine, so its collider stays solid while everyone else walks through.
+- **Fix:** when a shared `apply_grant` fails on the buyer, still change the station:
+  - Call `station.show_teammate_buy(local_peer)`, or `restore_from_host()` for a door. `BuyDoor` is idempotent: `_on_teammate_bought` and `restore_open` both return if the door is not CLOSED.
+  - Do the same in the late-grant branch.
+  - Keep "paid or not" as a separate counter.
+
+### F2. The host's own failed shared buy is charged on the ledger but nothing happens (risk, fix before close)
+- **Where:** src/net/economy_sync.gd:596-600, reached from `_decide` at 481-499.
+- **What is wrong:**
+  - For the host's own player, `_decide` takes the price from the ledger first and then calls `_settle_own_grant`.
+  - If `apply_grant` then fails (for example `try_spend` fails in `WeaponBox.apply_grant`, weapon_box.gd:696, so `host_start_pull` is never reached), the shared branch treats it as final and does not `_refund`.
+  - The ledger then sits below the real wallet. `min(ledger, balance)` will refuse later buys wrongly.
+  - In practice this is nearly unreachable, because the host checks the balance it read synchronously.
+  - The same is true if `host_pull` returns null (weapon_box.gd:771): points are taken and no pull happens.
+- **Fix:** on the host, a failed `apply_grant` for its own request changed nothing, so call `_refund` there. Restrict the "final, never returned" rule to a client buying a shared station whose state the host really changed.
+
+### F3. Price-0 takes use up the returnable slots (risk)
+- **Where:** src/net/economy_sync.gd:483-485.
+- **What is wrong:** every grant, including a free take, goes into `ledger.returnable`, which holds 16 entries. Several takes can push out a real grant that still needs a RETURN. `ledger.returnable.keys()[0]` also builds an array on each eviction.
+- **Fix:** skip the entry when `price == 0`, and evict with a stored insertion order.
+
+### F4. RETURN cannot be verified (risk, security note)
+- **Where:** src/net/economy_sync.gd:528-547.
+- **What is wrong:** a modified client can RETURN a grant it did apply and keep the goods. The host cannot tell.
+- **Fix:** document it. Otherwise only accept a RETURN within a short window (about `request_timeout_seconds` plus latency) of the grant, for stations that are not shared.
+- **Related:** there is no plausibility band on EARN (economy_sync.gd:407-410). A forged earned total gives unlimited ledger points. This is already known as call 5 in the part A report.
+
+### F5. `price == 0` is the only thing that tells a take from a pull (risk/style)
+- **Where:** src/economy/weapon_box.gd:694 and src/net/slot_sync.gd:631.
+- **What is wrong:** if a machine's data ever had a price of 0, its pulls would be treated as takes.
+- **Fix:** use the box state, `_state == OFFERING`, instead of the price, or have `report_problems` warn on a price of 0 or less.
+
+### F6. CardSync's exit leaves the offer and the lock behind (risk)
+- **Where:** src/net/card_sync.gd:201-205.
+- **What is wrong:** `_exit_tree` only restores the heart and disconnects. It does not call `_offer.clear_online()` or `_set_blocking(false)` the way `_release` does. If CardSync leaves the tree while the player and offer survive, `_online` stays true on the offer, the round starter is a dead Callable (so `start_offer` returns false and the wave gets no cards), and the player stays input-locked with `_owns_lock` true.
+- **Fix:** call the `_release` body in `_exit_tree`.
+
+### F7. Round-closing paths and the host's `released`
+I walked each path. All of them close the round or release the gate, with two exceptions.
+- **All picked:** `_take_pick` then `_close_round` then `end_round`, which calls `_finish` and emits `released`. If the host's pick animation is still showing, `_round_closed` makes `_after_local_pick` finish it. This works.
+- **Timer:** the CardSync deadline and the offer's own deadline are microseconds apart. CardSync runs at priority -100 and waits for the 1 s grace, so the host's own timer pick lands first. This works.
+- **Leaver:** `_on_player_left` closes on the host when the leaver was the last one waiting. On a client, `session_ended` then `_release` then `clear_online` undoes the lock and the heart. This works.
+- **Failed player:** the host drops them only after the timer (card_sync.gd:403-411). Before that it waits for them, up to 20 s, with the Waiting line showing. This is as designed and noted as a trade-off.
+- **Travel:** `travel_started` makes CardSync send CLOSE CANCELLED and the offer's own travel handler runs `_cancel(true)`. The lock, the mouse and the heart are undone. This works.
+- **Run end:** the lock and mouse stay on by design (part C call 5). The heart is released. Story 053 needs to check this.
+- **Exception 1, the offer's blocked branch (low, style):** in `_run_offer` (upgrade_offer.gd:339-341), the branch `_is_blocked()` then `_finish()` online emits `released` without a pick report. The host's round would stay open until the timer plus 1 s. That branch is almost unreachable, because travel and run end already bump `_token` first. Make it `cancel_round`-like online (report NONE), or leave a comment.
+- **Exception 2, a host with no cards (low):** if `drawn == 0` on a host with no clients, `_take_pick` closes the round inside `_start_round` (card_sync.gd:287-288). `end_round` then emits `released` synchronously inside `start_offer`, and `start_offer` returns false because `is_holding()` is false. Confirm the wave spawner tolerates a `released` that arrives before `start_offer` returns. I did not find the spawner's handling (grep found no `released` use outside the offer and CardSync).
+
+### F8. Input blocking (unverified, ask the probe to confirm)
+- **Where:** src/net/card_sync.gd:706-717.
+- **What is wrong:** `Input.action_release` is used as a blocker, and I could not confirm two things from the reference docs:
+  - `process_priority` -100 orders `_process` and `_physics_process`. I believe it does not order `_input` dispatch, which follows the tree.
+  - Whether a key echo re-presses an action after it has been released.
+- **Why it is probably safe:** the per-frame release at priority -100 covers the polled consumers named in the part C report (Shift and the consume holds).
+- **Probe to run:** hold Shift or the dose keys through the card open, and confirm no dose or ability fires.
+- **The data (assets/data/net/card_sync.tres):** blocked_actions are shift_ability, dose_cigarette and dose_coffee. These do not clash with the 1/2/3 pick keys.
+
+### F9. Smaller items
+- **card_sync.gd:760:** `_ready_visit` is -1 before the first level, and `-1 & 0xFFFF` is 65535. A forged or wrapped OPEN of visit 65535 would count as `visit_ok`. Add `_ready_visit >= 0`, as EconomySync does at line 840.
+- **economy_sync.gd:450-454:** a hook returning an int outside `Refusal` encodes a byte the client rejects (the `find_key` check at 693). The buyer then waits for the 2 s timeout. Clamp it before sending.
+- **slot_sync.gd:826:** `_table_hash()` rehashes the joined paths on every call. Expose `EconomySync.get_table_hash()` and use that.
+- **slot_sync.gd:476:** `tier` (u8) from START is not checked against the data's tiers. Landing guards a null tier, but `_cues.begin` was not checked. The host is trusted, so this is low.
+- **Known, accepted:** a pull request that arrives during an offer is refused UNAVAILABLE rather than IN_USE (part B call 3).
+- **Unreported call:** in the WeaponBox prompt for a client buying while another's pull rolls, `can_buy` correctly gives IN_USE through `_check_goods`.
+- **upgrade_offer.gd `_update_waiting`:** it runs `String.format` and a join every frame while visible. Update it only when the count or the whole-second value changes.
+- **State machines and tuning (style):** `_stats` is a string-keyed Dictionary with about 25 keys per stream, and results and history are untyped Dictionaries. Fine for probes, but not something to extend.
+- **Catch-up dependency (economy_sync.gd:564 and slot_sync.gd:404):** both return without marking the peer when the host's table is not yet indexed for that visit, and rely on EnemySync resending LEVEL_READY. If EnemySync stops resending after an acknowledgement, a client loading in that window never gets its door OPEN or luck levels.
+
+## Things I checked and found correct
+- **Door double buy:** `_decide` is sequential. The host's own copy opens the door at the decision, so a second buy fails `check_shared` and is refused SHARED/UNAVAILABLE. It is paid once.
+- **Late client:** it gets OPEN once per visit. `restore_open` is guarded, so OPEN after a live GRANT is harmless.
+- **Slot machine, two pulls at once:** the grant starts the host pull synchronously (`host_start_pull`), so the second request sees ROLLING and is refused IN_USE. The GRANT goes out before START on the same reliable channel, so a client never sees START first.
+- **Slot machine, client replay:** it rebuilds the result from the grid and `result_mismatches` checks it. `SlotEvaluation.grade` and `full_lines` exist.
+- **Slot machine, a puller who leaves or fails:** `_free_machines_of` and `_process` call `host_free` and send a CLOSE. `_running` is cleared on level load.
+- **Late take or pull on a client:** a late shared grant is applied and paid, and a late personal grant is RETURNed.
+- **Integer wrap:** request id, pull id and round id all use `% 0xFFFF + 1`, so they never hit 0. Clocks and visits are masked. No unmasked encode of a signed value turned up in what I read. Byte sizes are bounds-checked per kind, `MAX_CELLS` and `MAX_PLAYERS` are enforced, and packets are little-endian through `encode_u16`, `encode_u32` and `encode_float`.
+- **Signals:** every `connect` has a matching `is_connected` guard in `_exit_tree`, `_release` or `_disconnect_all`. This covers the Session signals, `level_loaded`, `travel_started`, `run_ended`, `local_heart_failed`, the wallet's `points_earned` and the economy's `buy_granted` and `buy_refused`. I did not see a Callable bound to a freed Object that would error.
+- **Interactor:** `_waiting` is cleared in `_on_host_answer`, which EconomySync always calls through `_answer`: on a grant, a refusal, the 2 s timeout, `_release`, and the early not-sent and busy returns. A freed station is guarded with `is_instance_valid`. A synchronous answer for the host's own player is safe, because `_waiting` is set before `request_buy`.
+- **Solo:** every online path is behind the `get_economy()`, `SlotSync.find()` or `is_online` gate.
+  - `BuyStation.buy` runs the same sequence as before.
+  - `WeaponBox._deliver` runs the same steps in the same order, now through `_begin_roll(0.0)`.
+  - `is_in_use_by_teammate` returns false at once when `_puller == 0` and `_busy_peer == 0`.
+  - `UpgradeOffer._ready` calls `set_process(_online)`, which is false in solo.
+  - The new Refusal value is appended at the end of the enum, so existing values are unchanged.
+- **Hardcoded values:** none that matter. Timeouts, intervals, the max price and `take_grace_seconds` are in the .tres files. `MAGIC`, `MAX_*` and the sizes are protocol constants.
+
+## Must fix before the story closes
+1. F1: the door closed on the buyer after a failed shared apply.
+2. F2: the host's own failed shared grant that stays charged.
+
+I recommend also fixing F6 (a small change). F3, F5 and F9 are cheap. The rest can go to story 053 or the backlog.
+
+Files: /home/user/sleeper-agent/src/net/economy_sync.gd, /home/user/sleeper-agent/src/net/slot_sync.gd, /home/user/sleeper-agent/src/net/card_sync.gd, /home/user/sleeper-agent/src/economy/weapon_box.gd, /home/user/sleeper-agent/src/ui/upgrade_cards/upgrade_offer.gd, /home/user/sleeper-agent/src/player/interactor.gd, /home/user/sleeper-agent/src/levels/buy_door.gd.

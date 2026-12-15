@@ -1,0 +1,13 @@
+extends SceneTree
+## Loads GodotSteam headless and reports what it answers with no Steam client.
+func _initialize() -> void:
+	print("PROBE has_singleton Steam = ", Engine.has_singleton("Steam"))
+	print("PROBE class SteamMultiplayerPeer exists = ", ClassDB.class_exists("SteamMultiplayerPeer"))
+	if Engine.has_singleton("Steam"):
+		var steam: Object = Engine.get_singleton("Steam")
+		print("PROBE godotsteam version = ", steam.call("get_godotsteam_version"))
+		print("PROBE isSteamRunning = ", steam.call("isSteamRunning"))
+		var r: Dictionary = steam.call("steamInitEx", 4948960, false)
+		print("PROBE steamInitEx = ", r)
+		print("PROBE SteamAppId env = ", OS.get_environment("SteamAppId"))
+	quit()

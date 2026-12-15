@@ -10,6 +10,9 @@ extends Node3D
 
 const GROUP: StringName = &"spawn_door"
 
+## Story 048: the door started opening (true) or closing (false). The host sends it; a client's door mirrors it.
+signal moved(opening: bool)
+
 enum State { CLOSED, OPENING, OPEN, CLOSING }
 
 ## Physics ticks the doorway must read empty, at least, before close_when_clear() closes the door (see there). An
@@ -76,6 +79,7 @@ func open() -> void:
 		return
 	_play(data.open_animation)
 	_state = State.OPENING
+	moved.emit(true)
 
 
 ## Plays the closing clip now, unless the door is already closed or closing. Does not look at the doorway: callers that
@@ -86,6 +90,7 @@ func close() -> void:
 		return
 	_play(data.close_animation)
 	_state = State.CLOSING
+	moved.emit(false)
 
 
 ## Closes the door once its doorway zone has held no living enemy for `wait` seconds of game time (data.close_delay

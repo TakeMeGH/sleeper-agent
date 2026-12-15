@@ -1,0 +1,63 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+PROBE story 038 follow-up probe: mouse mode, a real click, a buy hold cut by the cards, Godot 4.7.2-stable (official), windowed (driver X11)
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE section 1: mouse mode while the cards are up (windowed)
+PROBE note round trip: set CAPTURED read 2, set VISIBLE read 0, set CAPTURED read 2 (CAPTURED=2 VISIBLE=0)
+OFFER open cards=deep_drag, deep_pockets, iron_heart
+PROBE PASS 1 mouse: freed (VISIBLE) while the cards are up and accepting | opened=true mode=0 (VISIBLE=0) paused=true
+OFFER picked deep_pockets level=1
+OFFER released
+PROBE PASS 1 mouse: restored (CAPTURED) after pick_index(1) and the release | picked=true released=true mode=2 (CAPTURED=2) paused=false
+PROBE section 2: a real left click on card 2
+OFFER open cards=light_feet, bounty, bandolier
+PROBE note click: card 2 = bounty rect=[P: (500.0, 231.0), S: (280.0, 340.0)] centre=(640.0, 401.0) viewport=(1280.0, 720.0) mouse_mode=0 paused=true gun=pistol mag=12 spare=0
+OFFER picked bounty level=1
+OFFER released
+PROBE PASS 2 click: a left click at card 2's centre picks card 2 (level +1, others unchanged, tree unpaused) | card=bounty level 0 -> 1 others unchanged=true card_picked=1 picked=bounty released=true paused=false
+PROBE PASS 2 click: no weapon fired (ammo of the current gun unchanged) | gun pistol -> pistol magazine 12 -> 12 spare 0 -> 0
+PROBE section 3: a buy hold at a station when the cards open
+PROBE note stations in the level canteen: 7 ["AmmoCrate@(7.55, 0.0, 4.0)", "CoffeeButton@(-7.089999, 1.1, -3.219999)", "CigaretteButton@(-7.090001, 1.1, -2.779999)", "WeaponBox@(7.5, 0.0, -5.0)", "TierButton@(7.120001, 0.3, -4.749999)", "LineButton@(7.119999, 0.3, -5.249999)", "Gate@(0.0, 0.0, -17.35)"]; player at (0.0, 0.001, -8.16); interact action=interact hold_seconds=0.40 reach=2.0
+PROBE note try AmmoCrate dist=1.0 a=0.00 pos=(7.55, 0.001, 5.0) yaw=0.00 pitch=-1.01 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=1.0 a=1.57 pos=(8.55, -0.516222, 4.0) yaw=1.57 pitch=-1.01 target=<null> refusal=0
+PROBE note try AmmoCrate dist=1.0 a=3.14 pos=(7.55, 0.001, 3.0) yaw=3.14 pitch=-1.01 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=1.0 a=4.71 pos=(6.55, 0.001, 4.0) yaw=-1.57 pitch=-1.01 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=1.4 a=0.00 pos=(7.55, 0.001, 5.4) yaw=0.00 pitch=-0.85 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=1.4 a=1.57 pos=(8.95, -0.627833, 4.0) yaw=1.57 pitch=-0.85 target=<null> refusal=0
+PROBE note try AmmoCrate dist=1.4 a=3.14 pos=(7.55, 0.001, 2.6) yaw=3.14 pitch=-0.85 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=1.4 a=4.71 pos=(6.164254, 0.001003, 4.0) yaw=-1.57 pitch=-0.85 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=0.7 a=0.00 pos=(7.550001, 0.000027, 4.799304) yaw=0.00 pitch=-1.16 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=0.7 a=1.57 pos=(8.324291, -0.711712, 4.0) yaw=1.57 pitch=-1.16 target=<null> refusal=0
+PROBE note try AmmoCrate dist=0.7 a=3.14 pos=(7.55, 0.000027, 3.200696) yaw=3.14 pitch=-1.16 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try AmmoCrate dist=0.7 a=4.71 pos=(6.85, 0.001, 4.0) yaw=-1.57 pitch=-1.16 target=AmmoCrate:<StaticBody3D#179885314146> refusal=2
+PROBE note try CoffeeButton dist=1.0 a=0.00 pos=(-7.087895, 0.000877, -2.201861) yaw=0.00 pitch=-0.46 target=CigaretteButton:<StaticBody3D#180204081269> refusal=0
+PROBE note try CoffeeButton dist=1.0 a=1.57 pos=(-6.089999, 0.001, -3.219999) yaw=1.57 pitch=-0.46 target=CoffeeButton:<StaticBody3D#180153749618> refusal=0
+PROBE note hold: station=CoffeeButton price=300 balance=1500 target ok=true
+OFFER open cards=rolling_dive, bounty, deep_drag
+PROBE note hold: offer start_offer=true, hold seen=true, last in-hold progress=0.586 before the open, opened at 0.85 s (beat 0.80), action still pressed=true
+PROBE PASS 3 buy hold: the set-up is real (a hold was running, progress in (0,1), when the cards opened) | hold seen=true last progress=0.586 cancels before open=0
+PROBE PASS 3 buy hold: hold_cancelled fired and is_holding() is false once the cards are open (action still held) | opened=true hold_cancelled=1 is_holding at open=false after 2 s=false progress at open=0.000
+PROBE PASS 3 buy hold: nothing was bought (Interactor.bought and BuyStation.bought not emitted) | interactor bought=0 station bought=0 (at open 0)
+PROBE PASS 3 buy hold: the points are unchanged during the 2 s open | start=1500 at open=1500 after 2 s=1500 price=300
+OFFER picked rolling_dive level=1
+OFFER released
+PROBE PASS 3 buy hold: after the pick with the action released, still nothing bought, no hold, tree unpaused | bought=0 balance=1500 (start 1500) holding=false paused=false
+PROBE TOTAL checks=9 pass=9 fail=0 notrun=0

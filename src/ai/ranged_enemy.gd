@@ -86,7 +86,7 @@ func get_shot_sound_path() -> String:
 ## Uses a magazine round, sets the cooldown for the pattern and plays the shot sound. Returns how many
 ## bullets it launched (story 042: they fly, and each hits the player only if the player is still in its path). rng overrides the enemy's aim generator.
 func fire_once(rng: RandomNumberGenerator = null) -> int:
-	if _player == null or not is_instance_valid(_player) or _magazine <= 0:
+	if _target == null or not is_instance_valid(_target) or _magazine <= 0:
 		return 0
 	var gun: RangedGunData = data.gun
 	var generator: RandomNumberGenerator = rng if rng != null else aim_rng
@@ -168,10 +168,10 @@ func _on_died() -> void:
 
 
 func _think(delta: float) -> void:
-	if _player == null:
+	if _target == null:
 		return
 	_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
-	var dist: float = _flat_distance_to(_player.global_position)
+	var dist: float = _flat_distance_to(_target_position())
 	match _state:
 		STATE_MOVE_TO_SPOT:
 			if _spot == null:
@@ -190,13 +190,13 @@ func _think(delta: float) -> void:
 			else:
 				# No free spot: advance on the player until in band with a clear line, and out of any doorway.
 				if dist <= data.band_max and has_line_of_fire() and not is_in_doorway():
-					_face(_player.global_position, delta)
+					_face(_target_position(), delta)
 					_begin_shoot()
 				else:
-					_desired_velocity = _nav_velocity(_player.global_position, get_move_speed(), delta)
-					_face_walking(_player.global_position, 0.0, delta)
+					_desired_velocity = _nav_velocity(_target_position(), get_move_speed(), delta)
+					_face_walking(_target_position(), 0.0, delta)
 		STATE_SHOOT:
-			_face(_player.global_position, delta)
+			_face(_target_position(), delta)
 			if is_in_doorway():
 				# Pushed or knocked back into a doorway: walk out before shooting again (story 040).
 				_choose_new_spot()
@@ -219,11 +219,22 @@ func _think(delta: float) -> void:
 							_visual.set_reloading(true)
 						_set_state(STATE_RELOAD)
 		STATE_RELOAD:
-			_face(_player.global_position, delta)
+			_face(_target_position(), delta)
 			_reload_timer -= delta
 			if _reload_timer <= 0.0:
 				_magazine = data.magazine_size
 				_begin_shoot()
+
+
+## Story 048 part B: firing spots are chosen relative to the target. On the way to a spot that is outside the band
+## around the new target, another spot is chosen; while shooting, the range and line-of-fire checks re-pick as before.
+func _on_target_changed(_previous: Node3D) -> void:
+	if _state != STATE_MOVE_TO_SPOT or _spot == null or not is_instance_valid(_spot):
+		return
+	var at: Vector3 = _target_position()
+	var d: float = Vector2(_spot.global_position.x - at.x, _spot.global_position.z - at.z).length()
+	if d < data.band_min or d > data.band_max:
+		_choose_new_spot()
 
 
 func _begin_shoot() -> void:
@@ -279,8 +290,8 @@ func _pick_spot(avoid: Marker3D = null) -> Marker3D:
 			var occupant: Variant = marker.get_meta(META_OCCUPANT)
 			if occupant != self and is_instance_valid(occupant):
 				continue
-		var d: float = Vector2(marker.global_position.x - _player.global_position.x,
-			marker.global_position.z - _player.global_position.z).length()
+		var d: float = Vector2(marker.global_position.x - _target_position().x,
+			marker.global_position.z - _target_position().z).length()
 		var banded: bool = d >= data.band_min and d <= data.band_max
 		if not banded and d > data.shot_range:
 			continue
@@ -319,6 +330,6 @@ func _pick_spot(avoid: Marker3D = null) -> Marker3D:
 
 ## How far a spot's flat distance to the player is from this kind's preferred distance.
 func _spot_distance_error(marker: Marker3D) -> float:
-	var d: float = Vector2(marker.global_position.x - _player.global_position.x,
-		marker.global_position.z - _player.global_position.z).length()
+	var d: float = Vector2(marker.global_position.x - _target_position().x,
+		marker.global_position.z - _target_position().z).length()
 	return absf(d - data.gun.preferred_distance)

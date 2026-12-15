@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PropSyncData" format=3]
+
+[ext_resource type="Script" path="res://src/net/prop_sync_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+send_rate_hz = 30.0
+position_epsilon = 0.002
+rotation_epsilon_degrees = 0.25
+max_records_per_packet = 28
+pose_offset_quantum = 0.0005
+interpolation_delay_seconds = 0.15
+buffer_seconds = 2.0
+clock_window_packets = 60
+clock_correction_rate = 2.0
+clock_snap_seconds = 0.25
+snap_distance = 4.0
+rest_gap_intervals = 1.5
+level_ready_resend_seconds = 0.5
+level_ready_resend_max_seconds = 60.0
+log_events = false
+anomaly_log_interval_seconds = 1.0

@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/lobby/lobby_member.gd" id="1_member"]
+
+[node name="LobbyMember" type="HBoxContainer"]
+theme_type_variation = &"MenuRow"
+script = ExtResource("1_member")
+
+[node name="Swatch" type="ColorRect" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.9, 0.62, 0, 1)
+
+[node name="SlotLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+text = "1"
+horizontal_alignment = 1
+
+[node name="Avatar" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Player 1"
+text_overrun_behavior = 3
+
+[node name="TagLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "host, you"
+horizontal_alignment = 2
+
+[node name="ReadyLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_type_variation = &"LobbyReady"
+text = "ready"
+horizontal_alignment = 2

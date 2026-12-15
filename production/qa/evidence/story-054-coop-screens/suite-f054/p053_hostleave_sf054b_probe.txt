@@ -1,0 +1,27 @@
+== scenario hostleave run sf054b: PASS=20 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit hostleave-host 0 exit hostleave-client 0 
+PROBE DONE hostleave-client checks=9 fails=0
+PROBE PASS hostleave-client: client: the host is up | 
+PROBE PASS hostleave-client: client: joins | 
+PROBE PASS hostleave-client: client: the game is ready | scene Game:<Node3D#157655500636>
+PROBE PASS hostleave-client: client: the host leaves while the client is down: the D3 message and the menu | 0.001 s; reason 'The host left the game.'; menu true
+PROBE PASS hostleave-client: client: joins the second session | 
+PROBE PASS hostleave-client: client: the game is ready | scene Game:<Node3D#353143621828>
+PROBE PASS hostleave-client: client: second session: the results show | 
+PROBE PASS hostleave-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO hostleave-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 2, "exits": 0, "gos": 0, "results": 1, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 102 }
+PROBE PASS hostleave-client: client: the host's Menu at the results: the D3 message and the menu | 0.005 s; reason 'The host left the game.'; menu true
+PROBE DONE hostleave-host checks=11 fails=0
+PROBE PASS hostleave-host: host opens a session | 
+PROBE PASS hostleave-host: 2 players join | 
+PROBE PASS hostleave-host: the host starts the run | 
+PROBE PASS hostleave-host: host: the game is ready | scene Game:<Node3D#157470951258>
+PROBE PASS hostleave-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO hostleave-host: life stats { "downs": 1, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 1, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 1, "stats_received": 1, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 28, "received_bytes": 17 }
+PROBE PASS hostleave-host: host: hosts a second session | 
+PROBE PASS hostleave-host: host: the client joins again | 
+PROBE PASS hostleave-host: host: starts the second run | 
+PROBE PASS hostleave-host: host: the game is ready | scene Game:<Node3D#354670351579>
+PROBE PASS hostleave-host: host: second session: the results show | 
+PROBE PASS hostleave-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO hostleave-host: life stats { "downs": 2, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 2, "exits_sent": 0, "gos_sent": 0, "results_sent": 1, "catch_ups_sent": 1, "stats_received": 1, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 102, "received_bytes": 17 }
+== errors.txt:

@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/teammate_item.gd" id="1_item"]
+[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="2_theme"]
+[ext_resource type="Resource" path="res://assets/data/ui/teammate_panel.tres" id="3_data"]
+[ext_resource type="Script" path="res://src/ui/hud/hud_frame.gd" id="4_frame"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/box.tres" id="5_box"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_icon_heart.png" id="6_heart"]
+[ext_resource type="Script" path="res://src/ui/hud/glyph_row.gd" id="7_glyph"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud_glyphs.tres" id="8_glyphs"]
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Content/HeartBox/IconSlot/HeartIcon:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Content/HeartBox/RateRow:self_modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_danger"]
+length = 0.6
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Content/HeartBox/IconSlot/HeartIcon:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1.35, 1.35), Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Content/HeartBox/RateRow:self_modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0.5), Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_pulse"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"danger": SubResource("Animation_danger")
+}
+
+[node name="TeammateItem" type="Control"]
+custom_minimum_size = Vector2(412, 38)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 412.0
+offset_bottom = 38.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_item")
+data = ExtResource("3_data")
+
+[node name="Frame" type="Control" parent="."]
+editor_description = "The box look of the status bar (box.tres). A child rather than the root's script: HudFrame is @tool and draws only as its own node."
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_frame")
+style = ExtResource("5_box")
+
+[node name="Content" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.667
+offset_top = 6.667
+offset_right = -6.667
+offset_bottom = -6.667
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Swatch" type="ColorRect" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(6, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.36, 0.62, 1, 1)
+
+[node name="NameLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TeamName"
+text = "Player 2"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="HeartBox" type="HBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="IconSlot" type="Control" parent="Content/HeartBox"]
+editor_description = "Holds the heart icon outside the container: an HBox resets a direct child's scale when it sorts, and the danger pulse scales the icon."
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="HeartIcon" type="TextureRect" parent="Content/HeartBox/IconSlot"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(10, 10)
+mouse_filter = 2
+texture = ExtResource("6_heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RateRow" type="Control" parent="Content/HeartBox"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("7_glyph")
+glyphs = ExtResource("8_glyphs")
+cell_size = Vector2(14, 20)
+tint = Color(0.45, 0.92, 0.5, 1)
+preview_text = "76"
+
+[node name="UnitLabel" type="Label" parent="Content/HeartBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TeamCaption"
+text = "BPM"
+vertical_alignment = 1
+
+[node name="StateLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"TeamState"
+theme_override_colors/font_color = Color(1, 0.25, 0.22, 1)
+text = "DOWN 0:24"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Pulse" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true
+libraries = {
+&"": SubResource("AnimationLibrary_pulse")
+}

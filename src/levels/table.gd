@@ -113,6 +113,23 @@ var _time_scale: float = 1.0
 ## Story 037: puts the tumble body on its zone's time (null while not tumbling).
 var _tumble_time: TimeZoneBody
 var _time_zones: TimeZones
+## Story 050: extra physics layers this prop collides with online, OR'd onto data.collision_mask for the kinematic move,
+## the turn check and the tumble body (PropSync sets the teammate bodies' layer on the host; 0 in solo).
+var _net_mask: int = 0
+## Story 050: true once a tumble has landed it (its pushable collider is then the box as it lies).
+var _lying: bool = false
+## Story 050: true for a client's copy of a host prop (make_copy): PropSync moves it; it never simulates.
+var _copy: bool = false
+## Story 050, a copy: the upright pushable collider and footprint as configured (restored when the host's prop is upright).
+var _copy_upright_shape: Transform3D = Transform3D.IDENTITY
+var _copy_upright_box: Vector3 = Vector3.ONE
+var _copy_upright_size: Vector3 = Vector3.ONE
+var _copy_upright_center_y: float = 0.0
+## Story 050, a copy: which collider it has now (0 upright, 1 lying, 2 tumbling; -1 none yet) and for which Pose.
+var _copy_shape_state: int = -1
+var _copy_shape_pose: Transform3D = Transform3D.IDENTITY
+## Story 050, a copy: the drawn velocity (m/s), given to riders that fall off it.
+var _copy_velocity: Vector3 = Vector3.ZERO
 
 
 ## Sets the data and builds the box collider. `local_box` is the visual's bounds with the pivot at its
@@ -177,7 +194,7 @@ func _fit_footprint() -> void:
 ## Returns the impulse applied.
 ## While a blast tumbles the prop it takes no push (returns 0).
 func apply_push(contact_point: Vector3, normal: Vector3, target_speed: float, max_impulse: float, pusher: Node3D) -> float:
-	if data == null or max_impulse <= 0.0 or _tumble != null:
+	if data == null or max_impulse <= 0.0 or _tumble != null or _copy:
 		return 0.0
 	var n: Vector3 = Vector3(normal.x, 0.0, normal.z)
 	if n.length_squared() < 0.000001:
@@ -200,7 +217,7 @@ func apply_push(contact_point: Vector3, normal: Vector3, target_speed: float, ma
 ## True when this prop's data enables the first-touch knock and it stands (near) upright: a prop a blast left lying on
 ## its side or upside down (tilted past data.knock_max_tilt_degrees) and a tumbling one are never knocked.
 func can_knock() -> bool:
-	return data != null and data.knock_speed > 0.0 and _tumble == null \
+	return data != null and data.knock_speed > 0.0 and _tumble == null and not _copy \
 			and get_up_tilt_degrees() <= data.knock_max_tilt_degrees
 
 
@@ -251,7 +268,7 @@ func knock(contact_point: Vector3, normal: Vector3, speed: float, pusher: Node3D
 ## at data.blast_speed_cap and data.blast_spin_cap. It comes to rest on its own and becomes a pushable prop again in the
 ## pose it landed in (settled). Returns false, doing nothing, when this kind is not moved by blasts or falloff is 0.
 func blast_throw(world_point: Vector3, direction: Vector3, falloff: float) -> bool:
-	if data == null or falloff <= 0.0 or (data.blast_throw_speed <= 0.0 and data.blast_lift_speed <= 0.0):
+	if data == null or _copy or falloff <= 0.0 or (data.blast_throw_speed <= 0.0 and data.blast_lift_speed <= 0.0):
 		return false
 	if _tumble == null:
 		_begin_tumble()
@@ -276,7 +293,7 @@ func can_tumble() -> bool:
 ## one, its spin scaled by data.blast_spin_factor and capped like a blast throw. A kind that cannot tumble takes it as
 ## the flat knock (apply_impulse_at).
 func strike(world_point: Vector3, impulse: Vector3) -> void:
-	if data == null or impulse.length_squared() < 0.0000001:
+	if data == null or _copy or impulse.length_squared() < 0.0000001:
 		return
 	if not can_tumble():
 		apply_impulse_at(world_point, impulse)
@@ -354,7 +371,7 @@ func _knock_count_seed() -> int:
 
 ## Applies a horizontal impulse (N s) at a world point (used for prop-to-prop knocks). Ignored while tumbling.
 func apply_impulse_at(world_point: Vector3, impulse: Vector3) -> void:
-	if data == null or _tumble != null:
+	if data == null or _copy or _tumble != null:
 		return
 	var flat: Vector3 = Vector3(impulse.x, 0.0, impulse.z)
 	var r: Vector3 = _arm(world_point)
@@ -467,7 +484,7 @@ static func get_all(tree: SceneTree) -> Array[PushableProp]:
 
 
 func _physics_process(engine_delta: float) -> void:
-	if data == null:
+	if data == null or _copy:
 		set_physics_process(false)
 		return
 	# Story 037: the prop's own time step (its zone's scale x the engine step).
@@ -754,7 +771,7 @@ func _try_rotate(angle: float) -> void:
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = _turn_shape
 	query.transform = Transform3D(new_basis, global_position) * _shape_node.transform
-	query.collision_mask = data.collision_mask
+	query.collision_mask = data.collision_mask | _net_mask
 	query.exclude = [get_rid()]
 	# A turn that swings part of the footprint over a ledge is refused like one into a wall.
 	if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty() and not _turn_hangs(new_basis):
@@ -783,7 +800,7 @@ func _begin_tumble() -> void:
 	_tumble.linear_damp = data.tumble_linear_damp
 	_tumble.angular_damp = data.tumble_angular_damp
 	_tumble.collision_layer = data.collision_layer
-	_tumble.collision_mask = data.collision_mask
+	_tumble.collision_mask = data.collision_mask | _net_mask
 	var material: PhysicsMaterial = PhysicsMaterial.new()
 	material.friction = data.tumble_friction
 	material.bounce = data.tumble_bounce
@@ -950,16 +967,13 @@ func _settle() -> void:
 	var middle: Vector3 = bounds.get_center()
 	global_transform = Transform3D(frame, frame * Vector3(middle.x, bounds.position.y, middle.z))
 	_pose.transform = global_transform.affine_inverse() * pose
-	var collider: BoxShape3D = _shape_node.shape as BoxShape3D
-	var shrunk: Vector3 = _box.size - Vector3.ONE * data.ground_clearance
-	collider.size = Vector3(maxf(shrunk.x, 0.05), maxf(shrunk.y, 0.05), maxf(shrunk.z, 0.05))
-	_shape_node.transform = Transform3D(Basis.IDENTITY, Vector3.UP * data.settle_lift) * _pose.transform \
-			* Transform3D(Basis.IDENTITY, _box.get_center())
+	_fit_lying_collider()
+	_lying = true
 	_size = bounds.size
 	_box_center_y = bounds.size.y * 0.5
 	_fit_footprint()
 	collision_layer = data.collision_layer
-	collision_mask = data.collision_mask
+	collision_mask = data.collision_mask | _net_mask
 	_velocity = Vector3.ZERO
 	_spin = 0.0
 	_knocked = false
@@ -968,6 +982,16 @@ func _settle() -> void:
 	_resting = true
 	set_physics_process(false)
 	settled.emit()
+
+
+## The pushable collider of a prop lying in its Pose after a tumble: the box as it lies, data.ground_clearance smaller and
+## data.settle_lift higher.
+func _fit_lying_collider() -> void:
+	var collider: BoxShape3D = _shape_node.shape as BoxShape3D
+	var shrunk: Vector3 = _box.size - Vector3.ONE * data.ground_clearance
+	collider.size = Vector3(maxf(shrunk.x, 0.05), maxf(shrunk.y, 0.05), maxf(shrunk.z, 0.05))
+	_shape_node.transform = Transform3D(Basis.IDENTITY, Vector3.UP * data.settle_lift) * _pose.transform \
+			* Transform3D(Basis.IDENTITY, _box.get_center())
 
 
 ## World-space angular velocity change from an angular impulse (N m s) on the solid box of this prop's mass whose
@@ -1036,6 +1060,9 @@ func _drop_riders() -> void:
 			var own_spin: Vector3 = _tumble_time.own_angular_velocity()
 			var own: Vector3 = (_tumble_time.own_linear_velocity() + own_spin.cross(lever)).limit_length(data.rider_max_speed)
 			body.adopt_time(_tumble_time.time_scale, own, own_spin, data.rider_max_speed)
+		elif _copy:
+			# Story 050: a client's copy drops its riders itself (cosmetic), at the copy's drawn velocity.
+			body.linear_velocity = _copy_velocity.limit_length(data.rider_max_speed)
 		rider.reparent(body, true)
 		count += 1
 	_riders.clear()
@@ -1271,6 +1298,122 @@ func _clear_of_walls(point: Vector3, radius: float) -> Vector3:
 	if hit.is_empty():
 		return point
 	return (hit["position"] as Vector3) + (center - point).normalized() * radius
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Online (story 050): the host's net mask, and a client's copy
+# ---------------------------------------------------------------------------------------------------------------
+
+## Story 050 (host, PropSync): extra physics layers this prop collides with, OR'd onto data.collision_mask for the
+## kinematic move, the turn check and the tumble body (the teammate bodies' layer). Never called in solo.
+func set_net_collision_mask(mask: int) -> void:
+	_net_mask = mask
+	if data == null:
+		return
+	if _tumble != null:
+		_tumble.collision_mask = data.collision_mask | _net_mask
+	else:
+		collision_mask = data.collision_mask | _net_mask
+
+
+## True once a tumble has landed the prop (its pushable collider is the box as it lies, not the upright box).
+func is_lying() -> bool:
+	return _lying
+
+
+## The drawn pose: the "Pose" child's world transform (the visual and the riders; while tumbling, the tumble body's
+## transform as of the last physics step).
+func get_drawn_transform() -> Transform3D:
+	return _pose.global_transform if _pose != null else global_transform
+
+
+## The "Pose" child's transform under the prop (identity until the first tumble lands it).
+func get_pose_transform() -> Transform3D:
+	return _pose.transform if _pose != null else Transform3D.IDENTITY
+
+
+## Story 050 (probes): the collider standing for the prop now, {transform (world, at the box centre), size, layer}: the
+## tumble body's box while tumbling, else the pushable collider.
+func get_collider_box() -> Dictionary:
+	if _tumble != null:
+		return {&"transform": _tumble.global_transform * Transform3D(Basis.IDENTITY, _box.get_center()), &"size": _box.size,
+				&"layer": _tumble.collision_layer}
+	if _shape_node == null:
+		return {}
+	return {&"transform": _shape_node.global_transform, &"size": (_shape_node.shape as BoxShape3D).size,
+			&"layer": collision_layer}
+
+
+## Story 050 (a client, PropSync): makes this prop a copy of the host's. It never simulates again: no physics step, no
+## push, knock, blast throw or strike (they return at once), no Jolt tumble body, no ledge check, no TimeZoneBody. It
+## stays on its layer and collides where copy_set_pose puts it. Call once the level is built, before anything moved it.
+func make_copy() -> void:
+	if _copy or data == null or _shape_node == null:
+		return
+	_copy = true
+	set_physics_process(false)
+	_velocity = Vector3.ZERO
+	_spin = 0.0
+	_knocked = false
+	_resting = true
+	_copy_upright_shape = _shape_node.transform
+	_copy_upright_box = (_shape_node.shape as BoxShape3D).size
+	_copy_upright_size = _size
+	_copy_upright_center_y = _box_center_y
+	_copy_shape_state = 0
+	_copy_shape_pose = _pose.transform
+
+
+## True for a client's copy of a host prop.
+func is_copy() -> bool:
+	return _copy
+
+
+## Story 050 (a copy): puts the visual at [param drawn] (the host's Pose world transform) with the Pose child at
+## [param pose_local], so the prop's frame is drawn x pose_local^-1. The collider follows as on the host: the full box at
+## the Pose while [param tumbling] (the tumble body's), the lying box once a tumble has landed it ([param lying]), else the
+## upright box. [param velocity] (m/s) is what riders falling off it now leave with.
+func copy_set_pose(drawn: Transform3D, pose_local: Transform3D, tumbling: bool, lying: bool, velocity: Vector3) -> void:
+	if not _copy:
+		return
+	_copy_velocity = velocity
+	_pose.transform = pose_local
+	global_transform = drawn * pose_local.affine_inverse()
+	var state: int = 2 if tumbling else (1 if lying else 0)
+	if state == _copy_shape_state and (state == 0 or pose_local.is_equal_approx(_copy_shape_pose)):
+		return
+	_copy_shape_state = state
+	_copy_shape_pose = pose_local
+	var collider: BoxShape3D = _shape_node.shape as BoxShape3D
+	if state == 2:
+		collider.size = _box.size
+		_shape_node.transform = pose_local * Transform3D(Basis.IDENTITY, _box.get_center())
+		return
+	if state == 1:
+		_fit_lying_collider()
+		var bounds: AABB = AABB(pose_local * _box.get_endpoint(0), Vector3.ZERO)
+		for i: int in range(1, 8):
+			bounds = bounds.expand(pose_local * _box.get_endpoint(i))
+		_size = bounds.size
+		_box_center_y = bounds.size.y * 0.5
+		_lying = true
+	else:
+		collider.size = _copy_upright_box
+		_shape_node.transform = _copy_upright_shape
+		_size = _copy_upright_size
+		_box_center_y = _copy_upright_center_y
+		_lying = false
+	_fit_footprint()
+
+
+## Story 050 (a copy): drops its riders here (the host's dropped theirs): a local, cosmetic drop as FallenRider bodies
+## leaving at the copy's drawn velocity. Returns how many fell (0 when it has none, or is not a copy).
+func copy_drop_riders() -> int:
+	if not _copy or _riders.is_empty():
+		return 0
+	var count: int = _riders.size()
+	_drop_riders()
+	return count
 
 
 ## A bottle or bowl that fell off its table (story 039): a small rigid body. If it ever drops below out_y (set from

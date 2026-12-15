@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/ui/main_menu/main_menu.tscn" id="1_menu"]
+[ext_resource type="Script" path="res://src/ui/main_menu/menu_capture.gd" id="2_capture"]
+
+[node name="MainMenu" instance=ExtResource("1_menu")]
+
+[node name="MenuCapture" type="Node" parent="." index="2"]
+script = ExtResource("2_capture")
+mode = &"waiting"

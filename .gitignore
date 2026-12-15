@@ -50,6 +50,10 @@ dist/
 *.so
 *.dylib
 *.app
+# ...but not the GodotSteam GDExtension's libraries (story 044): the game
+# loads them from the project, so they are committed with it.
+!/addons/godotsteam/**/*.dll
+!/addons/godotsteam/**/*.so
 
 # === Engine: Godot ===
 # Two subtleties:

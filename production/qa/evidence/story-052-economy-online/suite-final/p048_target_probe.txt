@@ -1,0 +1,50 @@
+== scenario target run s052final: PASS=32 FAIL=0 script-errors=0
+PROBE DONE target-client checks=10 fails=0
+PROBE PASS target-client: client: the host is up | 
+PROBE PASS target-client: client: joins | 
+PROBE PASS target-client: client: the game and its level are ready | 
+PROBE PASS target-client: client: the spawner made an EnemySync that receives | 
+PROBE PASS target-client: client: told where to stand (at1) | 
+PROBE PASS target-client: client: told where to stand (at2) | 
+PROBE PASS target-client: client: the host's swing phase starts | 
+PROBE INFO target-client: client: 4 hits from wave 1 before the swing phase (not compared)
+PROBE PASS target-client: client: the host's swings are done | 
+PROBE PASS target-client: client: each swing the host landed on the client hit this machine's player by its damage, as in solo | 2 sent, 2 taken: 15.00 dmg -> -15.00 bpm (want -15.00); 15.00 dmg -> -15.00 bpm (want -15.00); HIT { &"sent": 0, &"received": 6, &"applied": 6 }
+PROBE PASS target-client: client: told to leave | 
+PROBE DONE target-host checks=22 fails=0
+PROBE PASS target-host: host opens a session | port 24565
+PROBE PASS target-host: a client joins | 
+PROBE PASS target-host: the host starts the run | 
+PROBE PASS target-host: host: the game and its level are ready | 
+PROBE PASS target-host: host: the spawner made an EnemySync that sends | 
+PROBE PASS target-host: D9 factors in data | enemies +0.50 per extra player, boss health +1.00 per extra player (coop_scaling.tres)
+PROBE INFO target-host: WAVE TABLE enemies per wave by players (each kind x (1 + 0.5 x extra players), rounded half up; boss stays 1)
+PROBE INFO target-host: WAVE TABLE wave | 1p | 2p | 3p | 4p | 1p mix
+PROBE INFO target-host: WAVE TABLE 1 | 6 | 9 | 12 | 15 | { &"melee": 6 }
+PROBE INFO target-host: WAVE TABLE 2 | 10 | 15 | 20 | 25 | { &"melee": 8, &"ranged_pistol": 2 }
+PROBE INFO target-host: WAVE TABLE 3 | 14 | 22 | 28 | 36 | { &"melee": 10, &"ranged_pistol": 3, &"ranged_shotgun": 1 }
+PROBE INFO target-host: WAVE TABLE 4 | 7 | 11 | 13 | 17 | { &"boss": 1, &"melee": 4, &"ranged_pistol": 1, &"ranged_shotgun": 1 }
+PROBE INFO target-host: WAVE TABLE 5 | 23 | 36 | 46 | 59 | { &"melee": 14, &"ranged_pistol": 5, &"ranged_shotgun": 3, &"ranged_smg": 1 }
+PROBE INFO target-host: WAVE TABLE 6 | 28 | 42 | 56 | 70 | { &"melee": 16, &"ranged_pistol": 6, &"ranged_shotgun": 4, &"ranged_smg": 2 }
+PROBE INFO target-host: WAVE TABLE 7 | 31 | 47 | 62 | 78 | { &"melee": 18, &"ranged_pistol": 6, &"ranged_shotgun": 4, &"ranged_smg": 3 }
+PROBE INFO target-host: WAVE TABLE 8 | 7 | 11 | 13 | 17 | { &"boss": 1, &"melee": 4, &"ranged_pistol": 1, &"ranged_shotgun": 1 }
+PROBE PASS target-host: wave sizes for 1-4 players follow D9; 1 player is today's table | waves 1-8
+PROBE INFO target-host: WAVE TABLE boss health at wave 4: 1p x1.0 = 780, 2p x2.0 = 1560, 3p x3.0 = 2340, 4p x4.0 = 3120
+PROBE PASS target-host: boss health x the player count for 1-4 players | 1p x1.0 = 780, 2p x2.0 = 1560, 3p x3.0 = 2340, 4p x4.0 = 3120
+PROBE PASS target-host: host: a real 2-player wave 1 spawns the table's count | spawned 9, table 9 (solo 6), sized for 2 players
+PROBE PASS target-host: host: open floor for the targeting layout | center (-0.042432, 0.267401, -8.15963)
+PROBE PASS target-host: host: the client stands 8 m from the enemies, the host 3 m | 
+PROBE PASS target-host: host: every enemy targets the nearer host | checks [2, 3, 2]
+PROBE PASS target-host: host: enemies switch to the client within the re-check interval | client 2 m, host 6 m; switched after 0.58 s, 1.05 s, 1.82 s (interval 2.0 s, from the host knowing the client's position)
+PROBE PASS target-host: host: the three enemies' checks fell on different frames (staggered) | frames [835, 863, 909]
+PROBE PASS target-host: host: an untargetable client is dropped within 2 physics frames | no enemy targets the client after 1 frame(s)
+PROBE PASS target-host: host: then every enemy picks the host within ceil(lost_target_repick_max_seconds x 60) + 2 = 20 frames | all on the host after 15 frames (re-pick delay 0.05-0.30 s)
+PROBE PASS target-host: host: an untargetable client is never targeted | 0 of 1084 enemy-frames expected, 0 seen over 4.5 s; a new enemy 1 m from the client targets the host
+PROBE PASS target-host: host: targetable again, the enemy goes back to the client | 
+PROBE INFO target-host: host: swing at the client: 15.00 damage from (-0.501054, 0.000918, -8.116257), client at (-2.042432, 0.000943, -8.15963)
+PROBE INFO target-host: host: swing at the client: 15.00 damage from (-0.501054, 0.000918, -8.116257), client at (-2.042432, 0.000943, -8.15963)
+PROBE PASS target-host: host: the melee enemy's swings at the client are sent to the client | 2 swings landed
+PROBE PASS target-host: host: the host's player is not hit | host hits 0; HIT packets this phase 2 (4 in wave 1, before)
+PROBE PASS target-host: host: the client checked its hits | 
+PROBE PASS target-host: host: the client left; its enemy picks the host within ceil(lost_target_repick_max_seconds x 60) + 2 = 20 frames | teammate removed on physics frame 1591, the host targeted on frame 1592
+== errors.txt:

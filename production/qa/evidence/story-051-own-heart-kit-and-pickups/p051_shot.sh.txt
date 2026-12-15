@@ -1,0 +1,23 @@
+#!/bin/bash
+# Story 051 screenshots: both players drawn, each in its own xvfb with --write-movie (own frames folder), one ENet
+# session on localhost. One run at a time (ENet port); never alongside the p051 suite. usage: p051_shot.sh [run-name]
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+D=/tmp/claude-0/s/030045536102/scratchpad/p051_shot-${1:-1}
+cd /home/user/sleeper-agent || exit 2
+rm -rf "$D"; mkdir -p "$D/host_frames" "$D/client_frames"
+run() {
+  timeout 1500 xvfb-run -a $G --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 \
+    --write-movie "$D/$1_frames/shot.png" --fixed-fps 30 --quit-after 40000 -s res://.scratch/probes/p051_shot.gd \
+    -- shot-$1 dir=$D > "$D/$1.log" 2>&1
+  echo "$1 exit $?" >> "$D/exits.txt"
+}
+run host &
+HP=$!
+sleep 5   # two xvfb-run -a starting together can race for one display number
+run client &
+CP=$!
+wait $HP $CP
+cat "$D/exits.txt"
+echo "frames: host $(ls "$D/host_frames" | wc -l) client $(ls "$D/client_frames" | wc -l)"
+grep -h "^SHOT .*\(pair\|settled\|no \)" "$D"/*.log
+grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" "$D"/*.log | grep -v "resources still in use" | head -10

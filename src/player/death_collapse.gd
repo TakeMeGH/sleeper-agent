@@ -9,6 +9,13 @@ extends Node
 ## The collapse owns the Camera3D from `start()` on: each frame (process priority 60, after GunFeel 50,
 ## AbilityLook 55 and HeartRateScreen 56, before the mirror cameras at 100) it writes the camera's global
 ## transform as the player-relative start pose plus the collapse offset. The mirror cameras copy that.
+##
+## Story 053 (D4, online): the collapse is also the down animation, and it can stand back up any number of times in
+## one run. stand_up() frees the dropped gun, shows the held gun again, and over DeathFlowData.stand_up_seconds (or the
+## seconds given; 0 = at once) brings the arms back and the camera to its own local pose (RISE phase); then the phase is
+## IDLE, is_active() is false, and stood_up is emitted. It never unlocks input (DownState does). While the camera is
+## suspended (set_camera_suspended, a player who bled out and spectates) the collapse keeps its clock but does not
+## write the camera. Solo never calls either, so the story 018 flow is unchanged.
 
 ## Emitted on every phase change.
 signal phase_changed(phase: Phase, previous_phase: Phase)
@@ -16,8 +23,11 @@ signal phase_changed(phase: Phase, previous_phase: Phase)
 signal gun_released(body: RigidBody3D)
 ## Emitted once when the view is at rest.
 signal finished
+## Story 053: emitted once when a stand-up has finished (camera, arms and gun back; input still locked).
+signal stood_up
 
-enum Phase { IDLE, BUCKLE, FALL, SETTLE, REST }
+## RISE (story 053) is the stand-up; it ends in IDLE.
+enum Phase { IDLE, BUCKLE, FALL, SETTLE, REST, RISE }
 
 const PROCESS_PRIORITY: int = 60
 
@@ -54,6 +64,15 @@ var _gun_body: RigidBody3D
 var _released: bool = false
 var _clock: RealClock = RealClock.new()
 var _camera_shape: SphereShape3D = SphereShape3D.new()
+## Story 053: the camera's local transform at start(), put back by the stand-up.
+var _camera_local: Transform3D = Transform3D.IDENTITY
+var _camera_suspended: bool = false
+var _rising: bool = false
+var _rise_seconds: float = 0.0
+var _rise_elapsed: float = 0.0
+## The camera's pose relative to its parent when the stand-up began, and the arms' drop then.
+var _rise_from: Transform3D = Transform3D.IDENTITY
+var _rise_arms: float = 0.0
 
 
 func _ready() -> void:
@@ -84,13 +103,18 @@ func get_motion_scale() -> float:
 	return clampf(data.camera_motion_scale if _scale_override < 0.0 else _scale_override, 0.0, 1.0)
 
 
-## Starts the collapse from the camera's current pose. Returns false when it cannot run.
+## Starts the collapse from the camera's current pose. Returns false when it cannot run (already collapsing). A
+## stand-up still rising is finished at once first (story 053).
 func start(_reason: StringName = &"") -> bool:
-	if _active:
+	if _active and not _rising:
 		return false
 	if data == null or player == null or camera == null:
 		push_error("DeathCollapse needs data, player and camera assigned.")
 		return false
+	if _rising:
+		_end_rise()
+	_camera_local = camera.transform
+	_camera_suspended = false
 	_active = true
 	_finished = false
 	_elapsed = 0.0
@@ -127,9 +151,12 @@ func compute_fall_side(origin: Vector3, right: Vector3, hit_source: Variant, hit
 	return -1.0 if data.fall_side == &"left" else 1.0
 
 
-## Advances the collapse by real seconds and writes the camera. No-op before start().
+## Advances the collapse (or the stand-up) by real seconds and writes the camera. No-op before start().
 func tick(real_delta: float) -> void:
 	if not _active:
+		return
+	if _rising:
+		_tick_rise(real_delta)
 		return
 	var limit: float = INF if debug_freeze_at_seconds < 0.0 else debug_freeze_at_seconds
 	_elapsed = minf(_elapsed + maxf(real_delta, 0.0), maxf(limit, _elapsed))
@@ -174,6 +201,52 @@ func is_active() -> bool:
 ## True once the view is at rest.
 func is_finished() -> bool:
 	return _finished
+
+
+## Story 053: stands the player back up (a revive, a return, a travel). Frees the dropped gun, shows the held gun,
+## and over [param rise_seconds] (-1 = DeathFlowData.stand_up_seconds, 0 = at once) raises the arms and moves the
+## camera back to its local pose from start(); then stood_up is emitted and is_active() is false, so start() can run
+## again. Clears the camera suspension. Does not unlock input. Does nothing unless a collapse is active and not
+## already rising.
+func stand_up(rise_seconds: float = -1.0) -> void:
+	if not _active or _rising:
+		return
+	if is_instance_valid(_gun_body):
+		_gun_body.queue_free()
+	_gun_body = null
+	_released = false
+	if viewmodel != null:
+		viewmodel.set_gun_hidden(false)
+	_camera_suspended = false
+	_rising = true
+	_rise_seconds = data.stand_up_seconds if rise_seconds < 0.0 else rise_seconds
+	_rise_elapsed = 0.0
+	_rise_arms = _arms_drop
+	var parent: Node3D = camera.get_parent() as Node3D
+	if parent != null and parent.is_inside_tree():
+		var from: Transform3D = parent.global_transform.affine_inverse() * _camera_transform
+		_rise_from = Transform3D(from.basis.orthonormalized(), from.origin)
+	else:
+		_rise_from = camera.transform
+	_set_phase(Phase.RISE)
+	set_process(true)
+	_tick_rise(0.0)
+
+
+## Story 053: true while a stand-up is rising.
+func is_rising() -> bool:
+	return _rising
+
+
+## Story 053: while [param value] is true the collapse does not write the camera (a spectating player's camera belongs
+## to SpectateCamera); its clock and the arms go on. stand_up() and start() clear it.
+func set_camera_suspended(value: bool) -> void:
+	_camera_suspended = value
+
+
+## Story 053: true while the camera is suspended.
+func is_camera_suspended() -> bool:
+	return _camera_suspended
 
 
 ## World-space offset of the camera from the pose it would have had without the collapse (after the
@@ -289,8 +362,42 @@ func _update_camera() -> void:
 	var basis: Basis = base.basis * Basis(Vector3.BACK, deg_to_rad(_roll_degrees)) \
 			* Basis(Vector3.RIGHT, deg_to_rad(-_pitch_degrees))
 	_camera_transform = Transform3D(basis, target)
-	if camera.is_inside_tree():
+	if camera.is_inside_tree() and not _camera_suspended:
 		camera.global_transform = _camera_transform
+
+
+## Story 053: one step of the stand-up (smoothstep in real seconds): the camera's local pose goes from where the
+## collapse left it to its pose before start(), the arms from their drop to none. Ends with _end_rise().
+func _tick_rise(real_delta: float) -> void:
+	_rise_elapsed += maxf(real_delta, 0.0)
+	var t: float = 1.0 if _rise_seconds <= 0.0 else clampf(_rise_elapsed / _rise_seconds, 0.0, 1.0)
+	var eased: float = smoothstep(0.0, 1.0, t)
+	_arms_drop = _rise_arms * (1.0 - eased)
+	if viewmodel != null:
+		viewmodel.set_death_drop(_arms_drop)
+	camera.transform = _rise_from.interpolate_with(_camera_local, eased)
+	_camera_transform = camera.global_transform if camera.is_inside_tree() else camera.transform
+	if t >= 1.0:
+		_end_rise()
+
+
+func _end_rise() -> void:
+	_rising = false
+	_active = false
+	_finished = false
+	_elapsed = 0.0
+	_drop = 0.0
+	_offset = Vector3.ZERO
+	_roll_degrees = 0.0
+	_pitch_degrees = 0.0
+	_arms_drop = 0.0
+	if viewmodel != null:
+		viewmodel.set_death_drop(0.0)
+	camera.transform = _camera_local
+	_camera_transform = camera.global_transform if camera.is_inside_tree() else camera.transform
+	_set_phase(Phase.IDLE)
+	set_process(false)
+	stood_up.emit()
 
 
 ## Sphere cast from the un-collapsed position to the wanted one; stops short of anything solid.

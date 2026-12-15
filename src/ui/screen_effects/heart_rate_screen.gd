@@ -214,7 +214,7 @@ func _build_rect() -> void:
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if hud != null and hud.data != null:
-		_rect.anchor_bottom = 1.0 - hud.data.bar_height_ratio
+		_rect.anchor_bottom = 1.0 - hud.get_bar_height_ratio()
 	else:
 		push_warning("HeartRateScreen: hud not set, the vignette covers the whole screen including the HUD bar.")
 	_rect.offset_bottom = 0.0

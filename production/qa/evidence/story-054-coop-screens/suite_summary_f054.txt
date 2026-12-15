@@ -1,0 +1,101 @@
+# Story 054 suite (f054), 2026-12-14T07:00:57Z, Godot 4.7.2.stable.official.ed1daf0bf
+parse: exit 0 ok=60 of 60
+import: exit 0 ERROR lines=0
+p054 [sf054] == scenario panel: PASS 100 FAIL 0
+p054 [sf054] == scenario esc: PASS 75 FAIL 0
+p054 [sf054] == scenario messages: PASS 52 FAIL 0
+p054 [sf054] == scenario tutorial: PASS 18 FAIL 0
+p054 [sf054] == scenario tag: PASS 12 FAIL 0
+p054 [sf054] == scenario solo: PASS 7 FAIL 0
+p054 [sf054b] == scenario panel: PASS 100 FAIL 0
+p054 [sf054b] == scenario esc: PASS 75 FAIL 0
+p054 [sf054b] == scenario messages: PASS 52 FAIL 0
+p054 [sf054b] == scenario tutorial: PASS 18 FAIL 0
+p054 [sf054b] == scenario tag: PASS 12 FAIL 0
+p054 [sf054b] == scenario solo: PASS 7 FAIL 0
+solo HUD 05-01-calm: rect-log lines differing from the baseline by key: 11
+solo HUD 05-01-calm-1920x1080: rect-log lines differing from the baseline by key: 11
+solo HUD 05-01-calm-1280x1024: rect-log lines differing from the baseline by key: 11
+solo HUD 24-01-hud-balance: rect-log lines differing from the baseline by key: 11
+solo HUD game-solo: rect-log lines differing from the baseline by key: 11
+solo HUD 05-01-calm.png vs baseline: <string>:1: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+size (1280, 720) (1280, 720) diff bbox None pixels differing 0
+solo HUD 05-01-calm-1920x1080.png vs baseline: <string>:1: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+size (1920, 1080) (1920, 1080) diff bbox None pixels differing 0
+solo HUD 05-01-calm-1280x1024.png vs baseline: <string>:1: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+size (1280, 1024) (1280, 1024) diff bbox None pixels differing 0
+solo HUD 24-01-hud-balance.png vs baseline: <string>:1: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+size (1280, 720) (1280, 720) diff bbox None pixels differing 0
+p053 [sf054] == scenario down run sf054: PASS=48 FAIL=0 INCONCLUSIVE=1 script-errors=0 exit down-host 0 exit down-client 0 
+p053 [sf054] == scenario revive run sf054: PASS=34 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit revive-host 0 exit revive-client 0 
+p053 [sf054] == scenario bleed run sf054: PASS=21 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit bleed-host 0 exit bleed-client 0 
+p053 [sf054] == scenario spectate3 run sf054: PASS=23 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit spectate3-host 0 exit spectate3-c1 0 exit spectate3-c2 0 
+p053 [sf054] == scenario end run sf054: PASS=35 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit end-host 0 exit end-client 0 
+p053 [sf054] == scenario travel run sf054: PASS=30 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit travel-host 0 exit travel-client 0 
+p053 [sf054] == scenario hostleave run sf054: PASS=20 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit hostleave-host 0 exit hostleave-client 0 
+p053 [sf054] == scenario solo run sf054: PASS=7 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit solo 0 
+p053 [sf054b] == scenario down run sf054b: PASS=48 FAIL=0 INCONCLUSIVE=1 script-errors=0 exit down-host 0 exit down-client 0 
+p053 [sf054b] == scenario revive run sf054b: PASS=34 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit revive-host 0 exit revive-client 0 
+p053 [sf054b] == scenario bleed run sf054b: PASS=21 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit bleed-host 0 exit bleed-client 0 
+p053 [sf054b] == scenario spectate3 run sf054b: PASS=23 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit spectate3-host 0 exit spectate3-c1 0 exit spectate3-c2 0 
+p053 [sf054b] == scenario end run sf054b: PASS=35 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit end-host 0 exit end-client 0 
+p053 [sf054b] == scenario travel run sf054b: PASS=30 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit travel-host 0 exit travel-client 0 
+p053 [sf054b] == scenario hostleave run sf054b: PASS=20 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit hostleave-host 0 exit hostleave-client 0 
+p053 [sf054b] == scenario solo run sf054b: PASS=7 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit solo 0 
+p053_restart fps 5: == client fps 5 run sf054: host exit 0 client exit 0  PROBE FAIL lines: 0
+p053_restart fps 60: == client fps 60 run sf054: host exit 0 client exit 0  PROBE FAIL lines: 0
+p052 == scenario points run sf054: PASS=29 FAIL=0 INCONCLUSIVE=0 script-errors=0
+p052 == scenario buy run sf054: PASS=23 FAIL=0 INCONCLUSIVE=0 script-errors=0
+p052 == scenario door run sf054: PASS=22 FAIL=0 INCONCLUSIVE=0 script-errors=0
+p052 == scenario slot run sf054: PASS=31 FAIL=0 INCONCLUSIVE=0 script-errors=0
+p052 == scenario cards run sf054: PASS=46 FAIL=0 INCONCLUSIVE=2 script-errors=0
+p052 == scenario solo run sf054: PASS=10 FAIL=0 INCONCLUSIVE=0 script-errors=0
+p051 == scenario state run sf054: PASS=28 FAIL=0 script-errors=0
+p051 == scenario hits run sf054: PASS=25 FAIL=0 script-errors=0
+p051 == scenario fail run sf054: PASS=23 FAIL=0 script-errors=0
+p051 == scenario pickups run sf054: PASS=37 FAIL=0 script-errors=0
+p051 == scenario maxammo run sf054: PASS=20 FAIL=0 script-errors=0
+p051 == scenario upgrade run sf054: PASS=14 FAIL=0 script-errors=0
+p051 == scenario late run sf054: PASS=18 FAIL=0 script-errors=0
+p051 == scenario solo run sf054: PASS=7 FAIL=0 script-errors=0
+p050 == scenario props run sf054: PASS=35 FAIL=0 script-errors=0
+p050 == scenario zones run sf054: PASS=42 FAIL=0 script-errors=0
+p050 == scenario time run sf054: PASS=32 FAIL=0 script-errors=0
+p050 == scenario late run sf054: PASS=17 FAIL=0 script-errors=0
+p050 == scenario solo run sf054: PASS=7 FAIL=0 script-errors=0
+p049 == scenario solo run sf054: PASS=6 FAIL=0 script-errors=0
+p049 == scenario shots run sf054: PASS=38 FAIL=0 script-errors=0
+p049 == scenario enemyfire run sf054: PASS=21 FAIL=0 script-errors=0
+p049 == scenario ff run sf054: PASS=19 FAIL=0 script-errors=0
+p049 == scenario cheat run sf054: PASS=23 FAIL=0 script-errors=0
+p049 == scenario lag run sf054: PASS=27 FAIL=0 script-errors=0
+p049 == scenario blast run sf054: PASS=46 FAIL=0 script-errors=0
+p049 == scenario feel run sf054: PASS=50 FAIL=0 script-errors=0
+p048 == scenario solo run sf054: PASS=8 FAIL=0 script-errors=0
+p048 == scenario hc run sf054: PASS=33 FAIL=0 script-errors=0
+p048 == scenario travel run sf054: PASS=20 FAIL=0 script-errors=0
+p048 == scenario boss run sf054: PASS=19 FAIL=0 script-errors=0
+p048 == scenario leave run sf054: PASS=15 FAIL=0 script-errors=0
+p048 == scenario target run sf054: PASS=32 FAIL=0 script-errors=0
+p048 == scenario late run sf054: PASS=21 FAIL=0 script-errors=0
+p048 == scenario ranged run sf054: PASS=24 FAIL=0 script-errors=0
+p047 == scenario t run sf054: PASS=57 FAIL=0 script-errors=0
+p047 == scenario solo run sf054: PASS=21 FAIL=0 script-errors=0
+p047 == scenario r run sf054: PASS=88 FAIL=0 script-errors=0
+p045 # TOTAL over 1 round(s): PASS=149 FAIL=0
+p018: TOTAL modes=15 PASS=166 FAIL=0 script-errors=0 other-errors=0; normalised lines differing from 053 final: 2
+p052r: PASS 61 FAIL 0 scripterr 0; PROBE lines differing from 053 final: 0
+p051r: PASS 69 FAIL 0 scripterr 0; PROBE lines differing from 053 final: 0
+p038: PASS 84 FAIL 0 NOTRUN 2 scripterr 0; check lines differing from 053 final (text before ' | '): 6
+p038b: PASS 9 FAIL 0 NOTRUN 0 scripterr 0 (053 final: 9 PASS)
+p037: pass=32 fail=0 notrun=0 scripterr=0; lines differing from 053 final: 2
+p039: pass=65 fail=0 notrun=2 scripterr=0; lines differing from 053 final: 0
+p050 solo vs 053 final: check lines differing (text before ' | '): 0
+p035r: PASS 84 FAIL 0 scripterr 0; lines differing from 053 final: 0
+p042: PASS 45 FAIL 0 scripterr 0; lines differing from 053 final: 2
+p040: pass=24 fail=0 notrun=0 scripterr=0
+p043: pass=68 fail=0 notrun=0 scripterr=0
+headless main scene: exit 0 scripterr=0
+headless game.tscn: exit 0 scripterr=0
+headless test_drops_canteen.tscn: exit 0 placed=4 scripterr=0
+SUITE_DONE

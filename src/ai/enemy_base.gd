@@ -14,6 +14,9 @@ signal damaged(amount: float, health_left: float)
 signal died(enemy: EnemyBase)
 ## Emitted for every bullet fired, at the trigger pull (story 042: the bullet lands later, so there is no hit result).
 signal shot_fired()
+## Story 048 part B: on the host, a melee swing landed on a teammate's body (a RemotePlayer, which has no take_hit).
+## EnemySync sends it to that player's machine, where their own player takes it. direction is flat; origin is this enemy.
+signal hit_teammate(target: Node3D, damage: float, direction: Vector3, origin: Vector3)
 
 const LAYER_WORLD: int = 1
 const LAYER_ENEMY: int = 2
@@ -23,6 +26,10 @@ const VISUAL_SCENE: PackedScene = preload("res://src/ai/enemy_visual.tscn")
 const DEFAULT_PUSH: EnemyPushData = preload("res://assets/data/enemies/enemy_push.tres")
 ## Seconds after a blast throws a body before landing is checked (it starts on the floor).
 const AIR_GRACE_SECONDS: float = 0.1
+## Story 048 part B: targeting numbers (re-check interval, re-pick delays, reach tolerance, switch margin, chest height).
+const COOP_DEFAULT: CoopScalingData = preload("res://assets/data/net/coop_scaling.tres")
+## Golden-ratio step that spreads successive enemies' re-check phases evenly over the interval (not a tuning value).
+const STAGGER_STEP: float = 0.6180339887
 
 ## Dead bodies still lying around, oldest first (capped by EnemyVisualData.live_corpse_cap).
 static var _corpses: Array[EnemyBase] = []
@@ -46,7 +53,9 @@ var _dead: bool = false
 var _state: StringName = &"idle"
 var _knockback: Vector3 = Vector3.ZERO
 var _desired_velocity: Vector3 = Vector3.ZERO
-var _player: Node3D
+## Story 048: what this enemy aims at, chases and swings at. Picked by _choose_target(), the one place a target is
+## chosen (on the host and in solo; a client's puppet has none).
+var _target: Node3D
 var _agent: NavigationAgent3D
 var _repath_timer: float = 0.0
 var _material: StandardMaterial3D
@@ -109,6 +118,30 @@ var _spawn_position: Vector3 = Vector3.ZERO
 var _fall_level: LevelBase
 var _fall_rescues: int = 0
 
+## Story 048: true for a client's copy of a host enemy (make_puppet): EnemySync moves it; no _think, no navigation.
+var _puppet: bool = false
+## Story 048 part B: targeting numbers; tests may hand in their own.
+var coop_scaling: CoopScalingData = COOP_DEFAULT
+## Enemies that have started targeting so far; gives each its re-check phase.
+static var _stagger_counter: int = 0
+## Seconds to this enemy's next re-check (-1 before its first frame). Can go below 0 while a re-check is deferred.
+var _retarget_left: float = -1.0
+## This enemy's phase (0-1): where its re-checks and its lost-target re-pick fall in their windows.
+var _target_phase: float = 0.0
+## True while _target holds a chosen player (tracked apart from _target, which may point at a freed node).
+var _has_target: bool = false
+## True from losing a target until the next one is chosen (so that pick counts as a switch for _on_target_changed).
+var _target_lost: bool = false
+var _target_checks: int = 0
+var _target_switches: int = 0
+var _roster: PlayerRoster
+var _path_query: NavigationPathQueryParameters3D
+var _path_result: NavigationPathQueryResult3D
+## Story 048: _think() calls so far (probes check that a client's puppets never think).
+var _think_calls: int = 0
+## Story 048: the walking speed handed to the visual on the last physics frame (EnemySync sends it).
+var _loco_speed: float = 0.0
+
 
 func _ready() -> void:
 	collision_layer = LAYER_ENEMY
@@ -128,6 +161,13 @@ func _ready() -> void:
 	aim_rng.randomize()
 	_build_body()
 	_build_shot_sound()
+	if _puppet:
+		# Story 048: a client's copy of a host enemy: no navigation agent, collides with nothing itself, hidden and
+		# not hittable until EnemySync draws it (puppet_show).
+		collision_mask = 0
+		collision_layer = 0
+		visible = false
+		return
 	_agent = NavigationAgent3D.new()
 	_agent.path_desired_distance = 0.5
 	_agent.target_desired_distance = 0.4
@@ -138,6 +178,9 @@ func _ready() -> void:
 
 
 func _physics_process(engine_delta: float) -> void:
+	if _puppet:
+		_puppet_physics(engine_delta)
+		return
 	# Story 043: one comparison per frame (also true on the first frame, which sets the fall net up).
 	if global_position.y < _fall_limit_y and _check_fall():
 		return
@@ -146,10 +189,10 @@ func _physics_process(engine_delta: float) -> void:
 	if _dead:
 		_slide_dead_body(delta)
 		return
-	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group(&"player") as Node3D
+	_update_target(engine_delta)
 	_desired_velocity = Vector3.ZERO
 	if not debug_freeze_ai:
+		_think_calls += 1
 		_think(delta)
 	_wanted_velocity = _desired_velocity
 	_fit_doorway()
@@ -166,11 +209,12 @@ func _physics_process(engine_delta: float) -> void:
 	_move_scaled()
 	_push_props(delta)
 	_update_stuck(delta, before)
+	_loco_speed = 0.0 if debug_freeze_ai else Vector2(velocity.x - _knockback.x, velocity.z - _knockback.z).length()
 	if _visual != null and not debug_freeze_ai:
-		_visual.update_locomotion(Vector2(velocity.x - _knockback.x, velocity.z - _knockback.z).length())
+		_visual.update_locomotion(_loco_speed)
 	if _visual != null:
 		_visual.set_push_lean(_push.push_lean_degrees if _pushing_now else 0.0, _push.push_lean_blend_seconds)
-	if _visual != null and _player != null and is_instance_valid(_player):
+	if _visual != null and _target != null and is_instance_valid(_target):
 		_visual.set_aim_point(_player_chest(), _is_aiming())
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta, 0.0)
@@ -183,7 +227,7 @@ func _physics_process(engine_delta: float) -> void:
 ## Pushes a killed body: horizontal velocity along the shot (decays, capped). Ignored while alive, and while a blast
 ## has the body in the air (launch_corpse owns that motion).
 func apply_death_push(push_velocity: Vector3) -> void:
-	if not _dead or data == null or _airborne:
+	if _puppet or not _dead or data == null or _airborne:
 		return
 	var flat: Vector3 = Vector3(push_velocity.x, 0.0, push_velocity.z)
 	_knockback += flat
@@ -197,7 +241,7 @@ func apply_death_push(push_velocity: Vector3) -> void:
 ## apply_death_push), scaled by data.blast_launch_scale. The body flies with gravity, tumbles `turns` times, lands
 ## and lies as a normal corpse. Ignored while alive, for a scale of 0 (too heavy to fly) and with no upward speed.
 func launch_corpse(launch_velocity: Vector3, turns: float) -> void:
-	if not _dead or data == null or data.blast_launch_scale <= 0.0:
+	if _puppet or not _dead or data == null or data.blast_launch_scale <= 0.0:
 		return
 	var throw: Vector3 = launch_velocity * data.blast_launch_scale
 	if throw.y <= 0.0:
@@ -221,7 +265,7 @@ func is_airborne() -> bool:
 
 ## A shot into a dead body: pushes it (a fraction of the kill push). Does nothing while alive.
 func corpse_hit(direction: Vector3, strength: float) -> void:
-	if not _dead or _visual == null:
+	if _puppet or not _dead or _visual == null:
 		return
 	apply_death_push(direction.normalized() * strength * data.visual.corpse_hit_push_scale)
 
@@ -295,9 +339,10 @@ func get_fall_rescue_count() -> int:
 ## (NavigationServer3D.map_get_closest_point), still: velocity, knockback and the AI's wanted velocity zeroed and the
 ## stuck, detour, push and navigation-link state reset, so it walks on as from a fresh spawn. Health, armour, groups and
 ## signals are untouched (the same node, counted once by its wave). Logs a warning. The physics step calls it when the
-## body is below get_fall_limit_y(); probes may call it directly. Does nothing to a dead body.
+## body is below get_fall_limit_y(); probes may call it directly. Does nothing to a dead body, nor to a puppet (story
+## 048: the host rescues its own enemy and the puppet follows the stream).
 func rescue_from_fall() -> void:
-	if _dead:
+	if _puppet or _dead:
 		return
 	var fell_at: Vector3 = global_position
 	var back: Vector3 = _spawn_position
@@ -724,7 +769,8 @@ func _detour_point_valid(point: Vector3) -> bool:
 
 ## Hit contract used by the player's guns: direction.length() is the pushback strength.
 func take_hit(damage: float, direction: Vector3) -> void:
-	if _dead or data == null:
+	# Story 048: a client's puppet is not hit here; the host decides (story 049 sends the hit there).
+	if _puppet or _dead or data == null:
 		return
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z)
 	if flat.length() > 0.001:
@@ -837,17 +883,17 @@ func _is_aiming() -> bool:
 
 
 func _player_chest() -> Vector3:
-	return _player.global_position + Vector3.UP * 1.0
+	return _target_position() + Vector3.UP * coop_scaling.target_chest_height
 
 
 func _has_clear_line(from: Vector3) -> bool:
-	if _player == null or not is_instance_valid(_player):
+	if _target == null or not is_instance_valid(_target):
 		return false
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		from, _player_chest(), LAYER_WORLD)
 	var excluded: Array[RID] = [get_rid()]
-	if _player is CollisionObject3D:
-		excluded.append((_player as CollisionObject3D).get_rid())
+	if _target is CollisionObject3D:
+		excluded.append((_target as CollisionObject3D).get_rid())
 	query.exclude = excluded
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
@@ -927,7 +973,7 @@ func _face_walking(point: Vector3, player_distance: float, delta: float) -> void
 ## Fires one bullet at where the player is now (never ahead of them), with random spread. Story 042: the bullet flies;
 ## it hits the player only if they are still in its path when it arrives.
 func _fire_shot(bullet_damage: float, spread_degrees: float, max_range: float) -> void:
-	if _player == null or not is_instance_valid(_player):
+	if _target == null or not is_instance_valid(_target):
 		return
 	var dir: Vector3 = (_player_chest() - _eye_position()).normalized()
 	if spread_degrees > 0.0:
@@ -954,7 +1000,7 @@ func _fire_bullet(dir: Vector3, bullet_damage: float, max_range: float) -> void:
 	if _visual != null and _visual.has_muzzle():
 		# Shoot from the muzzle, aimed so the bullet crosses the eye ray at the player's distance.
 		var converge: float = 20.0
-		if _player != null and is_instance_valid(_player):
+		if _target != null and is_instance_valid(_target):
 			converge = maxf(origin.distance_to(_player_chest()), 1.0)
 		var muzzle: Vector3 = _visual.get_muzzle_position()
 		ray_dir = (origin + dir * converge - muzzle).normalized()
@@ -1128,7 +1174,11 @@ func _spawn_drops() -> void:
 	var carrier: Node = get_tree().get_first_node_in_group(&"player")
 	var player_holder: WeaponHolder = carrier.get("weapon_holder") as WeaponHolder if carrier != null else null
 	# Story 025: no ammo drops while only the pistol is carried (no holder found = allowed, as in old test scenes).
-	var ammo_allowed: bool = player_holder == null or player_holder.has_non_pistol()
+	# Story 051: online the host's PickupSync answers for every player (any one carrying a gun besides the pistol) and
+	# decides who takes each drop; solo has none, so this is today's path.
+	var pickup_sync: PickupSync = PickupSync.find_host_stream(get_tree())
+	var ammo_allowed: bool = pickup_sync.is_ammo_allowed() if pickup_sync != null \
+			else (player_holder == null or player_holder.has_non_pistol())
 	# Story 034: at most one chance Max Ammo per wave; the spawner holds that wave state (none found = free).
 	var spawner: WaveSpawner = get_tree().get_first_node_in_group(WaveSpawner.GROUP) as WaveSpawner
 	var slot_free: bool = spawner == null or spawner.can_drop_max_ammo()
@@ -1149,4 +1199,303 @@ func _spawn_drops() -> void:
 		if index > 0:
 			var angle: float = TAU * float(index) / 6.0 + drop_rng.randf() * 0.5
 			pos += Vector3(cos(angle), 0.0, sin(angle)) * drop_data.drop_spread_radius
-		DropPickup.spawn(parent, kind, pos, drop_data)
+		var pickup: DropPickup = DropPickup.spawn(parent, kind, pos, drop_data)
+		if pickup_sync != null:
+			pickup_sync.track_host_pickup(pickup)
+
+
+# ---- story 048: target and the host's stream ---------------------------------------------------------------------
+
+## Story 048 part B: keeps _target current (host and solo; a puppet never gets here).
+## - First frame: the target is chosen at once, and this enemy's phase (0-1) is fixed from a golden-ratio sequence.
+## - Every coop_scaling.target_recheck_seconds, at that phase, the nearest reachable player is chosen again, so the
+##   checks of a wave do not fall on one frame. A check due while _can_recheck_target() is false (a melee swing under
+##   way) waits for it.
+## - A target that is gone (freed, or out of the tree: a teammate who left) or no longer targetable (D4) is dropped at
+##   once (_target null: the enemy holds still, and a swing aimed at them misses), and the next one is chosen after
+##   lost_target_repick_min..max_seconds at this enemy's phase, so a wave that loses a player spreads its path queries.
+## - While no player can be targeted, a new try comes every no_target_retry_seconds, not every frame.
+func _update_target(engine_delta: float) -> void:
+	var cfg: CoopScalingData = coop_scaling
+	if _target_checks == 0:
+		_target_phase = fposmod(float(_stagger_counter) * STAGGER_STEP, 1.0)
+		_stagger_counter += 1
+		_set_target(_choose_target())
+		_retarget_left = cfg.target_recheck_seconds * _target_phase if _has_target else cfg.no_target_retry_seconds
+		return
+	if _has_target and not is_valid_target(_target):
+		_target = null
+		_has_target = false
+		_target_lost = true
+		_retarget_left = minf(_retarget_left, lerpf(cfg.lost_target_repick_min_seconds,
+				cfg.lost_target_repick_max_seconds, _target_phase))
+	_retarget_left -= engine_delta
+	if _retarget_left > 0.0 or (_has_target and not _can_recheck_target()):
+		return
+	_set_target(_choose_target())
+	if not _has_target:
+		_retarget_left = cfg.no_target_retry_seconds
+		return
+	_retarget_left += cfg.target_recheck_seconds
+	if _retarget_left <= 0.0:
+		_retarget_left = cfg.target_recheck_seconds
+
+
+## The one place a target is chosen: the nearest player this enemy can reach, by navigation path length; when none is
+## reachable, the nearest in a straight line. Candidates: get_target_candidates(). With one candidate (solo) it is
+## that player, with no path query, as before story 048.
+## Pruning: candidates are tried nearest first in a straight line. A path ends within target_reach_tolerance of the
+## player and is never shorter than the straight line between its own ends, so a candidate whose straight line, less
+## that tolerance and less the current target's switch margin, is not below the best cost so far cannot win and is
+## not queried.
+func _choose_target() -> Node3D:
+	_target_checks += 1
+	var candidates: Array[Node3D] = get_target_candidates()
+	if candidates.size() <= 1:
+		return candidates[0] if not candidates.is_empty() else null
+	# [straight-line distance, candidate, floor position], nearest first.
+	var order: Array[Array] = []
+	for candidate: Node3D in candidates:
+		var at: Vector3 = target_floor_position(candidate)
+		order.append([global_position.distance_to(at), candidate, at])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var best: Node3D = null
+	var best_cost: float = INF
+	for entry: Array in order:
+		var candidate: Node3D = entry[1] as Node3D
+		var margin: float = 0.0
+		if _has_target and is_instance_valid(_target) and candidate == _target:
+			margin = coop_scaling.target_switch_margin
+		if float(entry[0]) - coop_scaling.target_reach_tolerance - margin >= best_cost:
+			continue
+		var cost: float = _reach_cost(entry[2] as Vector3)
+		if cost == INF:
+			continue
+		cost -= margin
+		if cost < best_cost:
+			best_cost = cost
+			best = candidate
+	return best if best != null else order[0][1] as Node3D
+
+
+## The players this enemy may target now: this machine's player (the first node in the "player" group) and every
+## teammate body under the game's Players node (PlayerRoster) that has a state, each only if is_valid_target().
+func get_target_candidates() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var own: Node3D = get_tree().get_first_node_in_group(&"player") as Node3D
+	if is_valid_target(own):
+		out.append(own)
+	var roster: PlayerRoster = _find_roster()
+	if roster != null:
+		for remote: RemotePlayer in roster.get_remote_players():
+			if remote.has_state() and is_valid_target(remote):
+				out.append(remote)
+	return out
+
+
+## True for a node that can be a target: alive (not freed), in the tree, and targetable (is_targetable(), where the
+## node has it: the player and RemotePlayer; story 053's downed players answer false).
+static func is_valid_target(node: Variant) -> bool:
+	if not is_instance_valid(node):
+		return false
+	var n: Node3D = node as Node3D
+	if n == null or not n.is_inside_tree():
+		return false
+	return not n.has_method(&"is_targetable") or bool(n.call(&"is_targetable"))
+
+
+## A target's floor position as this machine knows it best: a teammate's newest received position (their drawn body
+## is behind it), else the node's own position.
+static func target_floor_position(node: Node3D) -> Vector3:
+	var remote: RemotePlayer = node as RemotePlayer
+	if remote != null:
+		return remote.get_latest_position()
+	return node.global_position
+
+
+## The current target's floor position (target_floor_position). Only valid while _target is.
+func _target_position() -> Vector3:
+	return target_floor_position(_target)
+
+
+## Length of the navigation path from this enemy towards [param at], or INF when the path ends further than
+## coop_scaling.target_reach_tolerance from it (another floor, an area the mesh does not join, no mesh yet).
+func _reach_cost(at: Vector3) -> float:
+	if _agent == null or not is_inside_tree():
+		return global_position.distance_to(at)
+	if _path_query == null:
+		_path_query = NavigationPathQueryParameters3D.new()
+		_path_result = NavigationPathQueryResult3D.new()
+	_path_query.map = _agent.get_navigation_map()
+	_path_query.start_position = global_position
+	_path_query.target_position = at
+	_path_query.navigation_layers = _agent.navigation_layers
+	NavigationServer3D.query_path(_path_query, _path_result)
+	var path: PackedVector3Array = _path_result.path
+	if path.is_empty() or path[path.size() - 1].distance_to(at) > coop_scaling.target_reach_tolerance:
+		return INF
+	var length: float = 0.0
+	for i: int in range(1, path.size()):
+		length += path[i - 1].distance_to(path[i])
+	return length
+
+
+## Sets the target. A pick after a lost target counts as a switch (previous is then null), so subclasses re-plan.
+func _set_target(node: Node3D) -> void:
+	if _has_target and is_instance_valid(_target) and is_instance_valid(node) and node == _target:
+		return
+	var previous: Node3D = _target if _has_target and is_instance_valid(_target) else null
+	var switched: bool = node != null and (previous != null or _target_lost)
+	_target = node
+	_has_target = node != null
+	if _has_target:
+		_target_lost = false
+	if switched:
+		_target_switches += 1
+		_on_target_changed(previous)
+
+
+## Called when the target changes from one player to another, or when a new one is chosen after a lost target
+## (previous is then null); not on the first pick. Subclasses re-plan here.
+func _on_target_changed(_previous: Node3D) -> void:
+	pass
+
+
+## False while the periodic re-check must wait (MeleeEnemy: a swing under way keeps the player it was aimed at).
+func _can_recheck_target() -> bool:
+	return true
+
+
+func _find_roster() -> PlayerRoster:
+	if is_instance_valid(_roster) and _roster.is_inside_tree():
+		return _roster
+	_roster = null
+	var game: Node = get_tree().get_first_node_in_group(&"game")
+	if game == null:
+		game = get_tree().current_scene
+	if game != null:
+		_roster = game.get_node_or_null(^"Players") as PlayerRoster
+	return _roster
+
+
+## Target choices made so far (diagnostics, probes).
+func get_target_check_count() -> int:
+	return _target_checks
+
+
+## Times the target changed from one player to another (diagnostics, probes).
+func get_target_switch_count() -> int:
+	return _target_switches
+
+
+## The node this enemy aims at, chases and swings at now (null before the first physics frame).
+func get_target() -> Node3D:
+	return _target if _target != null and is_instance_valid(_target) else null
+
+
+## True while the enemy aims its gun (the visual turns the upper body onto the target).
+func is_aiming() -> bool:
+	return _is_aiming()
+
+
+## True while the body is pushing a prop (the visual leans into it).
+func is_pushing_prop() -> bool:
+	return _pushing_now
+
+
+## The walking speed handed to the visual on the last physics frame (m/s, knockback excluded).
+func get_locomotion_speed() -> float:
+	return _loco_speed
+
+
+## Horizontal direction of the last hit that pushed the body (the death fall follows it); zero before any.
+func get_last_hit_direction() -> Vector3:
+	return _last_hit_direction
+
+
+## _think() calls so far (a client's puppet: always 0).
+func get_think_count() -> int:
+	return _think_calls
+
+
+# ---- story 048: a client's puppet ----------------------------------------------------------------------------
+
+## Makes this enemy a puppet of a host enemy. Call before adding it to the tree (WaveSpawner.spawn_puppet does).
+func make_puppet() -> void:
+	_puppet = true
+
+
+## True for a client's copy of a host enemy.
+func is_puppet() -> bool:
+	return _puppet
+
+
+## Shows the puppet once its spawn is drawn, and makes it collide as a living enemy.
+func puppet_show() -> void:
+	if not _puppet:
+		return
+	visible = true
+	if not _dead:
+		collision_layer = LAYER_ENEMY
+
+
+## Places the puppet at the drawn state.
+func puppet_set_pose(world_position: Vector3, yaw: float) -> void:
+	if not _puppet:
+		return
+	global_position = world_position
+	rotation = Vector3(0.0, yaw, 0.0)
+
+
+## The drawn state's look: walk speed, aim point, reload pose and push lean, as the host's enemy shows them.
+func puppet_apply_look(speed: float, aim_point: Vector3, has_aim_point: bool, aiming: bool, reloading: bool,
+		pushing: bool) -> void:
+	if not _puppet or _dead or _visual == null:
+		return
+	_visual.update_locomotion(speed)
+	_visual.set_push_lean(_push.push_lean_degrees if pushing else 0.0, _push.push_lean_blend_seconds)
+	_visual.set_reloading(reloading)
+	if has_aim_point:
+		_visual.set_aim_point(aim_point, aiming)
+
+
+## The host's enemy was hit and lived: the stagger and the white flash.
+func puppet_stagger() -> void:
+	if not _puppet or _dead:
+		return
+	_flash = FLASH_SECONDS
+	if _visual != null:
+		_visual.play_stagger()
+
+
+## The host's enemy died: the tip-over along [param fall_direction] and the corpse timeline (linger, fade, removed),
+## as in solo. No drops: the host rolls them.
+func puppet_die(fall_direction: Vector3) -> void:
+	if not _puppet or _dead:
+		return
+	var flat: Vector3 = Vector3(fall_direction.x, 0.0, fall_direction.z)
+	if flat.length() > 0.001:
+		_last_hit_direction = flat.normalized()
+	_dead = true
+	collision_layer = 0
+	collision_mask = 0
+	remove_from_group(&"enemies")
+	_on_died()
+	if _visual != null:
+		_become_corpse()
+	died.emit(self)
+	if _visual == null:
+		queue_free()
+
+
+## A puppet's physics frame: its zone's time scale, the hit flash, and the corpse timeline. Nothing else.
+func _puppet_physics(engine_delta: float) -> void:
+	var delta: float = engine_delta * _latch_time_scale()
+	if _dead:
+		if _visual != null:
+			_corpse_step(delta)
+		return
+	if _flash > 0.0:
+		_flash = maxf(_flash - delta, 0.0)
+		if _visual != null:
+			_visual.set_flash(_flash / FLASH_SECONDS)

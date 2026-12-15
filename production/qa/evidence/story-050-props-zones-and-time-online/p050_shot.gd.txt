@@ -1,0 +1,429 @@
+extends "res://.scratch/probes/p050.gd"
+## Story 050 screenshots: a client's own view over real ENet on localhost, from p049_shot.gd's method (host headless,
+## client in xvfb with --write-movie). It reuses p050.gd's helpers (open, nav, spawn, rows) by extending it.
+##   host:   godot --headless --path . -s res://.scratch/probes/p050_shot.gd -- host dir=<folder>
+##   client: xvfb-run godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720
+##           --write-movie <folder>/frames/shot.png --fixed-fps 30 --quit-after N -s ... -- client dir=<folder>
+## Phases (the client logs one SHOT line per process frame: PNG index = process frame, as in p049_shot):
+##   table-K: the host throws a table (PushableProp.blast_throw) sideways across the client's view; the client stands
+##     about 4.5 m from it and its camera follows the copy's drawn pose. THROWS throws.
+##   zone: the client stands outside a zone the host's player placed (its own Shift, slow band), the host stands inside it
+##     on the far side and a melee enemy spawned inside it walks to the host (the nearer player), slowed.
+
+const THROWS: int = 3
+const TABLE_DISTANCES: Array[float] = [4.5, 4.0, 5.0, 3.5, 5.5]
+## Retake of the zone shot (take 3): the camera 9-10 m from the centre (outside the 8 m edge), the enemy on the near side
+## inside the zone (c - d x ENEMY_IN + side x ENEMY_SIDE: about 6.8 m from a camera 9.5 m out), the host's player nearer
+## to it than the client (c - d x HOST_IN - side x HOST_SIDE), the camera's line to the enemy's chest and head clear of
+## world and props at its start and a quarter and half of its walk. The canteen first, else the plaza.
+const CAM_DISTANCES: Array[float] = [9.5, 10.0, 9.0]
+const ENEMY_IN: float = 3.0
+const ENEMY_SIDE: float = 2.0
+const HOST_IN: float = 1.0
+const HOST_SIDE: float = 2.5
+const CHEST_H: float = 1.2
+const HEAD_H: float = 1.65
+const ZONE_HOLD: float = 6.5
+
+var _phase: String = "join"
+var _look: Vector3 = Vector3.INF
+var _aim: Vector3 = Vector3.INF
+var _cam: Camera3D = null
+var _table_id: int = 0
+var _table_rest_y: float = 0.0
+var _zone_enemy_id: int = 0
+var _zone_center: Vector3 = Vector3.INF
+var _last_enemy: Vector3 = Vector3.INF
+var _host_log_on: bool = false
+var _host_table: PushableProp = null
+var _host_zone_enemy: EnemyBase = null
+var _host_zone_center: Vector3 = Vector3.INF
+var _throws: int = THROWS
+var _zone_seen_ms: int = -1
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "host"
+	_scn = "shot"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("throws="):
+			_throws = int(arg.substr(7))
+	if _role == "host":
+		Engine.max_fps = 60
+	_shot_run.call_deferred()
+
+
+func _shot_run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	if _role == "host":
+		if await _host_open():
+			await _shot_host()
+	elif await _client_open():
+		await _shot_client()
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit()
+
+
+func _host_stamp() -> int:
+	return (Engine.get_physics_frames() * PropSync.TIME_UNITS_PER_SECOND / Engine.physics_ticks_per_second) & 0xFFFFFFFF
+
+
+## True when the line from [param from] to [param to] meets nothing on PATH_MASK (world and props) but [param allow].
+func _sight(from: Vector3, to: Vector3, allow: Node = null, mask: int = PATH_MASK) -> bool:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, mask, [_player().get_rid()])
+	var hit: Dictionary = space.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var col: Node = hit.get("collider") as Node
+	return allow != null and col != null and (col == allow or allow.is_ancestor_of(col))
+
+
+func _nav_at(want: Vector3, floor_y: float) -> Vector3:
+	var at: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), want)
+	if _flat(at - want).length() > 0.3 or absf(at.y - floor_y) > 0.3:
+		return Vector3.INF
+	return at
+
+
+## A spot TABLE_DISTANCES m from the table with a clear sight of it, and a side (across that view) with 3 m clear for
+## the throw: [spot, side] or [].
+func _table_view(t: PushableProp) -> Array:
+	var c: Vector3 = t.global_position
+	for dist: float in TABLE_DISTANCES:
+		for k: int in 16:
+			var a: float = float(k) * TAU / 16.0
+			var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+			var s: Vector3 = _nav_at(c + d * dist, c.y)
+			if not s.is_finite() or not _sight(s + Vector3.UP * 1.5, c + Vector3.UP * 0.5, t):
+				continue
+			var view: Vector3 = _flat(c - s).normalized()
+			var side: Vector3 = view.cross(Vector3.UP).normalized()
+			for sg: float in [1.0, -1.0]:
+				var sd: Vector3 = side * sg
+				var clear: bool = true
+				for h: float in [0.6, 1.5]:
+					var a0: Vector3 = c + Vector3.UP * h + sd * 1.0
+					if not _sight(a0, a0 + sd * 2.5):
+						clear = false
+				if clear and _sight(c + Vector3.UP * 2.5, c + Vector3.UP * 2.5 + sd * 3.0):
+					return [s, sd]
+	return []
+
+
+func _path_len(a: Vector3, b: Vector3) -> float:
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(_nav_map(), a, b, true)
+	if path.size() < 2 or path[path.size() - 1].distance_to(b) > 0.5:
+		return INF
+	var total: float = 0.0
+	for i: int in range(1, path.size()):
+		total += path[i - 1].distance_to(path[i])
+	return total
+
+
+## A zone centre c, a direction d (camera to centre), a camera spot outside the zone (c - d x CAM_DISTANCES), the host's
+## spot and the enemy's spot inside it (see ENEMY_IN), all on one floor: [c, d, cam, h, e, score, side] or [].
+## Required: the enemy's walk to the host clear (world and props), the camera's line to its chest and head clear at 0,
+## 1/4 and 1/2 of that walk, and the host the nearer player by navigation path. Scored: the host, the centre, the edges
+## and the enemy's feet in sight, the walk's 3/4 in sight, the camera 9.5 m out. The best is kept.
+func _zone_view() -> Array:
+	var me: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), _player().global_position)
+	var best: Array = []
+	for r: float in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0]:
+		for b: int in (1 if r == 0.0 else 12):
+			var ang: float = float(b) * TAU / 12.0
+			var c: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), me + Vector3(cos(ang), 0.0, sin(ang)) * r)
+			for k: int in 16:
+				var a: float = float(k) * TAU / 16.0
+				var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+				for sg: float in [1.0, -1.0]:
+					var side: Vector3 = d.cross(Vector3.UP).normalized() * sg
+					var e: Vector3 = _nav_at(c - d * ENEMY_IN + side * ENEMY_SIDE, c.y)
+					var h: Vector3 = _nav_at(c - d * HOST_IN - side * HOST_SIDE, c.y)
+					if not e.is_finite() or not h.is_finite():
+						continue
+					if not (_sight(e + Vector3.UP * 0.4, h + Vector3.UP * 0.4) and _sight(e + Vector3.UP * 1.0, h + Vector3.UP * 1.0)):
+						continue
+					for cam_d: float in CAM_DISTANCES:
+						var cam: Vector3 = _nav_at(c - d * cam_d, c.y)
+						if not cam.is_finite():
+							continue
+						var eye: Vector3 = cam + Vector3.UP * 1.5
+						var open: bool = true
+						for t: float in [0.0, 0.25, 0.5]:
+							var q: Vector3 = e.lerp(h, t)
+							if not (_sight(eye, q + Vector3.UP * CHEST_H) and _sight(eye, q + Vector3.UP * HEAD_H)):
+								open = false
+								break
+						if not open:
+							continue
+						var to_host: float = _path_len(e, h)
+						var to_cam: float = _path_len(e, cam)
+						if to_host > to_cam - 1.0 or to_host > e.distance_to(h) * 1.3:
+							continue
+						var score: int = 0
+						for ok: bool in [_sight(eye, h + Vector3.UP * 1.2), _sight(eye, h + Vector3.UP * 1.7), _sight(eye, e + Vector3.UP * 0.3),
+								_sight(eye, c + Vector3.UP * 1.0), _sight(eye, c + side * 7.5 + Vector3.UP * 1.0),
+								_sight(eye, c - side * 7.5 + Vector3.UP * 1.0), _sight(eye, e.lerp(h, 0.75) + Vector3.UP * CHEST_H), cam_d == 9.5]:
+							score += 1 if ok else 0
+						if best.is_empty() or score > int(best[5]):
+							best = [c, d, cam, h, e, score, side]
+						if score == 8:
+							return best
+	return best
+
+
+## Re-reads this machine's per-level nodes after a level change.
+func _refresh() -> void:
+	_find_syncs()
+	_holder = (_game.player as PlayerController).weapon_holder
+	_cam = _holder.camera
+	_pt = _game.player.get_node("PlayerTime") as PlayerTime
+	_shift = _game.player.get_node("ShiftAbility") as ShiftAbility
+	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
+	if not roster.get_remote_players().is_empty():
+		_remote = roster.get_remote_players()[0]
+
+
+func _host_physics() -> void:
+	_physics_row()
+	if not _host_log_on:
+		return
+	if is_instance_valid(_host_table) and _host_table.is_tumbling():
+		var col: Dictionary = _host_table.get_collider_box()
+		var cy: float = (col[&"transform"] as Transform3D).origin.y if col.has(&"transform") else NAN
+		print("SHOT host table stamp=%d tilt=%.1f centre_y=%.3f" % [_host_stamp(), _host_table.get_up_tilt_degrees(), cy])
+	if is_instance_valid(_host_zone_enemy) and not _host_zone_enemy.is_dead() and Engine.get_physics_frames() % 2 == 0:
+		var e: EnemyBase = _host_zone_enemy
+		var tgt: Node3D = e.get_target()
+		print("SHOT host enemy stamp=%d scale=%.4f dist=%.3f speed=%.3f target=%s to_client=%.2f" % [_host_stamp(),
+				e.get_time_scale(), _flat(e.global_position - _host_zone_center).length(), _flat(e.velocity).length(),
+				"host" if tgt == _player() else ("client" if tgt == _remote else str(tgt)),
+				_flat(e.global_position - _remote.global_position).length()])
+
+
+func _shot_host() -> void:
+	_tick.on_physics = _host_physics
+	_host_log_on = true
+	var props: Array[PushableProp] = _props_by_id()
+	var tables: Array[PushableProp] = []
+	for p: PushableProp in props:
+		if _is_table(p):
+			tables.append(p)
+	print("SHOT host %d props, %d tables" % [props.size(), tables.size()])
+	var k: int = 0
+	var ti: int = 0
+	while k < _throws and ti < tables.size():
+		var t: PushableProp = tables[ti]
+		await _wait_rest([t], 15.0)
+		var view: Array = _table_view(t)
+		if view.is_empty():
+			print("SHOT host table %s: no view spot, next table" % t.name)
+			ti += 1
+			continue
+		var spot: Vector3 = view[0]
+		var sd: Vector3 = view[1]
+		var vdir: Vector3 = _flat(t.global_position - spot).normalized()
+		_host_table = t
+		var col: Dictionary = t.get_collider_box()
+		var cy: float = (col[&"transform"] as Transform3D).origin.y if col.has(&"transform") else t.global_position.y + 0.4
+		_place_local(NavigationServer3D.map_get_closest_point(_nav_map(), spot - vdir * 2.0))
+		_write("t%d" % k, "%d\n%s\n%s\n%.5f" % [PropSync.net_id_of(t), _vec_text(spot), _vec_text(t.global_position + Vector3.UP * 0.5), cy])
+		print("SHOT host throw %d: table %s id %d at %s, client spot %s (%.2f m), side %s" % [k, t.name, PropSync.net_id_of(t),
+				t.global_position, spot, _flat(spot - t.global_position).length(), sd])
+		await _wait_flag("t%d_ready" % k, 60.0)
+		await _wait(func() -> bool: return _flat(_remote.global_position - spot).length() < 0.4, 6.0)
+		await _sleep(1.2)
+		var at: Vector3 = t.global_position + Vector3.UP * 0.15 - sd * 0.45
+		var thrown: bool = t.blast_throw(at, (sd + Vector3.UP * 0.5).normalized(), 1.0)
+		print("SHOT host threw %d: %s at stamp %d" % [k, thrown, _host_stamp()])
+		await _sleep(0.5)
+		await _wait_rest([t], 15.0)
+		print("SHOT host rest %d: stamp %d lying %s tilt %.1f at %s" % [k, _host_stamp(), t.is_lying(), t.get_up_tilt_degrees(), t.global_position])
+		await _sleep(1.0)
+		_write("t%d_done" % k, "1")
+		k += 1
+	_write("tables_done", "1")
+	_host_table = null
+	# Zone.
+	var zv: Array = _zone_view()
+	print("SHOT host zone search in visit %d: %s" % [_game.get_visit_index(), "none" if zv.is_empty() else "score %d" % int(zv[5])])
+	if zv.is_empty():
+		_game.debug_force_visit_cleared()
+		_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
+		await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0)
+		_refresh()
+		await _quiet_level()
+		await _sleep(2.0)
+		zv = _zone_view()
+		print("SHOT host zone search in visit %d: %s" % [_game.get_visit_index(), "none" if zv.is_empty() else "score %d" % int(zv[5])])
+	if zv.is_empty():
+		_write("zone_at", "none")
+		await _wait_flag("client_done", 60.0)
+		_write("host_done", "1")
+		return
+	var c: Vector3 = zv[0]
+	var d: Vector3 = zv[1]
+	var cam: Vector3 = zv[2]
+	var h: Vector3 = zv[3]
+	var e_at: Vector3 = zv[4]
+	var side: Vector3 = zv[6]
+	print("SHOT host zone view: centre %s dir %s side %s cam %s (%.2f m from centre) host %s enemy %s (%.2f m from the camera eye, %.2f m from the centre) score %d" % [
+			c, d, side, cam, _flat(cam - c).length(), h, e_at, (cam + Vector3.UP * 1.5).distance_to(e_at + Vector3.UP * CHEST_H),
+			_flat(e_at - c).length(), int(zv[5])])
+	_place_local(c)
+	_write("zone_at", "%s\n%s\n%d" % [_vec_text(cam), _vec_text(e_at.lerp(h, 0.3) + Vector3.UP * 1.2), _game.get_visit_index()])
+	await _wait_flag("zone_ready", 120.0)
+	await _wait(func() -> bool: return _flat(_remote.global_position - cam).length() < 0.5, 15.0)
+	await _sleep(1.0)
+	_pin_rate = RATE_SLOW
+	await _sleep(0.3)
+	var placed: bool = _shift.try_activate()
+	_pin_rate = RATE_NORMAL
+	var zone: TimeZones.Zone = _tz.get_zone(_shift.get_zone_id())
+	print("SHOT host zone placed %s: %s" % [placed, _zone_text()])
+	if zone == null:
+		_write("zone_enemy", "0")
+		await _wait_flag("client_done", 60.0)
+		_write("host_done", "1")
+		return
+	_host_zone_center = zone.center
+	_place_local(h)
+	_face(_flat(e_at - h).normalized())
+	await _sleep(0.6)
+	var e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, e_at, _flat(h - e_at).normalized())
+	if e != null:
+		e.debug_freeze_ai = false
+	_host_zone_enemy = e
+	_write("zone_enemy", "%d\n%s\n%.3f\n%.4f" % [_net_id(e) if e != null else 0, _vec_text(zone.center), zone.radius, zone.time_scale])
+	print("SHOT host zone enemy %d at %s, zone centre %s radius %.2f scale %.3f, stamp %d" % [_net_id(e) if e != null else 0,
+			e_at, zone.center, zone.radius, zone.time_scale, _host_stamp()])
+	await _sleep(ZONE_HOLD)
+	_write("zone_done", "1")
+	await _wait_flag("client_done", 120.0)
+	_host_log_on = false
+	_write("host_done", "1")
+
+
+## Take 1 aimed with a 0.35 lerp per frame at about 6 drawn frames a second and the camera trailed the table (it sat in a
+## corner of the frame): the table is now aimed at directly, this frame's drawn pose, before the frame is drawn.
+func _client_frame() -> void:
+	_pin_heart()
+	if not is_instance_valid(_game) or _cam == null:
+		return
+	var p: PlayerController = _game.player as PlayerController
+	var factor: float = 0.6
+	var cc: Vector3 = Vector3.INF
+	var tilt: float = 0.0
+	var stamp: int = 0
+	var zones: Array[TimeZones.Zone] = []
+	var zc: Vector3 = _zone_center
+	var e: EnemyBase = null
+	if _phase.begins_with("table") and _ps != null and _table_id != 0:
+		var first: int = int(_ps.get(&"_first_stamp"))
+		stamp = (first + roundi(_ps.get_render_time() * PropSync.TIME_UNITS_PER_SECOND)) & 0xFFFFFFFF
+		var t: Transform3D = _ps.get_prop_pose(_table_id)
+		tilt = rad_to_deg(acos(clampf(t.basis.y.normalized().dot(Vector3.UP), -1.0, 1.0)))
+		var col: Dictionary = _ps.get_prop_collider(_table_id)
+		cc = (col[&"transform"] as Transform3D).origin if col.has(&"transform") else t.origin
+		if _phase.ends_with("-track"):
+			_look = cc
+			factor = 1.0
+	elif _phase == "zone" and _es != null:
+		stamp = _es.render_time_to_stamp(_es.get_render_time())
+		if _tz != null:
+			zones = _tz.get_zones()
+		if not zones.is_empty():
+			zc = zones[0].center
+		e = _es.find_enemy(_zone_enemy_id) if _zone_enemy_id != 0 else null
+		if not zones.is_empty() and _zone_seen_ms < 0:
+			_zone_seen_ms = Time.get_ticks_msec()
+		if e != null and e.visible:
+			var hp: Vector3 = _remote.global_position if _remote != null and is_instance_valid(_remote) else zc
+			_look = (e.global_position + Vector3.UP * CHEST_H).lerp(hp + Vector3.UP * CHEST_H, 0.3)
+	if _look.is_finite():
+		_aim = _look if not _aim.is_finite() or factor >= 1.0 else _aim.lerp(_look, factor)
+		var d: Vector3 = _aim - _cam.global_position
+		p.rotation.y = atan2(-d.x, -d.z)
+		p.head.rotation.x = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.2, 1.2)
+		p.force_update_transform()
+		p.head.force_update_transform()
+	var eye: Vector3 = _cam.global_position
+	var host_view: bool = _remote != null and is_instance_valid(_remote) and _cam.is_position_in_frustum(_remote.global_position + Vector3.UP)
+	var line: String = "SHOT frame process=%d drawn=%d phase=%s host_in_view=%s" % [Engine.get_process_frames(), Engine.get_frames_drawn(), _phase, host_view]
+	if cc.is_finite():
+		line += " host_clock=%.4f stamp=%d tilt=%.1f centre_y=%.3f lift=%.3f dist=%.2f in_view=%s moving=%d" % [
+				float(stamp) / PropSync.TIME_UNITS_PER_SECOND, stamp, tilt, cc.y, cc.y - _table_rest_y, eye.distance_to(cc),
+				_cam.is_position_in_frustum(cc), _ps.get_moving_count()]
+	elif _phase == "zone" and _es != null:
+		line += " host_clock=%.4f stamp=%d zones=%d zone_r=%.2f look=%s" % [float(stamp) / EnemySync.TIME_UNITS_PER_SECOND, stamp,
+				zones.size(), zones[0].radius if not zones.is_empty() else 0.0,
+				zones[0].look != null and is_instance_valid(zones[0].look) if not zones.is_empty() else false]
+		if e != null and e.visible:
+			var ep: Vector3 = e.global_position
+			var step: float = _flat(ep - _last_enemy).length() if _last_enemy.is_finite() else NAN
+			_last_enemy = ep
+			line += " zone_age=%.2f clear_chest=%s clear_head=%s" % [float(Time.get_ticks_msec() - _zone_seen_ms) / 1000.0 if _zone_seen_ms >= 0 else -1.0,
+					_sight(eye, ep + Vector3.UP * CHEST_H), _sight(eye, ep + Vector3.UP * HEAD_H)]
+			line += " enemy=%s dist=%.3f scale=%.4f zone_scale_at=%.4f step=%.4f enemy_in_view=%s enemy_to_cam=%.2f to_client=%.2f" % [
+					_vec_text(ep), _flat(ep - zc).length(), e.get_time_scale(),
+					_tz.time_scale_at(ep + Vector3.UP * 0.9) if _tz != null else 1.0, step,
+					_cam.is_position_in_frustum(ep + Vector3.UP * 1.0), eye.distance_to(ep + Vector3.UP * 1.0),
+					_flat(ep - _player().global_position).length()]
+	print(line)
+
+
+func _shot_client() -> void:
+	_cam = _holder.camera
+	_tick.on_frame = _client_frame
+	var k: int = 0
+	while true:
+		var got: bool = await _wait(func() -> bool:
+			return FileAccess.file_exists("%s/t%d" % [_dir, k]) or FileAccess.file_exists("%s/tables_done" % _dir), 180.0)
+		if not got or not FileAccess.file_exists("%s/t%d" % [_dir, k]):
+			break
+		var f: PackedStringArray = _read("t%d" % k).split("\n")
+		_table_id = int(f[0])
+		var spot: Vector3 = _text_vec(f[1])
+		_table_rest_y = float(f[3])
+		_phase = "table%d-place" % k
+		_place_local(spot)
+		_look = _text_vec(f[2])
+		_aim = Vector3.INF
+		await _sleep(0.6)
+		_phase = "table%d-track" % k
+		_write("t%d_ready" % k, "1")
+		await _wait_flag("t%d_done" % k, 60.0)
+		k += 1
+	_phase = "between"
+	_table_id = 0
+	if not await _wait_flag("zone_at", 240.0) or _read("zone_at") == "none":
+		_write("client_done", "1")
+		await _wait_flag("host_done", 30.0)
+		return
+	var zr: PackedStringArray = _read("zone_at").split("\n")
+	var cam: Vector3 = _text_vec(zr[0])
+	var visit: int = int(zr[2]) if zr.size() > 2 else 0
+	await _wait(func() -> bool: return _game.get_visit_index() == visit and _game.is_level_ready(), 90.0)
+	_refresh()
+	_place_local(cam)
+	_look = _text_vec(zr[1])
+	_aim = Vector3.INF
+	_zone_center = _look
+	await _sleep(0.6)
+	_phase = "zone"
+	_write("zone_ready", "1")
+	if await _wait_flag("zone_enemy", 60.0):
+		var ze: PackedStringArray = _read("zone_enemy").split("\n")
+		_zone_enemy_id = int(ze[0])
+		if ze.size() > 1:
+			_zone_center = _text_vec(ze[1])
+	await _wait_flag("zone_done", 60.0)
+	_phase = "end"
+	_write("client_done", "1")
+	await _wait_flag("host_done", 30.0)

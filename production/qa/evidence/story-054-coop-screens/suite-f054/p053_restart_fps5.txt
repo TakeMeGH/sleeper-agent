@@ -1,0 +1,3 @@
+== client fps 5 run sf054: host exit 0 client exit 0 
+PROBE PASS restart-client: client: starts the restarted run PLAYING (fps 5 during the restart) | own life PLAYING; heart 80.0 bpm ended false; lines []
+PROBE PASS restart-host: host: the client starts the restarted run PLAYING (client fps 5 during the restart) | client life PLAYING bleed 0.00; LifeSync downs 0; PlayerStateSync failures_recorded 0 failures_from_state 1 failures []

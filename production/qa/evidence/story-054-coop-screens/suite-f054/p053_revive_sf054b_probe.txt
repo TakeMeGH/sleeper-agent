@@ -1,0 +1,40 @@
+== scenario revive run sf054b: PASS=34 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit revive-host 0 exit revive-client 0 
+PROBE DONE revive-client checks=16 fails=0
+PROBE PASS revive-client: client: the host is up | 
+PROBE PASS revive-client: client: joins | 
+PROBE PASS revive-client: client: the game is ready | scene Game:<Node3D#157739386716>
+PROBE PASS revive-client: client: the host's refusal (out of reach) cancels its hold | cancelled 0.015 s after it started; { "target": true, "mid": -1.0, "mid_el": 0.0, "completed": false, "how": "cancel", "t_start": 1797232564.70221, "t_press": 1797232564.70119, "t_end": 1797232564.71777, "events": ["started 1 0.001", "cancelled 1 0.017"] }
+PROBE PASS revive-client: client: the ring fills over 3 s and letting go early empties it | progress 0.506 at 1.517 s; after 0.00; { "target": true, "mid": 0.50553533333333, "mid_el": 1.51653599739075, "completed": false, "how": "release", "t_start": 1797232566.65121, "t_press": 1797232566.65062, "t_end": 1797232568.2673, "events": ["started 1 0.001"] }
+PROBE PASS revive-client: client: its full hold revives the host here | hold { "target": true, "mid": 0.50553533333333, "mid_el": 1.51566600799561, "completed": true, "how": "finish", "t_start": 1797232569.20127, "t_press": 1797232569.20059, "t_end": 1797232572.21737, "events": ["started 1 0.001", "completed 1 3.000"] }; row [1, 0, 4, 1068136944, 1797232572.21734]
+PROBE PASS revive-client: client: "Player 2 revived Player 1" on the client's screen | lines ["Player 2 revived Player 1"]
+PROBE PASS revive-client: client: 0.5 s after the revive the revive prompt is gone | target 0; lines []
+PROBE PASS revive-client: client: the heart attack | [&"heart_attack", 1797232578.88391, (1.3, 0.000942, -8.16)]
+PROBE PASS revive-client: client: revived by the host's hold | row [1068136944, 0, 4, 1, 1797232583.33486]
+PROBE PASS revive-client: client: revived (by the host): the heart beats again at 80 bpm | revived [80.0, 1797232583.33391]
+PROBE PASS revive-client: client: revived (by the host): the collapse stood up and input unlocked <= 2.5 s | 1.02 s; collapse active false phase idle; input locked false; crosshair true
+PROBE PASS revive-client: client: revived (by the host): guns, points and substances kept | before { "guns": "[&\"pistol\"]", "balance": 800, "earned": 300, "coffee": 7, "cigarette": 3 } after { "guns": "[&\"pistol\"]", "balance": 800, "earned": 300, "coffee": 7, "cigarette": 3 }
+PROBE PASS revive-client: client: revived (by the host): "Player 1 revived Player 2" on this screen | lines ["Player 1 revived Player 2"]
+PROBE PASS revive-client: client: revived (by the host): the player moves again | 2.583 m in 0.5 s
+PROBE PASS revive-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO revive-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 9, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 5, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 87, "received_bytes": 252 }
+PROBE DONE revive-host checks=18 fails=0
+PROBE PASS revive-host: host opens a session | 
+PROBE PASS revive-host: 2 players join | 
+PROBE PASS revive-host: the host starts the run | 
+PROBE PASS revive-host: host: the game is ready | scene Game:<Node3D#157454174042>
+PROBE PASS revive-host: host: the host passes out | [&"passed_out", 1797232562.4536, (0.0, 0.001, -8.16)]
+PROBE PASS revive-host: host: a hold from out of reach (the host's newest snapshot: 6 m) is refused | refused 0 -> 1; life 1 reviver 0; client: cancel 0.015 how cancel
+PROBE PASS revive-host: host: while the client holds F the bleed timer pauses and "Player 2 is reviving you" shows | bleed 25.800 -> 25.800 over 1.2 s; progress 0.40; lines ["DOWN", "0:26", "Player 2 is reviving you"]
+PROBE PASS revive-host: host: letting go cancels the revive; still DOWN, the timer runs again | reviver cleared 0.003 s after the let-go; life 1; bleed 25.800 -> 25.301 in 0.5 s
+PROBE PASS revive-host: host: the client's full 3 s hold revives the host | 3.003 s after the client's hold started; row [1, 0, 4, 1068136944, 1797232572.20378]
+PROBE PASS revive-host: host: revived (by the client): the heart beats again at 80 bpm | revived [80.0, 1797232572.20324]
+PROBE PASS revive-host: host: revived (by the client): the collapse stood up and input unlocked <= 2.5 s | 1.02 s; collapse active false phase idle; input locked false; crosshair true
+PROBE PASS revive-host: host: revived (by the client): guns, points and substances kept | before { "guns": "[&\"pistol\"]", "balance": 1200, "earned": 700, "coffee": 7, "cigarette": 3 } after { "guns": "[&\"pistol\"]", "balance": 1200, "earned": 700, "coffee": 7, "cigarette": 3 }
+PROBE PASS revive-host: host: revived (by the client): "Player 2 revived Player 1" on this screen | lines ["Player 2 revived Player 1"]
+PROBE PASS revive-host: host: revived (by the client): the player moves again | 2.583 m in 0.5 s
+PROBE PASS revive-host: host: its 3 s hold revives the client (heart attack) | 3.017 s after the hold started; row [1068136944, 0, 4, 1, 1797232583.32062]; hold { "target": true, "mid": 0.50553533333333, "mid_el": 1.51597905158997, "completed": true, "how": "finish", "t_start": 1797232580.30358, "t_press": 1797232580.30274, "t_end": 1797232583.33588, "events": ["started 1068136944 0.001", "completed 1068136944 3.000"] }
+PROBE PASS revive-host: host: "Player 1 revived Player 2" on the host's screen (heart attack) | lines ["Player 1 revived Player 2"]
+PROBE PASS revive-host: host: 0.5 s after the revive the revive prompt is gone (heart attack) | target 0; lines []
+PROBE PASS revive-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO revive-host: life stats { "downs": 2, "revive_holds": 3, "revives": 2, "revives_refused": 1, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 8, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 1, "stats_received": 1, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 252, "received_bytes": 87 }
+== errors.txt:

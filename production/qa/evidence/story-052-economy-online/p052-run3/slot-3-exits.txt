@@ -1,0 +1,2 @@
+exit slot-host 0
+exit slot-client 0

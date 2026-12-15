@@ -1,0 +1,32 @@
+Run 1 (client walks 1.3 s away): the first 02 and 03 were run1 png 24 (pf 22) and png 46 (pf 44); both are replaced by run 3 (see below).
+Run 2 (client walks 0.6 s away): 01 = run2 png 11 (pf 9), 04 = run2 png 38 (pf 36).
+PNG index = process frame + 2. Driver in run 1 used _walk(game, 1.3) and _walk(game, 0.5); run 2 the values in p047b_shot.gd.txt.
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot/host.log:STATE pf=9 drawn=9 walking=true speed=5.00 diving=false phase=0 item= reload=false gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 1.0, "flashes": 0, "locomotion": &"run" } name="Player 2" alpha=1.00 occluded=false scale=1.00 dist=3.3
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot/host.log:STATE pf=22 drawn=22 walking=false speed=0.00 diving=false phase=0 item= reload=false gun=pistol pose={ "tilt": 30.845738285153, "reach": 0.26534573173256, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } name="Player 2" alpha=0.30 occluded=true s
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot/host.log:STATE pf=36 drawn=36 walking=false speed=0.00 diving=false phase=0 item=coffee reload=false gun=pistol pose={ "tilt": 0.10566168755515, "reach": 0.00090893845825, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } name="Player 2" alpha=0.30 occluded
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot/host.log:STATE pf=44 drawn=44 walking=false speed=0.00 diving=false phase=0 item= reload=false gun=pistol pose={ "tilt": 0.00412275446031, "reach": 0.0000354653628, "consume": 0.6, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } name="Player 2" alpha=0.30 occluded=true s
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot_run1/host.log:STATE pf=9 drawn=9 walking=true speed=5.00 diving=false phase=0 item= reload=false gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 1.0, "flashes": 0, "locomotion": &"run" } name="Player 2" alpha=1.00 occluded=false scale=1.00 dist=3.5
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot_run1/host.log:STATE pf=22 drawn=22 walking=false speed=1.37 diving=true phase=2 item= reload=false gun=pistol pose={ "tilt": 64.6584362139918, "reach": 0.80246913972705, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } name="Player 2" alpha=0.73 occluded=f
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot_run1/host.log:STATE pf=36 drawn=36 walking=false speed=0.00 diving=false phase=0 item=coffee reload=false gun=pistol pose={ "tilt": 1.69417861979244, "reach": 0.01329292638769, "consume": 0.53333333333333, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } name="Player 2" a
+/tmp/claude-0/s/030045536102/scratchpad/p047b_shot_run1/host.log:STATE pf=44 drawn=44 walking=false speed=0.00 diving=false phase=0 item=coffee reload=false gun=pistol pose={ "tilt": 0.06610421074026, "reach": 0.0005186692814, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } name="Player 2" alpha=1.00 occl
+
+REVIEW (looked at each PNG):
+- 01-teammate-walking.png: OK. The teammate is running at about 4.6 m with "Player 2" over the head (canteen start, dark lighting).
+- (superseded) first 02-teammate-diving.png, run 1: NOT USABLE. The log says airborne (phase 2, tilt 65 deg), but the body is hidden behind the table and in shadow; only the name shows. Retake needed.
+- (superseded) first 03-teammate-drinking.png, run 1: NOT USABLE. The log says coffee, hand-to-mouth weight 1.0, but at about 9 m in the dark the body cannot be seen; only the name shows. Retake needed.
+- 04-name-behind-wall.png: OK. Real level geometry, not the staged box: the teammate is behind a wall and the name is faded to alpha 0.30.
+- 05-pose-test-fake-stream.png: supporting evidence only (p047b_pose.gd, one process, fake snapshot stream, test scene): run, airborne dive, slide, coffee, pitch down, shot with flash.
+
+RUN 3 (fix round 1; driver p047b_shot3.gd.txt / p047b_shot3.sh.txt; logs capture_run3_host/client.log.txt)
+Only the two players were moved; the level, its lighting and every scene are unchanged. The client chose a spot near the
+level's strongest lamp (@OmniLight3D@263, energy 1.80, at (-6.5, 1.3, -3.0)): S = (-6.5, 0, -0.8). The host stood 3.5 m
+from S at (-3.0, 0, -0.8), and the dive lane ran across its view along +z from (-6.5, 0, -2.8). The host's ray from its
+camera to the teammate's chest was clear on all 85 logged frames ("los=clear" in every STATE line). There were two dives;
+the drink was at S, facing the host.
+- 02-teammate-diving.png = run3 png 34 (pf 32): airborne (phase 2), body tilted 54 deg on its way to horizontal, arms
+  reaching forward past the head, 3.76 m away, lit, "Player 2" over it. KEPT (looked at it). The other clear dive frames
+  were png 35/36 (slide, first dive) and png 52-54 (second dive).
+- 03-teammate-drinking.png = run3 png 77 (pf 75): standing facing the camera at 3.55 m in the lamp light, left hand at the
+  mouth (consume weight 1.0), pistol in the right hand, "Player 2" over the head at full alpha. KEPT (looked at it).
+STATE pf=32 drawn=32 walking=false speed=2.50 diving=true phase=2 item= gun=pistol pose={ "tilt": 54.320987654321, "reach": 0.70370370959058, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.76
+STATE pf=75 drawn=75 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.01376725841431, "reach": 0.00011742979734, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55

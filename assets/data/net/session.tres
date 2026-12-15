@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SessionData" format=3]
+
+[ext_resource type="Script" path="res://src/net/session_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+port = 24565
+default_address = "127.0.0.1"
+max_players = 4
+protocol_version = 3
+connect_timeout_seconds = 8.0
+drop_timeout_seconds = 5.0
+leave_flush_seconds = 1.0
+refuse_grace_seconds = 0.5
+open_timeout_seconds = 15.0
+host_starts_ready = true
+connect_lobby_switch = "+connect_lobby"
+max_connections = 8
+enet_timeout_limit = 32
+enet_throttle_interval_ms = 5000
+enet_throttle_acceleration = 2
+enet_throttle_deceleration = 0
+default_name_format = "Player %d"
+max_name_length = 24
+slot_colors = PackedColorArray(0.9, 0.62, 0, 1, 0.34, 0.71, 0.91, 1, 0, 0.62, 0.45, 1, 0.8, 0.47, 0.65, 1)
+menu_scene = "res://src/ui/main_menu/main_menu.tscn"
+game_scene = "res://src/run/game.tscn"
+text_connection_lost = "Connection to the host lost."

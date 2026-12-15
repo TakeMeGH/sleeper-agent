@@ -1,0 +1,7 @@
+== scenario solo run pb: PASS=8 FAIL=0 script-errors=0
+== scenario hc run pb: PASS=33 FAIL=0 script-errors=0
+== scenario travel run pb: PASS=18 FAIL=2 script-errors=0
+== scenario boss run pb: PASS=19 FAIL=0 script-errors=0
+== scenario leave run pb: PASS=15 FAIL=0 script-errors=0
+== scenario target run pb: PASS=31 FAIL=0 script-errors=0
+P048_DONE

@@ -99,6 +99,8 @@ var _points_counter: PointsCounter
 @onready var _points_number: GlyphRow = %PointsNumber
 @onready var _points_delta: Label = %PointsDelta
 @onready var _points_multiplier: Label = %PointsMultiplier
+## The teammate row above the boxes (story 054): shown and set up online only.
+@onready var _team_panel: TeammatePanel = %TeamPanel
 
 
 func _ready() -> void:
@@ -113,6 +115,7 @@ func _ready() -> void:
 	# The window no longer draws 3D itself; the world view renders it above the bar.
 	get_tree().root.disable_3d = true
 	_apply_bar_height()
+	_setup_team_panel()
 	_held_kind = SubstanceInventory.KINDS[0]
 	for level: int in data.face_danger_steps.size() + 2:
 		_face_textures.append(load(data.face_path_format % level) as Texture2D)
@@ -177,6 +180,16 @@ func get_tutorial_target_rect(id: StringName) -> Rect2:
 	return control.get_global_rect()
 
 
+## Share of the screen height the bar takes: HudData.team_bar_height_ratio online (the teammate row sits above the
+## boxes, story 054), else HudData.bar_height_ratio. Reads the Session at call time, so a caller may ask before or after
+## this node's _ready. The 3D view, the viewmodel, the crosshair and the overlays that stop above the bar (points pops,
+## blood, vignettes) all use it. 0.0 when no HudData is assigned. The shared hud.tres is never changed.
+func get_bar_height_ratio() -> float:
+	if data == null:
+		return 0.0
+	return data.team_bar_height_ratio if _is_online() else data.bar_height_ratio
+
+
 ## Whole seconds as mm:ss (each part at least two digits), the time-survived readout.
 static func format_time(seconds: float) -> String:
 	var whole: int = maxi(0, int(seconds))
@@ -185,10 +198,10 @@ static func format_time(seconds: float) -> String:
 
 # --- Setup ---------------------------------------------------------------------------------------
 
-## The bar's height is HudData.bar_height_ratio, shared with the 3D view, the viewmodel, the crosshair and the
+## The bar's height is get_bar_height_ratio(), shared with the 3D view, the viewmodel, the crosshair and the
 ## screen overlays (they read the same value), so it is applied here rather than set in the scene.
 func _apply_bar_height() -> void:
-	var view_bottom: float = 1.0 - data.bar_height_ratio
+	var view_bottom: float = 1.0 - get_bar_height_ratio()
 	_world_container.anchor_bottom = view_bottom
 	_world_container.offset_bottom = 0.0
 	_bar.anchor_top = view_bottom
@@ -199,6 +212,24 @@ func _apply_bar_height() -> void:
 	if crosshair != null:
 		crosshair.anchor_top = view_bottom * 0.5
 		crosshair.anchor_bottom = view_bottom * 0.5
+
+
+## Online only (story 054): shows the teammate row above the boxes and starts it. Solo leaves it hidden and idle.
+func _setup_team_panel() -> void:
+	if _team_panel == null or not _is_online():
+		return
+	_team_panel.visible = true
+	_team_panel.setup(data, run_state)
+
+
+## True while a session is online. The Session is reached as /root/Session through the main loop (not its autoload
+## name: probes run with -s, where autoload names do not compile), so this works before this node enters the tree.
+static func _is_online() -> bool:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return false
+	var session: SessionService = tree.root.get_node_or_null(^"Session") as SessionService
+	return session != null and session.is_online()
 
 
 ## Removes a container's editor placeholders before the real items are spawned into it.

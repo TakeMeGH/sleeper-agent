@@ -1,0 +1,37 @@
+# Story 047's scenario t, five more runs on story 048's final code (after part B), one at a time, nothing else running. 2026-12-13T14:42:03Z
+# Why: part B's run p047_t_probe_partb.txt failed 'no jitter' once (max 10.05 m/s) while its position error stayed normal (max 0.055 m, 0 starved frames in the path window).
+== run 1: PASS=55 FAIL=0
+PROBE PASS t-host: smoothing: both logs are there | 359 true samples (one per tick), 400 drawn frames
+PROBE INFO t-host: starved frames inside the path window at path times: []
+PROBE PASS t-host: smoothing: mean position error <= 0.10 m | mean 0.0005 m, p95 0.0014 m over 353 frames
+PROBE PASS t-host: smoothing: max position error <= 0.35 m | max 0.0452 m at 4.283 s into the path (dive, 0.683 s after its start)
+PROBE PASS t-host: smoothing: no jitter (drawn speed steady while the true speed is) | p95 0.0511 m/s (<= 0.25), max 0.1677 m/s (<= 0.75), 158 pairs (>= 30)
+PROBE INFO t-host: frames the client's body was drawn with no newer snapshot (stream starved): 1 of 400
+== run 2: PASS=55 FAIL=0
+PROBE PASS t-host: smoothing: both logs are there | 359 true samples (one per tick), 400 drawn frames
+PROBE INFO t-host: starved frames inside the path window at path times: []
+PROBE PASS t-host: smoothing: mean position error <= 0.10 m | mean 0.0006 m, p95 0.0014 m over 352 frames
+PROBE PASS t-host: smoothing: max position error <= 0.35 m | max 0.0553 m at 3.833 s into the path (dive, 0.233 s after its start)
+PROBE PASS t-host: smoothing: no jitter (drawn speed steady while the true speed is) | p95 0.0421 m/s (<= 0.25), max 0.1376 m/s (<= 0.75), 158 pairs (>= 30)
+PROBE INFO t-host: frames the client's body was drawn with no newer snapshot (stream starved): 1 of 400
+== run 3: PASS=55 FAIL=0
+PROBE PASS t-host: smoothing: both logs are there | 359 true samples (one per tick), 400 drawn frames
+PROBE INFO t-host: starved frames inside the path window at path times: []
+PROBE PASS t-host: smoothing: mean position error <= 0.10 m | mean 0.0005 m, p95 0.0014 m over 352 frames
+PROBE PASS t-host: smoothing: max position error <= 0.35 m | max 0.0456 m at 4.283 s into the path (dive, 0.683 s after its start)
+PROBE PASS t-host: smoothing: no jitter (drawn speed steady while the true speed is) | p95 0.0346 m/s (<= 0.25), max 0.0574 m/s (<= 0.75), 158 pairs (>= 30)
+PROBE INFO t-host: frames the client's body was drawn with no newer snapshot (stream starved): 1 of 400
+== run 4: PASS=55 FAIL=0
+PROBE PASS t-host: smoothing: both logs are there | 359 true samples (one per tick), 400 drawn frames
+PROBE INFO t-host: starved frames inside the path window at path times: []
+PROBE PASS t-host: smoothing: mean position error <= 0.10 m | mean 0.0006 m, p95 0.0014 m over 352 frames
+PROBE PASS t-host: smoothing: max position error <= 0.35 m | max 0.0551 m at 3.833 s into the path (dive, 0.233 s after its start)
+PROBE PASS t-host: smoothing: no jitter (drawn speed steady while the true speed is) | p95 0.0362 m/s (<= 0.25), max 0.0562 m/s (<= 0.75), 158 pairs (>= 30)
+PROBE INFO t-host: frames the client's body was drawn with no newer snapshot (stream starved): 1 of 400
+== run 5: PASS=55 FAIL=0
+PROBE PASS t-host: smoothing: both logs are there | 359 true samples (one per tick), 399 drawn frames
+PROBE INFO t-host: starved frames inside the path window at path times: []
+PROBE PASS t-host: smoothing: mean position error <= 0.10 m | mean 0.0006 m, p95 0.0014 m over 352 frames
+PROBE PASS t-host: smoothing: max position error <= 0.35 m | max 0.0551 m at 3.833 s into the path (dive, 0.233 s after its start)
+PROBE PASS t-host: smoothing: no jitter (drawn speed steady while the true speed is) | p95 0.0326 m/s (<= 0.25), max 0.4835 m/s (<= 0.75), 158 pairs (>= 30)
+PROBE INFO t-host: frames the client's body was drawn with no newer snapshot (stream starved): 1 of 399

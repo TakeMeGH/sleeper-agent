@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ReviveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/net/revive_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+bleed_out_seconds = 30.0
+pause_bleed_while_reviving = true
+unanswered_failure_seconds = 2.0
+revive_hold_seconds = 3.0
+revive_radius_meters = 2.0
+revive_cone_degrees = 90.0
+revive_distance_tolerance_meters = 1.0
+stand_up_rate_bpm = 80.0
+results_grace_seconds = 0.5
+fade_in_hold_max_seconds = 5.0

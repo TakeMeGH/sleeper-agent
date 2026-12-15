@@ -1,0 +1,21 @@
+== scenario late run sfinal: PASS=17 FAIL=0 script-errors=0
+PROBE DONE late-client checks=8 fails=0
+PROBE PASS late-client: client: the host is up | 
+PROBE PASS late-client: client: joins | 
+PROBE PASS late-client: client: the game is ready | 
+PROBE PASS late-client: client: loaded the plaza (late) | 
+PROBE PASS late-client: client: the prop knocked over before it loaded is drawn lying where the host's lies (catch-up) | 0.00000 m, 0.000 deg, lying true (host 1); stats { &"bytes": 3077, &"records": 0, &"rest_records": 1, &"unknown_records": 0, &"rejected": 0, &"rider_events": 0, &"riders_applied": 0, &"copies": 37, &"moving": 0, &"stale": 64, &"ready_visit": 1, &"level_ready_sends": 1, &"ready_confirmed": true }
+PROBE PASS late-client: client: the first drawn row after the catch-up is already at the host's rest pose (snap) | confirmed true; first row 0.00001 m, 0.000 deg off the host's rest pose; 19 rows
+PROBE PASS late-client: client: the host's zone up before it loaded is here (catch-up ADD) | ["host id 1 owner 1 centre (0.04, 0.0, 14.416) left 1.36"]; { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 0, "removes_sent": 0, "ends": 0, "ends_ignored": 0, "catch_ups_sent": 0, "catch_up_zones": 0, "requests_sent": 0, "requests_answered": 0, "refused": 0, "timed_out": 0, "adds": 1, "mirrored": 1, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 0, "ends_sent": 0, "rejected": 0, "stale": 1, "answer_seconds_max": 0.0, "pending_request": 0, "zones_now": 1, "sent_bytes": 0, "received_bytes": 90 }
+PROBE PASS late-client: client: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0 }
+PROBE DONE late-host checks=9 fails=0
+PROBE PASS late-host: host opens a session | 
+PROBE PASS late-host: a client joins | 
+PROBE PASS late-host: the host starts the run | 
+PROBE PASS late-host: host: the game is ready | 
+PROBE PASS late-host: host: travelled to the plaza | 
+PROBE PASS late-host: host: a free-standing prop in the plaza | 
+PROBE PASS late-host: host: knocked Prop3 over and placed its zone before the client was ready | rested true (lying true) 2.6 s after arriving, zone true, client's ready visit then 0
+PROBE PASS late-host: host: sent the late client the props and the zone (catch-ups) | props { &"state_packets": 63, &"records": 63, &"rest_records": 2, &"rider_events": 0, &"catch_ups": 2, &"tracked": 37, &"moving": 0, &"hash_mismatches": 0, &"teammates": 1 }; zones { "peer": 1792220822, "visit": 1, "ids": [1], "msec": 12693 }
+PROBE PASS late-host: host: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "prop_hash_mismatches": 0 }
+== errors.txt:

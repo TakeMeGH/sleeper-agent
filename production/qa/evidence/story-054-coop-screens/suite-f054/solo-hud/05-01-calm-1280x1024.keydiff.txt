@@ -1,0 +1,18 @@
+8a9
+> DATA get_bar_height_ratio()=0.2000
+14c15
+< BOXES rect=(9.3330,828.5330 1261.3340x186.1340) end=(1270.6670,1014.6670) px=(9.33,828.53 1261.33x186.13)
+---
+> BOXES rect=(9.3330,828.5330 1261.0000x186.0000) end=(1270.3330,1014.5330) px=(9.33,828.53 1261.00x186.00)
+24c25,28
+< NODE key=Bar/Boxes class=HBoxContainer vis=true rect=(9.3330,828.5330 1261.3340x186.1340) end=(1270.6670,1014.6670) px=(9.33,828.53 1261.33x186.13)
+---
+> NODE key=Bar/Rows class=VBoxContainer vis=true rect=(9.3330,828.5330 1261.3340x186.1340) end=(1270.6670,1014.6670) px=(9.33,828.53 1261.33x186.13)
+> NODE key=Bar/Rows/TeamPanel class=TeammatePanel(Control) vis=false rect=(9.3330,828.5330 1261.3340x38.0000) end=(1270.6670,866.5330) px=(9.33,828.53 1261.33x38.00)
+> NODE key=Bar/Rows/TeamPanel/Items class=HBoxContainer vis=false rect=(9.3330,828.5330 1261.3340x38.0000) end=(1270.6670,866.5330) px=(9.33,828.53 1261.33x38.00)
+> NODE key=Bar/Rows/Boxes class=HBoxContainer vis=true rect=(9.3330,828.5330 1261.0000x186.0000) end=(1270.3330,1014.5330) px=(9.33,828.53 1261.00x186.00)
+82c86,87
+< COOP count=0
+---
+> COOP node=TestRangeHrCalm/StatusBar/BarLayer/Root/Bar/Rows/TeamPanel class=TeammatePanel(Control) vis=false
+> COOP count=1

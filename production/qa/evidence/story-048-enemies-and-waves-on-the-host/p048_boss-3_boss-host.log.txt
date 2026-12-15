@@ -1,0 +1,17 @@
+PROBE PASS boss-host: host opens a session | port 24565
+PROBE PASS boss-host: a client joins | 
+PROBE PASS boss-host: the host starts the run | 
+ENEMYSYNC host: states at 20 Hz, drawn 150 ms behind
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS boss-host: host: the game and its level are ready | 
+PROBE PASS boss-host: host: the spawner made an EnemySync that sends | 
+WAVE started 1
+PROBE PASS boss-host: host: a boss spawned on the host | boss at (-8.71, 0.0, -9.07)
+PROBE PASS boss-host: host: the client shows the boss with its plates | 
+PROBE PASS boss-host: host: the boss's armour broke (alive) | 22 hits, health 460
+PROBE PASS boss-host: host: no plates left on the host's boss | 
+PROBE PASS boss-host: host: the client finished its checks | 
+PROBE DONE boss-host checks=10 fails=0
+WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 7 resources still in use at exit (run with --verbose for details).

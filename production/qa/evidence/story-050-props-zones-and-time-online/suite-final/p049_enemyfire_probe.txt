@@ -1,0 +1,37 @@
+== scenario enemyfire run s050final: PASS=21 FAIL=0 script-errors=0
+PROBE DONE enemyfire-client checks=10 fails=0
+PROBE PASS enemyfire-client: client: the host is up | 
+PROBE PASS enemyfire-client: client: joins | 
+PROBE PASS enemyfire-client: client: the game is ready | 
+PROBE PASS enemyfire-client: client: a ShotSync predicts this machine's shots | 
+PROBE PASS enemyfire-client: client: told where to stand | 
+PROBE PASS enemyfire-client: client: the setup is written | 
+PROBE PASS enemyfire-client: client: the host's enemy has fired | 
+PROBE PASS enemyfire-client: client: each enemy bullet that hit this player's body on the host dropped the heart rate here by its damage | 5 sent, 5 taken: [[6.0, 6.0], [6.0, 6.0], [6.0, 6.0], [6.0, 6.0], [6.0, 6.0]]
+PROBE PASS enemyfire-client: client: each hit drew a hit arc | [1, 1, 1, 1, 1]
+PROBE PASS enemyfire-client: client: the enemy's bullets were drawn here as streaks | 5
+PROBE INFO enemyfire-client: client stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 0, "struck_applied": 5, "drawn_shots": 5, "ends": 5, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 0, "loadout_resends": 1, "pending": 0, "pending_grenades": 0, "received_bytes": 640 }
+PROBE DONE enemyfire-host checks=11 fails=0
+PROBE PASS enemyfire-host: host opens a session | 
+PROBE PASS enemyfire-host: a client joins | 
+PROBE PASS enemyfire-host: the host starts the run | 
+PROBE PASS enemyfire-host: host: the game is ready | 
+PROBE PASS enemyfire-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE PASS enemyfire-host: host: a clear 10 m line of fire on open floor | 
+PROBE PASS enemyfire-host: host: the client stands at the start of the line | 
+PROBE PASS enemyfire-host: host: a ranged enemy stands at the line's end | 
+PROBE INFO enemyfire-host: enemy bullet from (0.165566, 0.956386, -8.999103) dir (0.998849, 0.004526, 0.047757); client body drawn (10.0, 0.000943, -8.5289) latest (10.0, 0.000943, -8.5289) targetable true; capsule test over 30 m: (9.650404, 0.999359, -8.545615); first world collider: /root/Game/LevelHolder/Canteen/NavigationRegion3D/Model/canteen_main/canteen_main_col
+PROBE INFO enemyfire-host: enemy bullet ended after 9.496 m at (9.650403, 0.999359, -8.545615) (0.350 m from the client body's axis foot)
+PROBE INFO enemyfire-host: enemy bullet from (-0.019022, 0.96348, -9.022344) dir (0.998782, 0.003735, 0.049191); client body drawn (10.0, 0.000943, -8.5289) latest (10.0, 0.000943, -8.5289) targetable true; capsule test over 30 m: (9.650424, 0.999636, -8.546117); first world collider: /root/Game/LevelHolder/Canteen/NavigationRegion3D/Model/canteen_main/canteen_main_col
+PROBE INFO enemyfire-host: enemy bullet ended after 9.651 m at (9.620623, 0.999524, -8.547585) (0.380 m from the client body's axis foot)
+PROBE INFO enemyfire-host: enemy bullet from (0.078529, 0.940109, -9.018411) dir (0.998766, 0.006124, 0.049278); client body drawn (10.0, 0.000943, -8.5289) latest (10.0, 0.000943, -8.5289) targetable true; capsule test over 30 m: (9.650432, 0.998799, -8.546147); first world collider: /root/Game/LevelHolder/Canteen/NavigationRegion3D/Model/canteen_main/canteen_main_col
+PROBE INFO enemyfire-host: enemy bullet ended after 9.584 m at (9.650432, 0.998799, -8.546147) (0.350 m from the client body's axis foot)
+PROBE INFO enemyfire-host: enemy bullet from (0.054269, 0.955211, -9.020122) dir (0.998772, 0.004592, 0.04933); client body drawn (10.0, 0.000943, -8.5289) latest (10.0, 0.000943, -8.5289) targetable true; capsule test over 30 m: (9.65043, 0.999335, -8.546165); first world collider: /root/Game/LevelHolder/Canteen/NavigationRegion3D/Model/canteen_main/canteen_main_col
+PROBE INFO enemyfire-host: enemy bullet ended after 9.608 m at (9.65043, 0.999335, -8.546165) (0.350 m from the client body's axis foot)
+PROBE INFO enemyfire-host: enemy bullet from (0.08803, 0.934423, -9.017343) dir (0.998766, 0.006703, 0.049217); client body drawn (10.0, 0.000943, -8.5289) latest (10.0, 0.000943, -8.5289) targetable true; capsule test over 30 m: (9.650432, 0.998597, -8.546126); first world collider: /root/Game/LevelHolder/Canteen/NavigationRegion3D/Model/canteen_main/canteen_main_col
+PROBE INFO enemyfire-host: enemy bullet ended after 9.574 m at (9.650432, 0.998597, -8.546126) (0.350 m from the client body's axis foot)
+PROBE PASS enemyfire-host: host: every enemy bullet aimed at the client hit the client's body here | 5 of 5
+PROBE PASS enemyfire-host: host: the host's player was not hit | 0
+PROBE PASS enemyfire-host: host: the client's body flinched once per hit (its snapshot's hit counter) | 5 flinches
+PROBE INFO enemyfire-host: host stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 5, "ends_sent": 5, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 5, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 0, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 0, "loadout_resends": 0, "pending": 0, "pending_grenades": 0, "received_bytes": 24 }
+== errors.txt:

@@ -1,0 +1,27 @@
+== scenario travel run final: PASS=20 FAIL=0 script-errors=0
+PROBE DONE travel-client checks=9 fails=0
+PROBE PASS travel-client: client: the host is up | 
+PROBE PASS travel-client: client: joins | 
+PROBE PASS travel-client: client: the game and its level are ready | 
+PROBE PASS travel-client: client: the spawner made an EnemySync that receives | 
+PROBE PASS travel-client: client: the host spawned the plaza's first wave | 
+PROBE INFO travel-client: client travel: 2677 ms from the travel to the plaza loaded (with the 2.0 s probe delay)
+PROBE PASS travel-client: client: followed to the plaza (visit 1) | 
+PROBE INFO travel-client: client stream stats { &"bytes": 25252, &"records": 1019, &"unknown_records": 0, &"spawns": 13, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 11, &"stale": 2, &"stale_by_kind": { "WAVE": 2 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE INFO travel-client: stale packets dropped (another visit than the one loaded): 2 { "WAVE": 2 }
+PROBE PASS travel-client: client: no duplicate spawn; the stream accepts visit 1 | { &"bytes": 25252, &"records": 1019, &"unknown_records": 0, &"spawns": 13, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 11, &"stale": 2, &"stale_by_kind": { "WAVE": 2 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE PASS travel-client: client: every plaza first-wave enemy appears exactly once | host 11, client 11, missing 0 [], duplicates 0, extra 0 []
+PROBE PASS travel-client: client: no enemy left over from the canteen, none outside the host's list | 0
+PROBE DONE travel-host checks=11 fails=0
+PROBE PASS travel-host: host opens a session | port 24565
+PROBE PASS travel-host: a client joins | 
+PROBE PASS travel-host: the host starts the run | 
+PROBE PASS travel-host: host: the game and its level are ready | 
+PROBE PASS travel-host: host: the spawner made an EnemySync that sends | 
+PROBE PASS travel-host: host: travelled to the plaza (visit 1) | level plaza
+PROBE PASS travel-host: host: the plaza's first wave is held while the client is still loading | client loaded visit 0
+PROBE PASS travel-host: host: the hold is released once the client has loaded the plaza | released true after 2007 ms; client loaded visit 1
+PROBE PASS travel-host: host: the plaza's first wave (wave 4) spawned in full | 11 of 11, mix { &"boss": 1, &"melee": 6, &"ranged_pistol": 2, &"ranged_shotgun": 2 }
+PROBE PASS travel-host: host: its first plaza enemy spawned only after the client had loaded the plaza | client's loaded visit at the first spawn: 1; first spawn 4577 ms after the plaza loaded here
+PROBE PASS travel-host: host: the client finished its checks | 
+== errors.txt:

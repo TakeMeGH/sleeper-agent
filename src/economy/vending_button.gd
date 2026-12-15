@@ -25,3 +25,8 @@ func _check_goods(context: BuyContext) -> Refusal:
 
 func _deliver(context: BuyContext) -> void:
 	context.inventory.add_substance(item_data.kind, item_data.units)
+
+
+## Story 052: online, the host checks every buy (the substance goes to the buyer's own inventory on their machine).
+func is_host_checked() -> bool:
+	return true
