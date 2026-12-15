@@ -1,0 +1,12 @@
+Reviewed-Content-Hash: src/levels/buy_door.gd b792a4cf69c6814f97f382e1513dc6ce9e351fa0
+Reviewed-Content-Hash: src/levels/buy_door_data.gd 3346ba83870a4be570c73ccb36dc9af30d28c831
+Reviewed-Content-Hash: src/levels/level_base.gd 387fa1d158fd43fdf54bdce4d518592d7aa5f315
+Reviewed-Content-Hash: src/levels/buy_gate.gd 077bea82e4742766b03ff68880a6ddc5b70fb8a8
+Reviewed-Content-Hash: src/levels/buy_gate.tscn 0f831898adb303143fb731a41f387010192b15ee
+Reviewed-Content-Hash: src/levels/test_areas.tscn 9b5c11582caef2526ffde8be74ba6d2a02586d80
+Reviewed-Content-Hash: assets/data/levels/buy_gate.tres b02d419e98499cd972ba4e03d2bcd59700f17b80
+Reviewed-Content-Hash: src/run/gate_capture.gd 8544714cc5e53e3e8d5b093d793d8eb6122b8380
+Reviewed-Content-Hash: src/run/game_gate_closed.tscn 13463a862e12c1a08e813474ab59698ba348ed4e
+Reviewed-Content-Hash: src/run/game_gate_opening.tscn fcf36b71ef3eecaa59c3d9e9e3294540cac2a399
+Reviewed-Content-Hash: src/run/game_gate_open_enemy.tscn c82ccaf8a7fb512e62890a4b0f448aee18563584
+Reviewed-Content-Hash: .scratch/probes/p066.gd b97c5450a503b1678788bc5ca069e5959698adc1

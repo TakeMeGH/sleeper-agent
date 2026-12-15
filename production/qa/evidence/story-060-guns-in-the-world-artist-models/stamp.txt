@@ -1,0 +1,13 @@
+Reviewed-Content-Hash: src/weapons/held/enemy_pistol.tscn 4efaf15cd4eb1a8092c3fa0e6440086b742ed856
+Reviewed-Content-Hash: src/weapons/held/enemy_smg.tscn 9c984444d37c62cb194e428f120385a8763779c2
+Reviewed-Content-Hash: src/weapons/held/enemy_shotgun.tscn efe0049c8306573c8d974b5b9bf8f064d9452eee
+Reviewed-Content-Hash: assets/art/materials/enemy_guns_a.tres ad82a6b131d4dc567d98739260a427cdc6e41f69
+Reviewed-Content-Hash: src/run/game_enemy_gun_pistol.tscn 1e2ed9c4481b48170908d3b429889e4d3fbc34c4
+Reviewed-Content-Hash: src/run/game_enemy_gun_smg.tscn ebd1e7cb23ad9fd05636f896aada117bc4a51575
+Reviewed-Content-Hash: src/run/game_enemy_gun_shotgun.tscn 3092d7744aa036c4b4ead91f667c62500d62b1c0
+Reviewed-Content-Hash: src/run/game_enemy_gun_boss.tscn 3ea69b729a8452f82b5b58c5ad4363d61baa21cc
+Reviewed-Content-Hash: assets/data/enemies/ranged_pistol.tres 3df20b24a8cf8dcfae05f18c1bfce876e1caa929
+Reviewed-Content-Hash: assets/data/enemies/ranged_smg.tres fffdda07a935625d0699f9f2d88e88458297af2e
+Reviewed-Content-Hash: assets/data/enemies/ranged_shotgun.tres 0c40d221aa709cfe745ec6ab96db15336a7ca756
+Reviewed-Content-Hash: assets/data/enemies/visual_ranged.tres 1c47bbd248cadec19b8a8cb487df4ffe84fa0c57
+Reviewed-Content-Hash: assets/data/economy/weapon_box.tres 3e91a930cdc8ea705c1460a4f29817b748be8526

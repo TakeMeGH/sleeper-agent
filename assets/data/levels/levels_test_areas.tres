@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LevelRotationData" format=3]
+
+[ext_resource type="Script" path="res://src/run/level_rotation_data.gd" id="1_r"]
+[ext_resource type="PackedScene" path="res://src/levels/test_areas.tscn" id="2_t"]
+
+[resource]
+script = ExtResource("1_r")
+level_ids = PackedStringArray("test_areas")
+level_scenes = Array[PackedScene]([ExtResource("2_t")])
+first_wave_delay = 1.5
+endless = true

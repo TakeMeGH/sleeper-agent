@@ -19,6 +19,8 @@ Stories 024–029 cover the in-run economy (brief MVP features 25–30), added 2
 
 Stories 041–043, added 2026-12-13: gun sway, projectile bullets (brief MVP features 41 and 42), and a bug story for the plaza floor fall. Online co-op (brief MVP feature 43) moved into scope the same day and is its own epic, `production/epics/multiplayer/`.
 
+Stories 056–063, added 2026-12-15: the artist's work from the `art` branch (merged 0b83a64). The eight guns go into the hands (056–059, pistol first) and into the world (060). The carpark level is made playable (061), and its place in the run waits on Abdul's decision (062, blocked). The old gun models are then retired (063). Numbers continue after the multiplayer epic's 055. The artist's note on what to commit: [`docs/art/artist-commit-guide.md`](../../../docs/art/artist-commit-guide.md).
+
 This is a Godot port of a game already built in Unity. The Unity version is a reference for behaviour, not code to translate.
 
 ## Stories
@@ -68,3 +70,16 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 041 | Gun sway: the gun lags behind a turn, tilts into a strafe and bobs while walking | Visual/Feel | Complete | N/A |
 | 042 | Projectile bullets: every bullet flies, can be seen, and slows inside a slow-motion zone | Integration | Complete | N/A |
 | 043 | Bug: an enemy spawned at the plaza's north end can fall through the floor | Integration | Complete | N/A |
+| 056 | Pistol: the artist's model in first person | Visual/Feel | In Progress | N/A |
+| 057 | SMG and shotgun: the artist's models in first person | Visual/Feel | In Progress | N/A |
+| 058 | Revolver, assault rifle, LMG and marksman rifle: the artist's models in first person | Visual/Feel | In Progress | N/A |
+| 059 | Grenade launcher and its grenade: the artist's models | Visual/Feel | In Progress | N/A |
+| 060 | Guns in the world: the slot machine, the tossed gun and the enemies' guns | Visual/Feel | In Progress | N/A |
+| 061 | Carpark: a scene that loads and plays | Integration | In Progress | N/A |
+| 062 | Carpark: its place in the run | Integration | Complete | N/A |
+| 063 | Retire the old gun models and tidy the art files | Config/Data | In Progress | N/A |
+| 064 | Endless waves: a curve that holds past wave 20 | Logic | Complete | N/A |
+| 065 | Areas: spawn points and firing spots switch on with their area | Integration | Complete | N/A |
+| 066 | Buyable gates: the artist's gate as an area door | Integration | Complete | N/A |
+| 067 | A level kit for the artist | Integration | Complete | N/A |
+| 068 | The carpark as the endless map: areas, gates and placements | Integration | In Progress | N/A |

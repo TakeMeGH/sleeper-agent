@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# capseq.sh <story-slug> <tag> <res://scene.tscn> <frames> — windowed Movie Maker run, keeps every frame in the scratchpad.
+set -u
+G="/e/GodotEngine/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+D="C:/Users/abdul/AppData/Local/Temp/claude/s/050511645688/scratchpad/seq/$2"; rm -rf "$D"; mkdir -p "$D"
+timeout 400 "$G" --path . --windowed --resolution 1280x720 --write-movie "$D/f.png" --quit-after "$4" "$3" > "$D/run.log" 2>&1
+echo "$2 exit=$? frames=$(ls "$D"/f*.png | wc -l)"; rm -f "$D"/f.wav
+grep -E "SCRIPT ERROR|^ERROR" "$D/run.log" | grep -v remote | head -3

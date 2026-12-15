@@ -22,6 +22,13 @@ enum Kind { MELEE, RANGED, BOSS }
 @export var eye_height: float = 1.5
 @export var body_color: Color = Color(0.8, 0.45, 0.2)
 @export var repath_interval: float = 0.25
+## Story 068 fix 1: metres the baked navigation mesh sits above the floor, taken off every path point before the
+## NavigationAgent3D's waypoint test (its path_height_offset). That test is a 3D distance under path_desired_distance
+## (0.5 m), and the bake leaves the mesh one to three cell_heights (0.25-0.73 m measured on the carpark, canteen and
+## test map) above the floor, highest on ramps: with no offset a waypoint 0.5 m or more over the floor is never counted
+## as reached and the enemy circles under it (the carpark's spiral ramp). Steering ignores path heights, so this only
+## changes when a waypoint counts as reached.
+@export var nav_path_height_offset: float = 0.5
 ## Seconds a killed body keeps sliding along the shot before it is removed (story 011; ragdoll is story 020).
 @export var death_slide_seconds: float = 0.45
 ## Rigged model, animation and corpse numbers (story 020). Null = the code-built capsule.
@@ -73,6 +80,12 @@ enum Kind { MELEE, RANGED, BOSS }
 @export var spot_arrive_distance: float = 0.4
 ## Ranged: a firing spot within this many metres of the navigation mesh is reached at the mesh's nearest point.
 @export var spot_snap_max_distance: float = 2.0
+## Story 065: a firing spot is taken only when the navigation path from the enemy ends within this many metres of the
+## spot's goal (see spot_snap_max_distance), so spots the enemy cannot walk to (a crate top, a cut-off part) are skipped.
+@export var spot_reach_tolerance: float = 0.5
+## Story 065: seconds a ranged enemy with no firing spot waits after a pick that found none before it tries again (each
+## try is a navigation path query per candidate spot); it keeps advancing on the player meanwhile.
+@export var spot_retry_seconds: float = 0.4
 @export var no_line_wait_seconds: float = 0.8
 @export var spot_check_height: float = 1.4
 @export var aim_seconds: float = 0.6

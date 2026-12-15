@@ -1,0 +1,698 @@
+extends SceneTree
+## Story 062 probe: the carpark as the single endless map, through the REAL game scene (res://src/run/game.tscn, the
+## project's main scene, real data assets/data/levels/levels.tres) with the tutorial left on at the start.
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p062.gd -- all 4       (sections, waves)
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p062.gd -- noexit      (a level with no LevelExit)
+##   sections (comma list or all): start, waves, points, stations, maxammo, zone, blast, restart
+## start    the run starts in the carpark (level id, endless data, visit 0, exit closed); the tutorial holds the waves
+##          until it is skipped, then waves start.
+## waves    WAVES real waves, the player standing at the start with the heart frozen. An enemy dies to the probe when the
+##          player could shoot it (clear ray from the eye, within VIEW_RANGE) or, when it never gets there, STALL_SECONDS
+##          after it spawned (logged as stalled: the three-piece navmesh of story 061, stories 065 and 068). Upgrade cards
+##          are picked (card 0) when they accept input. Checked every wave: the cards hold the wave end, no exit opens,
+##          no travel, same level node, waves go past waves_per_visit.
+## points   real pistol shots (Gun.try_fire) at a frozen melee enemy in the carpark at a neutral and a bonus heart rate.
+## stations the real Interactor at AmmoCrate, VendingMachine, WeaponBox (roll + take) and BuyDoor (area spawn points join).
+## maxammo  the boss's guaranteed Max Ammo drop is collected through DropPickup.collect.
+## zone     slow motion through the real ShiftAbility.try_activate.
+## blast    a real grenade from the real launcher at a table (PushableProp).
+## restart  the run ends through the real HeartRate, RunFlow plays to the results, RunEndScreen.restart_run() reloads the
+##          scene: the new run is in the carpark again, visit 0, wave 1, fresh points.
+## Lines: PROBE PASS|FAIL|INFO ..., PROBE TOTAL.
+
+const GAME: String = "res://src/run/game.tscn"
+const CARPARK: StringName = &"carpark"
+const VIEW_RANGE: float = 25.0
+const STALL_SECONDS: float = 30.0
+const WAVE_GAME_SECONDS: float = 240.0
+const WAVE_REAL_MS: int = 540000
+const STAND_HEIGHTS: Array[float] = [0.3, 0.8, 1.3, 0.0]
+
+var _checks: int = 0
+var _passes: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _frame: int = 0
+var _t0: int = 0
+var _waves: int = 4
+var _tracks: Dictionary = {}
+var _wave_rows: Dictionary = {}
+var _picks: int = 0
+var _exit_opened: int = 0
+var _travels: int = 0
+var _level_at_start: LevelBase
+var _hold_at_clear: Dictionary = {}
+var _exit_at_clear: Dictionary = {}
+var _in_cleared_visit: Dictionary = {}
+var _max_ammo_seen: int = 0
+var _drops_seen: int = 0
+var _initial_balance: int = -1
+var _initial_rate: float = -1.0
+var _payouts: Array[Dictionary] = []
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	_t0 = Time.get_ticks_msec()
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var sections: String = args[0] if args.size() > 0 else "all"
+	if args.size() > 1:
+		_waves = int(args[1])
+	if sections == "noexit":
+		await _no_exit()
+		_finish()
+		return
+	var run: PackedStringArray = PackedStringArray(["start", "waves", "points", "stations", "maxammo", "zone", "blast", "restart"]) \
+			if sections == "all" else sections.split(",")
+	_info("p062 sections %s, %d waves, game %s" % [str(run), _waves, GAME])
+	await _boot()
+	if run.has("start"):
+		await _start()
+	else:
+		(root.get_node("TutorialHost")).call("skip")
+	if run.has("waves"):
+		await _play_waves()
+	_game.spawner.stop()
+	_kill_all()
+	await _step(5)
+	if run.has("points"):
+		await _points()
+	if run.has("stations"):
+		await _stations()
+	if run.has("maxammo"):
+		await _max_ammo()
+	if run.has("zone"):
+		await _zone()
+	if run.has("blast"):
+		await _blast()
+	if run.has("restart"):
+		await _restart()
+	_finish()
+
+
+func _finish() -> void:
+	_info("p062 done (%s)" % _clock())
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if ok:
+		_passes += 1
+	else:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _clock() -> String:
+	return "game %.1f s, real %.1f s" % [float(_frame) / 60.0, float(Time.get_ticks_msec() - _t0) / 1000.0]
+
+
+func _step(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+		_tick()
+
+
+# ================================================================================================ boot
+
+func _boot() -> void:
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	root.add_child(g)
+	current_scene = g
+	_bind(g)
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.heart.set_frozen(true)
+	_info("booted %s: level %s ready=%s after %d frames" % [GAME, g.get_current_level_id(), g.is_level_ready(), waited])
+
+
+## Wires the probe to a (re)booted game: counters for exits, travel, drops, offers, waves.
+func _bind(g: LevelRotation) -> void:
+	_game = g
+	_initial_balance = g.run_state.get_wallet().get_balance() if _initial_balance < 0 else _initial_balance
+	_initial_rate = g.heart.get_rate() if _initial_rate < 0.0 else _initial_rate
+	g.exit_opened.connect(func(_id: StringName) -> void: _exit_opened += 1)
+	g.travel_started.connect(func(_id: StringName) -> void: _travels += 1)
+	g.spawner.enemy_spawned.connect(_on_spawned)
+	g.spawner.wave_cleared.connect(_on_cleared)
+	g.spawner.wave_started.connect(func(w: int) -> void: _row(w)["started_at"] = _frame)
+	if not node_added.is_connected(_on_node_added):
+		node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is DropPickup:
+		_drops_seen += 1
+
+
+func _row(wave: int) -> Dictionary:
+	if not _wave_rows.has(wave):
+		_wave_rows[wave] = {"spawned": 0, "reached": 0, "stalled": 0, "started_at": -1, "cleared_at": -1, "types": {}}
+	return _wave_rows[wave]
+
+
+func _on_spawned(e: EnemyBase) -> void:
+	var wave: int = _game.spawner.get_wave()
+	var best: String = "?"
+	var best_d: float = INF
+	for n: Node in get_nodes_in_group(&"spawn_point"):
+		var d: float = (n as Node3D).global_position.distance_to(e.global_position)
+		if d < best_d:
+			best_d = d
+			best = String(n.name)
+	_tracks[e.get_instance_id()] = {"enemy": e, "wave": wave, "frame": _frame, "point": best, "pos": e.global_position, "type": e.data.id, "done": false}
+	var row: Dictionary = _row(wave)
+	row["spawned"] = int(row["spawned"]) + 1
+	var types: Dictionary = row["types"]
+	types[e.data.id] = int(types.get(e.data.id, 0)) + 1
+
+
+func _on_cleared(wave: int) -> void:
+	_row(wave)["cleared_at"] = _frame
+	_hold_at_clear[wave] = _game.get_node("UpgradeOffer").is_holding()
+	_exit_at_clear[wave] = _game.is_exit_open() or _game.get_level().get_exit().is_exit_open()
+	_in_cleared_visit[wave] = _game.get_waves_cleared_in_visit()
+
+
+func _space() -> PhysicsDirectSpaceState3D:
+	return _game.get_level().get_world_3d().direct_space_state
+
+
+func _eye() -> Vector3:
+	return (_game.player.get_node("Head/Camera3D") as Camera3D).global_position
+
+
+## One physics frame of the player-stand-in: enemies in view die, stalled ones are killed and logged, cards are picked.
+func _tick() -> void:
+	_frame += 1
+	var offer: UpgradeOffer = _game.get_node_or_null("UpgradeOffer") as UpgradeOffer
+	if offer != null and offer.is_open() and offer.is_accepting():
+		if offer.pick_index(0):
+			_picks += 1
+	if _game.get_level() == null:
+		return
+	for key: int in _tracks:
+		var t: Dictionary = _tracks[key]
+		var e: EnemyBase = t["enemy"] as EnemyBase if is_instance_valid(t["enemy"]) else null
+		if bool(t["done"]) or e == null or e.is_dead():
+			t["done"] = true
+			continue
+		var row: Dictionary = _row(int(t["wave"]))
+		var age: float = float(_frame - int(t["frame"])) / 60.0
+		var chest: Vector3 = e.global_position + Vector3.UP
+		var visible: bool = _eye().distance_to(chest) <= VIEW_RANGE \
+				and _space().intersect_ray(PhysicsRayQueryParameters3D.create(_eye(), chest, 1)).is_empty()
+		if visible or age > STALL_SECONDS:
+			_kill(e)
+			t["done"] = true
+			t["reached"] = visible
+			if visible:
+				row["reached"] = int(row["reached"]) + 1
+			else:
+				row["stalled"] = int(row["stalled"]) + 1
+				_info("stalled: wave %d %s from %s spawned at %s, %.1f s later at %s, %.1f m from the player" % [
+					int(t["wave"]), t["type"], t["point"], _v(t["pos"]), age, _v(e.global_position),
+					e.global_position.distance_to(_game.player.global_position)])
+
+
+## A horizontal direction from `from` with nothing solid within 6 m at eye height (the player start has a truck right ahead).
+func _clear_direction(from: Vector3) -> Vector3:
+	var eye: Vector3 = from + Vector3(0.0, 1.6, 0.0)
+	for i: int in 8:
+		var dir: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * float(i) / 8.0)
+		if _space().intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + dir * 6.0, 1)).is_empty():
+			return dir
+	return Vector3.FORWARD
+
+
+func _kill(e: EnemyBase) -> void:
+	for i: int in 12:
+		if e.is_dead():
+			return
+		e.take_hit(1000000.0, Vector3.ZERO)
+
+
+func _kill_all() -> void:
+	for n: Node in get_nodes_in_group(&"enemies"):
+		if n is EnemyBase:
+			_kill(n as EnemyBase)
+
+
+func _v(v: Vector3) -> String:
+	return "(%.1f, %.1f, %.1f)" % [v.x, v.y, v.z]
+
+
+## Puts the player at `pos` (feet), turned toward `target`.
+func _stand(pos: Vector3, target: Vector3) -> void:
+	var player: CharacterBody3D = _game.player
+	var head: Node3D = player.get_node("Head") as Node3D
+	player.global_position = pos + Vector3(0.0, 0.05, 0.0)
+	player.velocity = Vector3.ZERO
+	var dir: Vector3 = target - (pos + Vector3(0.0, 1.6, 0.0))
+	player.rotation.y = atan2(-dir.x, -dir.z)
+	head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	await _step(4)
+
+
+# ================================================================================================ start
+
+func _start() -> void:
+	var g: LevelRotation = _game
+	_level_at_start = g.get_level()
+	_check("S.level", "a new run starts in the carpark (no level named by the probe)", g.get_current_level_id() == CARPARK \
+			and g.get_level().level_id == CARPARK and g.get_level().scene_file_path.ends_with("carpark.tscn"),
+			"id %s, scene %s" % [g.get_current_level_id(), g.get_level().scene_file_path])
+	_check("S.data", "the real data is endless, lists only the carpark, visit 0, exit closed", g.data.endless and g.data.level_ids.size() == 1 \
+			and g.get_visit_index() == 0 and not g.is_exit_open(), "level_ids %s, endless %s, visit %d" % [str(g.data.level_ids), g.data.endless, g.get_visit_index()])
+	await _step(30)
+	var held: bool = g.is_wave_held()
+	var wave_before: int = g.spawner.get_wave()
+	_info("tutorial: wave start held=%s, spawner wave %d after 30 frames" % [held, wave_before])
+	(root.get_node("TutorialHost")).call("skip")
+	await _step(10)
+	_check("S.skip", "skipping the tutorial releases the held wave start", not g.is_wave_held(), "held %s -> %s" % [held, g.is_wave_held()])
+	await _step(150)
+	_check("S.wave1", "the first wave starts", g.spawner.get_wave() >= 1, "wave %d, enemies left %d (%s)" % [g.spawner.get_wave(), g.spawner.get_enemies_left(), _clock()])
+
+
+# ================================================================================================ waves
+
+func _play_waves() -> void:
+	var g: LevelRotation = _game
+	var start: int = _frame
+	var real_start: int = Time.get_ticks_msec()
+	var timed_out: bool = false
+	var first_wave_cleared: int = -1
+	while g.get_waves_cleared_in_visit() < _waves:
+		await _step(1)
+		if float(_frame - start) / 60.0 > WAVE_GAME_SECONDS * float(_waves) or Time.get_ticks_msec() - real_start > WAVE_REAL_MS:
+			timed_out = true
+			_info("waves timed out at wave %d, cleared %d" % [g.spawner.get_wave(), g.get_waves_cleared_in_visit()])
+			break
+	# Let the cards of the last cleared wave finish and the next wave begin.
+	await _step(240)
+	var cleared: int = g.get_waves_cleared_in_visit()
+	var natural: int = 0
+	var rows: PackedStringArray = PackedStringArray()
+	var keys: Array = _wave_rows.keys()
+	keys.sort()
+	for w: int in keys:
+		var r: Dictionary = _wave_rows[w]
+		var secs: float = float(int(r["cleared_at"]) - int(r["started_at"])) / 60.0 if int(r["cleared_at"]) >= 0 else -1.0
+		if int(r["cleared_at"]) >= 0 and int(r["stalled"]) == 0:
+			natural += 1
+		rows.append("wave %d: %d enemies %s, %d killed in view, %d stalled, cleared after %.1f game s" % [
+			w, int(r["spawned"]), str(r["types"]), int(r["reached"]), int(r["stalled"]), secs])
+	for row_text: String in rows:
+		_info(row_text)
+	_check("W.cleared", "the first %d real waves start and clear in the carpark" % _waves, not timed_out and cleared >= _waves,
+			"%d cleared (%d with no stalled enemy), %d cards picked, %s" % [cleared, natural, _picks, _clock()])
+	_check("W.past_visit", "waves go past waves_per_visit (%d): wave %d has started" % [g.data.waves_per_visit, g.data.waves_per_visit + 1],
+			g.spawner.get_wave() > g.data.waves_per_visit, "spawner wave %d" % g.spawner.get_wave())
+	var holds_ok: bool = true
+	var exit_ok: bool = true
+	for w: int in _hold_at_clear:
+		holds_ok = holds_ok and bool(_hold_at_clear[w])
+		exit_ok = exit_ok and not bool(_exit_at_clear[w])
+	_check("W.cards", "the upgrade cards hold every cleared wave and are picked (waves cleared %d, cards picked %d)" % [_hold_at_clear.size(), _picks],
+			holds_ok and _picks >= _hold_at_clear.size() - 1 and _picks > 0, "holding at clear %s" % str(_hold_at_clear))
+	_check("X.no_exit", "no exit ever opens, no travel, same level node, visit 0, wave counter in the visit %s" % str(_in_cleared_visit),
+			_exit_opened == 0 and _travels == 0 and exit_ok and g.get_level() == _level_at_start and g.get_visit_index() == 0
+			and not g.is_exit_open() and not g.get_level().get_exit().is_exit_open() and g.get_current_level_id() == CARPARK,
+			"exit_opened %d, travel_started %d, exit open at clears %s, visit %d" % [_exit_opened, _travels, str(_exit_at_clear), g.get_visit_index()])
+	_info("drops seen during the waves: %d pickups, %d of them Max Ammo" % [_drops_seen, get_nodes_in_group(DropPickup.GROUP_MAX_AMMO).size() + _max_ammo_seen])
+
+
+# ================================================================================================ points
+
+func _points() -> void:
+	var g: LevelRotation = _game
+	var earner: PointsEarner = g.get_node("PointsEarner") as PointsEarner
+	var wallet: PointsWallet = g.run_state.get_wallet()
+	var camera: Camera3D = g.player.get_node("Head/Camera3D") as Camera3D
+	var holder: WeaponHolder = (g.player as PlayerController).weapon_holder
+	var pistol: Gun = holder.guns[0]
+	var start: Vector3 = g.get_level().get_player_start_transform().origin
+	var dir: Vector3 = _clear_direction(start)
+	await _stand(start, start + dir * 6.0 + Vector3.UP)
+	earner.payout_made.connect(func(amount: int, killed: bool, band: PointsData.Band, mult: float) -> void:
+		_payouts.append({"amount": amount, "killed": killed, "band": band, "mult": mult}))
+	var kills: Dictionary = {}
+	g.heart.set_frozen(false)
+	for rate: float in [80.0, 45.0]:
+		_payouts.clear()
+		var enemy: EnemyBase = g.spawner.spawn_enemy(g.spawner.data.get_enemy_data(&"melee"), g.player.global_position + dir * 4.0, 1)
+		enemy.debug_freeze_ai = true
+		(_tracks[enemy.get_instance_id()] as Dictionary)["done"] = true
+		await _step(3)
+		var to: Vector3 = enemy.global_position + Vector3.UP - camera.global_position
+		g.player.rotation.y = atan2(-to.x, -to.z)
+		(g.player.get_node("Head") as Node3D).rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+		var before: int = wallet.get_balance()
+		var shots: int = 0
+		var attempts: int = 0
+		var landed: int = 0
+		var seen: PackedStringArray = PackedStringArray()
+		var cb: Callable = func(pos: Vector3, _n: Vector3, c: Object, damageable: bool, _k: bool, _d: Vector3) -> void:
+			landed += 1 if damageable else 0
+			if seen.size() < 4:
+				seen.append("%s at %s damageable %s" % [str((c as Node).name) if c is Node else str(c), _v(pos), damageable])
+		holder.shot_hit.connect(cb)
+		while not enemy.is_dead() and attempts < 200:
+			g.heart.change_rate(rate - g.heart.get_rate())
+			if pistol.try_fire(camera, [g.player.get_rid()] as Array[RID]):
+				shots += 1
+			attempts += 1
+			await _step(1)
+		holder.shot_hit.disconnect(cb)
+		_info("pistol at %d bpm: %d shots fired in %d attempts, %d damaging hits, enemy at %s, eye %s, magazine %d, spare %d, in hand %s, first hits %s" % [
+			int(rate), shots, attempts, landed, _v(enemy.global_position), _v(camera.global_position), pistol.magazine, pistol.spare, holder.get_current_gun() == pistol, str(seen)])
+		await _step(3)
+		var kill_pay: Array = _payouts.filter(func(p: Dictionary) -> bool: return bool(p["killed"]))
+		var total: int = 0
+		for p: Dictionary in _payouts:
+			total += int(p["amount"])
+		kills[rate] = kill_pay[0] if not kill_pay.is_empty() else {}
+		_check("P.kill_%d" % int(rate), "a melee enemy in the carpark dies to real pistol shots at %d bpm and the wallet grows by the payouts" % int(rate),
+				enemy.is_dead() and kill_pay.size() == 1 and wallet.get_balance() == before + total,
+				"%d shots, payouts %s, wallet %d -> %d" % [shots, str(_payouts), before, wallet.get_balance()])
+	var neutral: Dictionary = kills[80.0]
+	var bonus: Dictionary = kills[45.0]
+	_check("P.heart_bonus", "the kill at 45 bpm pays more than at 80 bpm, by the payout's own multiplier (the heart bonus)",
+			not neutral.is_empty() and not bonus.is_empty() and int(bonus["amount"]) > int(neutral["amount"]) and float(bonus["mult"]) > float(neutral["mult"]),
+			"80 bpm: %s; 45 bpm: %s; points earned in the run %d" % [str(neutral), str(bonus), g.run_state.get_points_earned()])
+	g.heart.change_rate(80.0 - g.heart.get_rate())
+	g.heart.set_frozen(true)
+
+
+# ================================================================================================ stations
+
+func _use_spot(st: Node3D, cls: String) -> Vector3:
+	match cls:
+		"AmmoCrate":
+			return st.to_global(Vector3(0.0, 0.0, -1.3))
+		"VendingMachine":
+			return st.to_global(Vector3(-0.22, 0.0, -1.3))
+		"WeaponBox":
+			return st.to_global(Vector3(0.0, 0.0, 1.3))
+		"BuyDoor":
+			return st.global_position + st.global_basis.z * 2.0
+	return st.global_position
+
+
+## Stands at `spot` looking at `st` (several heights until the interactor targets `want`); true when it does.
+func _target(itr: Interactor, spot: Vector3, st: Node3D, want: Node) -> bool:
+	for h: float in STAND_HEIGHTS:
+		await _stand(spot, st.global_position + Vector3(0.0, h, 0.0))
+		itr.update(0.0, false)
+		if itr.get_target() == want:
+			return true
+	return false
+
+
+## Holds interact through the interactor with real seconds until `bought` fires or `limit` s pass.
+func _hold(itr: Interactor, limit: float) -> bool:
+	var done: Array[bool] = [false]
+	var cb: Callable = func(_s: BuyStation) -> void: done[0] = true
+	itr.bought.connect(cb)
+	itr.update(0.0, false)
+	var t: float = 0.0
+	while not done[0] and t < limit:
+		itr.update(0.1, true)
+		t += 0.1
+	itr.update(0.0, false)
+	itr.bought.disconnect(cb)
+	return done[0]
+
+
+func _stations() -> void:
+	var g: LevelRotation = _game
+	var level: LevelBase = g.get_level()
+	var wallet: PointsWallet = g.run_state.get_wallet()
+	var holder: WeaponHolder = (g.player as PlayerController).weapon_holder
+	var itr: Interactor = g.player.get_node("Head/Camera3D/Interactor") as Interactor
+	wallet.earn(20000)
+	# AmmoCrate: a non-pistol gun with empty spare ammo.
+	var crate: Node3D = level.find_children("*", "AmmoCrate", true, false)[0] as Node3D
+	var slot: int = holder.give_gun(load("res://assets/data/weapons/smg.tres") as GunData, false)
+	holder.switch_to(maxi(slot, 0))
+	await _step(5)
+	var gun: Gun = holder.get_current_gun()
+	gun.spare = 0
+	var hit: bool = await _target(itr, _use_spot(crate, "AmmoCrate"), crate, crate)
+	var bal: int = wallet.get_balance()
+	var bought: bool = hit and _hold(itr, 2.0)
+	_check("T.AmmoCrate", "the ammo crate fills the gun's spare ammo for points (%s)" % level.get_path_to(crate),
+			bought and gun.spare > 0 and wallet.get_balance() < bal, "targeted %s, spare %d, wallet %d -> %d" % [hit, gun.spare, bal, wallet.get_balance()])
+	# VendingMachine: the coffee button.
+	var machine: Node3D = level.find_children("*", "VendingMachine", true, false)[0] as Node3D
+	var inv: SubstanceInventory = g.player.get_node("SubstanceInventory") as SubstanceInventory
+	var button: VendingButton = (machine as VendingMachine).get_buttons()[0]
+	var kind: StringName = button.item_data.kind
+	var count_before: int = inv.get_count(kind)
+	var mfront: Vector3 = -machine.global_basis.z
+	hit = await _target(itr, button.global_position + mfront * 1.0 - Vector3(0.0, button.global_position.y, 0.0), button, button)
+	bal = wallet.get_balance()
+	bought = hit and _hold(itr, 2.0)
+	_check("T.VendingMachine", "the vending machine sells a %s for points" % kind, bought and inv.get_count(kind) >= count_before and wallet.get_balance() < bal,
+			"targeted %s, %s count %d -> %d, wallet %d -> %d, refusal %s" % [hit, kind, count_before, inv.get_count(kind), bal, wallet.get_balance(), str(itr.get_refusal())])
+	# WeaponBox: buy (roll), wait for the offer, take the gun.
+	var box: WeaponBox = level.find_children("*", "WeaponBox", true, false)[0] as WeaponBox
+	hit = await _target(itr, _use_spot(box, "WeaponBox"), box, box)
+	bal = wallet.get_balance()
+	var taken: Array[bool] = [false]
+	box.gun_taken.connect(func(_e: WeaponBoxEntry) -> void: taken[0] = true)
+	bought = hit and _hold(itr, 2.0)
+	var rolled: bool = box.get_state() == WeaponBox.State.ROLLING
+	var waited: int = 0
+	while box.get_state() == WeaponBox.State.ROLLING and waited < 1200:
+		waited += 1
+		await _step(1)
+	var offering: bool = box.get_state() == WeaponBox.State.OFFERING
+	var landed: String = String(box.get_landed().gun.gun_id) if box.get_landed() != null else "-"
+	var took: bool = offering and _hold(itr, 2.0)
+	_check("T.WeaponBox", "the slot machine takes points, rolls, offers a gun and gives it on take (%s)" % level.get_path_to(box),
+			hit and bought and rolled and offering and took and taken[0], "targeted %s, charged %d, rolling %s, offering %s (%s, %d frames), taken %s, carried %s" % [
+			hit, bal - wallet.get_balance(), rolled, offering, landed, waited, taken[0], str(holder.get_carried_ids())])
+	# BuyDoor: opens, its area's spawn points join the spawner.
+	var door: BuyDoor = level.get_doors()[0]
+	var points_before: int = g.spawner.get_spawn_point_count()
+	hit = await _target(itr, _use_spot(door, "BuyDoor"), door, door)
+	bal = wallet.get_balance()
+	bought = hit and _hold(itr, 2.0)
+	await _step(int(door.door_data.open_seconds * 60.0) + 30)
+	_check("T.BuyDoor", "the buy door opens for points, is recorded in the run and its area's spawn points join the spawner",
+			bought and door.is_open() and g.run_state.is_door_open(CARPARK, door.door_id) and g.spawner.get_spawn_point_count() > points_before,
+			"targeted %s, price %d, spawn points %d -> %d, wallet %d -> %d" % [hit, door.get_price(), points_before, g.spawner.get_spawn_point_count(), bal, wallet.get_balance()])
+
+
+# ================================================================================================ maxammo, zone, blast
+
+func _max_ammo() -> void:
+	var g: LevelRotation = _game
+	var camera: Camera3D = g.player.get_node("Head/Camera3D") as Camera3D
+	var start: Vector3 = g.get_level().get_player_start_transform().origin
+	await _stand(start, start + Vector3(0.0, 1.0, 4.0))
+	var forward: Vector3 = -camera.global_basis.z
+	forward.y = 0.0
+	var boss: EnemyBase = g.spawner.spawn_enemy(g.spawner.data.get_enemy_data(&"boss"), g.player.global_position + forward.normalized() * 4.0, 1)
+	boss.debug_freeze_ai = true
+	await _step(3)
+	var holder: WeaponHolder = (g.player as PlayerController).weapon_holder
+	var gun: Gun = holder.get_current_gun()
+	gun.spare = 0
+	_kill(boss)
+	await _step(40)
+	var cases: Array[Node] = get_nodes_in_group(DropPickup.GROUP_MAX_AMMO)
+	var collected: Array[bool] = [false]
+	var picked: bool = false
+	if not cases.is_empty():
+		var pickup: DropPickup = cases[0] as DropPickup
+		pickup.max_ammo_collected.connect(func(_filled: Dictionary) -> void: collected[0] = true)
+		picked = pickup.collect(g.player)
+	await _step(3)
+	_check("M.max_ammo", "the killed boss drops a Max Ammo case in the carpark and collecting it fills the spare ammo",
+			not cases.is_empty() and picked and collected[0] and gun.spare > 0, "%d case(s) after the kill, collected %s, spare 0 -> %d" % [cases.size(), collected[0], gun.spare])
+
+
+func _zone() -> void:
+	var g: LevelRotation = _game
+	var shift: ShiftAbility = (g.player as PlayerController).shift_ability
+	var zones: TimeZones = g.get_node("TimeZones") as TimeZones
+	g.heart.set_frozen(false)
+	g.heart.change_rate(45.0 - g.heart.get_rate())
+	g.heart.set_frozen(true)
+	await _step(3)
+	var ok: bool = shift.try_activate()
+	await _step(5)
+	var ahead: Vector3 = g.player.global_position + Vector3(2.0, 0.0, 0.0)
+	var inside: float = zones.time_scale_at(ahead)
+	var far: float = zones.time_scale_at(g.player.global_position + Vector3(200.0, 0.0, 0.0))
+	_check("Z.slow_zone", "the shift ability places a slow-motion zone in the carpark (heart 45 bpm)", ok and zones.get_zone_count() == 1 and inside < 1.0 and far >= 1.0,
+			"activated %s, zones %d, time scale 2 m from the player %.2f, far away %.2f, engine time scale %.2f" % [ok, zones.get_zone_count(), inside, far, Engine.time_scale])
+	zones.clear()
+	await _step(5)
+	Engine.time_scale = 1.0
+	g.heart.change_rate(80.0 - g.heart.get_rate())
+
+
+func _blast() -> void:
+	var g: LevelRotation = _game
+	var level: LevelBase = g.get_level()
+	var holder: WeaponHolder = (g.player as PlayerController).weapon_holder
+	var camera: Camera3D = g.player.get_node("Head/Camera3D") as Camera3D
+	var start: Vector3 = level.get_player_start_transform().origin
+	var props: Array[PushableProp] = level.get_pushable_props()
+	var table: PushableProp = null
+	var best: float = INF
+	for p: PushableProp in props:
+		var d: float = p.global_position.distance_to(start)
+		if d >= 5.0 and d < best:
+			best = d
+			table = p
+	_check("B.props", "the carpark has pushable props (tables)", table != null, "%d pushable props, nearest at least 5 m from the start: %s at %.1f m" % [props.size(), table.name if table != null else "-", best])
+	if table == null:
+		return
+	var away: Vector3 = (start - table.global_position)
+	away.y = 0.0
+	var wanted: Vector3 = table.global_position + away.normalized() * 5.0
+	var spot: Vector3 = NavigationServer3D.map_get_closest_point(level.get_world_3d().navigation_map, wanted)
+	var before: Dictionary = {}
+	for p: PushableProp in props:
+		before[p] = p.global_position
+	var slot: int = holder.give_gun(load("res://assets/data/weapons/grenade_launcher.tres") as GunData, false, Gun.Grade.PLAIN)
+	holder.switch_to(maxi(slot, 0))
+	await _stand(spot, table.global_position + Vector3(0.0, 0.5, 0.0))
+	var fired: bool = false
+	for i: int in 120:
+		if holder.get_current_gun().try_fire(camera, [g.player.get_rid()] as Array[RID]):
+			fired = true
+			break
+		await _step(1)
+	var moved: int = 0
+	var worst: float = 0.0
+	var tumbled: bool = false
+	for i: int in 240:
+		await _step(1)
+		for p: PushableProp in props:
+			if is_instance_valid(p) and not p.is_resting():
+				tumbled = true
+	for p: PushableProp in props:
+		if is_instance_valid(p):
+			var d: float = p.global_position.distance_to(before[p])
+			worst = maxf(worst, d)
+			if d > 0.3:
+				moved += 1
+	_check("B.blast", "a real grenade blast on the carpark's tables throws them (they tumble and move)", fired and tumbled and moved > 0,
+			"shot from %s at %s %.1f m away, fired %s, props that tumbled %s, %d moved more than 0.3 m, largest move %.2f m" % [
+			_v(spot), table.name, spot.distance_to(table.global_position), fired, tumbled, moved, worst])
+
+
+# ================================================================================================ restart
+
+func _restart() -> void:
+	var g: LevelRotation = _game
+	var old: LevelRotation = g
+	var flow: RunFlow = g.find_child("RunFlow", true, false) as RunFlow
+	var screen: RunEndScreen = g.get_node("RunEndScreen") as RunEndScreen
+	var stages: PackedStringArray = PackedStringArray()
+	var death_ms: int = Time.get_ticks_msec()
+	flow.stage_changed.connect(func(stage: StringName, _prev: StringName) -> void: stages.append("%s@%.1fs" % [stage, float(Time.get_ticks_msec() - death_ms) / 1000.0]))
+	g.spawner.stop()
+	_kill_all()
+	g.run_state.get_wallet().earn(1234)
+	var short: HeartRateData = g.heart.data.duplicate() as HeartRateData
+	short.pass_out_seconds = 0.5
+	short.heart_attack_seconds = 0.5
+	g.heart.data = short
+	g.heart.set_frozen(false)
+	g.heart.change_rate(-1000.0)
+	var waited: int = 0
+	var real_start: int = Time.get_ticks_msec()
+	while flow.get_stage() != RunFlow.STAGE_RESULTS and Time.get_ticks_msec() - real_start < 60000:
+		waited += 1
+		await physics_frame
+	_check("R.death", "the run ends through the real heart and RunFlow plays to the results screen", g.run_state.has_ended() and flow.get_stage() == RunFlow.STAGE_RESULTS and screen.is_shown(),
+			"reason %s, stages (real seconds after the run end) %s, results shown %s after %d frames" % [g.run_state.get_end_reason(), str(stages), screen.is_shown(), waited])
+	screen.restart_run()
+	waited = 0
+	while (current_scene == old or not is_instance_valid(current_scene)) and waited < 1200:
+		waited += 1
+		await physics_frame
+	await physics_frame
+	var fresh: LevelRotation = current_scene as LevelRotation
+	if fresh == null or fresh == old:
+		_check("R.restart", "restarting loads a fresh run scene", false, "current scene %s after %d frames" % [str(current_scene), waited])
+		return
+	waited = 0
+	while not fresh.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	var wallet: PointsWallet = fresh.run_state.get_wallet()
+	_check("R.restart", "restarting starts a fresh run in the carpark: new scene, level carpark, visit 0, exit closed, points back to the start, nothing earned, kills 0, heart as at the start",
+			fresh != old and fresh.get_current_level_id() == CARPARK and fresh.get_visit_index() == 0 and not fresh.is_exit_open() and fresh.data.endless
+			and wallet.get_balance() == _initial_balance and wallet.get_earned() == 0 and fresh.run_state.get_kills() == 0 and not fresh.run_state.has_ended()
+			and absf(fresh.heart.get_rate() - _initial_rate) < 1.0,
+			"level %s, visit %d, balance %d (start %d), earned %d, kills %d, heart %.1f (start %.1f), level ready %s" % [fresh.get_current_level_id(), fresh.get_visit_index(),
+			wallet.get_balance(), _initial_balance, wallet.get_earned(), fresh.run_state.get_kills(), fresh.heart.get_rate(), _initial_rate, fresh.is_level_ready()])
+	_game = fresh
+	_tracks.clear()
+	_bind(fresh)
+	waited = 0
+	while fresh.spawner.get_wave() < 1 and waited < 900:
+		waited += 1
+		await _step(1)
+	_check("R.wave1", "the restarted run's first wave starts again from wave 1", fresh.spawner.get_wave() == 1, "wave %d after %d frames" % [fresh.spawner.get_wave(), waited])
+	_kill_all()
+
+
+# ================================================================================================ no exit in the level
+
+## A level scene with no LevelExit loads and runs under the endless data without an error (watch the log for ERROR lines).
+func _no_exit() -> void:
+	var packed_level: PackedScene = load("res://src/levels/carpark.tscn") as PackedScene
+	var level: LevelBase = packed_level.instantiate() as LevelBase
+	var exit: Node = level.level_exit
+	level.level_exit = null
+	exit.get_parent().remove_child(exit)
+	exit.free()
+	var packed: PackedScene = PackedScene.new()
+	var err: int = packed.pack(level)
+	level.free()
+	_check("N.pack", "a carpark copy without its LevelExit was built", err == OK, "pack error %d" % err)
+	var data: LevelRotationData = (load("res://assets/data/levels/levels.tres") as LevelRotationData).duplicate() as LevelRotationData
+	data.level_scenes = [packed] as Array[PackedScene]
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.data = data
+	g.set_meta(&"tutorial_step", "none")
+	root.add_child(g)
+	current_scene = g
+	_bind(g)
+	(root.get_node("TutorialHost")).call("skip")
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.heart.set_frozen(true)
+	await _step(400)
+	_check("N.run", "the level without an exit loads, waves start, the exit helpers answer without an error", g.is_level_ready() and g.get_level().get_exit() == null
+			and not g.is_exit_open() and g.spawner.get_wave() >= 1, "ready %s, exit node %s, wave %d, enemies left %d" % [
+			g.is_level_ready(), str(g.get_level().get_exit()), g.spawner.get_wave(), g.spawner.get_enemies_left()])
+	g.open_exit()
+	g.debug_force_visit_cleared()
+	g.travel_to_next_level()
+	await _step(10)
+	_check("N.calls", "open_exit, debug_force_visit_cleared and travel_to_next_level do nothing in an endless run", _exit_opened == 0 and _travels == 0 and not g.is_traveling() and g.spawner.get_wave() >= 1,
+			"exit_opened %d, travel_started %d, traveling %s" % [_exit_opened, _travels, g.is_traveling()])

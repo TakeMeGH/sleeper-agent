@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+debug_keep_heart_rate = 70.0
+debug_override_player_pose = true
+debug_player_position = Vector3(16, 0.1, -9.5)
+debug_player_yaw_degrees = -90.0

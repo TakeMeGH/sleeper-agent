@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+debug_keep_heart_rate = 70.0
+
+[node name="WaveSpawner" parent="."]
+start_wave = 999

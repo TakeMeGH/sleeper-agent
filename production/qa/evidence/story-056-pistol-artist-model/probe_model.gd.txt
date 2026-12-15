@@ -1,0 +1,68 @@
+extends SceneTree
+# Scratch probe (not project code): prints a gun model's vertex extents in the gun-pivot space of Viewmodel._build_gun_model.
+
+func _collect(node: Node, xf: Transform3D, out: PackedVector3Array) -> void:
+	var local: Transform3D = xf
+	if node is Node3D and node != null:
+		local = xf * (node as Node3D).transform
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		for v: Vector3 in mi.mesh.get_faces():
+			out.append(local * v)
+	for c: Node in node.get_children():
+		_collect(c, local, out)
+
+func _report(label: String, scene: PackedScene, fix: Vector3, rot: Vector3, scl: float, off: Vector3) -> void:
+	var model: Node3D = scene.instantiate() as Node3D
+	var out: PackedVector3Array = PackedVector3Array()
+	var mount: Transform3D = Transform3D(Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z))) * Basis.from_scale(Vector3.ONE * scl), off)
+	var fixx: Transform3D = Transform3D(Basis.from_euler(Vector3(deg_to_rad(fix.x), deg_to_rad(fix.y), deg_to_rad(fix.z))), Vector3.ZERO)
+	# model root's own transform is replaced by the fix, as in the viewmodel
+	for c: Node in model.get_children():
+		_collect(c, mount * fixx, out)
+	if model is MeshInstance3D:
+		for v: Vector3 in (model as MeshInstance3D).mesh.get_faces():
+			out.append(mount * fixx * v)
+	var mn: Vector3 = Vector3(1e9, 1e9, 1e9)
+	var mx: Vector3 = Vector3(-1e9, -1e9, -1e9)
+	var front: Vector3 = Vector3(0, 0, 1e9)
+	var rear: Vector3 = Vector3(0, 0, -1e9)
+	var low: Vector3 = Vector3(0, 1e9, 0)
+	var high: Vector3 = Vector3(0, -1e9, 0)
+	var sum: Vector3 = Vector3.ZERO
+	for v: Vector3 in out:
+		mn = mn.min(v); mx = mx.max(v); sum += v
+		if v.z < front.z: front = v
+		if v.z > rear.z: rear = v
+		if v.y < low.y: low = v
+		if v.y > high.y: high = v
+	print("== ", label, " verts=", out.size())
+	print("  min ", mn, " max ", mx, " size ", mx - mn, " centroid ", sum / maxf(out.size(), 1))
+	print("  front(min z) ", front, " rear(max z) ", rear, " lowest ", low, " highest ", high)
+	# side profile: per 0.01 m of y, z range of vertices
+	var y: float = snappedf(mn.y, 0.01)
+	while y < mx.y:
+		var zmin: float = 1e9
+		var zmax: float = -1e9
+		var n: int = 0
+		for v: Vector3 in out:
+			if v.y >= y and v.y < y + 0.01:
+				zmin = minf(zmin, v.z); zmax = maxf(zmax, v.z); n += 1
+		if n > 0:
+			print("  y ", snappedf(y, 0.001), "  z ", snappedf(zmin, 0.001), " .. ", snappedf(zmax, 0.001), "  n=", n)
+		y += 0.01
+	model.free()
+
+func _init() -> void:
+	var data: Resource = load("res://assets/data/viewmodel/viewmodel.tres")
+	var gun: Resource = null
+	for g: Resource in data.guns:
+		if g.gun_id == &"pistol":
+			gun = g
+	var old_scene: PackedScene = gun.model
+	_report("current Gun_pistol model", old_scene, gun.model_fix_degrees, gun.model_rotation_degrees, gun.model_scale, gun.model_offset)
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var new_scene: PackedScene = load("res://assets/art/weapons/Pistol.glb") as PackedScene
+	_report("Pistol.glb raw (fix 0, scale 1)", new_scene, Vector3.ZERO, Vector3.ZERO, 1.0, Vector3.ZERO)
+	_report("Pistol.glb fix (0,180,0) scale 1", new_scene, Vector3(0, 180, 0), Vector3.ZERO, 1.0, Vector3.ZERO)
+	quit()

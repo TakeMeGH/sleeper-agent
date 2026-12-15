@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MachineKitData" format=3]
+
+[ext_resource type="Script" path="res://src/levels/kit/machine_kit_data.gd" id="1_kit"]
+[ext_resource type="PackedScene" path="res://src/economy/weapon_box.tscn" id="2_box"]
+[ext_resource type="PackedScene" path="res://src/economy/ammo_crate.tscn" id="3_crate"]
+[ext_resource type="PackedScene" path="res://src/economy/vending_machine.tscn" id="4_vend"]
+
+[resource]
+script = ExtResource("1_kit")
+labels = PackedStringArray("POWER SWITCH", "HEART MACHINE", "WALL GUN", "OVERDOSE STATION", "SLOT MACHINE", "AMMO CRATE", "VENDING MACHINE")
+colors = PackedColorArray(1, 0.9, 0.1, 1, 1, 0.45, 0.6, 1, 0.55, 0.3, 1, 1, 0.1, 1, 0.6, 1, 0.95, 0.2, 0.95, 1, 0.45, 0.7, 0.25, 1, 0.25, 0.4, 1, 1)
+scenes = Array[PackedScene]([null, null, null, null, ExtResource("2_box"), ExtResource("3_crate"), ExtResource("4_vend")])
+max_per_level = PackedInt32Array(0, 0, 0, 0, 1, 0, 0)

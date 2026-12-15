@@ -24,6 +24,18 @@
         "build/web-plaza"
       ],
       "port": 8061
+    },
+    {
+      "name": "web-carpark",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8062",
+        "--directory",
+        "build/web-carpark"
+      ],
+      "port": 8062
     }
   ]
 }

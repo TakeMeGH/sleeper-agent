@@ -1,0 +1,43 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+LEVEL carpark nav polygons=582
+LEVEL loaded carpark visit=0 first_wave=1
+S061 level carpark ready at physics frame 1 (movie frame 0)
+S061 AREALIGHT gatelight_a at (6.2799, 2.383752, 6.11417) shines (-0.999415, 0.0, -0.034202) | area_range=5.0, area_attenuation=1.0, area_normalize_energy=true, area_size=(1.0, 1.0), area_texture=<Object#null> | light_energy 1.0 shadow_enabled false light_bake_mode 2
+S061 AREALIGHT gatelight_b at (-9.223438, 2.383751, -20.91579) shines (0.0, 0.0, -1.0) | area_range=5.0, area_attenuation=1.0, area_normalize_energy=true, area_size=(1.0, 1.0), area_texture=<Object#null> | light_energy 1.0 shadow_enabled false light_bake_mode 2
+S061 AREALIGHT gatelight_c at (-25.46093, -4.63856, 0.606369) shines (-0.965926, 0.0, -0.258819) | area_range=5.0, area_attenuation=1.0, area_normalize_energy=true, area_size=(1.0, 1.0), area_texture=<Object#null> | light_energy 1.0 shadow_enabled false light_bake_mode 2
+S061 AREALIGHT gatelight_c2 at (-73.7767, -4.63856, -8.219234) shines (-1.0, 0.0, -0.0) | area_range=5.0, area_attenuation=1.0, area_normalize_energy=true, area_size=(1.0, 1.0), area_texture=<Object#null> | light_energy 1.0 shadow_enabled false light_bake_mode 2
+S061 COLLIDERS carpark_main_a2: 1 with static trimesh bodies [carpark_main_a2(1)]; 0 pushable; without: []
+S061 COLLIDERS carpark_main_b2: 1 with static trimesh bodies [carpark_main_b2(1)]; 0 pushable; without: []
+S061 COLLIDERS carpark_main_c2: 1 with static trimesh bodies [carpark_main_c2(1)]; 0 pushable; without: []
+S061 COLLIDERS Props: 39 with static trimesh bodies [carpark_static_car_0012(1), carpark_static_car_0013(1), carpark_static_car_0024(1), carpark_static_car_0014(1), carpark_static_car_0015(1), carpark_static_car_0016(1), carpark_static_car_0017(1), carpark_static_car_0018(1), carpark_static_car_0019(1), carpark_static_car_0025(1), carpark_static_car_0028(1), carpark_static_car_0029(1), carpark_static_car_0030(1), carpark_static_car_0032(1), carpark_static_car_0033(1), carpark_static_car_0034(1), carpark_static_car_0035(1), carpark_static_car_0036(1), carpark_static_car_0037(1), carpark_static_car_0038(1), carpark_static_car_0040(1), carpark_static_car_0041(1), carpark_static_car_0042(1), carpark_static_car_0020(1), carpark_static_car_0021(1), carpark_static_car_0022(1), carpark_static_car_0023(1), carpark_static_car_0026(1), carpark_static_car_0027(1), carpark_static_truck2(1), carpark_static_truck5(1), carpark_static_truck6(1), carpark_static_truck7(1), carpark_static_truck8(1), carpark_static_truck10(1), carpark_static_truck11(1), carpark_static_truck9(3), carpark_static_truck3(1), carpark_static_truck4(1)]; 24 pushable; without: []
+S061 COLLIDERS gates: 4 with static trimesh bodies [carpark_gate_b2(2), carpark_gate_a_truck2(1), carpark_gate_c2(2), carpark_gate_d2(2)]; 0 pushable; without: []
+S061 COLLIDERS not in generated_collision: Decor, AmmoCrate, VendingMachine, WeaponBox, DoorAreaA
+S061 NESTED TRUCK carpark_static_truck9/carpark_static_truck9: world (0.198324, 0.0, -15.07679) yaw -78.9 deg | floor carpark_main_a_col y 0.00 | nearest other truck carpark_static_truck7 at (1.760295, 0.0, -11.04746) (4.32 m)
+S061 NESTED TRUCK carpark_static_truck9/carpark_static_truck10: world (-15.75533, 0.0, -22.87716) yaw -108.3 deg | floor carpark_main_a_col y 0.00 | nearest other truck carpark_static_truck10 at (-15.63243, -6.818298, -23.59169) (6.86 m)
+S061 START player (-0.041152, 0.001, -8.187352) on_floor true (start marker (0.0, 0.0, -8.16), dropped -0.00 m) | floor carpark_main_a_col y 0.00
+S061 crate prep: gave assault_rifle.tres in slot 1, holder.switch_to(1)
+S061 crate prep: current gun res://assets/data/weapons/assault_rifle.tres, pistol in hand false, spare 0
+S061 STATION AmmoCrate /root/S061/Game/LevelHolder/carpark/NavigationRegion3D/AmmoCrate at (11.39101, 0.0, 6.71213): targeted from (10.09101, 0.0, 6.712134) | nav: spot-to-mesh 0.46 m, path from start 14 pts 24.1 m, end gap 7.21 m | floor carpark_main_a_col y 0.00
+S061 STATION AmmoCrate result: after 30 frames player (10.09101, 0.001562, 6.712134) on_floor true dropped -0.00 m; target true; bought true refused no after 25 frames held
+S061 STATION VendingMachine /root/S061/Game/LevelHolder/carpark/NavigationRegion3D/VendingMachine at (-7.5, 0.0, -3.0): targeted from (-6.199999, 0.0, -3.219995) | nav: spot-to-mesh 0.46 m, path from start 9 pts 7.8 m, end gap 0.00 m | floor carpark_main_a_col y 0.00
+S061 STATION VendingMachine result: after 30 frames player (-6.199999, 0.001562, -3.219995) on_floor true dropped -0.00 m; target true; bought true refused no after 25 frames held
+S061 STATION WeaponBox /root/S061/Game/LevelHolder/carpark/NavigationRegion3D/WeaponBox at (-25.39245, 0.0, 1.701355): targeted from (-24.09245, 0.0, 1.70135) | nav: spot-to-mesh 0.46 m, path from start 14 pts 26.0 m, end gap 0.00 m | floor carpark_main_a_col y 0.11
+S061 STATION WeaponBox result: after 30 frames player (-24.09245, 0.113317, 1.70135) on_floor true dropped -0.11 m; target true; bought true refused no after 25 frames held
+S061 STATION BuyDoor /root/S061/Game/LevelHolder/carpark/NavigationRegion3D/DoorAreaA/Gate at (0.0, 0.0, -17.35): targeted from (0.0, 0.0, -15.35) | nav: spot-to-mesh 0.46 m, path from start 6 pts 10.1 m, end gap 1.69 m | floor carpark_main_a_col y 0.00
+S061 STATION BuyDoor result: after 30 frames player (0.0, 0.001562, -15.35) on_floor true dropped -0.00 m; target true; bought true refused no after 25 frames held
+S061 DOOR DoorNW doorway at (-26.18773, 0.000001, -9.840088) out (1.0, 0.0, -0.0002) | spawn SpawnE local x -0.04 depth -0.61 (zone: |x|<1.30, depth -3.50..0.80) | floor carpark_main_a_col y 0.11 at threshold, floor carpark_main_a_col y 0.11 1 m out, floor carpark_main_a_col y 0.11 1 m in
+DOOR opened carpark/door_a
+S061 DOOR DoorNW player walked in from 3 m for 150 frames: stopped at depth 0.50 (barrier half 0.15), on_floor true, door OPEN
+S061 DOOR DoorNE doorway at (26.29875, 0.0, 10.17703) out (-1.0, 0.0, 0.0002) | spawn SpawnB local x -0.05 depth -1.26 (zone: |x|<1.30, depth -3.50..0.80) | floor carpark_main_a_col y 0.11 at threshold, floor carpark_main_a_col y 0.11 1 m out, floor carpark_main_a_col y 0.11 1 m in
+S061 DOOR DoorNE player walked in from 3 m for 150 frames: stopped at depth 0.50 (barrier half 0.15), on_floor true, door OPEN
+S061 DOOR DoorSE doorway at (26.24524, 0.0, -9.993682) out (-1.0, 0.0, 0.0002) | spawn SpawnA local x -0.01 depth -1.76 (zone: |x|<1.30, depth -3.50..0.80) | floor carpark_main_a_col y 0.11 at threshold, floor carpark_main_a_col y 0.11 1 m out, floor carpark_main_a_col y 0.11 1 m in
+S061 DOOR DoorSE player walked in from 3 m for 150 frames: stopped at depth 0.50 (barrier half 0.15), on_floor true, door OPEN
+S061 DOOR DoorSW doorway at (-26.31874, -0.0, 10.0746) out (1.0, 0.0, -0.0002) | spawn SpawnD local x -0.02 depth -1.33 (zone: |x|<1.30, depth -3.50..0.80) | floor carpark_main_a_col y 0.11 at threshold, floor carpark_main_a_col y 0.11 1 m out, floor carpark_main_a_col y 0.11 1 m in
+S061 DOOR DoorSW player walked in from 3 m for 150 frames: stopped at depth 0.50 (barrier half 0.15), on_floor true, door OPEN
+S061 CHECK done
+WARNING: 19 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 9 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

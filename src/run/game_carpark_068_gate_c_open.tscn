@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game_carpark.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/carpark_068_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+
+[node name="Cap068" type="Node" parent="."]
+script = ExtResource("2_cap")
+stand = Vector3(-21.0, -6.65, -5.9)
+look = Vector3(-28.0, -5.3, -5.9)
+gate_id = &"gate_c"
+buy_after = 10

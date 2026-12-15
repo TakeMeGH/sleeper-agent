@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelCheckData" format=3]
+
+[ext_resource type="Script" path="res://src/levels/kit/level_check_data.gd" id="1_check"]
+[ext_resource type="Resource" path="res://assets/data/levels/machine_kit.tres" id="2_kit"]
+
+[resource]
+script = ExtResource("1_check")
+floor_probe_up = 1.0
+floor_max_drop = 1.5
+nav_tolerance = 1.0
+machine_floor_ahead = 1.5
+machine_wall_ahead = 1.0
+machine_wall_height = 1.0
+nav_wait_frames = 30
+machines = ExtResource("2_kit")

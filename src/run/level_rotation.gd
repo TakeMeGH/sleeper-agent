@@ -4,6 +4,8 @@ extends Node3D
 ## scenes in and out of `level_holder`: canteen -> plaza -> canteen ... Each visit runs
 ## `waves_per_visit` waves; the exit opens when the last one is cleared. Wave number, heart rate,
 ## ammo, substances and time survived live in nodes that are never freed, so they carry over.
+## With `data.endless` (story 062: the carpark is the single map) the run never leaves the first level: the waves never
+## stop, no exit opens and no travel happens. A level scene may then have no LevelExit at all.
 
 signal level_loaded(level_id: StringName, visit_index: int)
 signal exit_opened(level_id: StringName)
@@ -84,7 +86,10 @@ func _ready() -> void:
 	if log_events:
 		spawner.wave_started.connect(func(n: int) -> void: print("WAVE started %d" % n))
 		spawner.wave_cleared.connect(func(n: int) -> void: print("WAVE cleared %d" % n))
-	_level_index = maxi(data.index_of(start_level_id), 0)
+	var start_index: int = data.index_of(start_level_id)
+	if start_level_id != &"" and start_index < 0:
+		push_warning("LevelRotation: start_level_id '%s' is not in %s; loading '%s' instead." % [start_level_id, data.resource_path, data.level_ids[0]])
+	_level_index = maxi(start_index, 0)
 	_last_cleared_wave = spawner.start_wave - 1
 	_load_level(_level_index)
 	_fade_in_first_level()
@@ -170,16 +175,17 @@ func get_level() -> LevelBase:
 
 ## True when the current level's exit is open.
 func is_exit_open() -> bool:
-	return _level != null and _level.get_exit().is_exit_open()
+	return _level != null and _level.get_exit() != null and _level.get_exit().is_exit_open()
 
 
 func _on_debug_dive_phase_changed(phase: DiveState.Phase, _previous: DiveState.Phase) -> void:
 	print("DIVE phase=%s frame=%d pos=%s" % [DiveState.Phase.keys()[phase], _debug_frames, player.global_position])
 
 
-## Opens the current exit now (the wave-clear path and a debug shortcut).
+## Opens the current exit now (the wave-clear path and a debug shortcut). Does nothing in an endless run or for a level
+## with no exit.
 func open_exit() -> void:
-	if _level == null or _level.get_exit().is_exit_open():
+	if data.endless or _level == null or _level.get_exit() == null or _level.get_exit().is_exit_open():
 		return
 	_level.get_exit().open()
 	_show_exit_notice()
@@ -200,8 +206,10 @@ func debug_kill_enemies() -> void:
 
 
 ## Debug: ends the visit as if all its waves were cleared: stops the spawner, removes enemies, sets the
-## wave counter to the visit's last wave and opens the exit.
+## wave counter to the visit's last wave and opens the exit. Does nothing in an endless run (there is no visit to end).
 func debug_force_visit_cleared() -> void:
+	if data.endless:
+		return
 	spawner.stop()
 	_free_dynamic_nodes()
 	_last_cleared_wave = _visit_start_wave + data.waves_per_visit - 1
@@ -212,11 +220,11 @@ func debug_force_visit_cleared() -> void:
 
 
 ## Leaves the current level through the exit: fade out, load the next level, fade in, start its waves.
-## The next visit's first wave is the last cleared wave + 1.
+## The next visit's first wave is the last cleared wave + 1. Does nothing in an endless run.
 func travel_to_next_level() -> void:
 	if _traveling:
 		return
-	if _run_over:
+	if _run_over or data.endless:
 		return
 	_traveling = true
 	travel_started.emit(get_current_level_id())
@@ -268,8 +276,10 @@ func _load_level(index: int) -> void:
 		return
 	level_holder.add_child(_level)
 	_wire_doors()
+	_wire_areas()
 	_wire_boxes()
-	_level.get_exit().close()
+	if _level.get_exit() != null:
+		_level.get_exit().close()
 	var start: Transform3D = _level.get_player_start_transform()
 	player.global_position = start.origin + Vector3(0.0, 0.05, 0.0)
 	player.global_rotation = Vector3(0.0, start.basis.get_euler().y, 0.0)
@@ -300,6 +310,25 @@ func _wire_doors() -> void:
 			_add_area_points(door)
 
 
+## Binds the level's areas to the run (story 065): an open area (the start area, or one the run opened on an earlier
+## visit, re-opened here without animation) adds its spawn points to the spawner; an area opened later is recorded in
+## the run and adds its points to the running wave through its opened signal.
+func _wire_areas() -> void:
+	for area: LevelArea in _level.get_areas():
+		area.opened.connect(_on_area_opened)
+		if area.is_open():
+			spawner.add_spawn_points(area.get_spawn_points())
+		elif run_state.is_area_open(_level.level_id, area.area_id):
+			area.open(false)
+
+
+func _on_area_opened(area: LevelArea, _animated: bool) -> void:
+	run_state.mark_area_open(_level.level_id, area.area_id)
+	spawner.add_spawn_points(area.get_spawn_points())
+	if log_events:
+		print("AREA opened %s/%s" % [_level.level_id, area.area_id])
+
+
 ## Binds each slot machine of the level to the run, so it reads the run's upgrade levels at each pull (story 033).
 func _wire_boxes() -> void:
 	for node: Node in _level.find_children("*", "WeaponBox", true, false):
@@ -320,7 +349,7 @@ func _add_area_points(door: BuyDoor) -> void:
 
 func _start_visit_waves() -> void:
 	spawner.start_delay = data.first_wave_delay
-	spawner.start(_visit_start_wave, data.waves_per_visit)
+	spawner.start(_visit_start_wave, 0 if data.endless else data.waves_per_visit)
 
 
 func _free_dynamic_nodes() -> void:
@@ -338,6 +367,8 @@ func _on_run_ended(_reason: StringName) -> void:
 func _on_wave_cleared(wave: int) -> void:
 	_last_cleared_wave = wave
 	_waves_cleared_in_visit += 1
+	if data.endless:
+		return
 	if _waves_cleared_in_visit >= data.waves_per_visit:
 		var level: LevelBase = _level
 		if gate != null and gate.is_holding():

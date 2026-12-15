@@ -21,16 +21,15 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_sting_common.wav" id="9_stc"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_box_sting_rare.wav" id="10_str"]
 
-[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_smg.fbx" id="11_msmg"]
-[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_shotgun.fbx" id="12_msg"]
 
-[ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="13_bot"]
-[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Revolver_3.fbx" id="q_rev"]
-[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/AssaultRifle2_1.fbx" id="q_ar"]
-[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/Bullpup_2.fbx" id="q_lmg"]
-[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_ultimate_gun_pack/SniperRifle_4.fbx" id="q_mk"]
 [ext_resource type="Resource" path="res://assets/data/weapons/grenade_launcher.tres" id="g_grenade_launcher"]
-[ext_resource type="PackedScene" path="res://assets/third_party/quaternius_poly_pizza/Grenade_Launcher.glb" id="m_gl"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/SMG.glb" id="a_smg"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Shotgun.glb" id="a_sg"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Revolver.glb" id="a_rev"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Assault_Rifle.glb" id="a_ar"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Machine_gun.glb" id="a_lmg"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Marksman.glb" id="a_mk"]
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Grenade_Launcher.glb" id="a_gl"]
 
 
 [sub_resource type="Resource" id="E_smg"]
@@ -38,26 +37,23 @@ script = ExtResource("2_entry")
 gun = ExtResource("3_smg")
 weight = 3.0
 tier = 0
-world_model = ExtResource("11_msmg")
+world_model = ExtResource("a_smg")
 world_length = 0.65
-world_rotation_degrees = Vector3(0, 0, -40)
-world_material = ExtResource("13_bot")
 
 [sub_resource type="Resource" id="E_sg"]
 script = ExtResource("2_entry")
 gun = ExtResource("4_sg")
 weight = 2.0
 tier = 1
-world_model = ExtResource("12_msg")
+world_model = ExtResource("a_sg")
 world_length = 0.65
-world_material = ExtResource("13_bot")
 
 [sub_resource type="Resource" id="E_revolver"]
 script = ExtResource("2_entry")
 gun = ExtResource("g_revolver")
 weight = 2.5
 tier = 0
-world_model = ExtResource("q_rev")
+world_model = ExtResource("a_rev")
 world_length = 0.65
 
 [sub_resource type="Resource" id="E_assault_rifle"]
@@ -65,7 +61,7 @@ script = ExtResource("2_entry")
 gun = ExtResource("g_assault_rifle")
 weight = 2.5
 tier = 2
-world_model = ExtResource("q_ar")
+world_model = ExtResource("a_ar")
 world_length = 0.65
 
 [sub_resource type="Resource" id="E_lmg"]
@@ -73,7 +69,7 @@ script = ExtResource("2_entry")
 gun = ExtResource("g_lmg")
 weight = 1.0
 tier = 4
-world_model = ExtResource("q_lmg")
+world_model = ExtResource("a_lmg")
 world_length = 0.65
 
 [sub_resource type="Resource" id="E_marksman_rifle"]
@@ -81,7 +77,7 @@ script = ExtResource("2_entry")
 gun = ExtResource("g_marksman_rifle")
 weight = 1.2
 tier = 3
-world_model = ExtResource("q_mk")
+world_model = ExtResource("a_mk")
 world_length = 0.65
 
 [sub_resource type="Resource" id="Tier_1"]
@@ -161,9 +157,8 @@ script = ExtResource("2_entry")
 gun = ExtResource("g_grenade_launcher")
 weight = 1.0
 tier = 4
-world_model = ExtResource("m_gl")
+world_model = ExtResource("a_gl")
 world_length = 0.65
-world_rotation_degrees = Vector3(0, 180, 0)
 
 [resource]
 script = ExtResource("1_data")

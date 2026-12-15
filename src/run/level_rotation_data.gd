@@ -14,6 +14,10 @@ extends Resource
 @export var travel_fade_in_seconds: float = 0.5
 ## Seconds after a level loads before its first wave starts.
 @export var first_wave_delay: float = 1.5
+## One map, no exit, no travel, waves never stop (brief "One map, endless waves"; story 062). Only the first level is played:
+## the spawner runs with no wave limit, a cleared wave never opens an exit, and waves_per_visit and the travel fades are unused.
+## False = the rotation through level_ids (data/levels/levels_classic.tres).
+@export var endless: bool = false
 
 
 ## Index of a level id, or -1.

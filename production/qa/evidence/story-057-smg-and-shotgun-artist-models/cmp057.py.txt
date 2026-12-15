@@ -1,0 +1,13 @@
+# Scratch (story 057): before|after rows. Usage: cmp057.py out x0,y0,x1,y1 scale dirA dirB frame [frame...] (frame may be fa/fb)
+import sys
+from PIL import Image, ImageDraw
+out, box, sc, A, B = sys.argv[1], tuple(int(v) for v in sys.argv[2].split(',')), float(sys.argv[3]), sys.argv[4], sys.argv[5]
+fr = sys.argv[6:]; w, h = int((box[2]-box[0])*sc), int((box[3]-box[1])*sc)
+sheet = Image.new('RGB', (w*2+6, h*len(fr)), 'white')
+for i, f in enumerate(fr):
+    fa, fb = (f.split('/') + [f])[:2]
+    for j, (d, n) in enumerate(((A, fa), (B, fb))):
+        im = Image.open('%s/f%08d.png' % (d, int(n))).convert('RGB').crop(box).resize((w, h))
+        ImageDraw.Draw(im).text((4, 2), ('before ' if j == 0 else 'after ') + 'f' + n, fill=(255, 0, 255))
+        sheet.paste(im, (j*(w+6), i*h))
+sheet.save(out)

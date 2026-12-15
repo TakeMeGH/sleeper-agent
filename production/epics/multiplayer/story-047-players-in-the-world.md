@@ -86,6 +86,7 @@
 
 ## Dependencies
 
+- Levels (story 062): clients must now load the carpark as the single endless map (`assets/data/levels/levels.tres`, `endless`), not the canteen and plaza; there is no exit and no travel.
 - Depends on: `story-045-menu-and-network-session.md` (same folder); `../last-dose/story-020-enemy-models-and-animations.md` (the rig)
 
 ## Decisions this story needs (confirmed by Abdul 2026-12-13: "keep all")

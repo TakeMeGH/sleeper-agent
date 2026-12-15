@@ -2,43 +2,7 @@
 
 [ext_resource type="Script" path="res://src/weapons/grenade.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/third_party/kenney_particle_pack/smoke_01.png" id="2_smoke"]
-
-[sub_resource type="StandardMaterial3D" id="Mat_shell"]
-albedo_color = Color(0.24, 0.27, 0.14, 1)
-metallic = 0.3
-roughness = 0.6
-
-[sub_resource type="StandardMaterial3D" id="Mat_nose"]
-albedo_color = Color(0.62, 0.5, 0.22, 1)
-metallic = 0.7
-roughness = 0.35
-
-[sub_resource type="StandardMaterial3D" id="Mat_band"]
-shading_mode = 0
-albedo_color = Color(1, 0.25, 0.1, 1)
-
-[sub_resource type="CylinderMesh" id="Mesh_shell"]
-material = SubResource("Mat_shell")
-top_radius = 0.024
-bottom_radius = 0.024
-height = 0.07
-radial_segments = 12
-rings = 1
-
-[sub_resource type="SphereMesh" id="Mesh_nose"]
-material = SubResource("Mat_nose")
-radius = 0.024
-height = 0.048
-radial_segments = 12
-rings = 6
-
-[sub_resource type="CylinderMesh" id="Mesh_band"]
-material = SubResource("Mat_band")
-top_radius = 0.0255
-bottom_radius = 0.0255
-height = 0.01
-radial_segments = 12
-rings = 1
+[ext_resource type="PackedScene" path="res://assets/art/weapons/Grenade_Launcher_grenade.glb" id="3_grenade_glb"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_trail"]
 transparency = 1
@@ -82,21 +46,10 @@ launch_puff = NodePath("LaunchPuff")
 
 [node name="Body" type="Node3D" parent="."]
 
-[node name="Shell" type="MeshInstance3D" parent="Body"]
-rotation = Vector3(1.5708, 0, 0)
-cast_shadow = 0
-mesh = SubResource("Mesh_shell")
-
-[node name="Nose" type="MeshInstance3D" parent="Body"]
-position = Vector3(0, 0, -0.035)
-cast_shadow = 0
-mesh = SubResource("Mesh_nose")
-
-[node name="Band" type="MeshInstance3D" parent="Body"]
-position = Vector3(0, 0, 0.022)
-rotation = Vector3(1.5708, 0, 0)
-cast_shadow = 0
-mesh = SubResource("Mesh_band")
+[node name="Model" parent="Body" instance=ExtResource("3_grenade_glb")]
+position = Vector3(0, 0, 0.00363)
+rotation = Vector3(-1.5708, 0, 0)
+scale = Vector3(0.5, 0.5, 0.5)
 
 [node name="BlinkLight" type="OmniLight3D" parent="Body"]
 position = Vector3(0, 0, 0.03)

@@ -3,7 +3,7 @@
 
 [ext_resource type="Script" path="res://src/ai/enemy_data.gd" id="1_ed"]
 [ext_resource type="Script" path="res://src/ai/ranged_gun_data.gd" id="2_gd"]
-[ext_resource type="PackedScene" path="res://assets/art/weapons/enemy_shotgun.fbx" id="3_prop"]
+[ext_resource type="PackedScene" path="res://src/weapons/held/enemy_shotgun.tscn" id="10_prop"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/shotgun.wav" id="4_snd"]
 
 [sub_resource type="Resource" id="Gun_shotgun"]
@@ -17,13 +17,14 @@ burst_shots = 1
 burst_interval_seconds = 0.1
 burst_pause_seconds = 1.0
 preferred_distance = 6.0
-prop_scene = ExtResource("3_prop")
+prop_scene = ExtResource("10_prop")
 prop_position = Vector3(0.3, 1.05, -0.45)
 prop_scale = 1.0
 prop_color = Color(0.35, 0.12, 0.08, 1)
 prop_box_size = Vector3(0.14, 0.18, 0.8)
 hand_position = Vector3(0.003089, 0.030665, 0.008673)
 hand_rotation_degrees = Vector3(6.7693, -4.4593, -101.1953)
+hand_scale = 1.0
 shot_sound = ExtResource("4_snd")
 shot_volume_db = 3.0
 shot_pitch = 0.85

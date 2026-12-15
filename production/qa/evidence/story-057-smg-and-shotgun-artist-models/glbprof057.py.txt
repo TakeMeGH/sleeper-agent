@@ -1,0 +1,38 @@
+# Scratch (story 057): side profile of a GLB in gun-pivot space (fix 0,180,0; scale s; offset y,z), cut by planes of constant z,
+# with the texture colour on the bottom and top surface. Also the model's area-weighted mean albedo.
+import sys, json, struct, io
+from PIL import Image
+p, s, oy, oz, step = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5])
+b = open(p, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20+jl]); bin0 = b[20+jl+8:]
+def acc(i):
+    a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]; f = {5126: 'f', 5123: 'H', 5125: 'I', 5121: 'B'}[a['componentType']]
+    sz = struct.calcsize(f); st = v.get('byteStride', sz * n)
+    return [struct.unpack_from('<' + f * n, bin0, off + k * st) for k in range(a['count'])]
+pr = j['meshes'][0]['primitives'][0]; P = acc(pr['attributes']['POSITION']); U = acc(pr['attributes']['TEXCOORD_0']); I = [x[0] for x in acc(pr['indices'])]
+iv = j['bufferViews'][j['images'][0]['bufferView']]; tex = Image.open(io.BytesIO(bin0[iv.get('byteOffset', 0):iv.get('byteOffset', 0) + iv['byteLength']])).convert('RGB')
+W, H = tex.size
+def col(uv): return tex.getpixel((min(W-1, int(uv[0] % 1 * W)), min(H-1, int(uv[1] % 1 * H))))
+# pivot: fix (0,180,0) maps (x,y,z) -> (-x,y,-z); then scale and offset
+tris = [(I[k], I[k+1], I[k+2]) for k in range(0, len(I), 3)]
+zs = [q[2] for q in P]; z = min(zs)
+rows = []
+while z <= max(zs):
+    pts = []
+    for t in tris:
+        for a, c in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            za, zc = P[a][2], P[c][2]
+            if (za - z) * (zc - z) < 0:
+                f = (z - za) / (zc - za); y = P[a][1] + f * (P[c][1] - P[a][1]); x = P[a][0] + f * (P[c][0] - P[a][0])
+                uv = (U[a][0] + f * (U[c][0] - U[a][0]), U[a][1] + f * (U[c][1] - U[a][1])); pts.append((y, x, col(uv)))
+    if pts:
+        lo = min(pts); hi = max(pts); xs = [q[1] for q in pts]
+        rows.append('  pivot z %+.3f  y %+.3f..%+.3f  x %+.3f..%+.3f  bottom rgb%s top rgb%s' % (-z * s + oz, lo[0] * s + oy, hi[0] * s + oy, -max(xs) * s, -min(xs) * s, lo[2], hi[2]))
+    z += step
+print('==', p, 'scale', s, 'off y', oy, 'z', oz); print('\n'.join(rows))
+tw = [0, 0, 0]; ta = 0
+for t in tris:
+    A, B, C = (P[k] for k in t); u = [B[i] - A[i] for i in range(3)]; v = [C[i] - A[i] for i in range(3)]
+    area = 0.5 * sum(q * q for q in (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])) ** 0.5
+    c = col(tuple(sum(U[k][i] for k in t) / 3 for i in range(2))); tw = [tw[i] + c[i] * area for i in range(3)]; ta += area
+print('  area-weighted texture mean rgb', tuple(round(q / ta) for q in tw), 'texture size', tex.size)

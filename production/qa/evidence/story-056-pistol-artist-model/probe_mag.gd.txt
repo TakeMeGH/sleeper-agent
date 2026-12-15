@@ -1,0 +1,35 @@
+extends SceneTree
+# Scratch probe (not project code): where the magazine stand-in sits in gun-pivot space at each reload key, vs the new grip.
+func _init() -> void:
+	var data: Resource = load("res://assets/data/viewmodel/viewmodel.tres")
+	var gun: Resource = null
+	for g: Resource in data.guns:
+		if g.gun_id == &"pistol":
+			gun = g
+	print("Prop enum: ", ViewmodelHandKey.Prop.keys())
+	# new model's grip vertices (y below the trigger guard), in pivot space with the current mount
+	var scene: PackedScene = gun.model
+	var model: Node3D = scene.instantiate() as Node3D
+	var mount: Transform3D = Transform3D(Basis.from_euler(Vector3(deg_to_rad(gun.model_rotation_degrees.x), deg_to_rad(gun.model_rotation_degrees.y), deg_to_rad(gun.model_rotation_degrees.z))) * Basis.from_scale(Vector3.ONE * gun.model_scale), gun.model_offset)
+	var fix: Transform3D = Transform3D(Basis.from_euler(Vector3(deg_to_rad(gun.model_fix_degrees.x), deg_to_rad(gun.model_fix_degrees.y), deg_to_rad(gun.model_fix_degrees.z))), Vector3.ZERO)
+	var mn: Vector3 = Vector3(1e9, 1e9, 1e9)
+	var mx: Vector3 = Vector3(-1e9, -1e9, -1e9)
+	var n: Node = model
+	var stack: Array[Node] = [model]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			for v: Vector3 in (cur as MeshInstance3D).mesh.get_faces():
+				var p: Vector3 = mount * fix * ((cur as MeshInstance3D).transform * v)
+				if p.y < -0.02:
+					mn = mn.min(p); mx = mx.max(p)
+		for c: Node in cur.get_children():
+			stack.append(c)
+	print("new grip below y=-0.02 (pivot space): min ", mn, " max ", mx)
+	var size: Vector3 = gun.magazine_size
+	for key: ViewmodelHandKey in gun.reload_keys:
+		var b: Basis = Basis.from_euler(Vector3(deg_to_rad(key.rotation_degrees.x), deg_to_rad(key.rotation_degrees.y), deg_to_rad(key.rotation_degrees.z))) * Basis.from_euler(Vector3(deg_to_rad(gun.magazine_rotation_degrees.x), deg_to_rad(gun.magazine_rotation_degrees.y), deg_to_rad(gun.magazine_rotation_degrees.z)))
+		var center: Vector3 = key.position + Basis.from_euler(Vector3(deg_to_rad(key.rotation_degrees.x), deg_to_rad(key.rotation_degrees.y), deg_to_rad(key.rotation_degrees.z))) * gun.magazine_offset
+		var half: Vector3 = Vector3(absf(b.x.x) * size.x + absf(b.y.x) * size.y + absf(b.z.x) * size.z, absf(b.x.y) * size.x + absf(b.y.y) * size.y + absf(b.z.y) * size.z, absf(b.x.z) * size.x + absf(b.y.z) * size.y + absf(b.z.z) * size.z) * 0.5
+		print("t=", key.time, " prop=", key.prop, " wrist=", key.position, " mag centre=", snappedf(center.x, 0.001), ",", snappedf(center.y, 0.001), ",", snappedf(center.z, 0.001), " aabb half=", half)
+	quit()

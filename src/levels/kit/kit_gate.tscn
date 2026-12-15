@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/levels/buy_gate.tscn" id="1_gate"]
+[ext_resource type="Script" path="res://src/levels/kit/kit_look.gd" id="2_look"]
+
+[node name="KitGate" node_paths=PackedStringArray("light") instance=ExtResource("1_gate")]
+gate_size = Vector3(3, 3, 0.3)
+light = NodePath("Light")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0.6)
+light_color = Color(1, 0.12, 0.05, 1)
+light_energy = 3.0
+omni_range = 4.5
+
+[node name="KitLook" type="Node3D" parent="."]
+script = ExtResource("2_look")
+title = "GATE"
+detail_property = &"door_id"
+color = Color(1, 0.5, 0.1, 1)
+size_property = &"gate_size"
+arrow = Vector3(0, 0, 1)
+label_height = 3.6
+label_pixel_size = 0.03

@@ -1,0 +1,16 @@
+import sys, re
+# usage: setpistol.py key=value ...   (rewrites lines inside the Gun_pistol block of viewmodel.tres)
+p = 'assets/data/viewmodel/viewmodel.tres'
+lines = open(p, encoding='utf-8', newline='').read().split('\n')
+start = next(i for i, l in enumerate(lines) if l.startswith('[sub_resource type="Resource" id="Gun_pistol"]'))
+end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith('['))
+for arg in sys.argv[1:]:
+    k, v = arg.split('=', 1)
+    for i in range(start, end):
+        if lines[i].startswith(k + ' = '):
+            lines[i] = k + ' = ' + v
+            break
+    else:
+        print('KEY NOT FOUND', k); sys.exit(1)
+open(p, 'w', encoding='utf-8', newline='').write('\n'.join(lines))
+print('ok', sys.argv[1:])

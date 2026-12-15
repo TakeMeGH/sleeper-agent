@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/kit/kit_spawn_point.gd" id="1_point"]
+[ext_resource type="Resource" path="res://assets/data/levels/spawn_door.tres" id="2_data"]
+[ext_resource type="PackedScene" path="res://src/levels/spawn_doorway.tscn" id="3_doorway"]
+[ext_resource type="Script" path="res://src/levels/kit/kit_look.gd" id="4_look"]
+
+[node name="KitSpawnPoint" type="Marker3D" node_paths=PackedStringArray("doorway") groups=["level_area_spawn_point"]]
+script = ExtResource("1_point")
+door_data = ExtResource("2_data")
+doorway = NodePath("Doorway")
+
+[node name="Doorway" parent="." instance=ExtResource("3_doorway")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.61)
+data = ExtResource("2_data")
+
+[node name="KitLook" type="Node3D" parent="."]
+script = ExtResource("4_look")
+title = "SPAWN"
+color = Color(1, 0.15, 0.12, 1)
+box_size = Vector3(0.9, 0.05, 0.9)
+arrow = Vector3(0, 0, 1)
+label_height = 1.2
+label_pixel_size = 0.025

@@ -1,0 +1,971 @@
+extends SceneTree
+## Story 061 part B probe: the carpark (src/levels/carpark.tscn) through its own test scene, real doors, real spawns.
+## Cut from story 043's probe (production/qa/evidence/story-043-enemy-falls-through-plaza-floor/script_p043.gd.txt) to
+## one level, with reach, stuck, firing-spot and station checks added.
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p061.gd                     (all, 2 rounds, 10 s walk)
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p061.gd -- all 2 10.0       (mode, rounds, walk seconds)
+##   modes: all | static (a-c only) | spawns (a-d) | waves (a-c, e)
+## a) geometry: every spawn point (group spawn_point), every firing spot (group firing_spot) and DoorAreaA's markers:
+##    gap to the navigation mesh (map_get_closest_point), the collider a ray from 1 m above finds under it, nav-covered
+##    spots within HOLE_RADIUS with no floor, the floor under each jitter spot of a group; the lowest floor (navmesh min y)
+##    and every navmesh polygon whose centre has no world collider within 0.75 m under it.
+## b) firing spots: for each spot, the nav path from every spawn point to the spot's goal (its nearest navmesh point when
+##    within the ranged data's spot_snap_max_distance, as RangedEnemy._spot_goal) must end within SPOT_FLAT m of the spot
+##    flat and SPOT_DY m vertically (the markers stand 1 m up).
+## c) stations: the nav path end gap from the player start to the spot part A used each station from, to every side of
+##    each station, and to/from the slot machine's front (local -Z), where part A found a drop.
+## d) spawns: per enemy type, `rounds` rounds. A round opens every door (SpawnDoor.open()), waits the burst lead, spawns a
+##    group of GROUP_SIZE at every point through WaveSpawner.spawn_enemy (members on the spawner's jitter ring,
+##    group_spawn_interval apart), calls close_when_clear() on each door, lets them walk `walk` seconds with the player at
+##    the level's start (heart frozen), logs each enemy, kills them and waits for every door to close.
+## e) real waves: the carpark test scene's own waves, WAVES of them; every enemy logged when the probe kills it (KILL_AGE).
+## An enemy "fell" when it went below the level's lowest floor - FALL_MARGIN, or dropped more than FALL_MARGIN in one
+## stretch off the floor (free fall), or stood more than FALL_MARGIN under the navmesh right above it (flat < 1 m) for
+## UNDER_FRAMES frames in a row outside a navigation link while below its spawn height - FALL_MARGIN.
+## "Outside" = its end is more than OUTSIDE_GAP from the navmesh. "Jumps" = moves of more than JUMP_STEP in one frame.
+## "Reached" = it ended within REACH_NEAR m of the player, or the nav path from where it ended to the player ends within
+## PATH_NEAR m of the player. "Stuck" = alive, moved less than STUCK_MOVE m (largest distance of any sample in the last
+## STUCK_WINDOW s from its end) while more than REACH_NEAR m from the player and in a walking state (WALKING).
+## Story 043's fall net: every enemy's get_fall_rescue_count() is logged and must be 0 (no false rescue).
+## Lines: PROBE PASS|FAIL|INFO ..., PROBE TOTAL.
+
+const GAME: String = "res://src/run/game_carpark.tscn"
+const LEVEL_ID: StringName = &"carpark"
+const TYPES: Array[StringName] = [&"melee", &"ranged_pistol", &"ranged_shotgun", &"ranged_smg", &"boss"]
+const STATIONS: Array[String] = ["AmmoCrate", "VendingMachine", "WeaponBox", "BuyDoor"]
+const GROUP_SIZE: int = 3
+const FALL_MARGIN: float = 1.0
+const OUTSIDE_GAP: float = 1.5
+const UNDER_FRAMES: int = 6
+const JUMP_STEP: float = 3.0
+const KILL_AGE: float = 9.0
+const HOLE_RADIUS: float = 2.0
+const HOLE_STEP: float = 0.25
+const REACH_NEAR: float = 3.0
+const PATH_NEAR: float = 1.0
+const STUCK_WINDOW: float = 4.0
+const STUCK_MOVE: float = 1.0
+const CROWD_RADIUS: float = 2.0
+const SAMPLE_EVERY: int = 10
+const SPOT_FLAT: float = 1.0
+const SPOT_DY: float = 1.5
+const STATION_NEAR: float = 1.0
+const POINT_NAV_GAP: float = 1.0
+const WAVES: int = 2
+const WAVE_GAME_SECONDS: float = 300.0
+const WAVE_REAL_MS: int = 300000
+const WALKING: Array[StringName] = [&"idle", &"chase", &"move_to_spot", &"orbit"]
+const SIDES: Array[Vector3] = [Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(1, 0, 0)]
+const SIDE_NAMES: Array[String] = ["front(-Z)", "back(+Z)", "left(-X)", "right(+X)"]
+
+var _checks: int = 0
+var _passes: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _frame: int = 0
+var _rounds: int = 2
+var _walk: float = 10.0
+var _tracks: Array[Dictionary] = []
+var _live: Array[Dictionary] = []
+var _lowest_y: float = -INF
+## Spawn points {name, pos, door, floor}, firing spots {name, pos, floor}, DoorArea markers {name, pos, door, floor}.
+var _points: Array[Dictionary] = []
+var _spots: Array[Dictionary] = []
+var _extra: Array[Dictionary] = []
+var _points_level: LevelBase
+var _wave_mode: bool = false
+var _picks: int = 0
+var _t0: int = 0
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	_t0 = Time.get_ticks_msec()
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var mode: String = args[0] if args.size() > 0 else "all"
+	if args.size() > 1:
+		_rounds = int(args[1])
+	if args.size() > 2:
+		_walk = float(args[2])
+	_info("p061 mode %s: %s, %d rounds x %d per group per point per type, walk %.1f s; types %s" % [
+		mode, GAME, _rounds, GROUP_SIZE, _walk, str(TYPES)])
+	await _fresh()
+	_collect_points()
+	_geometry()
+	_firing_spots()
+	_stations()
+	if mode == "all" or mode == "spawns":
+		for type: StringName in TYPES:
+			for r: int in _rounds:
+				await _round(type, r)
+		_summaries(false)
+		_info("spawn part done (%s)" % _clock())
+	if mode == "all" or mode == "waves":
+		await _real_waves()
+	if mode != "static":
+		_jumps_check()
+	_info("p061 done (%s)" % _clock())
+	if is_instance_valid(_game):
+		_game.queue_free()
+	await process_frame
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if ok:
+		_passes += 1
+	else:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _clock() -> String:
+	return "game %.1f s, real %.1f s" % [float(_frame) / 60.0, float(Time.get_ticks_msec() - _t0) / 1000.0]
+
+
+func _v(v: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [v.x, v.y, v.z]
+
+
+func _jumps_check() -> void:
+	var jumps: int = 0
+	var rescues: int = 0
+	var jumpers: PackedStringArray = PackedStringArray()
+	for t: Dictionary in _tracks:
+		jumps += int(t["jumps"])
+		rescues += int(t["rescues"])
+		if int(t["jumps"]) > int(t["rescues"]):
+			jumpers.append("%s %s #%d" % [t["point"], t["type"], int(t["run"])])
+	_check("R.jumps", "no enemy moved more than %.0f m in one frame except when the fall net put it back" % JUMP_STEP,
+		jumpers.is_empty(), "%d enemies logged, %d jumps, %d rescues; jumps without a rescue: %s" % [
+		_tracks.size(), jumps, rescues, str(jumpers)])
+
+
+# ================================================================================================ boot
+
+## Fresh game at the carpark, waves stopped, heart frozen.
+func _fresh() -> void:
+	if is_instance_valid(_game):
+		_game.queue_free()
+		await _step(3)
+	await _boot()
+	await _step(10)
+	_game.spawner.stop()
+	await _step(5)
+
+
+func _boot() -> void:
+	await process_frame
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", LEVEL_ID)
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.heart.set_frozen(true)
+	_info("booted %s: level %s ready=%s after %d frames" % [GAME, g.get_current_level_id(), g.is_level_ready(), waited])
+
+
+func _map() -> RID:
+	if not is_instance_valid(_game) or _game.get_level() == null:
+		return RID()
+	return _game.get_level().get_world_3d().navigation_map
+
+
+func _space() -> PhysicsDirectSpaceState3D:
+	return _game.get_level().get_world_3d().direct_space_state
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	return _space().intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+
+
+## Height of the world floor under a point (ray from 1 m above to 3 m below), NAN when none.
+func _floor_y(pos: Vector3) -> float:
+	var hit: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 3.0)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else NAN
+
+
+func _collider_name(hit: Dictionary) -> String:
+	if hit.is_empty():
+		return "none"
+	var node: Node = hit["collider"] as Node
+	if node == null:
+		return str(hit["collider"])
+	var parent: Node = node.get_parent()
+	return "%s/%s" % [parent.name if parent != null else "", node.name]
+
+
+func _floor_text(pos: Vector3) -> String:
+	var hit: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 3.0)
+	if hit.is_empty():
+		return "floor none within 3 m"
+	return "floor %s y %.2f" % [_collider_name(hit), (hit["position"] as Vector3).y]
+
+
+## Nav path from `from` to `to` (both snapped to the map), measured against `target`.
+func _path(map: RID, from: Vector3, to: Vector3, target: Vector3) -> Dictionary:
+	var a: Vector3 = NavigationServer3D.map_get_closest_point(map, from)
+	var b: Vector3 = NavigationServer3D.map_get_closest_point(map, to)
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, a, b, true)
+	var length: float = 0.0
+	for i: int in range(1, path.size()):
+		length += path[i - 1].distance_to(path[i])
+	var r: Dictionary = {"n": path.size(), "length": length, "from_snap": a.distance_to(from), "to_snap": b.distance_to(to),
+		"end": Vector3.ZERO, "gap": INF, "dist": INF, "flat": INF, "dy": 0.0}
+	if not path.is_empty():
+		var end: Vector3 = path[path.size() - 1]
+		r["end"] = end
+		r["gap"] = end.distance_to(b)
+		r["dist"] = end.distance_to(target)
+		r["flat"] = Vector2(end.x - target.x, end.z - target.z).length()
+		r["dy"] = end.y - target.y
+	return r
+
+
+func _path_text(r: Dictionary) -> String:
+	return "path %d pts %.1f m, end %s, end gap (to the target's nearest navmesh point) %.2f m, end to target %.2f m (flat %.2f, dy %+.2f), snap from %.2f to %.2f" % [
+		int(r["n"]), float(r["length"]), _v(r["end"]), float(r["gap"]), float(r["dist"]), float(r["flat"]), float(r["dy"]),
+		float(r["from_snap"]), float(r["to_snap"])]
+
+
+func _collect_points() -> void:
+	_points.clear()
+	_spots.clear()
+	_extra.clear()
+	var level: LevelBase = _game.get_level()
+	_points_level = level
+	for node: Node in get_nodes_in_group(WaveSpawner.GROUP_SPAWN):
+		if not level.is_ancestor_of(node):
+			continue
+		var marker: Node3D = node as Node3D
+		_points.append({"name": String(marker.name), "pos": marker.global_position,
+			"door": SpawnDoor.find_for_point(self, marker)})
+	for node: Node in get_nodes_in_group(RangedEnemy.GROUP_SPOT):
+		if not level.is_ancestor_of(node):
+			continue
+		_spots.append({"name": String(node.name), "pos": (node as Node3D).global_position, "door": null})
+	for buy: BuyDoor in level.get_doors():
+		var area: DoorArea = buy.get_parent() as DoorArea
+		if area == null:
+			continue
+		for marker: Node3D in area.get_spawn_points():
+			_extra.append({"name": "%s/%s" % [area.name, marker.name], "pos": marker.global_position, "door": null})
+	var by_name: Callable = func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"])
+	_points.sort_custom(by_name)
+	_spots.sort_custom(by_name)
+	_extra.sort_custom(by_name)
+	for list: Array[Dictionary] in [_points, _spots, _extra]:
+		for pt: Dictionary in list:
+			pt["floor"] = _floor_y(pt["pos"] as Vector3)
+
+
+# ================================================================================================ a) geometry
+
+func _geometry() -> void:
+	var level: LevelBase = _game.get_level()
+	var map: RID = _map()
+	var mesh: NavigationMesh = level.nav_region.navigation_mesh
+	var xf: Transform3D = level.nav_region.global_transform
+	var verts: PackedVector3Array = mesh.get_vertices()
+	var low: float = INF
+	var low_at: Vector3 = Vector3.ZERO
+	for v: Vector3 in verts:
+		var w: Vector3 = xf * v
+		if w.y < low:
+			low = w.y
+			low_at = w
+	_lowest_y = low
+	var holes: int = 0
+	var hole_list: PackedStringArray = PackedStringArray()
+	for i: int in mesh.get_polygon_count():
+		var poly: PackedInt32Array = mesh.get_polygon(i)
+		var c: Vector3 = Vector3.ZERO
+		for index: int in poly:
+			c += xf * verts[index]
+		c /= float(poly.size())
+		if _ray(c + Vector3.UP * 0.5, c + Vector3.DOWN * 0.75).is_empty():
+			holes += 1
+			if hole_list.size() < 400:
+				var deep: Dictionary = _ray(c + Vector3.UP * 0.5, c + Vector3.DOWN * 60.0)
+				hole_list.append("#%d %s (deep floor %s)" % [i, _v(c),
+					"%s y %.2f" % [_collider_name(deep), (deep["position"] as Vector3).y] if not deep.is_empty() else "none"])
+	_info("level %s: %d spawn points %s; %d firing spots %s; DoorArea markers %s; navmesh %d polygons, %d vertices; lowest floor (navmesh min y) %.3f at %s; LevelBase.get_lowest_floor_y %.3f" % [
+		LEVEL_ID, _points.size(), str(_points.map(func(p: Dictionary) -> String: return String(p["name"]))),
+		_spots.size(), str(_spots.map(func(p: Dictionary) -> String: return String(p["name"]))),
+		str(_extra.map(func(p: Dictionary) -> String: return String(p["name"]))),
+		mesh.get_polygon_count(), verts.size(), low, _v(low_at), level.get_lowest_floor_y()])
+	for line: String in hole_list:
+		_info("hole polygon %s" % line)
+	_check("G.holes", "every navmesh polygon has a world collider within 0.75 m under its centre",
+		holes == 0, "%d of %d polygons with no collider under the centre (listed above as 'hole polygon')" % [holes, mesh.get_polygon_count()])
+	for pt: Dictionary in _points:
+		_geom_point(map, pt, "spawn", true)
+	for pt: Dictionary in _spots:
+		_geom_point(map, pt, "spot", true)
+	for pt: Dictionary in _extra:
+		_geom_point(map, pt, "doorarea", false)
+	_components(map)
+
+
+## Colliders (layer 1) overlapping a sphere.
+func _solid_at(at: Vector3, radius: float) -> PackedStringArray:
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = radius
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), at)
+	q.collision_mask = 1
+	var names: PackedStringArray = PackedStringArray()
+	for hit: Dictionary in _space().intersect_shape(q, 4):
+		names.append(_collider_name(hit))
+	return names
+
+
+func _vkey(v: Vector3) -> String:
+	return "%d,%d,%d" % [roundi(v.x * 100.0), roundi(v.y * 100.0), roundi(v.z * 100.0)]
+
+
+func _uf_find(p: Array[int], i: int) -> int:
+	while p[i] != i:
+		p[i] = p[p[i]]
+		i = p[i]
+	return i
+
+
+## Diagnostic: the baked navmesh's connected pieces (polygons joined by a shared edge), what stands on each, the
+## narrowest gap between the larger pieces and what a ray across it hits; plus the map's regions and links (a link
+## can join pieces, so the path checks, not this, decide reach).
+func _components(map: RID) -> void:
+	var level: LevelBase = _game.get_level()
+	var mesh: NavigationMesh = level.nav_region.navigation_mesh
+	var xf: Transform3D = level.nav_region.global_transform
+	var wv: PackedVector3Array = PackedVector3Array()
+	for v: Vector3 in mesh.get_vertices():
+		wv.append(xf * v)
+	var n: int = mesh.get_polygon_count()
+	var parent: Array[int] = []
+	for i: int in n:
+		parent.append(i)
+	var edge_owner: Dictionary = {}
+	for i: int in n:
+		var poly: PackedInt32Array = mesh.get_polygon(i)
+		for j: int in poly.size():
+			var a: String = _vkey(wv[poly[j]])
+			var b: String = _vkey(wv[poly[(j + 1) % poly.size()]])
+			var key: String = a + "|" + b if a < b else b + "|" + a
+			if edge_owner.has(key):
+				var ra: int = _uf_find(parent, i)
+				var rb: int = _uf_find(parent, int(edge_owner[key]))
+				if ra != rb:
+					parent[ra] = rb
+			else:
+				edge_owner[key] = i
+	var comps: Dictionary = {}
+	for i: int in n:
+		var r: int = _uf_find(parent, i)
+		if not comps.has(r):
+			comps[r] = []
+		(comps[r] as Array).append(i)
+	var roots: Array = comps.keys()
+	roots.sort_custom(func(a: int, b: int) -> bool: return (comps[a] as Array).size() > (comps[b] as Array).size())
+	var label_of: Dictionary = {}
+	for k: int in roots.size():
+		label_of[roots[k]] = "C%d" % k
+	# What stands on each piece: the polygon holding each named point's nearest navmesh point.
+	var named: Array = [["PlayerStart", level.get_player_start_transform().origin]]
+	for pt: Dictionary in _points + _spots + _extra:
+		named.append([String(pt["name"]), pt["pos"]])
+	for cls: String in STATIONS:
+		for node: Node in level.find_children("*", cls, true, false):
+			named.append([cls + "(use spot)", _use_spot(node as Node3D, cls)])
+	var on: Dictionary = {}
+	for item: Array in named:
+		var p: Vector3 = NavigationServer3D.map_get_closest_point(map, item[1] as Vector3)
+		var poly_i: int = _poly_at(mesh, wv, p)
+		var lab: String = String(label_of[_uf_find(parent, poly_i)]) if poly_i >= 0 else "?"
+		if not on.has(lab):
+			on[lab] = []
+		(on[lab] as Array).append(String(item[0]))
+	_info("navmesh pieces (polygons joined by shared edges): %d; regions on the map %d; links on the map %d" % [
+		roots.size(), NavigationServer3D.map_get_regions(map).size(), NavigationServer3D.map_get_links(map).size()])
+	for link: RID in NavigationServer3D.map_get_links(map):
+		_info("nav link %s -> %s" % [_v(NavigationServer3D.link_get_start_position(link)), _v(NavigationServer3D.link_get_end_position(link))])
+	var boxes: Dictionary = {}
+	for k: int in roots.size():
+		var list: Array = comps[roots[k]]
+		var box: AABB = AABB(wv[mesh.get_polygon(int(list[0]))[0]], Vector3.ZERO)
+		for pi: int in list:
+			for vi: int in mesh.get_polygon(pi):
+				box = box.expand(wv[vi])
+		boxes[k] = box
+		_info("navmesh piece C%d: %d polygons, x %.1f..%.1f, y %.2f..%.2f, z %.1f..%.1f; holds: %s" % [k, list.size(),
+			box.position.x, box.end.x, box.position.y, box.end.y, box.position.z, box.end.z,
+			", ".join(PackedStringArray(on.get("C%d" % k, [])))])
+	_info("named points on no navmesh polygon: %s" % str(on.get("?", [])))
+	# Narrowest gap between each pair of the larger pieces.
+	var big: int = 0
+	for k: int in roots.size():
+		if (comps[roots[k]] as Array).size() >= 3:
+			big = k + 1
+	big = mini(big, 8)
+	var vsets: Array = []
+	for k: int in big:
+		var seen: Dictionary = {}
+		for pi: int in comps[roots[k]]:
+			for vi: int in mesh.get_polygon(pi):
+				seen[vi] = true
+		vsets.append(seen.keys())
+	for a: int in big:
+		for b: int in range(a + 1, big):
+			var best: float = INF
+			var pa: Vector3 = Vector3.ZERO
+			var pb: Vector3 = Vector3.ZERO
+			for ia: int in vsets[a]:
+				for ib: int in vsets[b]:
+					var d: float = wv[ia].distance_to(wv[ib])
+					if d < best:
+						best = d
+						pa = wv[ia]
+						pb = wv[ib]
+			if best > 8.0:
+				continue
+			var low_hit: Dictionary = _ray(pa + Vector3.UP * 0.3, pb + Vector3.UP * 0.3)
+			var high_hit: Dictionary = _ray(pa + Vector3.UP * 1.0, pb + Vector3.UP * 1.0)
+			var mid: Vector3 = (pa + pb) * 0.5
+			_info("navmesh gap C%d-C%d: %.2f m between %s and %s (dy %+.2f); ray at +0.3 m hits %s%s; at +1.0 m hits %s%s; at the middle %s" % [
+				a, b, best, _v(pa), _v(pb), pb.y - pa.y, _collider_name(low_hit),
+				" at " + _v(low_hit["position"]) if not low_hit.is_empty() else "", _collider_name(high_hit),
+				" at " + _v(high_hit["position"]) if not high_hit.is_empty() else "", _floor_text(mid)])
+
+
+## The navmesh polygon holding a point on the mesh (xz inside, nearest in y), -1 when none.
+func _poly_at(mesh: NavigationMesh, wv: PackedVector3Array, p: Vector3) -> int:
+	var best: int = -1
+	var best_dy: float = INF
+	for i: int in mesh.get_polygon_count():
+		var poly: PackedInt32Array = mesh.get_polygon(i)
+		var pos: int = 0
+		var neg: int = 0
+		var cy: float = 0.0
+		for j: int in poly.size():
+			var a: Vector3 = wv[poly[j]]
+			var b: Vector3 = wv[poly[(j + 1) % poly.size()]]
+			var cross: float = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
+			if cross > 0.001:
+				pos += 1
+			elif cross < -0.001:
+				neg += 1
+			cy += a.y
+		if pos > 0 and neg > 0:
+			continue
+		var dy: float = absf(cy / float(poly.size()) - p.y)
+		if dy < best_dy and dy < 1.5:
+			best_dy = dy
+			best = i
+	return best
+
+
+func _geom_point(map: RID, pt: Dictionary, kind: String, checked: bool) -> void:
+	var pos: Vector3 = pt["pos"]
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(map, pos)
+	var flat: float = Vector2(near.x - pos.x, near.z - pos.z).length()
+	var hit: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 3.0)
+	var deep: Dictionary = _ray(pos + Vector3.UP, pos + Vector3.DOWN * 60.0)
+	var floor_y: float = (hit["position"] as Vector3).y if not hit.is_empty() else NAN
+	var holes_near: Dictionary = _holes_near(map, pos, pos.y if is_nan(floor_y) else floor_y)
+	var jitter: PackedStringArray = PackedStringArray()
+	var jitter_bad: int = 0
+	if kind != "spot":
+		for k: int in range(1, GROUP_SIZE):
+			var at: Vector3 = pos + WaveSpawner.jitter_offset(k, _game.spawner.spawn_jitter)
+			var jn: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+			var jf: Dictionary = _ray(at + Vector3.UP, at + Vector3.DOWN * 3.0)
+			# A 0.25 m sphere at 0.9 m (a point query reads "inside" for Jolt trimesh floors with a roof above).
+			var walls: PackedStringArray = _solid_at(at + Vector3.UP * 0.9, 0.25)
+			var in_wall: bool = not walls.is_empty()
+			if jf.is_empty() or in_wall or jn.distance_to(at) > POINT_NAV_GAP:
+				jitter_bad += 1
+			jitter.append("m%d %s floor %s %s nav_gap %.2f in_wall %s%s" % [k, _v(at), _collider_name(jf),
+				"y %.2f" % (jf["position"] as Vector3).y if not jf.is_empty() else "-", jn.distance_to(at), in_wall,
+				" " + str(walls) if in_wall else ""])
+	var door: SpawnDoor = pt["door"]
+	_info("geom %s %s at %s: snap_gap=%.2f (flat %.2f, dy %+.2f, nav point %s); floor under: %s at y=%s; deep ray: %s at y=%s; nav-covered spots within %.1f m: %d, of them with no floor within 0.6 m below: %d (first %s); door %s; jitter spots: %s" % [
+		kind, pt["name"], _v(pos), near.distance_to(pos), flat, near.y - pos.y, _v(near), _collider_name(hit),
+		"%.3f" % floor_y if not is_nan(floor_y) else "none", _collider_name(deep),
+		"%.3f" % (deep["position"] as Vector3).y if not deep.is_empty() else "none", HOLE_RADIUS,
+		int(holes_near["covered"]), int(holes_near["holes"]), holes_near["first"],
+		door.name if door != null else "none", "; ".join(jitter) if not jitter.is_empty() else "-"])
+	if not checked:
+		return
+	var near_ok: bool
+	if kind == "spot":
+		near_ok = flat <= SPOT_FLAT and absf(near.y - pos.y) <= SPOT_DY
+	else:
+		near_ok = near.distance_to(pos) <= POINT_NAV_GAP
+	_check("G.%s.%s" % [kind, pt["name"]], "%s %s has a floor collider under it, the navmesh within reach%s" % [
+		kind, pt["name"], ", and every jitter spot has floor, is not in a wall and is within %.1f m of the navmesh" % POINT_NAV_GAP if kind != "spot" else ""],
+		not is_nan(floor_y) and near_ok and jitter_bad == 0 and int(holes_near["holes"]) == 0,
+		"floor %s; nav gap %.2f (flat %.2f, dy %+.2f); bad jitter spots %d; holes within %.1f m %d" % [
+		"%.3f" % floor_y if not is_nan(floor_y) else "none", near.distance_to(pos), flat, near.y - pos.y, jitter_bad,
+		HOLE_RADIUS, int(holes_near["holes"])])
+
+
+func _holes_near(map: RID, pos: Vector3, floor_y: float) -> Dictionary:
+	var covered: int = 0
+	var holes: int = 0
+	var first: String = "-"
+	var steps: int = int(HOLE_RADIUS / HOLE_STEP)
+	for ix: int in range(-steps, steps + 1):
+		for iz: int in range(-steps, steps + 1):
+			var q: Vector3 = Vector3(pos.x + ix * HOLE_STEP, floor_y + 0.3, pos.z + iz * HOLE_STEP)
+			if Vector2(q.x - pos.x, q.z - pos.z).length() > HOLE_RADIUS:
+				continue
+			var near: Vector3 = NavigationServer3D.map_get_closest_point(map, q)
+			if Vector2(near.x - q.x, near.z - q.z).length() > 0.15 or absf(near.y - floor_y) > 0.6:
+				continue
+			covered += 1
+			if _ray(Vector3(q.x, near.y + 0.5, q.z), Vector3(q.x, near.y - 0.6, q.z)).is_empty():
+				holes += 1
+				if first == "-":
+					first = "(%.2f, %.2f, %.2f)" % [q.x, near.y, q.z]
+	return {"covered": covered, "holes": holes, "first": first}
+
+
+# ================================================================================================ b) firing spots
+
+func _firing_spots() -> void:
+	var map: RID = _map()
+	var snap: float = _game.spawner.data.get_enemy_data(&"ranged_pistol").spot_snap_max_distance
+	for spot: Dictionary in _spots:
+		var pos: Vector3 = spot["pos"]
+		var near: Vector3 = NavigationServer3D.map_get_closest_point(map, pos)
+		var snapped: bool = Vector2(near.x - pos.x, near.z - pos.z).length() <= snap
+		var goal: Vector3 = near if snapped else pos
+		var bad: PackedStringArray = PackedStringArray()
+		var worst: float = 0.0
+		for pt: Dictionary in _points:
+			var r: Dictionary = _path(map, pt["pos"] as Vector3, goal, pos)
+			var ok: bool = float(r["flat"]) <= SPOT_FLAT and absf(float(r["dy"])) <= SPOT_DY
+			worst = maxf(worst, float(r["flat"]))
+			_info("spot %s from %s: %s -> %s" % [spot["name"], pt["name"], _path_text(r), "ok" if ok else "SHORT"])
+			if not ok:
+				bad.append("%s (end %s, flat %.2f, dy %+.2f)" % [pt["name"], _v(r["end"]), float(r["flat"]), float(r["dy"])])
+		_check("F.%s" % spot["name"], "firing spot %s at %s: the nav path from every spawn point ends within %.1f m of it flat and %.1f m vertically" % [
+			spot["name"], _v(pos), SPOT_FLAT, SPOT_DY], bad.is_empty(),
+			"goal %s (%s; spot_snap_max_distance %.2f); largest flat end gap %.2f; short from: %s" % [
+			_v(goal), "its nearest navmesh point" if snapped else "the spot itself, the mesh is further than the snap", snap,
+			worst, str(bad)])
+
+
+# ================================================================================================ c) stations
+
+## The spot part A's check targeted each station from (s061.gd `_pick_spot`, check-headless.txt).
+func _use_spot(st: Node3D, cls: String) -> Vector3:
+	match cls:
+		"AmmoCrate":
+			return st.to_global(Vector3(0.0, 0.0, -1.3))
+		"VendingMachine":
+			return st.to_global(Vector3(-0.22, 0.0, -1.3))
+		"WeaponBox":
+			return st.to_global(Vector3(0.0, 0.0, 1.3))
+		"BuyDoor":
+			return st.global_position + st.global_basis.z * 2.0
+	return st.global_position
+
+
+func _stations() -> void:
+	var level: LevelBase = _game.get_level()
+	var map: RID = _map()
+	var start: Vector3 = level.get_player_start_transform().origin
+	_info("stations: player start %s, its nearest navmesh point %s" % [_v(start), _v(NavigationServer3D.map_get_closest_point(map, start))])
+	for cls: String in STATIONS:
+		var nodes: Array[Node] = level.find_children("*", cls, true, false)
+		if nodes.is_empty():
+			_check("T.%s" % cls, "the level has a %s" % cls, false, "none found")
+			continue
+		for node: Node in nodes:
+			var st: Node3D = node as Node3D
+			var use: Vector3 = _use_spot(st, cls)
+			var r: Dictionary = _path(map, start, use, use)
+			_check("T.%s" % cls, "%s %s at %s: the nav path from the player start ends within %.1f m of the spot part A used it from, %s (%s)" % [
+				cls, level.get_path_to(st), _v(st.global_position), STATION_NEAR, _v(use), _floor_text(use)],
+				float(r["gap"]) <= STATION_NEAR, _path_text(r))
+			var own: Dictionary = _path(map, start, st.global_position, st.global_position)
+			_info("station %s itself: %s" % [cls, _path_text(own)])
+			for i: int in SIDES.size():
+				for d: float in [1.3, 2.0]:
+					var spot: Vector3 = st.to_global(SIDES[i] * d)
+					spot.y = st.global_position.y
+					var rs: Dictionary = _path(map, start, spot, spot)
+					_info("station %s %s %.1f m at %s, %s: %s" % [cls, SIDE_NAMES[i], d, _v(spot), _floor_text(spot), _path_text(rs)])
+	# The slot machine's front (local -Z): part A found no floor 1.5 m out.
+	var boxes: Array[Node] = level.find_children("*", "WeaponBox", true, false)
+	if boxes.is_empty():
+		return
+	var box: Node3D = boxes[0] as Node3D
+	for d: float in [0.5, 0.8, 1.0, 1.2, 1.5, 2.0, 2.8]:
+		var at: Vector3 = box.to_global(Vector3(0.0, 0.0, -d))
+		var near: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+		var deep: Dictionary = _ray(at + Vector3.UP, at + Vector3.DOWN * 60.0)
+		_info("slot front %.1f m at %s: %s; deep ray %s; nearest navmesh point %s (%.2f m, flat %.2f)" % [d, _v(at), _floor_text(at),
+			"%s y %.2f" % [_collider_name(deep), (deep["position"] as Vector3).y] if not deep.is_empty() else "none",
+			_v(near), near.distance_to(at), Vector2(near.x - at.x, near.z - at.z).length()])
+	var front: Vector3 = box.to_global(Vector3(0.0, 0.0, -1.5))
+	var to_front: Dictionary = _path(map, start, front, front)
+	var from_front: Dictionary = _path(map, front, start, start)
+	_info("slot front 1.5 m %s from the player start: %s" % [_v(front), _path_text(to_front)])
+	_info("slot front 1.5 m %s to the player start: %s" % [_v(front), _path_text(from_front)])
+	_check("T.WeaponBox.front", "the slot machine's front (local -Z, 1.5 m out, %s) has floor under it and the nav path from the player start ends within %.1f m of it" % [
+		_v(front), STATION_NEAR], not is_nan(_floor_y(front)) and float(to_front["gap"]) <= STATION_NEAR and float(to_front["dist"]) <= STATION_NEAR + 0.5,
+		"%s; to it: %s; from it: %s" % [_floor_text(front), _path_text(to_front), _path_text(from_front)])
+
+
+# ================================================================================================ d) spawn rounds
+
+## One round: every spawn point (with its door) gets a group of GROUP_SIZE of one type.
+func _round(type: StringName, round_index: int) -> void:
+	_reset_player()
+	var data: EnemyData = _game.spawner.data.get_enemy_data(type)
+	var interval: int = _frames(_game.spawner.data.group_spawn_interval)
+	var lead: int = 0
+	for pt: Dictionary in _points:
+		var door: SpawnDoor = pt["door"]
+		if door != null:
+			door.open()
+			lead = maxi(lead, _frames(door.get_open_lead()))
+	await _step(lead)
+	var batch: Array[Dictionary] = []
+	for k: int in GROUP_SIZE:
+		for pt: Dictionary in _points:
+			var at: Vector3 = (pt["pos"] as Vector3) + WaveSpawner.jitter_offset(k, _game.spawner.spawn_jitter)
+			var e: EnemyBase = _game.spawner.spawn_enemy(data, at, 1)
+			batch.append(_track(e, String(pt["name"]), type, round_index * GROUP_SIZE + k + 1, at, float(pt["floor"])))
+		if k + 1 < GROUP_SIZE:
+			await _step(interval)
+	for pt: Dictionary in _points:
+		var door: SpawnDoor = pt["door"]
+		if door != null:
+			door.close_when_clear()
+	await _step(_frames(_walk))
+	_info("round %s #%d: player at %s (start %s), door lead %d frames, group interval %d frames (%s)" % [type, round_index,
+		_v(_game.player.global_position), _v(_game.get_level().get_player_start_transform().origin), lead, interval, _clock()])
+	for t: Dictionary in batch:
+		_finish(t)
+	await _step(3)
+	for t: Dictionary in batch:
+		if is_instance_valid(t["enemy"]):
+			(t["enemy"] as Node).queue_free()
+	for group: StringName in [DropPickup.GROUP_AMMO, DropPickup.GROUP_DOSE, DropPickup.GROUP_MAX_AMMO]:
+		for n: Node in get_nodes_in_group(group):
+			n.queue_free()
+	var waited: int = 0
+	while waited < 600 and not _all_closed():
+		waited += 1
+		await _step(1)
+	if not _all_closed():
+		_info("round %s #%d: doors still not closed after 10 s" % [type, round_index])
+
+
+func _all_closed() -> bool:
+	for pt: Dictionary in _points:
+		var door: SpawnDoor = pt["door"]
+		if door != null and is_instance_valid(door) and door.get_state() != SpawnDoor.State.CLOSED:
+			return false
+	return true
+
+
+func _reset_player() -> void:
+	var player: CharacterBody3D = _game.player as CharacterBody3D
+	player.global_position = _game.get_level().get_player_start_transform().origin + Vector3.UP * 0.05
+	player.velocity = Vector3.ZERO
+
+
+func _frames(seconds: float) -> int:
+	return int(round(seconds * 60.0))
+
+
+func _step(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+		_tick()
+
+
+# ------------------------------------------------------------------------------------------------ tracking
+
+func _track(e: EnemyBase, point: String, type: StringName, run: int, at: Vector3, floor_y: float) -> Dictionary:
+	var spawn_floor: float = at.y if is_nan(floor_y) else floor_y
+	var t: Dictionary = {"enemy": e, "point": point, "type": type, "run": run, "spawn": at,
+		"floor": spawn_floor, "lowest": at.y, "linked": false, "below_spawn_floor": false, "under_run": 0,
+		"under_max_run": 0, "under_depth": 0.0, "air_top": at.y, "air_max": 0.0, "jumps": 0, "last": at,
+		"born": _frame, "end": at, "end_gap": 0.0, "done": false, "fell": false, "outside": false, "alive_at_end": true,
+		"rescues": 0, "samples": [], "reached": false, "stuck": false, "wave": false, "wave_no": 0}
+	_tracks.append(t)
+	_live.append(t)
+	return t
+
+
+func _tick() -> void:
+	if not paused:
+		_frame += 1
+	var map: RID = _map()
+	if not map.is_valid():
+		return
+	for t: Dictionary in _live:
+		if not is_instance_valid(t["enemy"]):
+			continue
+		var e: EnemyBase = t["enemy"] as EnemyBase
+		if e.is_queued_for_deletion() or e.is_dead() or not e.is_inside_tree():
+			continue
+		_observe(t, e, map)
+	if _wave_mode and not paused:
+		for t: Dictionary in _live.duplicate():
+			if float(_frame - int(t["born"])) / 60.0 >= KILL_AGE:
+				_finish(t)
+	# The upgrade offer pauses the tree: pick its first card whether paused or not (physics_frame still fires).
+	if _wave_mode and is_instance_valid(_game):
+		var offer: UpgradeOffer = _game.gate
+		if offer != null and offer.is_open() and offer.is_accepting():
+			if offer.pick_index(0):
+				_picks += 1
+
+
+func _observe(t: Dictionary, e: EnemyBase, map: RID) -> void:
+	var p: Vector3 = e.global_position
+	t["lowest"] = minf(float(t["lowest"]), p.y)
+	var crossing: bool = e.is_crossing_link()
+	if crossing:
+		t["linked"] = true
+	if p.y < float(t["floor"]) - FALL_MARGIN:
+		t["below_spawn_floor"] = true
+	if (p - (t["last"] as Vector3)).length() > JUMP_STEP:
+		t["jumps"] = int(t["jumps"]) + 1
+	t["last"] = p
+	if e.is_on_floor():
+		t["air_top"] = p.y
+	else:
+		t["air_top"] = maxf(float(t["air_top"]), p.y)
+		t["air_max"] = maxf(float(t["air_max"]), float(t["air_top"]) - p.y)
+	var under: bool = false
+	if not crossing:
+		var near: Vector3 = NavigationServer3D.map_get_closest_point(map, p)
+		var flat: float = Vector2(near.x - p.x, near.z - p.z).length()
+		if flat < 1.0 and p.y < near.y - FALL_MARGIN and p.y < (t["spawn"] as Vector3).y - FALL_MARGIN:
+			under = true
+			t["under_depth"] = maxf(float(t["under_depth"]), near.y - p.y)
+	t["under_run"] = int(t["under_run"]) + 1 if under else 0
+	t["under_max_run"] = maxi(int(t["under_max_run"]), int(t["under_run"]))
+	t["end"] = p
+	t["rescues"] = e.get_fall_rescue_count()
+	if (_frame - int(t["born"])) % SAMPLE_EVERY == 0:
+		(t["samples"] as Array).append([_frame, p])
+
+
+## Living enemies within CROWD_RADIUS of a point, other than `self_enemy`.
+func _crowd(at: Vector3, self_enemy: EnemyBase) -> int:
+	var n: int = 0
+	for node: Node in get_nodes_in_group(&"enemies"):
+		var o: EnemyBase = node as EnemyBase
+		if o == null or o == self_enemy or o.is_dead() or not o.is_inside_tree():
+			continue
+		if o.global_position.distance_to(at) <= CROWD_RADIUS:
+			n += 1
+	return n
+
+
+## Logs one enemy and kills it (if still alive).
+func _finish(t: Dictionary) -> void:
+	if bool(t["done"]):
+		return
+	t["done"] = true
+	_live.erase(t)
+	var e: EnemyBase = (t["enemy"] as EnemyBase) if is_instance_valid(t["enemy"]) else null
+	var alive: bool = e != null and not e.is_dead()
+	t["alive_at_end"] = alive
+	if e != null:
+		t["rescues"] = e.get_fall_rescue_count()
+	var end: Vector3 = t["end"]
+	var map: RID = _map()
+	var near: Vector3 = NavigationServer3D.map_get_closest_point(map, end) if map.is_valid() else end
+	t["end_gap"] = near.distance_to(end)
+	var reasons: PackedStringArray = PackedStringArray()
+	if float(t["lowest"]) < _lowest_y - FALL_MARGIN:
+		reasons.append("below the level's lowest floor %.2f" % _lowest_y)
+	if float(t["air_max"]) > FALL_MARGIN:
+		reasons.append("free fall %.2f m" % float(t["air_max"]))
+	if int(t["under_max_run"]) >= UNDER_FRAMES:
+		reasons.append("%.2f m under the navmesh for %d frames" % [float(t["under_depth"]), int(t["under_max_run"])])
+	t["fell"] = not reasons.is_empty()
+	var on_link: bool = alive and e.is_crossing_link()
+	t["outside"] = float(t["end_gap"]) > OUTSIDE_GAP and not on_link
+	# Reach: ended near the player, or the nav path from where it ended ends near the player.
+	var player_pos: Vector3 = _game.player.global_position
+	var d_player: float = end.distance_to(player_pos)
+	var rp: Dictionary = _path(map, end, player_pos, player_pos) if map.is_valid() else {"dist": INF, "length": 0.0, "n": 0}
+	var reached: bool = d_player <= REACH_NEAR or float(rp["dist"]) <= PATH_NEAR
+	t["reached"] = reached
+	# Stuck: barely moved over the last STUCK_WINDOW s while far from the player and in a walking state.
+	var age: float = float(_frame - int(t["born"])) / 60.0
+	var moved: float = -1.0
+	if age >= STUCK_WINDOW:
+		moved = 0.0
+		for s: Array in (t["samples"] as Array):
+			if int(s[0]) >= _frame - _frames(STUCK_WINDOW):
+				moved = maxf(moved, (s[1] as Vector3).distance_to(end))
+	var state: StringName = e.get_state() if alive else &"dead"
+	var stuck: bool = alive and moved >= 0.0 and moved < STUCK_MOVE and d_player > REACH_NEAR and WALKING.has(state)
+	t["stuck"] = stuck
+	var crowd: int = _crowd(end, e) if alive else 0
+	var doorway: bool = alive and e.is_in_doorway()
+	var spot_name: String = "-"
+	if alive and e is RangedEnemy and (e as RangedEnemy).get_spot() != null:
+		spot_name = String((e as RangedEnemy).get_spot().name)
+	t["detail"] = "state %s, %.2f m from the player, moved %.2f m in the last %.0f s, %d others within %.0f m, in doorway %s, spot %s, path to the player %d pts %.1f m ends %.2f m from it" % [
+		state, d_player, moved, STUCK_WINDOW, crowd, CROWD_RADIUS, doorway, spot_name, int(rp["n"]), float(rp["length"]), float(rp["dist"])]
+	_info("spawn %s %s %s run=%d%s at=%s floor=%.2f lowest_y=%.3f end=%s end_gap=%.2f below_spawn_floor=%s linked=%s air_drop_max=%.2f jumps=%d rescues=%d age=%.1fs alive=%s on_link=%s fell=%s%s reached=%s stuck=%s | %s" % [
+		LEVEL_ID, t["point"], t["type"], int(t["run"]), " wave=%d" % int(t["wave_no"]) if bool(t["wave"]) else "",
+		_v(t["spawn"]), float(t["floor"]), float(t["lowest"]), _v(end), float(t["end_gap"]),
+		"yes" if bool(t["below_spawn_floor"]) else "no", "yes" if bool(t["linked"]) else "no", float(t["air_max"]),
+		int(t["jumps"]), int(t["rescues"]), age, alive, on_link, "YES" if bool(t["fell"]) else "no",
+		(" (" + "; ".join(reasons) + ")") if not reasons.is_empty() else "", "yes" if reached else "NO",
+		"YES" if stuck else "no", t["detail"]])
+	if alive:
+		e.take_hit(1000000.0, Vector3.ZERO)
+
+
+## PASS/FAIL lines for the tracks (wave = the real-wave tracks): per point out and rescue; reach, stuck and fall per
+## point x type for the spawn rounds, per point for the waves.
+func _summaries(wave: bool) -> void:
+	var by_point: Dictionary = {}
+	for t: Dictionary in _tracks:
+		if bool(t["wave"]) != wave:
+			continue
+		var key: String = String(t["point"])
+		if not by_point.has(key):
+			by_point[key] = []
+		(by_point[key] as Array).append(t)
+	var keys: Array = by_point.keys()
+	keys.sort()
+	var prefix: String = "W" if wave else "S"
+	var what: String = "real waves" if wave else "spawns"
+	for key: String in keys:
+		var list: Array = by_point[key]
+		var outside: PackedStringArray = PackedStringArray()
+		var rescued: PackedStringArray = PackedStringArray()
+		var gap: float = 0.0
+		var rescues: int = 0
+		for t: Dictionary in list:
+			gap = maxf(gap, float(t["end_gap"]))
+			rescues += int(t["rescues"])
+			if int(t["rescues"]) > 0:
+				rescued.append("%s #%d x%d" % [t["type"], int(t["run"]), int(t["rescues"])])
+			if bool(t["outside"]):
+				outside.append("%s #%d end %s gap %.2f" % [t["type"], int(t["run"]), _v(t["end"]), float(t["end_gap"])])
+		_check("%s.out.%s" % [prefix, key], "no enemy ended outside the level at %s (%s)" % [key, what],
+			outside.is_empty(), "largest end gap to the navmesh %.2f m (limit %.1f); outside: %s" % [gap, OUTSIDE_GAP, str(outside)])
+		_check("%s.rescue.%s" % [prefix, key], "the fall net put no enemy back at %s (%s): no false rescue" % [key, what],
+			rescues == 0, "%d rescues over %d enemies %s" % [rescues, list.size(), str(rescued)])
+		if wave:
+			_group_checks("%s.%s" % [prefix, key], "%s (%s)" % [key, what], list)
+		else:
+			for type: StringName in TYPES:
+				var of_type: Array = list.filter(func(t: Dictionary) -> bool: return t["type"] == type)
+				if not of_type.is_empty():
+					_group_checks("%s.%s.%s" % [prefix, key, type], "%s %s (%s)" % [key, type, what], of_type)
+
+
+func _group_checks(id: String, where: String, list: Array) -> void:
+	var not_reached: PackedStringArray = PackedStringArray()
+	var stuck: PackedStringArray = PackedStringArray()
+	var fell: PackedStringArray = PackedStringArray()
+	var lowest: float = INF
+	var air: float = 0.0
+	var types: Dictionary = {}
+	for t: Dictionary in list:
+		types[t["type"]] = int(types.get(t["type"], 0)) + 1
+		lowest = minf(lowest, float(t["lowest"]))
+		air = maxf(air, float(t["air_max"]))
+		var tag: String = "%s #%d end %s" % [t["type"], int(t["run"]), _v(t["end"])]
+		if not bool(t["reached"]):
+			not_reached.append("%s (%s)" % [tag, t.get("detail", "")])
+		if bool(t["stuck"]):
+			stuck.append("%s (%s)" % [tag, t.get("detail", "")])
+		if bool(t["fell"]):
+			fell.append("%s lowest %.2f" % [tag, float(t["lowest"])])
+	_info("table %s: %d enemies %s, reached %d, stuck %d, fell %d, lowest y %.3f, largest free fall %.2f m" % [
+		where, list.size(), str(types), list.size() - not_reached.size(), stuck.size(), fell.size(), lowest, air])
+	_check("%s.reach" % id, "every enemy from %s reached the player (ended within %.0f m, or its nav path ends within %.0f m of the player)" % [
+		where, REACH_NEAR, PATH_NEAR], not_reached.is_empty(), "%d of %d reached; not: %s" % [
+		list.size() - not_reached.size(), list.size(), str(not_reached)])
+	_check("%s.stuck" % id, "no enemy from %s got stuck (moved < %.0f m in the last %.0f s, > %.0f m from the player, walking)" % [
+		where, STUCK_MOVE, STUCK_WINDOW, REACH_NEAR], stuck.is_empty(), "%d stuck: %s" % [stuck.size(), str(stuck)])
+	_check("%s.fall" % id, "no enemy from %s fell" % where, fell.is_empty(),
+		"lowest y %.3f (level lowest floor %.3f); largest free fall %.2f m; fell: %s" % [lowest, _lowest_y, air, str(fell)])
+
+
+# ================================================================================================ e) real waves
+
+func _real_waves() -> void:
+	_wave_mode = true
+	if is_instance_valid(_game):
+		_game.queue_free()
+		await _step(3)
+	await _boot()
+	_game.spawner.enemy_spawned.connect(_on_spawned)
+	_collect_points()
+	var start: int = _frame
+	var real_start: int = Time.get_ticks_msec()
+	var timed_out: bool = false
+	while _game.get_waves_cleared_in_visit() < WAVES:
+		await _step(1)
+		if float(_frame - start) / 60.0 > WAVE_GAME_SECONDS or Time.get_ticks_msec() - real_start > WAVE_REAL_MS:
+			timed_out = true
+			_info("real waves timed out at wave %d, cleared %d" % [_game.spawner.get_wave(), _game.get_waves_cleared_in_visit()])
+			break
+	var cleared: int = _game.get_waves_cleared_in_visit()
+	_game.spawner.enemy_spawned.disconnect(_on_spawned)
+	_game.spawner.stop()
+	for t: Dictionary in _live.duplicate():
+		_finish(t)
+	var wave_tracks: Array = _tracks.filter(func(t: Dictionary) -> bool: return bool(t["wave"]))
+	var per_wave: Dictionary = {}
+	for t: Dictionary in wave_tracks:
+		per_wave[int(t["wave_no"])] = int(per_wave.get(int(t["wave_no"]), 0)) + 1
+	_check("W.cleared", "the carpark test scene's first %d real waves start and are cleared (probe kills each enemy at %.0f s)" % [WAVES, KILL_AGE],
+		not timed_out and cleared >= WAVES, "cleared %d in %.1f game s; enemies logged per wave %s; %d cards picked (%s)" % [
+		cleared, float(_frame - start) / 60.0, str(per_wave), _picks, _clock()])
+	_summaries(true)
+	_wave_mode = false
+
+
+func _on_spawned(e: EnemyBase) -> void:
+	if _points_level != _game.get_level():
+		_collect_points()
+	var at: Vector3 = e.global_position
+	var best: String = "?"
+	var best_d: float = INF
+	for pt: Dictionary in _points + _extra:
+		var d: float = (pt["pos"] as Vector3).distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = String(pt["name"])
+	var count: int = _tracks.filter(func(t: Dictionary) -> bool: return bool(t["wave"])).size()
+	var t: Dictionary = _track(e, best, e.data.id, count + 1, at, _floor_y(at))
+	t["wave"] = true
+	t["wave_no"] = _game.spawner.get_wave()

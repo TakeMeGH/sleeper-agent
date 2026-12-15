@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/level_area.gd" id="1_area"]
+[ext_resource type="Script" path="res://src/levels/kit/kit_look.gd" id="2_look"]
+
+[node name="KitArea" type="Node3D"]
+script = ExtResource("1_area")
+area_id = &"area"
+
+[node name="KitLook" type="Node3D" parent="."]
+script = ExtResource("2_look")
+title = "AREA"
+detail_property = &"area_id"
+flag_property = &"starts_open"
+flag_text = "(start)"
+color = Color(1, 1, 1, 1)
+box_size = Vector3(2, 0.02, 2)
+label_height = 2.5
+label_pixel_size = 0.035

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/kit/machine_spot.gd" id="1_spot"]
+[ext_resource type="Resource" path="res://assets/data/levels/machine_kit.tres" id="2_kit"]
+[ext_resource type="Script" path="res://src/levels/kit/kit_look.gd" id="3_look"]
+
+[node name="KitMachineSpot" type="Marker3D"]
+script = ExtResource("1_spot")
+kit = ExtResource("2_kit")
+
+[node name="KitLook" type="Node3D" parent="."]
+script = ExtResource("3_look")
+box_size = Vector3(0.9, 0.1, 0.7)
+arrow = Vector3(0, 0, -1)
+label_height = 2.4
+label_pixel_size = 0.025
+machines = ExtResource("2_kit")

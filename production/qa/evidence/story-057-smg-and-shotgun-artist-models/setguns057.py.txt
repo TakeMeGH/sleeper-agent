@@ -1,0 +1,25 @@
+# Scratch (story 057): swap Gun_smg / Gun_shotgun to the GLBs and set mount keys. Usage: python -I setguns057.py file '<json {gun_id: {key: value}}>'
+import sys, json, re
+path, vals = sys.argv[1], json.loads(sys.argv[2])
+t = open(path, encoding='utf-8', newline='').read()
+swaps = {'11_smg': ('11_smg_glb', 'res://assets/art/weapons/SMG.glb', 'enemy_smg.fbx'), '12_shotgun': ('12_shotgun_glb', 'res://assets/art/weapons/Shotgun.glb', 'enemy_shotgun.fbx')}
+for old, (new, p, fbx) in swaps.items():
+    line = '[ext_resource type="PackedScene" path="res://assets/art/weapons/%s" id="%s"]' % (fbx, old)
+    if line in t:
+        assert t.count('id="%s"' % new) == 0
+        t = t.replace(line, '[ext_resource type="PackedScene" path="%s" id="%s"]' % (p, new))
+        assert t.count('ExtResource("%s")' % old) == 1
+        t = t.replace('model = ExtResource("%s")' % old, 'model = ExtResource("%s")' % new)
+for gid in ('smg', 'shotgun'):
+    m = re.search(r'\[sub_resource type="Resource" id="Gun_%s"\]\n(.*?)\n\n' % gid, t, re.S)
+    body = m.group(1)
+    body = body.replace('model_material = ExtResource("20_bot")\n', '')
+    for k, v in vals.get(gid, {}).items():
+        if re.search(r'^%s = ' % k, body, re.M):
+            body = re.sub(r'^%s = .*$' % k, '%s = %s' % (k, v), body, flags=re.M)
+        else:
+            body = re.sub(r'^(model = .*)$', r'\1\n%s = %s' % (k, v), body, flags=re.M)
+    t = t[:m.start(1)] + body + t[m.end(1):]
+if 'ExtResource("20_bot")' not in t:
+    t = t.replace('[ext_resource type="Material" path="res://assets/art/materials/bot.tres" id="20_bot"]\n', '')
+open(path, 'w', encoding='utf-8', newline='').write(t)

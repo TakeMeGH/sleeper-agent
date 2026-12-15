@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game_kit_test.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/gate_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+
+[node name="GateCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+stand_distance = 4.6
+stand_side = 0.4
+aim_height = 1.2
+quit_after_frames = 110
