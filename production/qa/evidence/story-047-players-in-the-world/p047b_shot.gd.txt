@@ -1,0 +1,187 @@
+extends SceneTree
+## Story 047 part B screenshot driver (ENet on localhost). host: in xvfb with --write-movie, turns its own player to
+## track the client's body and logs one STATE line per frame (process frame, drawn frame, the teammate's state, the
+## name's alpha); after the drink it stages a box wall between its camera and the teammate (capture only) for the
+## faded name. client (headless): walks away from the host, turns, walks, dives, then faces the host and drinks coffee.
+const LOCAL: String = "127.0.0.1"
+const HEART_PIN: float = 80.0
+var _role: String = ""
+var _dir: String = ""
+var _s: SessionService
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "host"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_run.call_deferred()
+
+func _run() -> void:
+	_s = root.get_node("Session") as SessionService
+	if _role == "host":
+		await _host()
+	else:
+		Engine.max_fps = 60
+		await _client()
+	quit()
+
+func _wait(cond: Callable, seconds: float = 60.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return bool(cond.call())
+
+func _flag(name: String) -> void:
+	var f: FileAccess = FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE)
+	f.store_string("1")
+	f.close()
+
+func _wait_flag(name: String, seconds: float = 120.0) -> bool:
+	return await _wait(func() -> bool: return FileAccess.file_exists("%s/%s" % [_dir, name]), seconds)
+
+func _enter_game() -> LevelRotation:
+	if not await _wait(func() -> bool: return current_scene is LevelRotation, 120.0):
+		return null
+	var game: LevelRotation = current_scene as LevelRotation
+	game.debug_keep_heart_rate = HEART_PIN
+	game.spawner.wave_started.connect(func(_n: int) -> void:
+		if is_instance_valid(game):
+			game.spawner.stop()
+			game.debug_kill_enemies())
+	await _wait(func() -> bool: return game.is_level_ready(), 60.0)
+	return game
+
+func _face(p: PlayerController, at: Vector3) -> void:
+	var d: Vector3 = at - p.global_position
+	p.rotation.y = atan2(-d.x, -d.z)
+
+func _host() -> void:
+	print("SHOT host opens: %s" % error_string(_s.host()))
+	_flag("host_up")
+	await _wait(func() -> bool: return _s.get_player_count() == 2, 90.0)
+	_s.start_run()
+	var game: LevelRotation = await _enter_game()
+	await _wait(func() -> bool: return _s.are_all_loaded(), 120.0)
+	var roster: PlayerRoster = game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return roster.get_remote_players().size() == 1 and roster.get_remote_players()[0].has_state(), 30.0)
+	var remote: RemotePlayer = roster.get_remote_players()[0]
+	var tag: PlayerNameTag = remote.name_label as PlayerNameTag
+	var p: PlayerController = game.player
+	p.head.rotation.x = deg_to_rad(-8.0)
+	_face(p, remote.global_position)
+	_flag("host_ready")
+	var wall: StaticBody3D = null
+	var wall_frames: int = -1
+	var deadline: int = Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		game.heart.change_rate(HEART_PIN - game.heart.get_rate())
+		if wall == null:
+			_face(p, remote.global_position)
+		var body: PlayerBody = remote.body
+		print("STATE pf=%d drawn=%d walking=%s speed=%.2f diving=%s phase=%d item=%s reload=%s gun=%s pose=%s name=\"%s\" alpha=%.2f occluded=%s scale=%.2f dist=%.1f" % [
+				Engine.get_process_frames(), Engine.get_frames_drawn(), remote.is_walking(), remote.get_speed(), remote.is_diving(),
+				remote.get_dive_phase(), remote.get_consuming_item(), remote.is_reloading(), remote.get_gun_id(), body.get_pose_state(),
+				tag.text, tag.get_alpha(), tag.is_occluded(), tag.get_size_scale(), p.global_position.distance_to(remote.global_position)])
+		if wall == null and FileAccess.file_exists("%s/client_drank" % _dir):
+			var cam: Vector3 = p.head.global_position
+			var target: Vector3 = remote.global_position + Vector3(0, 1.0, 0)
+			var line: Vector3 = target - cam
+			line.y = 0.0
+			wall = StaticBody3D.new()
+			wall.collision_layer = 1
+			var shape: CollisionShape3D = CollisionShape3D.new()
+			var box: BoxShape3D = BoxShape3D.new()
+			box.size = Vector3(3.0, 3.0, 0.2)
+			shape.shape = box
+			wall.add_child(shape)
+			var mesh: MeshInstance3D = MeshInstance3D.new()
+			var bm: BoxMesh = BoxMesh.new()
+			bm.size = box.size
+			mesh.mesh = bm
+			wall.add_child(mesh)
+			game.add_child(wall)
+			var mid: Vector3 = cam + line * 0.5
+			mid.y = remote.global_position.y + 1.5
+			wall.global_transform = Transform3D(Basis.looking_at(line.normalized(), Vector3.UP), mid)
+			print("SHOT staged wall at %s, %.1f m from the camera (teammate %.1f m away)" % [mid, line.length() * 0.5, line.length()])
+			wall_frames = 0
+		if wall_frames >= 0:
+			wall_frames += 1
+			if wall_frames > 45:
+				break
+	_flag("host_done")
+	print("SHOT host done")
+	await _wait(func() -> bool: return false, 1.0)
+
+func _clear(space: PhysicsDirectSpaceState3D, p: PlayerController, yaw: float, length: float) -> float:
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.8
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = p.collision_mask
+	q.exclude = [p.get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, p.global_position + Vector3(0, 1.05, 0))
+	q.motion = Vector3(-sin(yaw), 0, -cos(yaw)) * length
+	return space.cast_motion(q)[0] * length
+
+func _walk(game: LevelRotation, seconds: float, until_dive_ends: bool = false) -> void:
+	var end: float = Time.get_ticks_msec() / 1000.0 + seconds
+	while Time.get_ticks_msec() / 1000.0 < end or (until_dive_ends and game.player.dive_state.is_diving()):
+		await physics_frame
+		game.heart.change_rate(HEART_PIN - game.heart.get_rate())
+		if Time.get_ticks_msec() / 1000.0 > end + 4.0:
+			break
+
+func _client() -> void:
+	await _wait_flag("host_up")
+	print("SHOT client joins: %s" % error_string(_s.join(LOCAL)))
+	var game: LevelRotation = await _enter_game()
+	await _wait(func() -> bool: return _s.are_all_loaded(), 120.0)
+	var roster: PlayerRoster = game.get_node("Players") as PlayerRoster
+	await _wait(func() -> bool: return roster.get_remote_player(1) != null and roster.get_remote_player(1).has_state(), 30.0)
+	await _wait_flag("host_ready")
+	var p: PlayerController = game.player
+	var host_at: Vector3 = roster.get_remote_player(1).global_position
+	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
+	var away: Vector3 = p.global_position - host_at
+	var yaw_away: float = atan2(-away.x, -away.z)
+	var best_yaw: float = yaw_away
+	var best: float = -100.0
+	for k: int in range(-6, 7):
+		var yaw: float = yaw_away + deg_to_rad(15.0 * k)
+		var score: float = minf(_clear(space, p, yaw, 9.0), 7.0) - absf(k) * 0.15
+		if score > best:
+			best = score
+			best_yaw = yaw
+	p.rotation.y = best_yaw
+	p.head.rotation.x = 0.0
+	print("SHOT client walks away at %.0f deg (score %.1f)" % [rad_to_deg(best_yaw), best])
+	Input.action_press(&"move_forward")
+	await _walk(game, 0.6)
+	var left: float = _clear(space, p, best_yaw + PI / 2.0, 6.0)
+	var right: float = _clear(space, p, best_yaw - PI / 2.0, 6.0)
+	p.rotation.y = best_yaw + (PI / 2.0 if left >= right else -PI / 2.0)
+	print("SHOT client turns %s (clear %.1f / %.1f m)" % ["left" if left >= right else "right", left, right])
+	await _walk(game, 0.35)
+	print("SHOT client dives: %s" % p.dive_state.try_start(Vector2.ZERO, 1.0))
+	await _walk(game, 0.2, true)
+	Input.action_release(&"move_forward")
+	await _walk(game, 1.0)
+	_face(p, host_at)
+	p.head.rotation.x = deg_to_rad(-5.0)
+	var inv: SubstanceInventory = p.get_node("SubstanceInventory") as SubstanceInventory
+	inv.add_substance(&"coffee", 3)
+	var action: StringName = inv.get_substance_data(&"coffee").input_action
+	Input.action_press(action)
+	print("SHOT client drinks (%s)" % action)
+	await _walk(game, 3.0)
+	_flag("client_drank")
+	Input.action_release(action)
+	await _wait_flag("host_done", 60.0)
+	_s.leave()
+	await _wait(func() -> bool: return false, 0.5)

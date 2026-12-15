@@ -1,0 +1,14 @@
+PROBE PASS boss-client: client: the host is up | 
+PROBE PASS boss-client: client: joins | 
+ENEMYSYNC client: states at 20 Hz, drawn 150 ms behind
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS boss-client: client: the game and its level are ready | 
+PROBE PASS boss-client: client: the spawner made an EnemySync that receives | 
+PROBE PASS boss-client: client: the host's boss appears as a puppet | 
+PROBE PASS boss-client: client: the boss shows its plates | 5 plates
+PROBE PASS boss-client: client: the armour break is seen (plates gone, the cue plays, boss alive) | broken true plates 0 cue true
+PROBE PASS boss-client: client: the boss puppet never thinks or navigates | 
+PROBE DONE boss-client checks=8 fails=0
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 6 resources still in use at exit (run with --verbose for details).

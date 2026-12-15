@@ -70,6 +70,11 @@ extends Resource
 ## Smallest side of the gun's collision box in metres.
 @export var gun_min_size: float = 0.05
 
+@export_group("Stand up (ours, story 053)")
+## Seconds the collapse takes to stand back up (online: a revive, and a down player at travel), camera and arms
+## together. A return after bleeding out and an out player at travel stand up at once (LifeSync passes 0).
+@export_range(0.0, 5.0, 0.05) var stand_up_seconds: float = 1.0
+
 @export_group("Flow")
 ## Seconds the world holds after the collapse before the fade starts.
 @export var death_hold_seconds: float = 1.2

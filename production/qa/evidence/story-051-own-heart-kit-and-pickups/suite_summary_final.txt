@@ -1,0 +1,48 @@
+# Story 051 suite (final), 2026-12-13T22:17:35Z, Godot 4.7.2.stable.official.ed1daf0bf
+parse: exit 0 ok=20 of 20
+import: exit 0 ERROR lines=0
+p051 == scenario state run sfinal: PASS=28 FAIL=0 script-errors=0
+p051 == scenario hits run sfinal: PASS=25 FAIL=0 script-errors=0
+p051 == scenario fail run sfinal: PASS=21 FAIL=0 script-errors=0
+p051 == scenario pickups run sfinal: PASS=37 FAIL=0 script-errors=0
+p051 == scenario maxammo run sfinal: PASS=20 FAIL=0 script-errors=0
+p051 == scenario upgrade run sfinal: PASS=14 FAIL=0 script-errors=0
+p051 == scenario late run sfinal: PASS=18 FAIL=0 script-errors=0
+p051 == scenario solo run sfinal: PASS=7 FAIL=0 script-errors=0
+p050 == scenario props run s051final: PASS=35 FAIL=0 script-errors=0
+p050 == scenario zones run s051final: PASS=42 FAIL=0 script-errors=0
+p050 == scenario time run s051final: PASS=32 FAIL=0 script-errors=0
+p050 == scenario late run s051final: PASS=17 FAIL=0 script-errors=0
+p050 == scenario solo run s051final: PASS=7 FAIL=0 script-errors=0
+p049 == scenario solo run s051final: PASS=6 FAIL=0 script-errors=0
+p049 == scenario shots run s051final: PASS=38 FAIL=0 script-errors=0
+p049 == scenario enemyfire run s051final: PASS=21 FAIL=0 script-errors=0
+p049 == scenario ff run s051final: PASS=19 FAIL=0 script-errors=0
+p049 == scenario cheat run s051final: PASS=23 FAIL=0 script-errors=0
+p049 == scenario lag run s051final: PASS=27 FAIL=0 script-errors=0
+p049 == scenario blast run s051final: PASS=46 FAIL=0 script-errors=0
+p049 == scenario feel run s051final: PASS=50 FAIL=0 script-errors=0
+p048 == scenario solo run s051final: PASS=8 FAIL=0 script-errors=0
+p048 == scenario hc run s051final: PASS=33 FAIL=0 script-errors=0
+p048 == scenario travel run s051final: PASS=20 FAIL=0 script-errors=0
+p048 == scenario boss run s051final: PASS=19 FAIL=0 script-errors=0
+p048 == scenario leave run s051final: PASS=15 FAIL=0 script-errors=0
+p048 == scenario target run s051final: PASS=32 FAIL=0 script-errors=0
+p048 == scenario late run s051final: PASS=21 FAIL=0 script-errors=0
+p048 == scenario ranged run s051final: PASS=24 FAIL=0 script-errors=0
+p047 == scenario t run s051final: PASS=57 FAIL=0 script-errors=0
+p047 == scenario solo run s051final: PASS=21 FAIL=0 script-errors=0
+p047 == scenario r run s051final: PASS=86 FAIL=2 script-errors=0
+p045 # TOTAL over 1 round(s): PASS=149 FAIL=0
+p051r: exit 0 pass=69 fail=0 scripterr=0; PROBE lines differing from the 051 baseline: 0
+p037: exit 1 pass=32 fail=0 notrun=0 scripterr=0; lines differing from the 051 baseline: 2
+p039: exit 0 pass=65 fail=0 notrun=2 scripterr=0; lines differing from the 051 baseline: 0
+p050 solo vs 051 baseline: check lines differing (text before ' | '): 0
+p035r: PASS 84 FAIL 0 scripterr 0; lines differing from 050 final: 0
+p042: PASS 45 FAIL 0 scripterr 0; lines differing from 050 final: 2
+p040: exit 0 pass=24 fail=0 notrun=0 scripterr=0
+p043: exit 0 pass=68 fail=0 notrun=0 scripterr=0
+headless main scene: exit 0 scripterr=0
+headless game.tscn: exit 0 scripterr=0
+headless test_drops_canteen.tscn: exit 0 placed=4 scripterr=0
+SUITE_DONE

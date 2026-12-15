@@ -1,0 +1,95 @@
+== scenario r run s049final: PASS=71 FAIL=14 script-errors=0
+PROBE DONE r-c1 checks=29 fails=5
+PROBE PASS r-c1: joins | 
+PROBE PASS r-c1: in the game | 
+PROBE PASS r-c1: r-c1: teammate 1 recorded from before its first snapshot | 
+PROBE PASS r-c1: r-c1: teammate 188238218 recorded from before its first snapshot | 
+PROBE PASS r-c1: all three loaded | 
+PROBE PASS r-c1: both other players' bodies are shown (one through the host's forward) | 
+PROBE FAIL r-c1: r-c1: teammate 1 is Players/1 | children ["1", "188238218", "ShotSync"]
+PROBE PASS r-c1: r-c1: 'the player' group still finds only this machine's Player | 
+PROBE PASS r-c1: r-c1: teammate 1 has no collider (players pass through) | 
+PROBE FAIL r-c1: r-c1: teammate 1 has no camera, HUD, screen look or sound | 
+PROBE PASS r-c1: r-c1: teammate 1 shows the Session's name and slot colour | "Player 1" slot 1 colour e69e00
+PROBE FAIL r-c1: r-c1: teammate 188238218 is Players/188238218 | children ["1", "188238218", "ShotSync"]
+PROBE PASS r-c1: r-c1: 'the player' group still finds only this machine's Player | 
+PROBE PASS r-c1: r-c1: teammate 188238218 has no collider (players pass through) | 
+PROBE FAIL r-c1: r-c1: teammate 188238218 has no camera, HUD, screen look or sound | 
+PROBE PASS r-c1: r-c1: teammate 188238218 shows the Session's name and slot colour | "Player 2" slot 2 colour 57b5e8
+PROBE PASS r-c1: 3 players, r-c1's view: this machine's player is at slot 3's start | at (1.50, 0.00, -8.16), start (1.50, 0.00, -8.16)
+PROBE PASS r-c1: 3 players, r-c1's view: teammate 1 (slot 1) is drawn at slot 1's start | drawn (0.00, 0.00, -8.16), start (0.00, 0.00, -8.16), off by 0.000 m
+PROBE PASS r-c1: 3 players, r-c1's view: teammate 188238218 (slot 2) is drawn at slot 2's start | drawn (-1.50, 0.00, -8.16), start (-1.50, 0.00, -8.16), off by 0.000 m
+PROBE PASS r-c1: 3 players, r-c1's view: 3 players at distinct starts, nobody overlaps | slots [3, 1, 2]; closest pair slots 3-1 1.50 m apart (bodies touch below 0.70 m)
+PROBE PASS r-c1: r-c1, 3 players: teammate 1 drawn frames recorded | 166 frames
+PROBE INFO r-c1: r-c1, 3 players: teammate 1 over 2.7 s from its first snapshot: 166 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS r-c1: r-c1, 3 players: teammate 1 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 134 (0.00 %)
+PROBE PASS r-c1: r-c1, 3 players: teammate 1 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE PASS r-c1: r-c1, 3 players: teammate 188238218 drawn frames recorded | 166 frames
+PROBE INFO r-c1: r-c1, 3 players: teammate 188238218 over 2.7 s from its first snapshot: 166 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS r-c1: r-c1, 3 players: teammate 188238218 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 134 (0.00 %)
+PROBE PASS r-c1: r-c1, 3 players: teammate 188238218 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE PASS r-c1: the driver killed the third player's game | 
+PROBE FAIL r-c1: a drop: the dropped player's body is gone on the other client within 8.0 s | gone after 7.47 s
+PROBE PASS r-c1: the host closes the session; this client ends cleanly | 
+PROBE PASS r-c2: joins | 
+PROBE PASS r-c2: in the game | 
+PROBE PASS r-c2: r-c2: teammate 1 recorded from before its first snapshot | 
+PROBE PASS r-c2: r-c2: teammate 1629891062 recorded from before its first snapshot | 
+PROBE PASS r-c2: all three loaded | 
+PROBE PASS r-c2: both other players' bodies are shown (one through the host's forward) | 
+PROBE FAIL r-c2: r-c2: teammate 1 is Players/1 | children ["1", "1629891062", "ShotSync"]
+PROBE PASS r-c2: r-c2: 'the player' group still finds only this machine's Player | 
+PROBE PASS r-c2: r-c2: teammate 1 has no collider (players pass through) | 
+PROBE FAIL r-c2: r-c2: teammate 1 has no camera, HUD, screen look or sound | 
+PROBE PASS r-c2: r-c2: teammate 1 shows the Session's name and slot colour | "Player 1" slot 1 colour e69e00
+PROBE FAIL r-c2: r-c2: teammate 1629891062 is Players/1629891062 | children ["1", "1629891062", "ShotSync"]
+PROBE PASS r-c2: r-c2: 'the player' group still finds only this machine's Player | 
+PROBE PASS r-c2: r-c2: teammate 1629891062 has no collider (players pass through) | 
+PROBE FAIL r-c2: r-c2: teammate 1629891062 has no camera, HUD, screen look or sound | 
+PROBE PASS r-c2: r-c2: teammate 1629891062 shows the Session's name and slot colour | "Player 3" slot 3 colour 009e73
+PROBE PASS r-c2: 3 players, r-c2's view: this machine's player is at slot 2's start | at (-1.50, 0.00, -8.16), start (-1.50, 0.00, -8.16)
+PROBE PASS r-c2: 3 players, r-c2's view: teammate 1 (slot 1) is drawn at slot 1's start | drawn (0.00, 0.00, -8.16), start (0.00, 0.00, -8.16), off by 0.000 m
+PROBE PASS r-c2: 3 players, r-c2's view: teammate 1629891062 (slot 3) is drawn at slot 3's start | drawn (1.50, 0.00, -8.16), start (1.50, 0.00, -8.16), off by 0.000 m
+PROBE PASS r-c2: 3 players, r-c2's view: 3 players at distinct starts, nobody overlaps | slots [2, 1, 3]; closest pair slots 2-1 1.50 m apart (bodies touch below 0.70 m)
+PROBE PASS r-c2: r-c2, 3 players: teammate 1 drawn frames recorded | 165 frames
+PROBE INFO r-c2: r-c2, 3 players: teammate 1 over 2.7 s from its first snapshot: 165 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS r-c2: r-c2, 3 players: teammate 1 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 135 (0.00 %)
+PROBE PASS r-c2: r-c2, 3 players: teammate 1 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE PASS r-c2: r-c2, 3 players: teammate 1629891062 drawn frames recorded | 165 frames
+PROBE INFO r-c2: r-c2, 3 players: teammate 1629891062 over 2.7 s from its first snapshot: 165 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS r-c2: r-c2, 3 players: teammate 1629891062 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 135 (0.00 %)
+PROBE PASS r-c2: r-c2, 3 players: teammate 1629891062 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE DONE r-host checks=30 fails=5
+PROBE PASS r-host: host opens a session | 
+PROBE PASS r-host: two clients join | 
+PROBE PASS r-host: the host starts the run | 
+PROBE PASS r-host: the host is in the game | 
+PROBE PASS r-host: r-host: teammate 188238218 recorded from before its first snapshot | 
+PROBE PASS r-host: r-host: teammate 1629891062 recorded from before its first snapshot | 
+PROBE PASS r-host: all three loaded | 
+PROBE PASS r-host: the host shows both clients' bodies | 
+PROBE FAIL r-host: host: teammate 188238218 is Players/188238218 | children ["188238218", "1629891062", "ShotSync"]
+PROBE PASS r-host: host: 'the player' group still finds only this machine's Player | 
+PROBE PASS r-host: host: teammate 188238218 has no collider (players pass through) | 
+PROBE FAIL r-host: host: teammate 188238218 has no camera, HUD, screen look or sound | 
+PROBE PASS r-host: host: teammate 188238218 shows the Session's name and slot colour | "Player 2" slot 2 colour 57b5e8
+PROBE FAIL r-host: host: teammate 1629891062 is Players/1629891062 | children ["188238218", "1629891062", "ShotSync"]
+PROBE PASS r-host: host: 'the player' group still finds only this machine's Player | 
+PROBE PASS r-host: host: teammate 1629891062 has no collider (players pass through) | 
+PROBE FAIL r-host: host: teammate 1629891062 has no camera, HUD, screen look or sound | 
+PROBE PASS r-host: host: teammate 1629891062 shows the Session's name and slot colour | "Player 3" slot 3 colour 009e73
+PROBE PASS r-host: 3 players, host's view: this machine's player is at slot 1's start | at (0.00, 0.00, -8.16), start (0.00, 0.00, -8.16)
+PROBE PASS r-host: 3 players, host's view: teammate 188238218 (slot 2) is drawn at slot 2's start | drawn (-1.50, 0.00, -8.16), start (-1.50, 0.00, -8.16), off by 0.000 m
+PROBE PASS r-host: 3 players, host's view: teammate 1629891062 (slot 3) is drawn at slot 3's start | drawn (1.50, 0.00, -8.16), start (1.50, 0.00, -8.16), off by 0.000 m
+PROBE PASS r-host: 3 players, host's view: 3 players at distinct starts, nobody overlaps | slots [1, 2, 3]; closest pair slots 1-2 1.50 m apart (bodies touch below 0.70 m)
+PROBE PASS r-host: host, 3 players: teammate 188238218 drawn frames recorded | 165 frames
+PROBE INFO r-host: host, 3 players: teammate 188238218 over 2.7 s from its first snapshot: 165 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS r-host: host, 3 players: teammate 188238218 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 133 (0.00 %)
+PROBE PASS r-host: host, 3 players: teammate 188238218 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE PASS r-host: host, 3 players: teammate 1629891062 drawn frames recorded | 164 frames
+PROBE INFO r-host: host, 3 players: teammate 1629891062 over 2.7 s from its first snapshot: 164 drawn frames, 0 starved (0 in the warm-up), 0 run(s)
+PROBE PASS r-host: host, 3 players: teammate 1629891062 starved frames <= 2 % of drawn frames after a 0.5 s warm-up | 0 of 133 (0.00 %)
+PROBE PASS r-host: host, 3 players: teammate 1629891062 never frozen longer than 0.10 s (longest starved run) | longest 0.000 s at 0.000 s after the first snapshot
+PROBE PASS r-host: the driver killed the third player's game | 
+PROBE FAIL r-host: a drop: the dropped player's body and name are gone on the host within 8.0 s | gone after 7.46 s; left ["1629891062", "ShotSync"]
+PROBE INFO r-host: forwarded 398 snapshots between the clients

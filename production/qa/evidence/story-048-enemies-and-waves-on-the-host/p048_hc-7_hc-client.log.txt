@@ -1,0 +1,34 @@
+PROBE PASS hc-client: client: the host is up | 
+PROBE PASS hc-client: client: joins | 
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS hc-client: client: the game and its level are ready | 
+PROBE PASS hc-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+WAVE started 2
+PROBE PASS hc-client: client: the host reached the exit | 
+EXIT open level=canteen
+PROBE PASS hc-client: client: the exit shows open | 
+ENEMYSYNC travel received: level 1 visit 1
+ENEMYSYNC anomaly: a WAVE packet for visit 0 was dropped (this machine has loaded visit -1)
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=1
+ENEMYSYNC level ready: visit 1; 6 stale packet(s) dropped so far { "WAVE": 1, "STATE": 5 }
+PROBE PASS hc-client: client: followed the host to the plaza (visit 1) | level plaza visit 1
+PROBE PASS hc-client: client: its own spawner never ran | wave 0 running false; HUD wave 2
+PROBE PASS hc-client: client: no enemy thinks, navigates or is not a puppet | think calls 0, frames with a nav agent 0, non-puppet frames 0
+PROBE PASS hc-client: client: the host wrote its records | 
+PROBE INFO hc-client: client stream stats { &"bytes": 91515, &"records": 3560, &"unknown_records": 7, &"spawns": 24, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 0, &"stale": 6, &"stale_by_kind": { "WAVE": 1, "STATE": 5 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE PASS hc-client: client: no spawn announced twice, no packet rejected | { &"bytes": 91515, &"records": 3560, &"unknown_records": 7, &"spawns": 24, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 0, &"stale": 6, &"stale_by_kind": { "WAVE": 1, "STATE": 5 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE PASS hc-client: client: every host enemy appears once, same id, name and kind | host 24, client 24, wrong [], extra 0
+PROBE INFO hc-client: position error over 18696 drawn living-puppet frames (24 outside the host's record): mean 0.0010 m, p99 0.0254 m, max 0.1599 m; worst 0.160 m (enemy 11, stamp 401177), 0.083 m (enemy 22, stamp 423674), 0.079 m (enemy 20, stamp 386670), 0.079 m (enemy 17, stamp 366670), 0.079 m (enemy 20, stamp 365836)
+PROBE PASS hc-client: client: mean puppet position error <= 0.10 m | 0.0010 m over 18696 frames
+PROBE PASS hc-client: client: max puppet position error <= 0.35 m | 0.1599 m
+PROBE INFO hc-client: animation frames: host walk=823 run=6806 aim=849 attack=4960 reload=665 stagger=864 | client walk=974 run=6799 aim=847 attack=4941 reload=663 stagger=864
+PROBE PASS hc-client: client: every animation state the host showed is seen on the client | missing []
+PROBE PASS hc-client: host and client: the reload pose is shown on both | reload frames host 665, client 663
+PROBE PASS hc-client: host: walk/run, attack and stagger happened (so the client check means something) | not on the host: []
+PROBE PASS hc-client: client: every host death tipped over on the client | host 24, client 24, missing []
+PROBE PASS hc-client: client: bodies fade and are removed as in solo | 12 faded, 9 removed early (corpse cap or visit end)
+PROBE PASS hc-client: client: every enemy door the host opened opened here | host 8, client 8
+PROBE DONE hc-client checks=20 fails=0

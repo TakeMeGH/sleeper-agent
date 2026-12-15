@@ -1,0 +1,69 @@
+== scenario messages: PASS 52 FAIL 0
+PROBE DONE messages-c1 checks=20 fails=0
+PROBE INFO messages-c1: display headless
+PROBE INFO messages-c1: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS messages-c1: c1: the main menu loads with its NetMessages | 
+PROBE PASS messages-c1: c1: joins | 
+PROBE PASS messages-c1: c1: accepted | slot 2
+PROBE PASS messages-c1: c1: "Player 3 joined" shows in its lobby | 
+PROBE PASS messages-c1: c1: "Player 3 left" shows in its lobby | 
+PROBE PASS messages-c1: c1: "Player 3 joined" shows again after the rejoin | 
+PROBE PASS messages-c1: c1: the lobby shows exactly the joins and leaves of others | posts { "Player 3 joined": 2, "Player 3 left": 1 } want { "Player 3 joined": 2, "Player 3 left": 1 }
+PROBE PASS messages-c1: c1 lobby: each message is gone hold + fade (3.0 s) +- 0.1 s after it appeared | 'Player 3 joined' 3.015, 'Player 3 left' 3.015, 'Player 3 joined' 3.015
+PROBE PASS messages-c1: c1: the lobby stack is oldest first in every frame | []
+PROBE PASS messages-c1: c1: every lobby line ends >= 16 px left of the lobby panel (engine-check risk 9) | 543 frame-lines; max right 304.000; panel left 320.000; too close 0 []
+PROBE INFO messages-c1: c1: lobby line rects over the menu panel (engine-check risk 9, rect level): 0 frame-lines, first []
+PROBE PASS messages-c1: c1: the game is ready | scene Game:<Node3D#169298888725>
+PROBE PASS messages-c1: c1: passes out | 
+PROBE PASS messages-c1: c1: the stack reads is down, revived, left (oldest first) | lines ["Player 3 is down", "Player 1 revived Player 2", "Player 3 left"] want ["Player 3 is down", "Player 1 revived Player 2", "Player 3 left"]
+PROBE PASS messages-c1: c1: each life event's message is posted once (none for this machine's own player) | all posts { "Player 3 is down": 1, "Player 1 revived Player 2": 1, "Player 3 left": 1 }; problems []
+PROBE PASS messages-c1: c1: each message is gone hold + fade (3.0 s) +- 0.1 s after it appeared | 'Player 3 joined' 3.015, 'Player 3 left' 3.015, 'Player 3 joined' 3.015, 'Player 3 is down' 3.015, 'Player 1 revived Player 2' 3.016, 'Player 3 left' 3.015
+PROBE PASS messages-c1: c1: the message stack is oldest first in every frame | violations []
+PROBE PASS messages-c1: c1: no message line is also in CoopOverlay's lines | []
+PROBE PASS messages-c1: c1: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+PROBE PASS messages-c1: c1: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO messages-c1: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 4, "exits": 1, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 123 }
+PROBE PASS messages-c1: c1: a lost host connection: back to the menu with "Connection to the host lost." | 0.048 s; ended [["Connection to the host lost.", 1797231903.54316]]; menu true; label 'Connection to the host lost.'; menu message lines []
+PROBE INFO messages-c1: c1 posts since the run { "Player 3 is down": 1, "Player 1 revived Player 2": 1, "Player 3 left": 1 }
+PROBE DONE messages-c2 checks=13 fails=0
+PROBE INFO messages-c2: display headless
+PROBE INFO messages-c2: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS messages-c2: c2: the main menu loads with its NetMessages | 
+PROBE PASS messages-c2: c2: joins | 
+PROBE PASS messages-c2: c2: accepted | slot 3
+PROBE PASS messages-c2: c2: joins again | 
+PROBE PASS messages-c2: c2: its lobby shows no message for itself or players already there (both joins) | posts {  }
+PROBE PASS messages-c2: c2: the game is ready | scene Game:<Node3D#169684764681>
+PROBE PASS messages-c2: c2: "Player 2 is down" shows <= 1 s after the DOWN row | lines ["Player 2 is down"]
+PROBE PASS messages-c2: c2: passes out during the host's hold | [&"passed_out", 1797231894.73917, (1.5, 0.001, -8.16)]
+PROBE PASS messages-c2: c2: each life event's message is posted once (none for this machine's own player) | all posts { "Player 2 is down": 1, "Player 1 revived Player 2": 1 }; problems []
+PROBE PASS messages-c2: c2: the message stack is oldest first in every frame | violations []
+PROBE PASS messages-c2: c2: no message line is also in CoopOverlay's lines | []
+PROBE PASS messages-c2: c2: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+PROBE PASS messages-c2: c2: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO messages-c2: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 4, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 112 }
+PROBE DONE messages-host checks=19 fails=0
+PROBE INFO messages-host: display headless
+PROBE INFO messages-host: canvas (1280.0, 720.0) window (64, 64)
+PROBE PASS messages-host: host: the main menu loads with its NetMessages | 
+PROBE PASS messages-host: host: hosts | 
+PROBE PASS messages-host: host: the lobby shows exactly the joins and leaves of others | posts { "Player 2 joined": 1, "Player 3 joined": 2, "Player 3 left": 1 } want { "Player 2 joined": 1, "Player 3 joined": 2, "Player 3 left": 1 }
+PROBE PASS messages-host: host lobby: each message is gone hold + fade (3.0 s) +- 0.1 s after it appeared | 'Player 2 joined' 3.015, 'Player 3 joined' 3.016, 'Player 3 left' 3.015, 'Player 3 joined' 3.015
+PROBE PASS messages-host: host: the lobby stack is oldest first in every frame | []
+PROBE PASS messages-host: host: every lobby line ends >= 16 px left of the lobby panel (engine-check risk 9) | 724 frame-lines; max right 304.000; panel left 320.000; too close 0 []
+PROBE INFO messages-host: host: lobby line rects over the menu panel (engine-check risk 9, rect level): 0 frame-lines, first []
+PROBE PASS messages-host: host: starts the run | 
+PROBE PASS messages-host: host: the game is ready | scene Game:<Node3D#169768650776>
+PROBE PASS messages-host: host: "Player 2 is down" shows <= 1 s after the DOWN row | 0.000 s; lines ["Player 2 is down"]
+PROBE PASS messages-host: host: the stack reads is down, revived, left (oldest first) | lines ["Player 3 is down", "Player 1 revived Player 2", "Player 3 left"] want ["Player 3 is down", "Player 1 revived Player 2", "Player 3 left"]; hold { "target": true, "mid": 0.50553533333333, "mid_el": 1.51563096046448, "completed": true, "how": "finish", "t_start": 1797231893.11735, "t_press": 1797231893.11664, "t_end": 1797231896.14975, "events": ["started 869161767 0.001", "completed 869161767 3.000"] }
+PROBE PASS messages-host: host: each life event's message is posted once (none for this machine's own player) | all posts { "Player 2 is down": 1, "Player 3 is down": 1, "Player 1 revived Player 2": 1, "Player 3 left": 1 }; problems []
+PROBE PASS messages-host: host: five posts leave the last 4, oldest first | lines ["Probe B left", "Probe C is down", "Probe D revived Probe E", "Probe F joined"]
+PROBE PASS messages-host: host: 4 lines miss the crosshair, the ExitCount and the banner | line rects ["(16.000,16.000 440.000x24.000)", "(16.000,44.000 440.000x24.000)", "(16.000,72.000 440.000x24.000)", "(16.000,100.000 440.000x24.000)"]; pieces ["crosshair (600.000,226.400 80.000x80.000)", "banner (578.500,142.800 123.000x60.000)", "exit_count (558.500,16.000 163.000x28.000)"]; hits []
+PROBE PASS messages-host: host: CoopOverlay has no message line any more | show_message false; %Message <Object#null>
+PROBE PASS messages-host: host: each message is gone hold + fade (3.0 s) +- 0.1 s after it appeared | 'Player 2 joined' 3.015, 'Player 3 joined' 3.016, 'Player 3 left' 3.015, 'Player 3 joined' 3.015, 'Player 2 is down' 3.014, 'Player 3 is down' 3.015, 'Player 1 revived Player 2' 3.032, 'Player 3 left' 3.016
+PROBE PASS messages-host: host: the message stack is oldest first in every frame | violations []
+PROBE PASS messages-host: host: no message line is also in CoopOverlay's lines | []
+PROBE PASS messages-host: host: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+PROBE PASS messages-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO messages-host: life stats { "downs": 2, "revive_holds": 1, "revives": 1, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 8, "exits_sent": 1, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 2, "stats_received": 2, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 235, "received_bytes": 34 }
+== errors.txt:

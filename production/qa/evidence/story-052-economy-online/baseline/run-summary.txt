@@ -1,0 +1,10 @@
+# Story 052 solo baseline on base052 (BASE_HEAD 3683e79, dirty files 121), 2026-12-13T22:46:25Z, Godot 4.7.2.stable.official.ed1daf0bf
+parse check p052r.gd on the main project: exit 0 1 ok
+p052r.gd copied to base052 (identical)
+p052r run 1: exit 0 PASS 61 FAIL 0 SCRIPT ERROR 0 | PROBE TOTAL checks=61 pass=61 fail=0
+p052r run 2: exit 0 PASS 61 FAIL 0 SCRIPT ERROR 0 | PROBE TOTAL checks=61 pass=61 fail=0
+p052r run 1 vs run 2: PROBE lines differing 0 (regression-052r-before-diff.txt is empty)
+p038: exit 0 PASS 84 FAIL 0 NOTRUN 2 SCRIPT ERROR 0 | PROBE TOTAL checks=86 pass=84 fail=0 notrun=2
+p038b: exit 0 PASS 9 FAIL 0 NOTRUN 0 SCRIPT ERROR 0 | PROBE TOTAL checks=9 pass=9 fail=0 notrun=0
+p051r: exit 0 PASS 69 FAIL 0 SCRIPT ERROR 0 | PROBE TOTAL checks=69 pass=69 fail=0
+done 2026-12-13T22:48:25Z

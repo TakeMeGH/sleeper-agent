@@ -1,0 +1,10 @@
+== scenario solo run s052final: PASS=7 FAIL=0 script-errors=0
+PROBE DONE solo checks=7 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game is ready | 
+PROBE PASS solo: solo: the heart starts at the resting rate in NORMAL with no countdown (at its ready) | { "rate": 80.0, "zone": 2, "countdown": 0.0, "coffee": 7, "cig": 3, "coffee_max": 9, "cig_max": 5 } (data resting 80.0)
+PROBE PASS solo: solo: substance counts and caps start as the data's | data coffee 7/9 cigarette 3/5
+PROBE PASS solo: solo: no PlayerStateSync, no PickupSync; the heart ends the run on failure | ends_run_on_failure true
+PROBE PASS solo: solo: a coffee drop walked over is collected as today | at 0.30 m count 7 -> 8
+PROBE PASS solo: solo: passing out ends the run as today (RunState) | ended true reason passed_out
+== errors.txt:

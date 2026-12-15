@@ -1,0 +1,8 @@
+== scenario state run 2: PASS=28 FAIL=0 script-errors=0
+== scenario hits run 2: PASS=25 FAIL=0 script-errors=0
+== scenario fail run 2: PASS=21 FAIL=0 script-errors=0
+== scenario pickups run 2: PASS=37 FAIL=0 script-errors=0
+== scenario maxammo run 2: PASS=20 FAIL=0 script-errors=0
+== scenario upgrade run 2: PASS=14 FAIL=0 script-errors=0
+== scenario late run 2: PASS=18 FAIL=0 script-errors=0
+== scenario solo run 2: PASS=7 FAIL=0 script-errors=0

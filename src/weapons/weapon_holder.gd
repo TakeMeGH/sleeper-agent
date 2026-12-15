@@ -81,6 +81,12 @@ var _fire_buffer_expiry_usec: int = 0
 ## Set by GunFeel: returns where the held gun's muzzle shows for a GunData, in world space as the main camera sees it
 ## (story 042: the player's bullet streaks start there). Unset: the camera position (get_muzzle_point).
 var muzzle_locator: Callable
+## Story 049: set by ShotSync on a client. Every grenade a gun here launches is drawn only (Grenade.drawn): the host's
+## copy explodes, and its hits come back through relay_blast_hit and close_blast. False in solo.
+var predict_grenades: bool = false
+## Story 049: set by ShotSync online. Called as grenade_observer(grenade, from, velocity, camera_origin) for every
+## grenade a gun here launches, after it is in the tree and just before Grenade.launch. Unset in solo.
+var grenade_observer: Callable
 
 # While a bullet's or a blast's hit is relayed through shot_hit (and while blast_landed is emitted): that hit's gun,
 # push, shot id and whether it is an Overdosed pierce. Outside, the getters fall back to the gun in hand.

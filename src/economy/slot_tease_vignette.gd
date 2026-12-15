@@ -95,7 +95,7 @@ func _bind_and_prewarm() -> void:
 ## Keeps the rect above the HUD bar.
 func _place() -> void:
 	if _hud != null and is_instance_valid(_hud) and _hud.data != null:
-		_rect.anchor_bottom = 1.0 - _hud.data.bar_height_ratio
+		_rect.anchor_bottom = 1.0 - _hud.get_bar_height_ratio()
 	else:
 		_rect.anchor_bottom = 1.0
 	_rect.offset_bottom = 0.0

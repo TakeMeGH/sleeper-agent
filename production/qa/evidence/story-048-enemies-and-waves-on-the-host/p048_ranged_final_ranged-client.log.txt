@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+PROBE PASS ranged-client: client: the host is up | 
+SESSION joining 127.0.0.1:24565
+PROBE PASS ranged-client: client: joins | 
+SESSION accepted: 2 player(s), this machine is id 1424839071
+SESSION run started by the host
+PLAYERS teammate added: Player 1 (slot 1, id 1)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS ranged-client: client: the game and its level are ready | 
+PROBE PASS ranged-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+PROBE INFO ranged-client: client view of ranged_pistol (id 1): drawn 380 frames, walking 143, aiming 102 (91 of them with the body within 15 deg of this machine's player)
+PROBE INFO ranged-client: client view of ranged_shotgun (id 2): drawn 352 frames, walking 161, aiming 101 (92 of them with the body within 15 deg of this machine's player)
+PROBE INFO ranged-client: client: animation frames over all puppets walk=4 run=300 aim=203 attack=102 reload=0 stagger=0
+SESSION session ended: "The connection to the host was lost."
+PLAYERS teammate removed: id 1
+PROBE DONE ranged-client checks=4 fails=0

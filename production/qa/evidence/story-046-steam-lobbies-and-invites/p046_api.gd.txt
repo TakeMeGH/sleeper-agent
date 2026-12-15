@@ -1,0 +1,34 @@
+extends SceneTree
+## Story 046: reads the installed GodotSteam build's own method and signal lists for every Steam call story 046 uses,
+## and what OS.get_cmdline_args() / get_cmdline_user_args() return for a "+connect_lobby <id>" launch on 4.7.2.
+const METHODS: Array[String] = ["createLobby", "joinLobby", "leaveLobby", "getLobbyOwner", "getLobbyData", "setLobbyData",
+	"getSteamID", "activateGameOverlayInviteDialog", "isOverlayEnabled", "getPlayerAvatar", "getLaunchCommandLine",
+	"getNumLobbyMembers", "getLobbyMemberByIndex", "getFriendPersonaName"]
+const SIGNALS: Array[String] = ["lobby_created", "lobby_joined", "join_requested", "avatar_loaded"]
+const PEER_METHODS: Array[String] = ["host_with_lobby", "connect_to_lobby", "get_steam_id_for_peer_id"]
+
+func _init() -> void:
+	print("API cmdline_args=%s" % [OS.get_cmdline_args()])
+	print("API cmdline_user_args=%s" % [OS.get_cmdline_user_args()])
+	var s: Object = Engine.get_singleton("Steam") if Engine.has_singleton("Steam") else null
+	print("API singleton=%s" % (s != null))
+	if s != null:
+		for m: Dictionary in s.get_method_list():
+			if METHODS.has(m.name):
+				var args: Array = []
+				for a: Dictionary in m.args:
+					args.append("%s:%s" % [a.name, type_string(a.type)])
+				print("API method %s(%s) -> %s defaults=%s" % [m.name, ", ".join(args), type_string(m.return.type), m.default_args])
+		for sg: Dictionary in s.get_signal_list():
+			if SIGNALS.has(sg.name):
+				var args: Array = []
+				for a: Dictionary in sg.args:
+					args.append("%s:%s" % [a.name, type_string(a.type)])
+				print("API signal %s(%s)" % [sg.name, ", ".join(args)])
+		for c: String in ["AVATAR_MEDIUM", "LOBBY_TYPE_FRIENDS_ONLY", "CHAT_ROOM_ENTER_RESPONSE_SUCCESS", "CHAT_ROOM_ENTER_RESPONSE_DOESNT_EXIST", "CHAT_ROOM_ENTER_RESPONSE_FULL", "RESULT_OK"]:
+			print("API const %s=%s" % [c, ClassDB.class_get_integer_constant("Steam", c) if ClassDB.class_has_integer_constant("Steam", c) else "absent"])
+	print("API SteamMultiplayerPeer class=%s" % ClassDB.class_exists("SteamMultiplayerPeer"))
+	for m: Dictionary in ClassDB.class_get_method_list("SteamMultiplayerPeer", true):
+		if PEER_METHODS.has(m.name):
+			print("API peer method %s args=%d -> %s" % [m.name, m.args.size(), type_string(m.return.type)])
+	quit()

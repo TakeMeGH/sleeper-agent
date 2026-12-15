@@ -176,6 +176,21 @@ func set_reloading(active: bool) -> void:
 	_reloading = active
 
 
+## True while the reload pose is shown (story 048: the host sends it).
+func is_reloading() -> bool:
+	return _reloading
+
+
+## True while a hit reaction is still playing (story 048: probes compare host and client).
+func is_staggering() -> bool:
+	return _stagger_left > 0.0
+
+
+## True while the last set_aim_point() asked to aim (story 048: probes compare host and client).
+func is_aim_requested() -> bool:
+	return _aim_requested
+
+
 ## White hit flash, amount 0-1 (emission on every body material).
 func set_flash(amount: float) -> void:
 	_flash_amount = clampf(amount, 0.0, 1.0)

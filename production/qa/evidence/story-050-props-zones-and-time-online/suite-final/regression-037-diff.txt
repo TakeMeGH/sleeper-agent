@@ -1,0 +1,4 @@
+25c25
+< PROBE PASS V1 a voice played inside the zone has its zone pitch on the frame it plays | played at physics frame 800, pitch read at the end of tick 800: 0.580 (playing true), zone pitch 0.580
+---
+> PROBE PASS V1 a voice played inside the zone has its zone pitch on the frame it plays | played at physics frame 803, pitch read at the end of tick 803: 0.580 (playing true), zone pitch 0.580

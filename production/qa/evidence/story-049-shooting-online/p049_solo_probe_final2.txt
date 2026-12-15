@@ -1,0 +1,9 @@
+== scenario solo run final2: PASS=6 FAIL=0 script-errors=0
+PROBE DONE solo checks=6 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game is ready | 
+PROBE PASS solo: solo: no shot stream exists; Bullets keeps today's path | ShotSync <null>
+PROBE PASS solo: solo: a clear line of fire | 
+PROBE PASS solo: solo: a still enemy is killed by today's shots | 3 shots, 3 hits, 1 kill
+PROBE PASS solo: solo: every shot lands once, through the holder | landed 3 of 3
+== errors.txt:

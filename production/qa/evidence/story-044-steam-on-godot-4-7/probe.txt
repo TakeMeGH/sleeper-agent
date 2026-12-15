@@ -1,0 +1,54 @@
+# Story 044 probe (.scratch/probes/p044.gd): SteamService driven with a fake Steam object, plus the real autoload, 2026-12-13.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+--- case: running, init OK
+Steam available: user "Fake Abdul", Steam ID 76561198000000001, App ID 4948960, subscribed to this App ID: true
+PASS ok: start returns true
+PASS ok: is_available
+PASS ok: name cached
+PASS ok: id cached
+PASS ok: app id from getAppID
+PASS ok: reason empty
+PASS ok: init once
+PASS ok: second start returns true
+PASS ok: second start never touches Steam
+PASS ok: processing on
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+PASS ok: run_callbacks each frame (9 in 10 frames)
+PASS ok: process_mode ALWAYS (after _ready ran)
+PASS ok: run_callbacks while paused (10 in 10 frames)
+PASS ok: no shutdown before free
+PASS ok: steamShutdown once on free
+--- case: init fails with status 2
+Steam not available: steamInitEx failed with status 2: fake verbal 2 (app 4948960, embed false)
+PASS fail2: start returns false
+PASS fail2: only isSteamRunning + steamInitEx called
+PASS fail2: reason has status and verbal
+PASS fail2: getters empty
+PASS fail2: second start does not retry
+PASS fail2: processing off in tree
+PASS fail2: no further calls on the fake (frames, second start, free)
+--- case: app_id 0
+Steam not available: no App ID set in the Steam data (app_id = 0)
+PASS app0: start returns false
+PASS app0: reason
+PASS app0: fake never called
+--- case: Steam not running
+Steam not available: Steam is not running
+PASS notrunning: start returns false
+PASS notrunning: reason
+PASS notrunning: steamInitEx never called
+--- case: no singleton (null)
+Steam not available: GodotSteam is not loaded
+PASS null: start returns false
+PASS null: reason
+PASS null: processing off in tree
+--- case: null data
+Steam not available: no SteamData (res://assets/data/net/steam.tres is missing or not SteamData)
+PASS nodata: start returns false
+PASS nodata: fake never called
+--- autoload in this run
+PASS autoload: present, unavailable, not processing
+PROBE DONE: 0 failure(s)
+# exit code 0

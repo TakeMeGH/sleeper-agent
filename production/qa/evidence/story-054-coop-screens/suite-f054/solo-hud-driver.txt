@@ -1,0 +1,33 @@
+05-01-calm exit 0
+05-01-calm-1920x1080 exit 0
+05-01-calm-1280x1024 exit 0
+24-01-hud-balance exit 0
+game-solo exit 0
+SHOT 05-01-calm-1280x1024.png saved=true size=(1280, 1024)
+COOP count=1
+TUTORIAL at_shot active=false wave_held=false
+SHOT 05-01-calm-1920x1080.png saved=true size=(1920, 1080)
+COOP count=1
+TUTORIAL at_shot active=false wave_held=false
+SHOT 05-01-calm.png saved=true size=(1280, 720)
+COOP count=1
+TUTORIAL at_shot active=false wave_held=false
+INPUT esc mouse_mode before=CAPTURED after_press=VISIBLE after_release=VISIBLE frees_mouse=true paused=false
+INPUT w physics_frames=30 move_forward_pressed=true moved_m=2.4167 moves=true input_locked=false
+TUTORIAL after_input active=false wave_held=false
+SHOT 24-01-hud-balance.png saved=true size=(1280, 720)
+COOP count=1
+TUTORIAL at_shot active=false wave_held=false
+INPUT esc mouse_mode before=CAPTURED after_press=VISIBLE after_release=VISIBLE frees_mouse=true paused=false
+INPUT w physics_frames=30 move_forward_pressed=true moved_m=2.4167 moves=true input_locked=false
+TUTORIAL after_input active=false wave_held=false
+COOP count=1
+TUTORIAL at_shot active=true wave_held=true
+INPUT esc mouse_mode before=CAPTURED after_press=VISIBLE after_release=VISIBLE frees_mouse=true paused=false
+INPUT w physics_frames=30 move_forward_pressed=true moved_m=2.4167 moves=true input_locked=false
+TUTORIAL after_input active=true wave_held=true
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN

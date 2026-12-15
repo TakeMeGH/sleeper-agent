@@ -5,6 +5,9 @@ extends Node
 ## the engine delta (which holds only the kill hitstop). The node stays as the one place player systems ask, so a
 ## later player-only time effect has a home. What stays from story 016 is the dive hang inside the player's own zone
 ## (is_in_own_zone). Nothing here writes Engine.time_scale.
+## Story 049 (D7): that later effect is the online kill hitstop. Online the hitstop leaves Engine.time_scale at 1.0 and
+## the multiplier is ShiftAbility.get_view_time_scale() instead, so only this machine's player systems (camera kick and
+## shake, viewmodel, gun timers, movement, dive, substance timers, footsteps) pause; the shared world keeps running.
 
 ## Group every PlayerTime joins so player systems can find it without wiring (see find_for).
 const GROUP: StringName = &"player_time"
@@ -69,16 +72,18 @@ func get_time_scale() -> float:
 	return 1.0
 
 
-## Factor from engine delta to player delta, latched at the start of the frame: 1.0 (story 037). Hitstop is already
-## inside the engine delta.
+## Factor from engine delta to player delta, latched at the start of the frame: 1.0 in solo (story 037; the hitstop is
+## already inside the engine delta), the local hitstop's scale online while it runs (story 049, D7).
 func get_delta_multiplier() -> float:
 	return _m
 
 
-## The same factor computed now (for probes): 1.0, since the world no longer slows through Engine.time_scale and the
-## player is never slowed by their own zone (story 037).
+## The same factor computed now (for probes): 1.0 in solo, since the world no longer slows through Engine.time_scale
+## and the player is never slowed by their own zone (story 037); online, ShiftAbility.get_view_time_scale() (D7).
 func get_live_delta_multiplier() -> float:
-	return 1.0
+	if shift_ability == null:
+		return 1.0
+	return maxf(shift_ability.get_view_time_scale(), MIN_MULTIPLIER)
 
 
 ## delta (engine, scaled) converted to player time (uses the latched multiplier).

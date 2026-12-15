@@ -1,0 +1,31 @@
+API cmdline_args=["-s", "res://.scratch/probes/p046_api.gd", "+connect_lobby", "109775241021923456"]
+API cmdline_user_args=["stay-client"]
+API singleton=true
+API method getLaunchCommandLine() -> String defaults=[]
+API method activateGameOverlayInviteDialog(lobby_id:int) -> Nil defaults=[]
+API method getFriendPersonaName(steam_id:int) -> String defaults=[]
+API method getPlayerAvatar(size:int, steam_id:int) -> Nil defaults=[2, 0]
+API method createLobby(lobby_type:int, max_members:int) -> Nil defaults=[2]
+API method joinLobby(steam_lobby_id:int) -> Nil defaults=[]
+API method leaveLobby(steam_lobby_id:int) -> Nil defaults=[]
+API method getNumLobbyMembers(steam_lobby_id:int) -> int defaults=[]
+API method getLobbyMemberByIndex(steam_lobby_id:int, member:int) -> int defaults=[]
+API method getLobbyData(steam_lobby_id:int, key:String) -> String defaults=[]
+API method setLobbyData(steam_lobby_id:int, key:String, value:String) -> bool defaults=[]
+API method getLobbyOwner(steam_lobby_id:int) -> int defaults=[]
+API method getSteamID() -> int defaults=[]
+API method isOverlayEnabled() -> bool defaults=[]
+API signal avatar_loaded(avatar_id:int, size:int, data:PackedByteArray)
+API signal join_requested(lobby_id:int, steam_id:int)
+API signal lobby_created(connect:int, lobby_id:int)
+API signal lobby_joined(lobby:int, permissions:int, locked:bool, response:int)
+API const AVATAR_MEDIUM=2
+API const LOBBY_TYPE_FRIENDS_ONLY=1
+API const CHAT_ROOM_ENTER_RESPONSE_SUCCESS=1
+API const CHAT_ROOM_ENTER_RESPONSE_DOESNT_EXIST=2
+API const CHAT_ROOM_ENTER_RESPONSE_FULL=4
+API const RESULT_OK=1
+API SteamMultiplayerPeer class=true
+API peer method host_with_lobby args=1 -> int
+API peer method connect_to_lobby args=1 -> int
+API peer method get_steam_id_for_peer_id args=1 -> int

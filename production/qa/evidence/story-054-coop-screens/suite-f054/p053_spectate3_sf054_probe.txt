@@ -1,0 +1,32 @@
+== scenario spectate3 run sf054: PASS=23 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit spectate3-host 0 exit spectate3-c1 0 exit spectate3-c2 0 
+PROBE DONE spectate3-c1 checks=6 fails=0
+PROBE PASS spectate3-c1: c1: the host is up | 
+PROBE PASS spectate3-c1: c1: joins | 
+PROBE PASS spectate3-c1: c1: the game is ready | scene Game:<Node3D#157772941136>
+PROBE PASS spectate3-c1: c1: the heart passes out | 
+PROBE PASS spectate3-c1: c1: revived by the host | row [927571623, 0, 4, 1, 1797232353.29363]
+PROBE PASS spectate3-c1: c1: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO spectate3-c1: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 5, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 140 }
+PROBE DONE spectate3-c2 checks=10 fails=0
+PROBE PASS spectate3-c2: c2: the host is up | 
+PROBE PASS spectate3-c2: c2: joins | 
+PROBE PASS spectate3-c2: c2: the game is ready | scene Game:<Node3D#157806495581>
+PROBE PASS spectate3-c2: c2: its hold on a player the host is already reviving is stopped before it fills | { "target": true, "mid": -1.0, "mid_el": 0.0, "completed": false, "how": "cancel", "t_start": 1797232350.56719, "t_press": 1797232350.56625, "t_end": 1797232351.29983, "events": ["started 927571623 0.001", "cancelled 927571623 0.717"] }
+PROBE PASS spectate3-c2: c2: the heart passes out | 
+PROBE PASS spectate3-c2: c2: OUT after the bleed-out | 
+PROBE PASS spectate3-c2: c2: out, its camera follows one living teammate | watched 1 (Player 1); camera 2.26 m from it, 22.56 m from the other; apart 22.0 m
+PROBE PASS spectate3-c2: c2: click 1 switches the camera to Player 2 | 0.033 s; camera 2.26 m from it; lines ["OUT — watching Player 2", "Click: next player", "Back at the next wave"]
+PROBE PASS spectate3-c2: c2: click 2 switches the camera to Player 1 | 0.033 s; camera 2.26 m from it; lines ["OUT — watching Player 1", "Click: next player", "Back at the next wave"]
+PROBE PASS spectate3-c2: c2: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO spectate3-c2: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 6, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 2, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 45, "received_bytes": 168 }
+PROBE DONE spectate3-host checks=7 fails=0
+PROBE PASS spectate3-host: host opens a session | 
+PROBE PASS spectate3-host: 3 players join | 
+PROBE PASS spectate3-host: the host starts the run | 
+PROBE PASS spectate3-host: host: the game is ready | scene Game:<Node3D#157554837343>
+PROBE INFO spectate3-host: names: host Player 1, c1 Player 2, c2 Player 3
+PROBE PASS spectate3-host: host: a second reviver on the same player is refused (already reviving) | refused 0 -> 1
+PROBE PASS spectate3-host: host: the first reviver's hold revives c1 | row [927571623, 0, 4, 1, 1797232353.2875] hold { "target": true, "mid": 0.50553533333333, "mid_el": 1.51494789123535, "completed": true, "how": "finish", "t_start": 1797232350.27146, "t_press": 1797232350.27056, "t_end": 1797232353.30327, "events": ["started 927571623 0.001", "completed 927571623 3.000"] }
+PROBE PASS spectate3-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO spectate3-host: life stats { "downs": 2, "revive_holds": 1, "revives": 1, "revives_refused": 1, "revives_stopped": 0, "bled_out": 1, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 10, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 2, "stats_received": 2, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 308, "received_bytes": 62 }
+== errors.txt:

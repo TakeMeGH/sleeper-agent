@@ -1,0 +1,28 @@
+#!/bin/bash
+# Story 052 screenshots (from p051_shot.sh): the client drawn in xvfb with --write-movie (its own frames folder), the host
+# headless; one ENet session on localhost. One run at a time (ENet port); never alongside the p052 suite.
+# usage: p052_shot.sh [run-name] [cards]   (cards: the card shots only; the host then runs in its own xvfb, no movie
+# writer, and saves its own screen after its pick and after the client's)
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+D=/tmp/claude-0/s/030045536102/scratchpad/p052_shot-${1:-1}
+cd /home/user/sleeper-agent || exit 2
+rm -rf "$D"; mkdir -p "$D/client_frames"
+if [ "$2" = "cards" ]; then
+  timeout 900 xvfb-run -a $G --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 \
+    -s res://.scratch/probes/p052_shot.gd -- shot-host dir=$D only=cards > "$D/host.log" 2>&1 &
+  HP=$!
+  sleep 5   # two xvfb-run -a starting together can race for one display number
+else
+  timeout 900 $G --headless --path . -s res://.scratch/probes/p052_shot.gd -- shot-host dir=$D > "$D/host.log" 2>&1 &
+  HP=$!
+fi
+timeout 1500 xvfb-run -a $G --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 \
+  --write-movie "$D/client_frames/shot.png" --fixed-fps 30 --quit-after 40000 -s res://.scratch/probes/p052_shot.gd \
+  -- shot-client dir=$D > "$D/client.log" 2>&1 &
+CP=$!
+wait $HP; echo "host exit $?" >> "$D/exits.txt"
+wait $CP; echo "client exit $?" >> "$D/exits.txt"
+cat "$D/exits.txt"
+echo "frames: client $(ls "$D/client_frames" | wc -l)"
+grep -h "^SHOT \(host\|client\)" "$D"/*.log
+grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" "$D"/*.log | grep -v "resources still in use" | head -10

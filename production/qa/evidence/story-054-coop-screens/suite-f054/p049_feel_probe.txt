@@ -1,0 +1,60 @@
+== scenario feel run sf054: PASS=50 FAIL=0 script-errors=0
+PROBE DONE feel-client checks=19 fails=0
+PROBE PASS feel-client: client: the host is up | 
+PROBE PASS feel-client: client: joins | 
+PROBE PASS feel-client: client: the game is ready | 
+PROBE PASS feel-client: client: a ShotSync predicts this machine's shots | 
+PROBE PASS feel-client: client: told where to stand | 
+PROBE PASS feel-client: client: the setup is written | 
+PROBE PASS feel-client: client: the walker is up | 
+PROBE PASS feel-client: client: target and walker here | 
+PROBE INFO feel-client: client strafes move_right at 2.5 m/s (room right 10.0 m, left 1.3 m)
+PROBE INFO feel-client: strafe check: paused false locked false vector (1.0, 0.0) velocity (-2.5, 0.0, 0.0) physics true moved 0.542 m, rows 43
+PROBE PASS feel-client: client: its kill pauses its own view and gun (PlayerTime multiplier = the hitstop scale) | min multiplier 0.050000, scale 0.050000
+PROBE PASS feel-client: client: the gun, the camera feel and the viewmodel read that PlayerTime | 
+PROBE PASS feel-client: client: Engine.time_scale stays 1.0 through its own hitstop | max |scale - 1| 0.000000
+PROBE PASS feel-client: client: the hitstop runs today's duration on real time | data 0.050 s, peak left 0.0346 s, real span 0.0500 s
+PROBE INFO feel-client: client: steps on the 3 hitstop rows ["0.00208", "0.00208", "0.00208"] m; before 0.0417 m, after 0.0417 m, scale 0.050 (expected about 0.0021 m)
+PROBE PASS feel-client: client: its own movement pauses with the view (the choice): slowed to the view's scale, not stopped | strafe step before 0.0417 m, hitstop steps median 0.00208 m (>= 0.00104) max 0.00208 m (<= 0.00625), after 0.0417 m
+PROBE PASS feel-client: client: the second walker is up | 
+PROBE PASS feel-client: client: the host's target died here | 
+PROBE PASS feel-client: client: the host's kill leaves Engine.time_scale 1.0 and starts no hitstop here | ts dev 0.000000, multiplier dev 0.000000, left 0.0000
+PROBE PASS feel-client: client: its world keeps moving through the host's kill | walker puppet median step 0.0581 m, longest slow run 0 rows
+PROBE PASS feel-client: client: each teammate shot is heard once, a grenade launch included | heard [&"marksman_rifle", &"grenade_launcher"], expected [&"marksman_rifle", &"grenade_launcher"]
+PROBE PASS feel-client: client: each plays the gun's own shot take in 3D on the SFX bus at the teammate | []
+PROBE INFO feel-client: client stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 1, "handovers": 1, "handover_lateral_max": 0.00000011920929, "handover_seconds_max": 0.016406, "results": 1, "landed": 1, "refused": 0, "timed_out": 0, "impacts_drawn": 3, "struck_applied": 0, "drawn_shots": 1, "ends": 2, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 1, "blasts_drawn": 1, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 2, "loadout_resends": 1, "pending": 0, "pending_grenades": 0, "received_bytes": 485 }
+PROBE DONE feel-host checks=25 fails=0
+PROBE PASS feel-host: host opens a session | 
+PROBE PASS feel-host: a client joins | 
+PROBE PASS feel-host: the host starts the run | 
+PROBE PASS feel-host: host: the game is ready | 
+PROBE PASS feel-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE PASS feel-host: host: a clear 10 m line of fire on open floor | 
+PROBE PASS feel-host: host: the client stands at the start of the line | 
+PROBE PASS feel-host: host: a walking enemy 20 m away | 
+PROBE PASS feel-host: host: the client killed its enemy | 
+PROBE PASS feel-host: host: Engine.time_scale stays 1.0 through a client's kill | max |scale - 1| 0.000000 over 89 rows
+PROBE PASS feel-host: host: a client's kill gives the host no hitstop | multiplier dev 0.000000, left 0.0000
+PROBE PASS feel-host: host: the client's target died here | 
+PROBE PASS feel-host: host: the enemies keep moving during a client's kill (0.25 s) | median step before 0.0583 m, 15 rows, smallest step 0.0583 m
+PROBE PASS feel-host: host: each teammate shot is heard once, a grenade launch included | heard [&"pistol"], expected [&"pistol"]
+PROBE PASS feel-host: host: each plays the gun's own shot take in 3D on the SFX bus at the teammate | []
+PROBE PASS feel-host: host: heard = the client's shots = requests accepted (none of its own) | heard 1, client fired 1, accepted 1
+PROBE PASS feel-host: host: a clear line for its own kill | 
+PROBE PASS feel-host: host: a second walking enemy | 
+PROBE PASS feel-host: host: its own shot killed its enemy | 1 shots
+PROBE PASS feel-host: host: its kill pauses its own view and gun (PlayerTime multiplier = the hitstop scale) | min multiplier 0.050000, scale 0.050000
+PROBE PASS feel-host: host: the gun, the camera feel and the viewmodel read that PlayerTime | 
+PROBE PASS feel-host: host: Engine.time_scale stays 1.0 through its own hitstop | max |scale - 1| 0.000000
+PROBE PASS feel-host: host: the hitstop runs today's duration on real time | data 0.100 s, peak left 0.0980 s, real span 0.1131 s
+PROBE PASS feel-host: host: the enemies keep moving during its own hitstop (rows with its multiplier < 1) | median step before 0.0583 m, 6 rows, smallest step 0.0583 m
+PROBE PASS feel-host: host: its own shots and launch play nothing on a teammate's body | 0 heard during them
+PROBE INFO feel-host: host stats { "requests": 1, "accepted": 1, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 2, "ends_sent": 2, "impacts_sent": 4, "results_sent": 1, "landed_sent": 1, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 1, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 1, "blasts_sent": 1, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 1, "loadout_resends": 0, "pending": 0, "pending_grenades": 0, "received_bytes": 85 }
+PROBE DONE feel-solo checks=6 fails=0
+PROBE PASS feel-solo: feel-solo: start_run() loads the game | 
+PROBE PASS feel-solo: feel-solo: the game is ready | 
+PROBE PASS feel-solo: feel-solo: a clear line of fire | 
+PROBE PASS feel-solo: feel-solo: the kill hitstop sets Engine.time_scale as before, and puts it back | min 0.050000 (scale 0.050000), now 1.000, local false
+PROBE PASS feel-solo: feel-solo: the PlayerTime multiplier stays 1.0 (the freeze is in the engine delta) | dev 0.000000
+PROBE PASS feel-solo: feel-solo: the hitstop runs today's duration on real time | data 0.050 s, peak left 0.0483 s, real span 0.0484 s
+== errors.txt:

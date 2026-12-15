@@ -1,0 +1,5 @@
+ok: res://src/net/enemy_sync.gd
+ok: res://src/ai/enemy_base.gd
+ok: res://.scratch/probes/p048.gd
+ok: res://src/net/enemy_sync.gd
+ok: res://src/net/enemy_sync_data.gd

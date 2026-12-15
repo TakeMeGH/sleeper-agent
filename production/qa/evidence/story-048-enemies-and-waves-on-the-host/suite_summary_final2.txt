@@ -1,0 +1,11 @@
+# Story 048: p048 rerun after fix round 2 changed the probe only (final2), 2026-12-13T15:30:30Z, Godot 4.7.2.stable.official.ed1daf0bf
+parse p048.gd, p019r.gd: exit 0 ok=2 of 2
+== scenario solo run final2: PASS=8 FAIL=0 script-errors=0
+== scenario hc run final2: PASS=33 FAIL=0 script-errors=0
+== scenario travel run final2: PASS=20 FAIL=0 script-errors=0
+== scenario boss run final2: PASS=19 FAIL=0 script-errors=0
+== scenario leave run final2: PASS=15 FAIL=0 script-errors=0
+== scenario target run final2: PASS=32 FAIL=0 script-errors=0
+== scenario late run final2: PASS=21 FAIL=0 script-errors=0
+== scenario ranged run final2: PASS=24 FAIL=0 script-errors=0
+SUITE_DONE

@@ -6,6 +6,10 @@ extends BuyStation
 ## States: IDLE -> ROLLING -> OFFERING -> CLOSING -> IDLE. Hold interact again during the offer to take the gun.
 ## Runs on world time (_process delta is already scaled by Engine.time_scale; the box never writes it). Story 037: that
 ## scale is now only the kill hitstop; slow-motion zones do not slow the box (normal time, like every buy station).
+## Story 052 part B, online (D10; SlotSync exists only then, and solo is unchanged): one player at a time. The pull, the
+## take and the luck buttons are asked of the host (is_host_checked); the host decides the pull here (host_pull) and
+## SlotSync plays the same result on every other machine (play_pull). A teammate's pull or offer refuses IN_USE, the
+## prompt says whose gun it is, and only the puller can take it (check_shared on the host). See src/net/slot_sync.gd.
 
 enum State { IDLE, ROLLING, OFFERING, CLOSING }
 
@@ -18,6 +22,8 @@ signal offer_expired(entry: WeaponBoxEntry)
 ## Emitted at landing, after landed, when the landed gun is one the player carries (taking it upgrades it): the HUD
 ## reads this for the pip-fill variant. grade is the pulled grade.
 signal upgrade_offered(entry: WeaponBoxEntry, grade: Gun.Grade)
+## Story 052, online: a teammate took the gun of their pull (nothing was given to this machine's player).
+signal taken_by_teammate(entry: WeaponBoxEntry, peer_id: int)
 
 @export var box_data: WeaponBoxData
 @export var light: OmniLight3D
@@ -57,6 +63,19 @@ var _slot_rest: Vector3
 var _jingle_voice: AudioStreamPlayer3D
 var _column_mat: StandardMaterial3D
 var _tint_mat: StandardMaterial3D
+## Story 052, online: the peer whose pull runs here (0 = none; always 0 in solo).
+var _puller: int = 0
+## Online: the host's number of the pull running here (0 = none).
+var _pull_id: int = 0
+## Online, host: the number the next pull gets.
+var _next_pull_id: int = 1
+## Online, client: a teammate's pull told by a catch-up and not replayed here; the machine is in use by this peer until
+## the host closes that pull (0 = none).
+var _busy_peer: int = 0
+var _busy_pull_id: int = 0
+## Online: what the last grant applied here was, by the machine's state then: &"take" (the gun was on offer) or
+## &"pull".
+var _last_grant_kind: StringName = &"pull"
 
 
 func _ready() -> void:
@@ -74,6 +93,9 @@ func _ready() -> void:
 		_slot_rest = cycle_slot.position
 	if box_data != null:
 		box_data.report_problems()
+		if box_data.price <= 0:
+			# Story 052: a pull is meant to cost points (online a take is told from a pull by the state, not the price).
+			push_warning("WeaponBox %s: the pull price is %d; a pull should cost points" % [name, box_data.price])
 		if tier_button != null:
 			tier_button.setup(box_data.tier_upgrade, box_data)
 		if line_button != null:
@@ -176,6 +198,15 @@ func get_result() -> SlotResult:
 
 
 func get_prompt_text() -> String:
+	if _state == State.OFFERING and _landed != null and is_in_use_by_teammate():
+		# Story 052, online: a teammate's gun: whose it is (the refusal line says IN USE).
+		var sync: SlotSync = get_slot_sync()
+		var label: String = _landed.gun.display_name.to_upper()
+		if _result != null and _result.grade == Gun.Grade.JACKPOT:
+			label = box_data.get_overdosed_name(label)
+		if sync != null:
+			return sync.data.owner_prompt_format.replace("{name}", sync.get_player_name(_puller)).replace("{gun}", label)
+		return label
 	if _state == State.OFFERING and _landed != null:
 		var format: String = box_data.offer_prompt_format
 		var gun_name: String = _landed.gun.display_name.to_upper()
@@ -216,6 +247,8 @@ func get_refusal_text(reason: Refusal) -> String:
 
 func can_buy(context: BuyContext) -> Refusal:
 	if _state == State.OFFERING:
+		if is_in_use_by_teammate():
+			return Refusal.IN_USE
 		return Refusal.NONE if context != null and context.holder != null else Refusal.UNAVAILABLE
 	return super.can_buy(context)
 
@@ -226,6 +259,14 @@ func buy(context: BuyContext) -> bool:
 	if context == null or context.holder == null:
 		refuse(Refusal.UNAVAILABLE)
 		return false
+	_take(context.holder)
+	bought.emit(self)
+	return true
+
+
+## The take on this machine: the offer closes, the gun flies to the camera and goes to [param holder] (an upgrade of a
+## gun it carries, else a new gun; with the pulled grade, so a jackpot is Overdosed), and gun_taken is emitted.
+func _take(holder: WeaponHolder) -> void:
 	var entry: WeaponBoxEntry = _landed
 	var grade: Gun.Grade = _result.grade
 	var cam: Camera3D = get_viewport().get_camera_3d()
@@ -235,16 +276,16 @@ func buy(context: BuyContext) -> bool:
 		_fly_from = cycle_slot.global_position
 		_fly_to = _fly_from.lerp(cam.global_position, box_data.fly_fraction)
 		cycle_slot.visible = true
-	if context.holder.carries(entry.gun.gun_id):
-		context.holder.upgrade_gun(entry.gun.gun_id, grade)
+	if holder.carries(entry.gun.gun_id):
+		holder.upgrade_gun(entry.gun.gun_id, grade)
 	else:
-		context.holder.give_gun(entry.gun, true, grade)
+		holder.give_gun(entry.gun, true, grade)
 	gun_taken.emit(entry)
-	bought.emit(self)
-	return true
 
 
 func _check_goods(context: BuyContext) -> Refusal:
+	if is_in_use_by_teammate():
+		return Refusal.IN_USE
 	if _state != State.IDLE or _pull == null or context == null or context.holder == null:
 		return Refusal.UNAVAILABLE
 	# Carried guns can win too, so this only refuses a pool with no gun at all.
@@ -260,11 +301,17 @@ func _deliver(context: BuyContext) -> void:
 		# Nothing could be drawn: the box closes, no refund (as before; unreachable with a valid pool).
 		_begin_closing()
 		return
+	_begin_roll(0.0)
+
+
+## Starts playing _result: the light flash, the reels and cues, [param lead_seconds] into the roll (0 at a buy here;
+## online, a client starts a host's pull ahead by the time its START took to come).
+func _begin_roll(lead_seconds: float) -> void:
 	if _jingle_voice != null and _cues == null:
 		_jingle_voice.pitch_scale = 1.0
 		_jingle_voice.play()
 	_state = State.ROLLING
-	_age = 0.0
+	_age = maxf(lead_seconds, 0.0)
 	_landed = null
 	if light != null:
 		light.light_energy = box_data.flash_energy
@@ -388,9 +435,22 @@ func _process_offer(d: WeaponBoxData, delta: float) -> void:
 		cycle_slot.rotation_degrees.y += d.turn_degrees_per_second * delta
 		cycle_slot.visible = remaining > d.blink_seconds or int(_age * d.blink_hz * 2.0) % 2 == 0
 	if remaining <= 0.0:
+		# Story 052, online: the host closes an untaken offer take_grace_seconds late (a take on its way still lands)
+		# and tells the clients; a client waits for that (or the take's GRANT), up to a fallback. Solo: at once.
+		var sync: SlotSync = get_slot_sync() if _puller != 0 else null
+		if sync != null:
+			if cycle_slot != null:
+				cycle_slot.visible = false
+			var wait: float = sync.data.take_grace_seconds if sync.is_host_side() else sync.data.client_close_fallback_seconds
+			if remaining > -wait:
+				return
+			if not sync.is_host_side():
+				sync.note_fallback_close(self)
 		var lost: WeaponBoxEntry = _landed
 		_begin_closing()
 		offer_expired.emit(lost)
+		if sync != null and sync.is_host_side():
+			sync.host_offer_closed(self, SlotSync.CloseReason.EXPIRED)
 
 
 func _begin_closing() -> void:
@@ -416,6 +476,8 @@ func _apply_idle() -> void:
 	_landed = null
 	_result = null
 	_flying = false
+	_puller = 0
+	_pull_id = 0
 	if reels != null:
 		reels.show_idle()
 	if _cues != null:
@@ -568,3 +630,243 @@ func _override_materials(node: Node, material: Material) -> void:
 		(node as MeshInstance3D).material_override = material
 	for child: Node in node.get_children():
 		_override_materials(child, material)
+
+
+# ---- story 052 part B: online (D10) ---------------------------------------------------------------------------------
+
+## The slot stream while the session is online, else null (solo: every pull is decided here, as before).
+func get_slot_sync() -> SlotSync:
+	return SlotSync.find(self)
+
+
+## Online: the peer whose pull runs here (0 = none; always 0 in solo).
+func get_puller() -> int:
+	return _puller
+
+
+## Online: the host's number of the pull running here (0 = none).
+func get_pull_id() -> int:
+	return _pull_id
+
+
+## Online, client: the teammate a catch-up said is using the machine (0 = none).
+func get_busy_peer() -> int:
+	return _busy_peer
+
+
+## Online: what the last grant applied on this machine was: &"take" when the gun was on offer, else &"pull" (SlotSync
+## reads it as the grant is reported).
+func get_last_grant_kind() -> StringName:
+	return _last_grant_kind
+
+
+## Online: true while a teammate's pull rolls here or their gun is on offer (or a catch-up said the machine is theirs):
+## this machine's player is refused IN_USE. Always false in solo.
+func is_in_use_by_teammate() -> bool:
+	if _busy_peer != 0:
+		return true
+	if _puller == 0 or (_state != State.ROLLING and _state != State.OFFERING):
+		return false
+	var sync: SlotSync = get_slot_sync()
+	return sync != null and _puller != sync.get_local_peer()
+
+
+## Online, the pull and the take are asked of the host (EconomySync).
+func is_host_checked() -> bool:
+	return get_slot_sync() != null
+
+
+## Online, a grant is final: the host has started the pull (or closed the offer) for everyone.
+func is_shared() -> bool:
+	return get_slot_sync() != null
+
+
+## Online, host: one player at a time. An idle machine can be pulled by anyone; a rolling pull refuses IN_USE to anyone
+## but its puller; an offer can be taken only by its puller (IN_USE for the others); a closing machine is unavailable.
+func check_shared(peer_id: int) -> Refusal:
+	if get_slot_sync() == null:
+		return Refusal.NONE
+	match _state:
+		State.IDLE:
+			return Refusal.NONE if _pull != null and _pull.can_pull() else Refusal.UNAVAILABLE
+		State.ROLLING:
+			return Refusal.UNAVAILABLE if peer_id == _puller else Refusal.IN_USE
+		State.OFFERING:
+			return Refusal.NONE if peer_id == _puller else Refusal.IN_USE
+	return Refusal.UNAVAILABLE
+
+
+## Online, this machine's player's grant, told by the machine's state: while the gun is on offer it is the take (the
+## host grants a take only then), which gives the gun here; otherwise it is a pull, which takes the points only here,
+## and the pull itself is the host's (its own machine draws it before taking any point and starts it now; a client
+## plays the host's START). Returns false with the wallet untouched when the host's own pull cannot be drawn or the
+## points are not there. Solo: as BuyStation.apply_grant.
+func apply_grant(context: BuyContext, price: int) -> bool:
+	var sync: SlotSync = get_slot_sync()
+	if sync == null:
+		return super.apply_grant(context, price)
+	if _state == State.OFFERING:
+		_last_grant_kind = &"take"
+		return _apply_take(context, sync)
+	_last_grant_kind = &"pull"
+	var drawn: SlotResult = null
+	if sync.is_host_side():
+		drawn = draw_pull()
+		if drawn == null:
+			refuse(Refusal.UNAVAILABLE)
+			return false
+	if context == null or context.wallet == null or not context.wallet.try_spend(price):
+		refuse(Refusal.CANNOT_AFFORD)
+		return false
+	_on_bought(context)
+	bought.emit(self)
+	if drawn != null:
+		sync.host_start_pull(self, sync.get_local_peer(), context.holder, drawn)
+	return true
+
+
+## Online: the host granted this machine's player the take of their offer: the gun is given here, as in solo.
+func _apply_take(context: BuyContext, sync: SlotSync) -> bool:
+	if _state != State.OFFERING or _landed == null or _result == null or context == null or context.holder == null:
+		# The offer is no longer here (closed in the round trip): nothing given; the host closed it for everyone.
+		sync.note_take_lost(self)
+		refuse(Refusal.UNAVAILABLE)
+		return false
+	var entry: WeaponBoxEntry = _landed
+	var grade: Gun.Grade = _result.grade
+	_take(context.holder)
+	bought.emit(self)
+	sync.note_taken(self, sync.get_local_peer(), entry, grade, true)
+	return true
+
+
+## Online, a teammate's grant here: their take closes the offer (the gun flies to them); their pull plays the buy
+## sounds, and on the host it is decided and started now.
+func _on_teammate_bought(peer_id: int) -> void:
+	var sync: SlotSync = get_slot_sync()
+	if sync == null:
+		super._on_teammate_bought(peer_id)
+		return
+	if _busy_peer != 0 or _state == State.ROLLING or _state == State.OFFERING:
+		_last_grant_kind = &"take"
+		_show_taken(peer_id, sync)
+		return
+	_last_grant_kind = &"pull"
+	_on_bought(null)
+	if sync.is_host_side():
+		sync.host_start_pull(self, peer_id, null)
+
+
+## Online: a teammate took their gun: the offer closes here and the gun flies toward them; nothing is given here.
+func _show_taken(peer_id: int, sync: SlotSync) -> void:
+	var entry: WeaponBoxEntry = _landed
+	if entry == null and _result != null:
+		entry = _result.entry
+	var grade: Gun.Grade = _result.grade if _result != null else Gun.Grade.PLAIN
+	var was_offer: bool = _state == State.OFFERING
+	_busy_peer = 0
+	_busy_pull_id = 0
+	if _state == State.ROLLING or _state == State.OFFERING:
+		var toward: Vector3 = sync.get_player_point(peer_id)
+		_begin_closing()
+		if was_offer and cycle_slot != null and box_data.fly_seconds > 0.0 and toward.is_finite():
+			_flying = true
+			_fly_from = cycle_slot.global_position
+			_fly_to = _fly_from.lerp(toward, box_data.fly_fraction)
+			cycle_slot.visible = true
+	if entry != null:
+		taken_by_teammate.emit(entry, peer_id)
+	sync.note_taken(self, peer_id, entry, grade, false)
+
+
+## Online, host: draws a pull with this machine's rng and the run's luck levels now (as a buy here does), changing
+## nothing else; null when nothing can be drawn.
+func draw_pull() -> SlotResult:
+	if _pull == null or not _pull.can_pull():
+		return null
+	return _pull.pull(_run_level(box_data.tier_upgrade), _run_level(box_data.line_upgrade))
+
+
+## Online, host: plays a pull for [param peer_id]: [param drawn] when it was drawn already (draw_pull), else one drawn
+## now. [param holder] is the puller's WeaponHolder when the puller is this machine's player, else null. Returns the
+## result, or null when nothing could be drawn (the machine closes).
+func host_pull(peer_id: int, holder: WeaponHolder, drawn: SlotResult = null) -> SlotResult:
+	if _state != State.IDLE:
+		_apply_idle()
+	_holder = holder
+	_puller = peer_id
+	_busy_peer = 0
+	_busy_pull_id = 0
+	_pull_id = _next_pull_id
+	_next_pull_id = _next_pull_id % 0xFFFF + 1
+	_result = drawn if drawn != null else draw_pull()
+	if _result == null:
+		_begin_closing()
+		return null
+	_begin_roll(0.0)
+	return _result
+
+
+## Online, client: plays the host's pull [param result] of [param peer_id] (number [param pull_id]) as a buy here
+## would, [param lead_seconds] into it. [param holder]: this machine's player's guns when the pull is theirs, else null.
+func play_pull(result: SlotResult, peer_id: int, pull_id: int, holder: WeaponHolder, lead_seconds: float) -> void:
+	if _state != State.IDLE:
+		_apply_idle()
+	_holder = holder
+	_puller = peer_id
+	_pull_id = pull_id
+	_busy_peer = 0
+	_busy_pull_id = 0
+	_result = result
+	_begin_roll(lead_seconds)
+
+
+## Online, client: the host's pull as a SlotResult: [param entry], [param tier], [param grade] and [param grid] as sent;
+## the evaluation (counted lines, pairs and cells, which the cues show) is read from the grid here.
+func build_result(entry: WeaponBoxEntry, tier: int, grade: Gun.Grade, grid: Array[StringName]) -> SlotResult:
+	var result: SlotResult = SlotResult.new()
+	result.entry = entry
+	result.tier = tier
+	result.grade = grade
+	result.grid = grid
+	result.evaluation = _pull.evaluate(grid, entry.gun.gun_id) if _pull != null else SlotEvaluation.new()
+	result.winner_count = result.evaluation.winner_count
+	return result
+
+
+## Online, client: the host closed pull [param pull_id] (its offer ran out, or its puller left or failed). Returns false
+## when this machine is not on that pull (already closed, or another).
+func close_from_host(pull_id: int) -> bool:
+	if _busy_peer != 0 and _busy_pull_id == pull_id:
+		_busy_peer = 0
+		_busy_pull_id = 0
+		return true
+	if pull_id != _pull_id:
+		return false
+	return _close_pull()
+
+
+## Online, host: the puller left or failed: the pull or the offer closes now. False when none was running.
+func host_free() -> bool:
+	return _close_pull()
+
+
+## Online, client catch-up: the host runs pull [param pull_id] of [param peer_id], not seen here: the machine is in use
+## by that peer until the host closes it. Nothing is replayed.
+func mark_busy(peer_id: int, pull_id: int) -> void:
+	if pull_id == _pull_id and (_state == State.ROLLING or _state == State.OFFERING):
+		return
+	_busy_peer = peer_id
+	_busy_pull_id = pull_id
+
+
+## Closes a running pull or offer with no take (an offer emits offer_expired). False when none was running.
+func _close_pull() -> bool:
+	if _state != State.ROLLING and _state != State.OFFERING:
+		return false
+	var lost: WeaponBoxEntry = _landed
+	var was_offer: bool = _state == State.OFFERING
+	_begin_closing()
+	if was_offer and lost != null:
+		offer_expired.emit(lost)
+	return true

@@ -1,0 +1,1098 @@
+extends SceneTree
+## Story 048 regression probe for story 019 (enemy variety: group spawns; the pistol, shotgun and SMG ranged kinds),
+## solo (no network session), on today's code. Story 019's own probes (p019c/d/e.gd) were lost; their recorded output,
+## production/qa/evidence/story-019-enemy-variety/probe.txt, is read at run time and compared value by value.
+##   godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p019r.gd
+## Setup as p042.gd: the real game.tscn in the canteen, waves held, the heart frozen, enemies spawned through
+## WaveSpawner.spawn_enemy. Probe only: changes nothing under src/ or assets/.
+## Lines: PROBE PASS|FAIL|INFO <check> | <detail>; PROBE TOTAL at the end; exit 1 when any check fails.
+## Sections: 1 data, 2 waves (one player), 3 spawn plan, 4 live (and the recorded fire_once / cadence lines), 5 drops.
+## A recorded value a later story changed is an INFO that quotes the story line saying so (FAIL when no line is found).
+
+const GAME: String = "res://src/run/game.tscn"
+const E: String = "res://assets/data/enemies/"
+const RECORDED: String = "res://production/qa/evidence/story-019-enemy-variety/probe.txt"
+const S025: String = "res://production/epics/last-dose/story-025-three-gun-slots.md"
+const S034: String = "res://production/epics/last-dose/story-034-max-ammo.md"
+const S040: String = "res://production/epics/last-dose/story-040-enemy-doors-stay-open.md"
+const S042: String = "res://production/epics/last-dose/story-042-projectile-bullets.md"
+const S048: String = "res://production/epics/multiplayer/story-048-enemies-and-waves-on-the-host.md"
+const KINDS: Array[String] = ["ranged_pistol", "ranged_shotgun", "ranged_smg"]
+## Story 019's DropRoller.AMMO_KINDS (commit 9daa26a, drop_roller.gd); story 025 replaced them, story 034 removed them.
+const OLD_AMMO_KINDS: Array[StringName] = [&"smg", &"shotgun"]
+## Story 019 "Calls beyond the design" (story-019-enemy-variety.md): the numbers per kind (ammo 0.35 of shotgun/SMG
+## is left out: story 034 zeroed it, see 1.drops).
+const CALLS: Dictionary = {
+	"ranged_pistol": {"health": 35.0, "damage": 6.0, "fire_rate": 1.6, "magazine_size": 6, "band_min": 8.0,
+		"band_max": 15.0, "pref": 11.0, "ammo_chance": 0.0, "polyphony": 2, "prop_scale": 1.4},
+	"ranged_shotgun": {"pellets": 7, "damage": 4.0, "pellet_spread": 8.0, "fire_rate": 0.6, "magazine_size": 2,
+		"reload_seconds": 2.8, "band_min": 3.0, "band_max": 9.0, "pref": 6.0, "health": 50.0, "body_scale": 1.1,
+		"volume_db": 3.0, "pitch": 0.85, "polyphony": 2, "prop_scale": 1.0},
+	"ranged_smg": {"health": 30.0, "damage": 3.0, "burst_shots": 4, "burst_interval": 0.09, "burst_pause": 1.1,
+		"magazine_size": 24, "reload_seconds": 2.4, "band_min": 9.0, "band_max": 16.0, "pref": 12.0,
+		"body_scale": 0.95, "pitch": 1.15, "polyphony": 4, "prop_scale": 1.6},
+}
+## Story 019 Calls: "pistol from wave 2 (2 +1, max 6), shotgun from 3 (1 +1, max 4), SMG from 5 (1 +1, max 4)".
+const CALLS_TABLE: Dictionary = {&"ranged_pistol": [2, 2, 1, 6], &"ranged_shotgun": [3, 1, 1, 4], &"ranged_smg": [5, 1, 1, 4]}
+## Story 019 Calls: "boss escort melee 4, pistol 1, shotgun 1".
+const CALLS_ESCORT: Dictionary = {&"melee": 4, &"ranged_pistol": 1, &"ranged_shotgun": 1}
+
+# ---- thresholds (fixed before the first run) ----
+const T_EPS: float = 0.000001          ## recorded and today's numbers are equal
+const T_CD_EPS: float = 0.0005         ## cooldowns were recorded to 3 decimals
+const T_SNAP: float = 0.15             ## a probe point is on the navigation mesh: its closest point is this near (m, flat)
+const T_BAND_MARGIN: float = 0.5       ## probe spots sit this far inside a kind's band (m)
+const T_SPOT_GAP: float = 2.5          ## probe spots this far apart (m)
+const T_LEVEL_SPOT_GAP: float = 1.5    ## probe spots this far from the canteen's own spots (m)
+const T_DOOR_GAP: float = 4.5          ## probe spots and spawns this far from every enemy spawn marker (doorways) (m)
+const T_PISTOL_OFFSET: float = 0.6     ## the pistol's own spot is this much past its preferred distance; the decoy is at it
+const T_SPAWN_R: float = 5.0           ## enemies spawn this far from the player (m)
+const T_SPAWN_GAP: float = 1.5         ## spawns this far apart (m)
+const T_SPAWN_SPOT_GAP: float = 3.5    ## every spawn this far from every probe spot, so each enemy has to walk (m)
+const T_PATH_END: float = 0.3          ## a navigation path from a spawn ends this near its spot (m)
+const T_PICK_FRAMES: int = 2           ## the spot is chosen within this many physics frames of the spawn
+const T_ARRIVE_FRAMES: int = 900       ## the shoot state is reached within this many frames of the spawn (15 s)
+const T_ARRIVE_SLACK: float = 0.25     ## at the shoot entry, within spot_arrive_distance + this of the spot (m, flat)
+const T_WALKED: float = 1.0            ## moved at least this far from the spawn before the shoot entry (m, flat)
+const T_AIM_SLACK_FRAMES: int = 2      ## the first shot comes no earlier than aim_seconds less this many frames
+const T_RELOAD_SLACK_FRAMES: int = 3   ## a reload lasts reload_seconds +- this many frames
+const T_LIVE_FRAMES: int = 1800        ## live window (30 s at 60 Hz); ends early once every kind has reloaded
+const T_SEEDS: int = 4096              ## drop-roll seeds searched: 0..T_SEEDS-1 and SEED_EXTRA
+const SEED_EXTRA: Array[int] = [4242, 777, 99, 1234, 12345, 123456, 2026, 1337, 31337, 42424, 424242, 9999, 19019,
+	20261126, 65535, 100000, 1000000]
+
+
+class Track:
+	var kind: String
+	var e: RangedEnemy
+	var d: EnemyData
+	var spawn: Vector3
+	var spawn_tick: int = 0
+	var start_state: StringName = &""
+	var start_mag: int = -1
+	var start_pref: float = -1.0
+	var pick_tick: int = -1
+	var pick_spot: Marker3D
+	var pick_dist: float = -1.0
+	var pick_owner_ok: bool = false
+	var last_spot: Marker3D
+	var spot_changes: int = 0
+	var prev_state: StringName = &""
+	var shoot_ticks: Array[int] = []
+	var first_shoot: int = -1
+	var arrive_spot: Marker3D
+	var arrive_spot_dist: float = -1.0
+	var arrive_band_dist: float = -1.0
+	var arrive_los: bool = false
+	var arrive_doorway: bool = true
+	var walked: float = 0.0
+	var shots: Array[int] = []
+	var reload_in: int = -1
+	var reload_mag: int = -1
+	var reload_pulls: int = -1
+	var reload_out: int = -1
+	var reload_out_state: StringName = &""
+	var reload_out_mag: int = -1
+	var bad_target: int = 0
+	var states: Dictionary = {}
+	var hits: int = 0
+
+
+var _pass: int = 0
+var _fail: int = 0
+var _info: int = 0
+var _tick: int = 0
+var _hz: int = 60
+var _game: LevelRotation
+var _player: PlayerController
+var _rec: PackedStringArray = PackedStringArray()
+var _rec_no: PackedInt32Array = PackedInt32Array()
+var _markers: Array[Vector3] = []
+var _probe_nodes: Array[Node] = []
+var _hit_sources: Array[Vector3] = []
+
+
+func _initialize() -> void:
+	physics_frame.connect(func() -> void: _tick += 1)
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	if not _load_recorded():
+		_ok("0.recorded", false, "cannot read %s" % RECORDED)
+		await _finish()
+		return
+	_note("0.recorded", "%d PROBE lines read from %s (story 019's probes p019c/d/e.gd were lost; this is their output)"
+		% [_rec.size(), RECORDED.trim_prefix("res://")])
+	await _boot()
+	_sec_data()
+	_sec_waves()
+	_sec_plan()
+	_sec_drops()
+	var spawns: Array[Vector3] = await _sec_live()
+	await _sec_fire(spawns)
+	_sec_recorded_notes()
+	await _finish()
+
+
+func _finish() -> void:
+	print("PROBE TOTAL pass=%d fail=%d info=%d" % [_pass, _fail, _info])
+	for n: Node in _probe_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	if _game != null:
+		_game.queue_free()
+	await _ticks(3)
+	quit(1 if _fail > 0 else 0)
+
+
+# ------------------------------------------------------------------------------------------------ helpers
+
+func _ok(check: String, ok: bool, detail: String) -> void:
+	if ok:
+		_pass += 1
+	else:
+		_fail += 1
+	print("PROBE %s %s | %s" % ["PASS" if ok else "FAIL", check, detail])
+
+
+func _note(check: String, detail: String) -> void:
+	_info += 1
+	print("PROBE INFO %s | %s" % [check, detail])
+
+
+## A recorded value that a later story changed: INFO quoting the story line that says so; FAIL when there is none.
+func _changed(check: String, what: String, story: String, needle: String) -> void:
+	var ev: String = _evidence(story, needle)
+	if ev.is_empty():
+		_ok(check, false, "%s; no line containing \"%s\" in %s, so the difference is not explained by a later story"
+			% [what, needle, story.trim_prefix("res://")])
+	else:
+		_note(check, "%s | changed by %s: %s" % [what, story.get_file().left(9), ev])
+
+
+## "path:line \"text\"" of the first line of a file containing needle (up to 240 characters around it), or "".
+func _evidence(path: String, needle: String) -> String:
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""
+	var n: int = 0
+	while not f.eof_reached():
+		var line: String = f.get_line().strip_edges()
+		n += 1
+		var at: int = line.find(needle)
+		if at >= 0:
+			var start: int = maxi(at - 80, 0)
+			return "%s:%d \"%s%s%s\"" % [path.trim_prefix("res://"), n, "..." if start > 0 else "", line.substr(start, 240),
+				"..." if start + 240 < line.length() else ""]
+	return ""
+
+
+func _load_recorded() -> bool:
+	var f: FileAccess = FileAccess.open(RECORDED, FileAccess.READ)
+	if f == null:
+		return false
+	var n: int = 0
+	while not f.eof_reached():
+		var line: String = f.get_line()
+		n += 1
+		if line.begins_with("PROBE "):
+			_rec.append(line.substr(6))
+			_rec_no.append(n)
+	return not _rec.is_empty()
+
+
+func _rec_index(prefix: String) -> int:
+	for i: int in _rec.size():
+		if _rec[i].begins_with(prefix):
+			return i
+	return -1
+
+
+func _rec_indices(prefix: String) -> Array[int]:
+	var out: Array[int] = []
+	for i: int in _rec.size():
+		if _rec[i].begins_with(prefix):
+			out.append(i)
+	return out
+
+
+## "probe.txt:N" of a recorded line (index into _rec).
+func _at(i: int) -> String:
+	return "probe.txt:%d" % _rec_no[i] if i >= 0 and i < _rec_no.size() else "probe.txt:?"
+
+
+## key=value tokens of a recorded line (values as text).
+func _kv(text: String) -> Dictionary:
+	var out: Dictionary = {}
+	for token: String in text.split(" ", false):
+		var eq: int = token.find("=")
+		if eq > 0:
+			out[token.left(eq)] = token.substr(eq + 1)
+	return out
+
+
+## Two values as text: numbers compared as numbers, "a@b" part by part, anything else exactly.
+func _same_text(a: String, b: String) -> bool:
+	if a.contains("@") and b.contains("@"):
+		var x: PackedStringArray = a.split("@")
+		var y: PackedStringArray = b.split("@")
+		return x.size() == 2 and y.size() == 2 and _same_text(x[0], y[0]) and _same_text(x[1], y[1])
+	if a.is_valid_float() and b.is_valid_float():
+		return absf(a.to_float() - b.to_float()) <= T_EPS
+	return a == b
+
+
+## Deep equality with numbers within T_EPS and String == StringName.
+func _same(a: Variant, b: Variant) -> bool:
+	var ta: int = typeof(a)
+	var tb: int = typeof(b)
+	if (ta == TYPE_INT or ta == TYPE_FLOAT) and (tb == TYPE_INT or tb == TYPE_FLOAT):
+		return absf(float(a) - float(b)) <= T_EPS
+	if (ta == TYPE_STRING or ta == TYPE_STRING_NAME) and (tb == TYPE_STRING or tb == TYPE_STRING_NAME):
+		return str(a) == str(b)
+	if ta == TYPE_DICTIONARY and tb == TYPE_DICTIONARY:
+		var da: Dictionary = a
+		var db: Dictionary = b
+		if da.size() != db.size():
+			return false
+		for k: Variant in da:
+			if not db.has(k) or not _same(da[k], db[k]):
+				return false
+		return true
+	if ta == TYPE_ARRAY and tb == TYPE_ARRAY:
+		var xa: Array = a
+		var xb: Array = b
+		if xa.size() != xb.size():
+			return false
+		for i: int in xa.size():
+			if not _same(xa[i], xb[i]):
+				return false
+		return true
+	return ta == tb and a == b
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _far(p: Vector3, others: Array[Vector3], gap: float) -> bool:
+	for q: Vector3 in others:
+		if _flat(p, q) < gap:
+			return false
+	return true
+
+
+func _ticks(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+
+
+func _boot() -> void:
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", &"canteen")
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.set_frozen(true)
+	_player = g.player as PlayerController
+	_player.set_process_unhandled_input(false)
+	_player.hit_taken.connect(_on_player_hit)
+	for n: Node in get_nodes_in_group(&"spawn_point"):
+		_markers.append((n as Node3D).global_position)
+	_hz = Engine.physics_ticks_per_second
+	await _ticks(10)
+	var session: Node = root.get_node_or_null("Session")
+	_note("0.setup", "Godot %s; level %s ready after %d physics frames; physics %d Hz; Session autoload %s, online=%s; waves held, heart frozen (as p042)"
+		% [Engine.get_version_info().get("string", "?"), g.get_current_level_id(), waited, _hz, session != null,
+		session != null and bool(session.call("is_online"))])
+
+
+func _on_player_hit(_damage: float, source: Variant) -> void:
+	if source is Vector3:
+		_hit_sources.append(source as Vector3)
+
+
+func _on_shot(t: Track) -> void:
+	t.shots.append(_tick)
+
+
+# ------------------------------------------------------------------------------------------------ 1 data
+
+func _data_value(d: EnemyData, key: String) -> float:
+	var g: RangedGunData = d.gun
+	match key:
+		"health":
+			return d.health
+		"damage":
+			return d.damage
+		"fire_rate":
+			return d.fire_rate
+		"magazine_size":
+			return float(d.magazine_size)
+		"reload_seconds":
+			return d.reload_seconds
+		"band_min":
+			return d.band_min
+		"band_max":
+			return d.band_max
+		"ammo_chance":
+			return d.ammo_drop_chance
+		"body_scale":
+			return d.body_scale
+		"pref":
+			return g.preferred_distance
+		"pellets":
+			return float(g.pellets_per_shot)
+		"pellet_spread":
+			return g.pellet_spread_degrees
+		"burst_shots":
+			return float(g.burst_shots)
+		"burst_interval":
+			return g.burst_interval_seconds
+		"burst_pause":
+			return g.burst_pause_seconds
+		"volume_db":
+			return g.shot_volume_db
+		"pitch":
+			return g.shot_pitch
+		"polyphony":
+			return float(g.shot_polyphony)
+		"prop_scale":
+			return g.prop_scale
+	return NAN
+
+
+func _sec_data() -> void:
+	for kind: String in KINDS:
+		var d: EnemyData = load(E + kind + ".tres") as EnemyData
+		var g: RangedGunData = d.gun if d != null else null
+		var i: int = _rec_index("kind %s " % kind)
+		if d == null or g == null or i < 0:
+			_ok("1.kind." + kind, false, "data loaded %s, gun %s, recorded kind line found %s" % [d != null, g != null, i >= 0])
+			continue
+		# The recorded "kind" line: pattern, pellets, pellet spread, burst count@interval, pause, rate, preferred
+		# distance, prop path, sound path.
+		var rec: Dictionary = _kv(_rec[i])
+		var now: Dictionary = {
+			"pattern": str(int(g.pattern)),
+			"pellets": str(g.pellets_per_shot),
+			"spread": str(g.pellet_spread_degrees),
+			"burst": "%d@%s" % [g.burst_shots, g.burst_interval_seconds],
+			"pause": str(g.burst_pause_seconds),
+			"rate": str(d.fire_rate),
+			"pref": str(g.preferred_distance),
+			"prop": g.prop_scene.resource_path if g.prop_scene != null else "<none>",
+			"snd": g.shot_sound.resource_path if g.shot_sound != null else "<none>",
+		}
+		var bad: PackedStringArray = PackedStringArray()
+		var parts: PackedStringArray = PackedStringArray()
+		for key: String in now:
+			var r: String = str(rec.get(key, "<missing>"))
+			parts.append("%s=%s" % [key, now[key]])
+			if not _same_text(r, str(now[key])):
+				bad.append("%s recorded %s today %s" % [key, r, now[key]])
+		_ok("1.kind." + kind, bad.is_empty() and rec.size() == now.size(),
+			"today %s vs recorded %s (%s)%s" % [" ".join(parts), _rec[i].substr(("kind %s " % kind).length()), _at(i),
+			"" if bad.is_empty() else "; DIFF " + "; ".join(bad)])
+		# The recorded "drops" chances.
+		var j: int = _rec_index("drops %s ammo_chance=" % kind)
+		if j < 0:
+			_ok("1.drops." + kind, false, "no recorded drops chance line")
+		else:
+			var dr: Dictionary = _kv(_rec[j])
+			var rec_ammo: String = str(dr.get("ammo_chance", "<missing>"))
+			var rec_dose: String = str(dr.get("dose_chance", "<missing>"))
+			var ammo_same: bool = _same_text(rec_ammo, str(d.ammo_drop_chance))
+			var dose_same: bool = _same_text(rec_dose, str(d.dose_drop_chance))
+			_ok("1.drops." + kind, dose_same and (ammo_same or is_zero_approx(d.ammo_drop_chance)),
+				"dose_chance recorded %s today %s; ammo_chance recorded %s today %s%s (%s)" % [rec_dose, d.dose_drop_chance,
+				rec_ammo, d.ammo_drop_chance, "" if ammo_same else " (see the INFO below)", _at(j)])
+			if not ammo_same:
+				_changed("1.drops.%s.ammo_chance" % kind, "ammo_chance recorded %s (%s), today %s"
+					% [rec_ammo, _at(j), d.ammo_drop_chance], S034, "Zero the old `ammo_drop_chance`")
+		# Story 019's own calls (story file) for this kind.
+		var calls: Dictionary = CALLS[kind]
+		var cbad: PackedStringArray = PackedStringArray()
+		var cparts: PackedStringArray = PackedStringArray()
+		for key: String in calls:
+			var want: float = float(calls[key])
+			var have: float = _data_value(d, key)
+			cparts.append("%s %s" % [key, have])
+			if is_nan(have) or absf(want - have) > T_EPS:
+				cbad.append("%s story %s today %s" % [key, want, have])
+		_ok("1.calls." + kind, cbad.is_empty(), "story 019 'Calls beyond the design' numbers: %s%s"
+			% [", ".join(cparts), "" if cbad.is_empty() else "; DIFF " + "; ".join(cbad)])
+
+
+# ------------------------------------------------------------------------------------------------ 2 waves
+
+func _sec_waves() -> void:
+	var sp: WaveSpawner = _game.spawner
+	var wd: WaveData = sp.data
+	var players: int = sp.get_session_player_count()
+	var session: Node = root.get_node_or_null("Session")
+	var online: bool = session != null and bool(session.call("is_online"))
+	_ok("2.players", players == 1 and not online and sp.is_authority(),
+		"WaveSpawner.get_session_player_count()=%d, Session online=%s, is_authority()=%s; the spawner sizes a wave with build_wave_queue(wave, that count) -> get_scaled_wave_mix(wave, players) (story 048 part B), called below with it"
+		% [players, online, sp.is_authority()])
+	var re: RegEx = RegEx.create_from_string("^wave (\\d+) mix=(.*)$")
+	for i: int in _rec_indices("wave "):
+		var m: RegExMatch = re.search(_rec[i])
+		if m == null:
+			_ok("2.wave", false, "cannot parse %s: %s" % [_at(i), _rec[i]])
+			continue
+		var w: int = m.get_string(1).to_int()
+		var rec_v: Variant = str_to_var(m.get_string(2))
+		var mix: Dictionary = sp.get_scaled_wave_mix(w, players)
+		var qmix: Dictionary = {}
+		for ed: EnemyData in sp.build_wave_queue(w, players):
+			qmix[ed.id] = int(qmix.get(ed.id, 0)) + 1
+		var total: int = 0
+		for id: Variant in mix:
+			total += int(mix[id])
+		var ok: bool = false
+		if rec_v is Dictionary:
+			var rec_mix: Dictionary = rec_v
+			ok = _same(mix, rec_mix) and str(mix.keys()) == str(rec_mix.keys()) and _same(qmix, mix) \
+				and str(qmix.keys()) == str(mix.keys()) and sp.get_wave_total_for(w, players) == total \
+				and _same(sp.get_wave_mix(w), mix)
+		_ok("2.wave.%d" % w, ok, "get_scaled_wave_mix(%d, %d)=%s, build_wave_queue order %s (%d enemies, get_wave_total_for %d); recorded %s (%s)"
+			% [w, players, mix, qmix.keys(), total, sp.get_wave_total_for(w, players), m.get_string(2), _at(i)])
+	# The one-player path equals the table's own mix for every wave up to 12 (story 048 must leave solo unchanged).
+	var bad: PackedStringArray = PackedStringArray()
+	for w: int in range(1, 13):
+		if not _same(sp.get_scaled_wave_mix(w, 1), wd.get_wave_mix(w)) or sp.build_wave_queue(w, 1).size() != wd.get_wave_total(w):
+			bad.append("wave %d scaled %s table %s" % [w, sp.get_scaled_wave_mix(w, 1), wd.get_wave_mix(w)])
+	var counts_ok: bool = true
+	for n: int in range(0, 21):
+		if sp.coop_scaling.scale_enemy_count(n, 1) != n:
+			counts_ok = false
+	_ok("2.waves.solo_path", bad.is_empty() and counts_ok and is_equal_approx(sp.get_boss_health_factor(1), 1.0),
+		"waves 1-12: get_scaled_wave_mix(w, 1) == WaveData.get_wave_mix(w) and queue size == get_wave_total(w)%s; scale_enemy_count(n, 1) == n for n 0-20: %s; boss health factor for 1 player %s"
+		% ["" if bad.is_empty() else ": DIFF " + "; ".join(bad), counts_ok, sp.get_boss_health_factor(1)])
+	# Story 019's wave-table calls.
+	var tbad: PackedStringArray = PackedStringArray()
+	var tparts: PackedStringArray = PackedStringArray()
+	for id: StringName in CALLS_TABLE:
+		var want: Array = CALLS_TABLE[id]
+		var entry: WaveEnemyEntry = null
+		for en: WaveEnemyEntry in wd.entries:
+			if en.enemy != null and en.enemy.id == id:
+				entry = en
+		var have: Array = [entry.first_wave, entry.base_count, entry.extra_per_wave, entry.max_count] if entry != null else []
+		tparts.append("%s first %s" % [id, have])
+		if not _same(have, want):
+			tbad.append("%s story %s today %s" % [id, want, have])
+	var esc: Dictionary = {}
+	for k: int in mini(wd.escort_enemies.size(), wd.escort_counts.size()):
+		esc[wd.escort_enemies[k].id] = int(esc.get(wd.escort_enemies[k].id, 0)) + wd.escort_counts[k]
+	if not _same(esc, CALLS_ESCORT):
+		tbad.append("escort story %s today %s" % [CALLS_ESCORT, esc])
+	_ok("2.calls.table", tbad.is_empty(), "story 019 calls [first wave, base, +per wave, max]: %s; boss escort %s; boss every %d waves%s"
+		% [", ".join(tparts), esc, wd.boss_interval, "" if tbad.is_empty() else "; DIFF " + "; ".join(tbad)])
+
+
+# ------------------------------------------------------------------------------------------------ 3 spawn plan
+
+func _sec_plan() -> void:
+	var sp: WaveSpawner = _game.spawner
+	var wd: WaveData = sp.data
+	_note("3.functions", "WaveSpawner.split_groups, build_spawn_plan and jitter_offset are still static functions with story 019's arguments; story 048 added a players argument only to get_spawn_plan and build_wave_queue")
+	# split
+	var i: int = _rec_index("split ")
+	if i < 0:
+		_ok("3.split", false, "no recorded split line")
+	else:
+		var re: RegEx = RegEx.create_from_string("(\\d+)/(\\d+)=(\\[[^\\]]*\\])")
+		var parts: PackedStringArray = PackedStringArray()
+		var all_ok: bool = true
+		var n: int = 0
+		for m: RegExMatch in re.search_all(_rec[i]):
+			n += 1
+			var total: int = m.get_string(1).to_int()
+			var size: int = m.get_string(2).to_int()
+			var today: Array[int] = WaveSpawner.split_groups(total, size)
+			var same: bool = _same(today, str_to_var(m.get_string(3)))
+			all_ok = all_ok and same
+			parts.append("%d/%d today %s recorded %s" % [total, size, today, m.get_string(3)])
+		_ok("3.split", n == 3 and all_ok, "split_groups: %s (%s)" % ["; ".join(parts), _at(i)])
+	# group size and timings
+	i = _rec_index("group_size(data)=")
+	if i < 0:
+		_ok("3.timing", false, "no recorded group_size line")
+	else:
+		var kv: Dictionary = _kv(_rec[i])
+		var ok: bool = _same_text(str(kv.get("group_size(data)", "")), str(wd.group_size)) \
+			and _same_text(str(kv.get("group_spawn_interval", "")), str(wd.group_spawn_interval)) \
+			and _same_text(str(kv.get("spawn_interval", "")), str(wd.spawn_interval))
+		_ok("3.timing", ok, "default_waves.tres group_size=%d group_spawn_interval=%s spawn_interval=%s; recorded %s (%s)"
+			% [wd.group_size, wd.group_spawn_interval, wd.spawn_interval, _rec[i], _at(i)])
+	# Plans: the recorded inputs, read back from the recorded output: ids a.., size 3 or 1, 0.4 s within a group, 0.75 s
+	# between groups, 4 spawn points (group 4 of the size-1 plan is back on point 0).
+	var ids7: Array[StringName] = [&"a", &"b", &"c", &"d", &"e", &"f", &"g"]
+	var ids5: Array[StringName] = [&"a", &"b", &"c", &"d", &"e"]
+	var ids4: Array[StringName] = [&"a", &"b", &"c", &"d"]
+	_plan_check("3.plan.size3", "plan size3 ", WaveSpawner.build_spawn_plan(ids7, 3, 0.4, 0.75, 4, 0),
+		"ids a-g, size 3, 0.4, 0.75, 4 points, first_group 0")
+	_plan_check("3.plan.size1", "plan size1 ", WaveSpawner.build_spawn_plan(ids5, 1, 0.4, 0.75, 4, 0),
+		"ids a-e, size 1, 0.4, 0.75, 4 points, first_group 0")
+	_plan_check("3.plan.next_wave", "plan next-wave first_group=2 ", WaveSpawner.build_spawn_plan(ids4, 3, 0.4, 0.75, 4, 2),
+		"ids a-d, size 3, 0.4, 0.75, 4 points, first_group 2")
+	i = _rec_index("deterministic same plan twice=")
+	var p1: Array[Dictionary] = WaveSpawner.build_spawn_plan(ids7, 3, 0.4, 0.75, 4, 0)
+	var p2: Array[Dictionary] = WaveSpawner.build_spawn_plan(ids7, 3, 0.4, 0.75, 4, 0)
+	_ok("3.plan.deterministic", i >= 0 and _rec[i].ends_with("=true") and _same(p1, p2),
+		"same plan twice today=%s; recorded %s (%s)" % [_same(p1, p2), _rec[i] if i >= 0 else "<missing>", _at(i)])
+	# Jitter (story 019 call: member 0 on the marker, later members on a spawn_jitter ring at k x golden angle).
+	var jit_ok: bool = WaveSpawner.jitter_offset(0, sp.spawn_jitter) == Vector3.ZERO
+	for k: int in range(1, 6):
+		var off: Vector3 = WaveSpawner.jitter_offset(k, sp.spawn_jitter)
+		var want: Vector3 = Vector3(cos(float(k) * 2.399963), 0.0, sin(float(k) * 2.399963)) * sp.spawn_jitter
+		jit_ok = jit_ok and off.distance_to(want) <= T_EPS
+	_ok("3.jitter", jit_ok, "jitter_offset(0)=ZERO and member k at k x 2.399963 rad on a %.2f m ring (k 1-5)" % sp.spawn_jitter)
+	# The live spawner's plan for one player equals the plan of the table's own mix (waves 1-8, 4 points, group 0).
+	var bad: PackedStringArray = PackedStringArray()
+	for w: int in range(1, 9):
+		var ids: Array[StringName] = []
+		var mix: Dictionary = wd.get_wave_mix(w)
+		for id: StringName in mix:
+			for c: int in int(mix[id]):
+				ids.append(id)
+		var want_plan: Array[Dictionary] = WaveSpawner.build_spawn_plan(ids, wd.group_size, wd.group_spawn_interval,
+			wd.spawn_interval, 4, 0)
+		if not _same(sp.get_spawn_plan(w, 4, 0, 1), want_plan):
+			bad.append("wave %d" % w)
+	_ok("3.plan.waves_solo", bad.is_empty(), "get_spawn_plan(w, 4, 0, players=1) == build_spawn_plan of the table's mix for waves 1-8%s"
+		% ("" if bad.is_empty() else ": DIFF " + ", ".join(bad)))
+
+
+func _plan_check(check: String, prefix: String, plan: Array[Dictionary], inputs: String) -> void:
+	var idx: Array[int] = _rec_indices(prefix)
+	var bad: PackedStringArray = PackedStringArray()
+	if idx.size() != plan.size():
+		bad.append("entries today %d recorded %d" % [plan.size(), idx.size()])
+	for k: int in mini(idx.size(), plan.size()):
+		var text: String = _rec[idx[k]].substr(prefix.length())
+		if not _same(plan[k], str_to_var(text)):
+			bad.append("entry %d today %s recorded %s (%s)" % [k, plan[k], text, _at(idx[k])])
+	var span: String = "%s-%s" % [_at(idx[0]), _at(idx[idx.size() - 1])] if not idx.is_empty() else "none recorded"
+	_ok(check, bad.is_empty() and not idx.is_empty(), "build_spawn_plan(%s): %d entries; recorded %s; first today %s, last today %s%s"
+		% [inputs, plan.size(), span, plan[0] if not plan.is_empty() else {}, plan[plan.size() - 1] if not plan.is_empty() else {},
+		"" if bad.is_empty() else "; DIFF " + "; ".join(bad)])
+
+
+# ------------------------------------------------------------------------------------------------ 5 drops
+
+## Story 019's DropRoller.roll_drops_rng (commit 9daa26a): four randf per kill (ammo chance, ammo pick, dose chance,
+## dose pick); ammo kinds smg/shotgun by ammo_weights, doses coffee/cigarette by dose_weights. Counts over 400 kills.
+func _old_rolls(seed_value: int, ammo_chance: float, dose_chance: float, d: EnemyData) -> Dictionary:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var out: Dictionary = {}
+	for r: int in 400:
+		var a: float = rng.randf()
+		var b: float = rng.randf()
+		var c: float = rng.randf()
+		var dd: float = rng.randf()
+		if a < ammo_chance:
+			var ai: int = DropRoller.pick_weighted(d.ammo_weights, b)
+			if ai >= 0 and ai < OLD_AMMO_KINDS.size():
+				out[OLD_AMMO_KINDS[ai]] = int(out.get(OLD_AMMO_KINDS[ai], 0)) + 1
+		if c < dose_chance:
+			var di: int = DropRoller.pick_weighted(d.dose_weights, dd)
+			if di >= 0 and di < DropRoller.DOSE_KINDS.size():
+				out[DropRoller.DOSE_KINDS[di]] = int(out.get(DropRoller.DOSE_KINDS[di], 0)) + 1
+	return out
+
+
+func _sec_drops() -> void:
+	var datas: Array[EnemyData] = []
+	var rec_counts: Array[Dictionary] = []
+	var rec_ammo: Array[float] = []
+	var rec_dose: Array[float] = []
+	var refs: PackedStringArray = PackedStringArray()
+	for kind: String in KINDS:
+		var d: EnemyData = load(E + kind + ".tres") as EnemyData
+		datas.append(d)
+		var prefix: String = "drops %s 400 rolls=" % kind
+		var i: int = _rec_index(prefix)
+		var j: int = _rec_index("drops %s ammo_chance=" % kind)
+		var v: Variant = str_to_var(_rec[i].substr(prefix.length())) if i >= 0 else null
+		if i < 0 or j < 0 or not (v is Dictionary):
+			_ok("5.drops", false, "recorded 400-roll or chance line for %s not found or not parsed" % kind)
+			return
+		rec_counts.append(v as Dictionary)
+		var kv: Dictionary = _kv(_rec[j])
+		rec_ammo.append(str(kv.get("ammo_chance", "-1")).to_float())
+		rec_dose.append(str(kv.get("dose_chance", "-1")).to_float())
+		refs.append(_at(i))
+	# The recorded ammo kinds smg/shotgun no longer exist: story 025 made one general ammo pickup, story 034 removed it.
+	_changed("5.drops.ammo_kinds.025", "the recorded 400-roll counts include per-gun ammo drops (shotgun %s, SMG %s); today no enemy drops them"
+		% [rec_counts[1], rec_counts[2]], S025, "replacing the separate SMG and shotgun ammo drops")
+	_changed("5.drops.ammo_kinds.034", "and the general ammo pickup that replaced them is gone too",
+		S034, "Enemies no longer drop story 025's general ammo pickup")
+	# Search: a seed for which story 019's roll gives all three recorded count sets (pre-filter on the pistol's doses).
+	var seeds: Array[int] = []
+	for s: int in T_SEEDS:
+		seeds.append(s)
+	seeds.append_array(SEED_EXTRA)
+	var want_coffee: int = int(rec_counts[0].get(&"coffee", -1))
+	var want_cig: int = int(rec_counts[0].get(&"cigarette", -1))
+	var w: PackedFloat32Array = datas[0].dose_weights
+	var wt: float = w[0] + w[1]
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var found: int = -1
+	var prefiltered: int = 0
+	var started: int = Time.get_ticks_msec()
+	for s: int in seeds:
+		rng.seed = s
+		var coffee: int = 0
+		var cig: int = 0
+		for r: int in 400:
+			var a: float = rng.randf()
+			var b: float = rng.randf()
+			var c: float = rng.randf()
+			var dd: float = rng.randf()
+			if c < rec_dose[0]:
+				if clampf(dd, 0.0, 0.999999) * wt < w[0]:
+					coffee += 1
+				else:
+					cig += 1
+		if coffee != want_coffee or cig != want_cig:
+			continue
+		prefiltered += 1
+		var all_three: bool = true
+		for k: int in 3:
+			if not _same(_old_rolls(s, rec_ammo[k], rec_dose[k], datas[k]), rec_counts[k]):
+				all_three = false
+		if all_three:
+			found = s
+			break
+	var ms: int = Time.get_ticks_msec() - started
+	if found < 0:
+		_note("5.drops", "skipped: not reproducible. No seed in 0..%d or %s gives the recorded 400-roll counts (%s) with story 019's roll (4 randf per kill from one RandomNumberGenerator reseeded per kind; commit 9daa26a drop_roller.gd); %d seed(s) matched the pistol's doses only. The lost probe's generator or seed is unknown, so the counts are not compared (%d seeds, %d ms)"
+			% [T_SEEDS - 1, SEED_EXTRA, ", ".join(refs), prefiltered, seeds.size(), ms])
+		return
+	_ok("5.drops.reproduced", true, "seed %d with story 019's roll gives all three recorded count sets (%s); %d ms" % [found, ", ".join(refs), ms])
+	# Today's DropRoller.roll_drops on the same four rolls per kill (Max Ammo roll 1.0 = none): doses as recorded.
+	for k: int in 3:
+		rng.seed = found
+		var today: Dictionary = {}
+		for r: int in 400:
+			var a: float = rng.randf()
+			var b: float = rng.randf()
+			var c: float = rng.randf()
+			var dd: float = rng.randf()
+			for kind_name: StringName in DropRoller.roll_drops(datas[k], a, b, c, dd, true, 1.0, true):
+				today[kind_name] = int(today.get(kind_name, 0)) + 1
+		var want: Dictionary = {}
+		for key: Variant in rec_counts[k]:
+			if DropRoller.DOSE_KINDS.has(StringName(str(key))):
+				want[key] = rec_counts[k][key]
+		_ok("5.drops.doses." + KINDS[k], _same(today, want), "today's roll_drops on seed %d: %s; recorded doses %s (%s)"
+			% [found, today, want, refs[k]])
+	var ev_rolls: String = _evidence("res://src/ai/drop_roller.gd", "five rolls taken from rng")
+	_note("5.drops.rolls", "today's roll_drops_rng takes five rolls per kill (%s), so a live seeded stream no longer lines up with story 019's four; the dose rule itself is unchanged (story 034: \"Coffee and cigarette drops are unchanged\")"
+		% (ev_rolls if not ev_rolls.is_empty() else "drop_roller.gd line not found"))
+
+
+# ------------------------------------------------------------------------------------------------ 4 live
+
+## First point on a ring of radius r around center (every 10 degrees from start_deg) that is on the navigation mesh,
+## within [lo, hi] of center (flat), gap from every point in keep, gap2 from every point in keep2, T_DOOR_GAP from
+## every enemy spawn marker, and with a clear world line (layer 1) to the player's chest from each height in heights.
+## Returns [point, angle_degrees] or [].
+func _ring(center: Vector3, r: float, start_deg: float, lo: float, hi: float, heights: Array[float],
+		keep: Array[Vector3], gap: float, keep2: Array[Vector3], gap2: float) -> Array:
+	var map: RID = _player.get_world_3d().navigation_map
+	for step: int in 36:
+		var deg: float = start_deg + 10.0 * float(step)
+		var a: float = deg_to_rad(deg)
+		var want: Vector3 = center + Vector3(sin(a), 0.0, cos(a)) * r
+		var at: Vector3 = NavigationServer3D.map_get_closest_point(map, want)
+		if _flat(at, want) > T_SNAP or absf(at.y - center.y) > 0.4:
+			continue
+		var dist: float = _flat(at, center)
+		if dist < lo or dist > hi:
+			continue
+		if not _far(at, keep, gap) or not _far(at, keep2, gap2) or not _far(at, _markers, T_DOOR_GAP):
+			continue
+		var clear: bool = true
+		for h: float in heights:
+			if not _clear_line(at + Vector3.UP * h):
+				clear = false
+		if clear:
+			return [at, deg]
+	return []
+
+
+## A spawn point on the T_SPAWN_R ring around center with a navigation path to target_spot.
+func _spawn_ring(center: Vector3, start_deg: float, spots: Array[Vector3], target_spot: Vector3, spawns: Array[Vector3]) -> Array:
+	var map: RID = _player.get_world_3d().navigation_map
+	for step: int in 36:
+		var deg: float = start_deg + 10.0 * float(step)
+		var a: float = deg_to_rad(deg)
+		var want: Vector3 = center + Vector3(sin(a), 0.0, cos(a)) * T_SPAWN_R
+		var at: Vector3 = NavigationServer3D.map_get_closest_point(map, want)
+		if _flat(at, want) > T_SNAP or absf(at.y - center.y) > 0.4:
+			continue
+		if not _far(at, spots, T_SPAWN_SPOT_GAP) or not _far(at, spawns, T_SPAWN_GAP) or not _far(at, _markers, T_DOOR_GAP):
+			continue
+		if _reach(at, target_spot):
+			return [at, deg]
+	return []
+
+
+func _reach(from: Vector3, to: Vector3) -> bool:
+	var q: NavigationPathQueryParameters3D = NavigationPathQueryParameters3D.new()
+	q.map = _player.get_world_3d().navigation_map
+	q.start_position = from
+	q.target_position = to
+	var res: NavigationPathQueryResult3D = NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	var path: PackedVector3Array = res.path
+	return not path.is_empty() and _flat(path[path.size() - 1], to) <= T_PATH_END
+
+
+## As EnemyBase._has_clear_line: a layer-1 ray from a point to the player's chest, the player excluded.
+func _clear_line(from: Vector3) -> bool:
+	var chest: Vector3 = _player.global_position + Vector3.UP * EnemyBase.COOP_DEFAULT.target_chest_height
+	var ex: Array[RID] = [_player.get_rid()]
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, chest, EnemyBase.LAYER_WORLD, ex)
+	return _player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _make_spot(spot_name: String, pos: Vector3) -> Marker3D:
+	var m: Marker3D = Marker3D.new()
+	m.name = spot_name
+	root.add_child(m)
+	m.global_position = pos
+	m.add_to_group(RangedEnemy.GROUP_SPOT)
+	_probe_nodes.append(m)
+	return m
+
+
+func _sec_live() -> Array[Vector3]:
+	var spawns: Array[Vector3] = []
+	var map: RID = _player.get_world_3d().navigation_map
+	var datas: Array[EnemyData] = []
+	for kind: String in KINDS:
+		datas.append(load(E + kind + ".tres") as EnemyData)
+	# The player stands still on the navigation mesh at the canteen's centre.
+	var p0: Vector3 = NavigationServer3D.map_get_closest_point(map, Vector3.ZERO)
+	_player.global_position = p0 + Vector3.UP * 0.05
+	_player.velocity = Vector3.ZERO
+	await _ticks(10)
+	var at: Vector3 = _player.global_position
+	# Probe firing spots. The canteen's own six stay in the group; these make sure each kind has a free in-band spot,
+	# and a decoy at the pistol's preferred distance is reserved by another node, so "free" is tested.
+	var level_spots: Array[Vector3] = []
+	var level_names: PackedStringArray = PackedStringArray()
+	for n: Node in get_nodes_in_group(RangedEnemy.GROUP_SPOT):
+		level_spots.append((n as Node3D).global_position)
+		level_names.append("%s %.2f m" % [n.name, _flat((n as Node3D).global_position, at)])
+	var placed: Array[Vector3] = []
+	var pistol: EnemyData = datas[0]
+	var shotgun: EnemyData = datas[1]
+	var smg: EnemyData = datas[2]
+	var hp: Array[float] = [pistol.spot_check_height, pistol.eye_height * pistol.body_scale]
+	var hs: Array[float] = [shotgun.spot_check_height, shotgun.eye_height * shotgun.body_scale]
+	var hm: Array[float] = [smg.spot_check_height, smg.eye_height * smg.body_scale]
+	var plo: float = pistol.band_min + T_BAND_MARGIN
+	var phi: float = pistol.band_max - T_BAND_MARGIN
+	var r_decoy: Array = _ring(at, pistol.gun.preferred_distance, 0.0, plo, phi, hp, placed, T_SPOT_GAP, level_spots, T_LEVEL_SPOT_GAP)
+	if not r_decoy.is_empty():
+		placed.append(r_decoy[0])
+	var r_pistol: Array = _ring(at, pistol.gun.preferred_distance + T_PISTOL_OFFSET, 0.0, plo, phi, hp, placed, T_SPOT_GAP, level_spots, T_LEVEL_SPOT_GAP)
+	if not r_pistol.is_empty():
+		placed.append(r_pistol[0])
+	var r_smg: Array = _ring(at, smg.gun.preferred_distance, 0.0, smg.band_min + T_BAND_MARGIN, smg.band_max - T_BAND_MARGIN, hm,
+		placed, T_SPOT_GAP, level_spots, T_LEVEL_SPOT_GAP)
+	if not r_smg.is_empty():
+		placed.append(r_smg[0])
+	var r_shotgun: Array = _ring(at, shotgun.gun.preferred_distance, 0.0, shotgun.band_min + T_BAND_MARGIN,
+		shotgun.band_max - T_BAND_MARGIN, hs, placed, T_SPOT_GAP, level_spots, T_LEVEL_SPOT_GAP)
+	if not r_shotgun.is_empty():
+		placed.append(r_shotgun[0])
+	if r_decoy.is_empty() or r_pistol.is_empty() or r_smg.is_empty() or r_shotgun.is_empty():
+		_ok("4.live.setup", false, "no probe spot found (decoy %s, pistol %s, SMG %s, shotgun %s) around the player at %s"
+			% [not r_decoy.is_empty(), not r_pistol.is_empty(), not r_smg.is_empty(), not r_shotgun.is_empty(), at])
+		return spawns
+	var kind_spots: Array[Vector3] = [r_pistol[0], r_shotgun[0], r_smg[0]]
+	var sp_info: PackedStringArray = PackedStringArray()
+	for k: int in 3:
+		var found: Array = _spawn_ring(at, 90.0, placed, kind_spots[k], spawns)
+		if found.is_empty():
+			_ok("4.live.setup", false, "no spawn point %.1f m from the player with a path to the %s spot" % [T_SPAWN_R, KINDS[k]])
+			return spawns
+		spawns.append(found[0])
+		sp_info.append("%s at %s (%.0f deg)" % [KINDS[k], found[0], found[1]])
+	var decoy: Marker3D = _make_spot("ProbeSpotDecoy", r_decoy[0])
+	var s_pistol: Marker3D = _make_spot("ProbeSpotPistol", r_pistol[0])
+	var s_smg: Marker3D = _make_spot("ProbeSpotSMG", r_smg[0])
+	var s_shotgun: Marker3D = _make_spot("ProbeSpotShotgun", r_shotgun[0])
+	var dummy: Node = Node.new()
+	dummy.name = "ProbeDecoyOccupant"
+	root.add_child(dummy)
+	_probe_nodes.append(dummy)
+	decoy.set_meta(RangedEnemy.META_OCCUPANT, dummy)
+	var e_decoy: float = absf(_flat(decoy.global_position, at) - pistol.gun.preferred_distance)
+	var e_pistol: float = absf(_flat(s_pistol.global_position, at) - pistol.gun.preferred_distance)
+	_note("4.live.setup", "canteen, player still at %s; level spots %s; probe spots (flat m from the player): decoy %.2f at %.0f deg (reserved by a dummy node), pistol %.2f at %.0f deg, SMG %.2f at %.0f deg, shotgun %.2f at %.0f deg; decoy is the pistol's best by distance (error %.2f < %.2f)=%s; spawns %s"
+		% [at, ", ".join(level_names), _flat(decoy.global_position, at), r_decoy[1], _flat(s_pistol.global_position, at), r_pistol[1],
+		_flat(s_smg.global_position, at), r_smg[1], _flat(s_shotgun.global_position, at), r_shotgun[1], e_decoy, e_pistol,
+		e_decoy < e_pistol, "; ".join(sp_info)])
+	# Spawn the three kinds through the spawner, as a wave would.
+	var tracks: Array[Track] = []
+	var hits_before: int = _hit_sources.size()
+	for k: int in 3:
+		var e: RangedEnemy = _game.spawner.spawn_enemy(datas[k], spawns[k], 1) as RangedEnemy
+		if e == null:
+			_ok("4.live.setup", false, "spawn_enemy returned no RangedEnemy for %s" % KINDS[k])
+			return spawns
+		var t: Track = Track.new()
+		t.kind = KINDS[k]
+		t.e = e
+		t.d = datas[k]
+		t.spawn = spawns[k]
+		t.spawn_tick = _tick
+		t.start_state = e.get_state()
+		t.start_mag = e.get_magazine()
+		t.start_pref = e.get_preferred_distance()
+		e.shot_fired.connect(_on_shot.bind(t))
+		tracks.append(t)
+	var present: int = get_nodes_in_group(&"enemies").size()
+	var pi: int = _rec_index("enemies present=")
+	_ok("4.live.present", pi >= 0 and str(present) == _kv(_rec[pi]).get("present", "?"),
+		"enemies in the group after spawning the three kinds: %d; recorded %s (%s)" % [present, _rec[pi] if pi >= 0 else "<missing>", _at(pi)])
+	for t: Track in tracks:
+		var li: int = _rec_index("live %s " % t.kind)
+		var lr: Dictionary = _kv(_rec[li]) if li >= 0 else {}
+		_ok("4.live.start." + t.kind, li >= 0 and str(lr.get("state", "")) == str(t.start_state)
+			and _same_text(str(lr.get("pref", "")), str(t.start_pref)) and _same_text(str(lr.get("mag", "")), str(t.start_mag)),
+			"at the spawn: state=%s pref=%s mag=%d; recorded state=%s pref=%s mag=%s (%s)"
+			% [t.start_state, t.start_pref, t.start_mag, lr.get("state", "?"), lr.get("pref", "?"), lr.get("mag", "?"), _at(li)])
+	# Run until every kind has reloaded once and come back to shooting.
+	var frames: int = 0
+	for f: int in T_LIVE_FRAMES:
+		await physics_frame
+		frames += 1
+		var all_done: bool = true
+		for t: Track in tracks:
+			_sample(t)
+			if t.reload_out < 0:
+				all_done = false
+		if all_done:
+			break
+	# Hits on the player by the nearest enemy to the bullet's source.
+	for h: int in range(hits_before, _hit_sources.size()):
+		var best: Track = null
+		for t: Track in tracks:
+			if best == null or t.e.global_position.distance_to(_hit_sources[h]) < best.e.global_position.distance_to(_hit_sources[h]):
+				best = t
+		if best != null:
+			best.hits += 1
+	var st_parts: PackedStringArray = PackedStringArray()
+	for t: Track in tracks:
+		st_parts.append("%s %s pulls=%d hits=%d" % [t.kind, t.states, t.e.get_pull_count(), t.hits])
+	_note("4.live.run", "%d frames (ends early once all three reloaded); states per frame and hits taken by the player: %s; player moved %.3f m"
+		% [frames, "; ".join(st_parts), _flat(_player.global_position, at)])
+	# Checks.
+	var taken: Array[Marker3D] = []
+	for t: Track in tracks:
+		var d: EnemyData = t.d
+		var lo: float = d.band_min
+		var hi: float = d.band_max
+		taken.append(t.pick_spot)
+		_ok("4.live.pick." + t.kind, t.pick_tick >= 0 and t.pick_tick - t.spawn_tick <= T_PICK_FRAMES and t.pick_dist >= lo
+			and t.pick_dist <= hi and t.pick_owner_ok and t.pick_spot != decoy,
+			"took %s %d frame(s) after the spawn, %.2f m (flat) from the player, band [%.1f, %.1f]; reserved for it=%s; the reserved decoy=%s"
+			% [t.pick_spot.name if t.pick_spot != null else "none", t.pick_tick - t.spawn_tick, t.pick_dist, lo, hi, t.pick_owner_ok,
+			t.pick_spot == decoy])
+		var arrive_frames: int = t.first_shoot - t.spawn_tick if t.first_shoot >= 0 else -1
+		_ok("4.live.walk." + t.kind, t.first_shoot >= 0 and arrive_frames <= T_ARRIVE_FRAMES and t.arrive_spot == t.pick_spot
+			and t.arrive_spot_dist >= 0.0 and t.arrive_spot_dist <= d.spot_arrive_distance + T_ARRIVE_SLACK and t.walked >= T_WALKED
+			and t.arrive_band_dist >= lo and t.arrive_band_dist <= hi,
+			"entered shoot %d frames (%.2f s) after the spawn at %s, %.2f m from it (spot_arrive_distance %.2f + %.2f), %.2f m from the spawn, spot %.2f m from the player; spot unchanged on the way=%s"
+			% [arrive_frames, float(arrive_frames) / float(_hz), t.arrive_spot.name if t.arrive_spot != null else "none",
+			t.arrive_spot_dist, d.spot_arrive_distance, T_ARRIVE_SLACK, t.walked, t.arrive_band_dist, t.arrive_spot == t.pick_spot])
+		_ok("4.live.los." + t.kind, t.first_shoot >= 0 and t.arrive_los and not t.arrive_doorway,
+			"at the shoot entry has_line_of_fire()=%s, is_in_doorway()=%s" % [t.arrive_los, t.arrive_doorway])
+		var first_shot: int = t.shots[0] if not t.shots.is_empty() else -1
+		var entry: int = -1
+		for s: int in t.shoot_ticks:
+			if s <= first_shot:
+				entry = s
+		var delay: int = first_shot - entry if first_shot >= 0 and entry >= 0 else -1
+		var aim_frames: int = roundi(d.aim_seconds * float(_hz))
+		var per_pull: int = d.gun.get_rays_per_pull()
+		_ok("4.live.fire." + t.kind, first_shot >= 0 and entry >= 0 and delay >= aim_frames - T_AIM_SLACK_FRAMES
+			and t.shots.size() == t.e.get_pull_count() * per_pull,
+			"first shot_fired %d frames after its shoot entry (aim_seconds %.2f = %d frames); shot_fired %d = %d pulls x %d bullet(s)"
+			% [delay, d.aim_seconds, aim_frames, t.shots.size(), t.e.get_pull_count(), per_pull])
+		var dur: int = t.reload_out - t.reload_in if t.reload_out >= 0 and t.reload_in >= 0 else -1
+		var want_dur: int = roundi(d.reload_seconds * float(_hz))
+		_ok("4.live.reload." + t.kind, t.reload_in >= 0 and t.reload_mag == 0 and t.reload_pulls == d.magazine_size and dur >= 0
+			and absi(dur - want_dur) <= T_RELOAD_SLACK_FRAMES and t.reload_out_state == RangedEnemy.STATE_SHOOT
+			and t.reload_out_mag == d.magazine_size,
+			"reload entered after %d pulls with magazine %d (size %d), lasted %d frames (reload_seconds %.2f = %d), then %s with magazine %d"
+			% [t.reload_pulls, t.reload_mag, d.magazine_size, dur, d.reload_seconds, want_dur, t.reload_out_state, t.reload_out_mag])
+		var cands: Array[Node3D] = t.e.get_target_candidates()
+		var local: Node = get_first_node_in_group(&"player")
+		_ok("4.live.target." + t.kind, t.bad_target == 0 and t.e.get_target() == _player and local == _player and cands.size() == 1
+			and cands[0] == _player and t.e.get_target_switch_count() == 0,
+			"get_target() is the local player (first node in group player) on every sampled frame: frames otherwise %d; candidates %d; target checks %d, switches %d"
+			% [t.bad_target, cands.size(), t.e.get_target_check_count(), t.e.get_target_switch_count()])
+	var distinct: bool = not taken.has(null) and taken[0] != taken[1] and taken[0] != taken[2] and taken[1] != taken[2]
+	_ok("4.live.free", distinct and not taken.has(decoy) and decoy.get_meta(RangedEnemy.META_OCCUPANT, null) == dummy,
+		"spots taken %s, %s, %s (all different=%s); the decoy reserved by a dummy node was not taken and is still reserved by it=%s; intended assignment (pistol, shotgun, SMG to their own spots)=%s"
+		% [taken[0].name if taken[0] != null else "none", taken[1].name if taken[1] != null else "none",
+		taken[2].name if taken[2] != null else "none", distinct, decoy.get_meta(RangedEnemy.META_OCCUPANT, null) == dummy,
+		taken[0] == s_pistol and taken[1] == s_shotgun and taken[2] == s_smg])
+	# Clean up: enemies, the probe spots and the dummy.
+	for t: Track in tracks:
+		if is_instance_valid(t.e):
+			t.e.queue_free()
+	await _ticks(3)
+	for n: Node in [decoy, s_pistol, s_smg, s_shotgun]:
+		n.remove_from_group(RangedEnemy.GROUP_SPOT)
+	return spawns
+
+
+func _sample(t: Track) -> void:
+	var e: RangedEnemy = t.e
+	if not is_instance_valid(e) or e.is_dead():
+		return
+	var st: StringName = e.get_state()
+	t.states[str(st)] = int(t.states.get(str(st), 0)) + 1
+	var spot: Marker3D = e.get_spot()
+	if t.pick_tick < 0 and spot != null:
+		t.pick_tick = _tick
+		t.pick_spot = spot
+		t.last_spot = spot
+		t.pick_dist = _flat(spot.global_position, _player.global_position)
+		t.pick_owner_ok = spot.get_meta(RangedEnemy.META_OCCUPANT, null) == e
+	elif spot != null and spot != t.last_spot:
+		t.spot_changes += 1
+		t.last_spot = spot
+	if e.get_target() != _player:
+		t.bad_target += 1
+	if st == RangedEnemy.STATE_SHOOT and t.prev_state != RangedEnemy.STATE_SHOOT:
+		t.shoot_ticks.append(_tick)
+		if t.first_shoot < 0:
+			t.first_shoot = _tick
+			t.arrive_spot = spot
+			if spot != null:
+				t.arrive_spot_dist = _flat(e.global_position, spot.global_position)
+				t.arrive_band_dist = _flat(spot.global_position, _player.global_position)
+			t.arrive_los = e.has_line_of_fire()
+			t.arrive_doorway = e.is_in_doorway()
+			t.walked = _flat(e.global_position, t.spawn)
+	if st == RangedEnemy.STATE_RELOAD and t.prev_state != RangedEnemy.STATE_RELOAD and t.reload_in < 0:
+		t.reload_in = _tick
+		t.reload_mag = e.get_magazine()
+		t.reload_pulls = e.get_pull_count()
+	if t.prev_state == RangedEnemy.STATE_RELOAD and st != RangedEnemy.STATE_RELOAD and t.reload_in >= 0 and t.reload_out < 0:
+		t.reload_out = _tick
+		t.reload_out_state = st
+		t.reload_out_mag = e.get_magazine()
+	t.prev_state = st
+
+
+# ------------------------------------------------------------------------------------------------ 4 fire_once, cadence
+
+func _sec_fire(spawns: Array[Vector3]) -> void:
+	var re: RegEx = RegEx.create_from_string("cooldowns after each pull=(\\[[^\\]]*\\]).* mag=(\\d+)$")
+	for k: int in 3:
+		var kind: String = KINDS[k]
+		var d: EnemyData = load(E + kind + ".tres") as EnemyData
+		var pos: Vector3 = spawns[k] if k < spawns.size() else _player.global_position + Vector3(3.0 * float(k) - 3.0, 0.0, -4.0)
+		var e: RangedEnemy = _game.spawner.spawn_enemy(d, pos, 1) as RangedEnemy
+		if e == null:
+			_ok("4.fire_once." + kind, false, "spawn_enemy returned no RangedEnemy")
+			continue
+		# As p042: AI off, the target set by hand, pulls made with fire_once.
+		e.set_physics_process(false)
+		e.set(&"_target", _player)
+		var fired: Array[int] = [0]
+		e.shot_fired.connect(func() -> void: fired[0] += 1)
+		await _ticks(2)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 19
+		var mag0: int = e.get_magazine()
+		var n: int = e.fire_once(rng)
+		var i: int = _rec_index("fire_once %s " % kind)
+		var r: Dictionary = _kv(_rec[i]) if i >= 0 else {}
+		var ok: bool = i >= 0 and str(e.get_magazine()) == str(r.get("mag", "?")) and str(e.get_burst_index()) == str(r.get("burst_idx", "?")) \
+			and absf(e.get_fire_cooldown() - str(r.get("cd", "nan")).to_float()) <= T_CD_EPS and n == d.gun.get_rays_per_pull() and fired[0] == n
+		_ok("4.fire_once." + kind, ok, "one pull from a full magazine (%d): mag=%d burst_idx=%d cd=%.3f; recorded mag=%s burst_idx=%s cd=%s (%s); bullets launched %d (rays per pull %d), shot_fired %d"
+			% [mag0, e.get_magazine(), e.get_burst_index(), e.get_fire_cooldown(), r.get("mag", "?"), r.get("burst_idx", "?"),
+			r.get("cd", "?"), _at(i), n, d.gun.get_rays_per_pull(), fired[0]])
+		# Cadence: 8 pulls from burst index 0. The recorded end magazines (0, 0, 16) mean the magazine was max(8, size).
+		var j: int = _rec_index("cadence %s " % kind)
+		var m: RegExMatch = null
+		if j >= 0:
+			m = re.search(_rec[j])
+		e.set(&"_burst_index", 0)
+		e.set(&"_magazine", maxi(8, d.magazine_size))
+		var cds: Array[float] = []
+		for p: int in 8:
+			e.fire_once(rng)
+			cds.append(snappedf(e.get_fire_cooldown(), 0.001))
+		var rec_cds: Variant = str_to_var(m.get_string(1)) if m != null else null
+		var cd_ok: bool = rec_cds is Array and (rec_cds as Array).size() == cds.size()
+		if cd_ok:
+			for p: int in cds.size():
+				if absf(cds[p] - float((rec_cds as Array)[p])) > T_CD_EPS:
+					cd_ok = false
+		_ok("4.cadence." + kind, m != null and cd_ok and str(e.get_magazine()) == m.get_string(2),
+			"cooldowns after each pull today %s, recorded %s; magazine after 8 pulls from %d: today %d, recorded %s (%s)"
+			% [cds, m.get_string(1) if m != null else "?", maxi(8, d.magazine_size), e.get_magazine(),
+			m.get_string(2) if m != null else "?", _at(j)])
+		e.queue_free()
+		await _ticks(2)
+
+
+# ------------------------------------------------------------------------------------------------ recorded lines not compared
+
+func _sec_recorded_notes() -> void:
+	var fo: Array[int] = _rec_indices("fire_once ")
+	var ca: Array[int] = _rec_indices("cadence ")
+	var refs: PackedStringArray = PackedStringArray()
+	for i: int in fo + ca:
+		refs.append(_at(i))
+	_changed("4.recorded.rays_hit", "rays_hit (and hit_taken at the pull) in the fire_once and cadence lines (%s): today fire_once() returns the bullets launched and a hit arrives at impact, so they are not compared"
+		% ", ".join(refs), S042, "`fire_once()` returns the bullets launched")
+	var lh: int = _rec_index("live hits per kind")
+	_changed("4.recorded.live_hits", "live hits per kind over 1200 frames (%s): enemy bullets are now projectiles that can miss a moving target; hits today are printed in 4.live.run for the record"
+		% _at(lh), S042, "**Every bullet is a projectile.**")
+	_note("4.recorded.heart_arcs", "the heart rate before/after and arcs in the fire_once lines (%s) are not compared: this probe freezes the heart as p042 does (story 002 heart and story 015 arcs are outside story 048)"
+		% ", ".join(PackedStringArray(fo.map(func(i: int) -> String: return _at(i)))))
+	var lines: PackedStringArray = PackedStringArray()
+	for prefix: String in ["live ranged_", "states over", "after ", "live end "]:
+		for i: int in _rec_indices(prefix):
+			lines.append(_at(i))
+	_note("4.recorded.spots_states", "spot names and distances, states per frame, pulls after N frames and the end spots (%s) depend on the lost probe's level and spots (Spot1-5 are src/waves/test_arena.tscn markers, ProbeSpotN its own); not comparable with today's canteen run (p042's setup). Recorded shotgun spot 14.56 m and SMG spot 21.63 m were outside their bands (3-9, 9-16): that arena had no in-band spot for them, so the fallback pool was used; today's run gives each kind an in-band spot and checks it (4.live.*)"
+		% ", ".join(lines))
+	var ev40: String = _evidence(S040, "never shoot or aim from a doorway")
+	if ev40.is_empty():
+		_ok("4.recorded.doorway", false, "story 040's doorway rule line not found in %s" % S040.trim_prefix("res://"))
+	else:
+		_note("4.recorded.doorway", "story 040 changed doorway behaviour after story 019 (%s); no recorded 019 value depends on it; 4.live.los checks is_in_doorway() is false where each kind starts shooting" % ev40)
+	var ev48: String = _evidence(S048, "`EnemyBase._player` becomes `_target`")
+	if ev48.is_empty():
+		_ok("4.recorded.target", false, "story 048's _player -> _target line not found")
+	else:
+		_note("4.recorded.target", "story 048 replaced the enemy's _player with a chosen _target (%s); in solo it must be the local player: 4.live.target" % ev48)

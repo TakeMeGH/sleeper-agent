@@ -1,0 +1,27 @@
+#!/bin/bash
+# Story 047 part A probe driver. usage: p047_run.sh <solo|t|r> [run-name]
+# One headless Godot per role (real ENet on localhost); prints a PASS/FAIL/error total. Never run two at once (port).
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+P=/tmp/claude-0/s/030045536102/scratchpad/p047
+cd /home/user/sleeper-agent || exit 2
+S=$1; N=${2:-1}
+D=$P/$S-$N; rm -rf "$D"; mkdir -p "$D"
+CEIL=${CEIL:-240}
+declare -A PID
+start() { local role=$1; timeout $CEIL $G --headless --path . -s res://.scratch/probes/p047.gd -- "$role" dir=$D > "$D/$role.log" 2>&1 & PID[$role]=$!; }
+waitfor() { for r in "$@"; do wait "${PID[$r]}"; echo "exit $r $?" >> "$D/exits.txt"; done; }
+# PID[] holds the timeout wrapper; the Godot process is its child, so it has to be killed first.
+killrole() { pkill -9 -P "${PID[$1]}" 2>/dev/null; kill -9 "${PID[$1]}" 2>/dev/null; }
+flagwait() { local n=0; while [ ! -e "$D/$1" ] && [ $n -lt 2400 ]; do sleep 0.1; n=$((n+1)); done; }
+case $S in
+  solo) start solo; waitfor solo ;;
+  t) start t-host; start t-client; waitfor t-host t-client ;;
+  r) start r-host; start r-c1; start r-c2
+     flagwait r_host_checked; flagwait r_c1_checked; flagwait r_c2_checked
+     date +%s.%N > "$D/r_kill_time"; killrole r-c2
+     waitfor r-host r-c1 ;;
+esac
+for r in "${!PID[@]}"; do killrole $r; done
+cat "$D"/*.log | grep -h "^PROBE" | sort -s -k3,3 > "$D/probe.txt"
+cat "$D"/*.log | grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" | grep -v "resources still in use" > "$D/errors.txt"
+echo "== scenario $S run $N: PASS=$(grep -c '^PROBE PASS' $D/probe.txt) FAIL=$(grep -c '^PROBE FAIL' $D/probe.txt) script-errors=$(wc -l < $D/errors.txt)"

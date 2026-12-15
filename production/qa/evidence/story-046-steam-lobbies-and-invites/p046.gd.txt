@@ -1,0 +1,497 @@
+extends SceneTree
+## Story 046 probe. Drives SteamTransport, the Session and the lobby screen with FakeSteam (below): a stand-in with the
+## GodotSteam method and signal names the transport uses, recording every call and emitting the callbacks on demand.
+## The packet layer under it is ENet on localhost (port 24566), because SteamMultiplayerPeer needs a Steam client.
+## usage: godot --headless --path . -s res://.scratch/probes/p046.gd [+connect_lobby <id>] -- <role> dir=<dir>
+##   unit          : one process. Launch parse, Steam missing + LAN fallback, every failure, host / join / invite /
+##                   avatar paths, cancel and late callbacks.
+##   host / client : two processes. Steam-path lobby (menu buttons, join_requested), ready toggles, Start, the run,
+##                   and the host vanishing (lost connection).
+
+const PORT: int = 24566
+const LOBBY: int = 109775241021923456
+const HOST_ID: int = 76561190000000001
+const CLIENT_ID: int = 76561190000000002
+
+
+class FakeSteam extends RefCounted:
+	signal lobby_created(result: int, lobby_id: int)
+	signal lobby_joined(lobby: int, permissions: int, locked: bool, response: int)
+	signal join_requested(lobby_id: int, steam_id: int)
+	signal avatar_loaded(avatar_id: int, size: int, data: PackedByteArray)
+	var calls: Array[String] = []
+	var steam_id: int = 0
+	var owner: int = 0
+	var lobby_data: Dictionary = {}
+	var overlay: bool = true
+	var launch_line: String = ""
+	var names: Dictionary = {}
+	func getFriendPersonaName(id: int) -> String: return str(names.get(id, ""))
+	func createLobby(lobby_type: int, max_members: int = 2) -> void: calls.append("createLobby(%d,%d)" % [lobby_type, max_members])
+	func joinLobby(id: int) -> void: calls.append("joinLobby(%d)" % id)
+	func leaveLobby(id: int) -> void: calls.append("leaveLobby(%d)" % id)
+	func getLobbyOwner(_id: int) -> int: return owner
+	func getLobbyData(_id: int, key: String) -> String: return str(lobby_data.get(key, ""))
+	func setLobbyData(id: int, key: String, value: String) -> bool:
+		calls.append("setLobbyData(%d,%s,%s)" % [id, key, value])
+		lobby_data[key] = value
+		return true
+	func getSteamID() -> int: return steam_id
+	func activateGameOverlayInviteDialog(id: int) -> void: calls.append("activateGameOverlayInviteDialog(%d)" % id)
+	func isOverlayEnabled() -> bool: return overlay
+	func getPlayerAvatar(size: int = 2, id: int = 0) -> void: calls.append("getPlayerAvatar(%d,%d)" % [size, id])
+	func getLaunchCommandLine() -> String: return launch_line
+
+
+var _role: String = ""
+var _dir: String = ""
+var _s: SessionService
+var _checks: int = 0
+var _fails: int = 0
+var _ended: Array[String] = []
+var _opening: Array[String] = []
+
+
+func _initialize() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("dir="):
+			_dir = a.substr(4)
+		else:
+			_role = a
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	_s.session_ended.connect(func(r: String) -> void: _ended.append(r))
+	_s.session_opening.connect(func(m: String) -> void: _opening.append(m))
+	match _role:
+		"unit": await _unit()
+		"host": await _host()
+		"client": await _client()
+		_: _ok(false, "role", "unknown role %s" % _role)
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit(0 if _fails == 0 else 1)
+
+
+func _ok(cond: bool, check: String, detail: String = "") -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s: %s | %s" % ["PASS" if cond else "FAIL", _role, check, detail])
+
+
+func _wait(cond: Callable, seconds: float = 10.0) -> bool:
+	var deadline: int = Time.get_ticks_msec() + roundi(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if cond.call():
+			return true
+		await process_frame
+	return cond.call()
+
+
+func _flag(name: String) -> void:
+	FileAccess.open("%s/%s" % [_dir, name], FileAccess.WRITE).store_string("1")
+
+
+func _has_flag(name: String) -> bool:
+	return FileAccess.file_exists("%s/%s" % [_dir, name])
+
+
+func _solo() -> bool:
+	return not _s.is_online() and not _s.is_opening() and _s.get_player_count() == 1
+
+
+func _menu() -> Control:
+	var menu: Control = (load(_s.data.menu_scene) as PackedScene).instantiate() as Control
+	root.add_child(menu)
+	current_scene = menu
+	return menu
+
+
+func _stub_game(tag: String) -> String:
+	var node: Node = Node.new()
+	node.name = "Stub"
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(node)
+	node.free()
+	var path: String = "user://p046_stub_%s.tscn" % tag
+	ResourceSaver.save(packed, path)
+	return path
+
+
+func _enet_server() -> MultiplayerPeer:
+	var p: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	return p if p.create_server(PORT, _s.data.max_connections) == OK else null
+
+
+func _enet_client(port: int) -> MultiplayerPeer:
+	var p: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	return p if p.create_client("127.0.0.1", port) == OK else null
+
+
+func _avatar_bytes(size: int) -> PackedByteArray:
+	var b: PackedByteArray = PackedByteArray()
+	b.resize(size * size * 4)
+	b.fill(200)
+	return b
+
+
+# ---- unit ---------------------------------------------------------------------------------------------------
+
+func _unit() -> void:
+	var data: SessionData = _s.data
+	var sw: String = data.connect_lobby_switch
+	# Steam missing, and a +connect_lobby launch
+	_ok(not _s.has_steam(), "no Steam client in the cloud: has_steam() is false", "SteamService available=%s" % root.get_node("SteamService").is_available())
+	var args: PackedStringArray = OS.get_cmdline_args()
+	_ok(SessionService.parse_connect_lobby(args, sw) == LOBBY, "4.7.2 passes '+connect_lobby <id>' through OS.get_cmdline_args() and it parses", "%s" % [args])
+	_ok(_s.take_pending_message() == data.text_invite_needs_steam, "launched with +connect_lobby and no Steam: the menu gets the Steam-not-running invite message", "")
+	var cases: Array = [[["+connect_lobby", "123"], 123], [["--path", ".", "+connect_lobby", str(LOBBY)], LOBBY],
+		[["+connect_lobby"], 0], [["+connect_lobby", "abc"], 0], [["+connect_lobby", "0"], 0], [["+connect_lobby", "-5"], 0],
+		[[], 0], [["connect_lobby", "5"], 0], [["+connect_lobby", " 77 "], 77]]
+	for c: Array in cases:
+		var got: int = SessionService.parse_connect_lobby(PackedStringArray(c[0]), sw)
+		_ok(got == c[1], "parse %s -> %d" % [c[0], c[1]], "got %d" % got)
+	_ok(_s.host_steam() == ERR_UNAVAILABLE and _s.get_last_error() == data.text_steam_not_running and _solo(), "Host on Steam without Steam: refused with the plain message, still solo", "\"%s\"" % _s.get_last_error())
+	_ok(_s.join_steam_lobby(LOBBY) == ERR_UNAVAILABLE and _solo(), "joining a Steam lobby without Steam: refused, still solo", "")
+	var menu: Control = _menu()
+	await process_frame
+	_ok(not menu.get_node("%SteamSection").visible and menu.get_node("%SteamOffLabel").visible, "menu without Steam: Steam host hidden, the 'Steam is not running' line shown", "")
+	_ok((menu.get_node("%LanLabel") as Label).text == data.text_transport_lan and menu.get_node("%HostButton").visible and menu.get_node("%JoinButton").visible and menu.get_node("%SoloButton").visible,
+			"menu without Steam: Solo, and Host / Join under the 'LAN / direct' label", "\"%s\"" % (menu.get_node("%LanLabel") as Label).text)
+	(menu.get_node("%HostButton") as Button).pressed.emit()
+	await process_frame
+	var lobby: LobbyScreen = menu.get_node("%LobbyScreen") as LobbyScreen
+	var start: Button = lobby.get_node("%StartButton") as Button
+	var ready_button: Button = lobby.get_node("%ReadyButton") as Button
+	_ok(_s.is_host() and lobby.visible and (lobby.get_node("%ModeLabel") as Label).text == data.text_transport_lan and not lobby.get_node("%InviteButton").visible,
+			"LAN host from the menu (ENet): the one lobby screen says LAN / direct, no Invite", "")
+	_ok(lobby.can_start() and start.visible and not start.disabled, "LAN host alone, ready by default: Start enabled", "")
+	_ok(ready_button.text == data.text_ready_button_on and ready_button.button_pressed and ready_button.theme_type_variation == &"LobbyReadyButton", "item 8: ready: the toggle reads the 'on' text, pressed, in the LobbyReadyButton look", "\"%s\"" % ready_button.text)
+	print("PROBE INFO unit: the menu font has U+2713: %s" % (load("res://assets/fonts/liberation_sans.ttf") as Font).has_char(0x2713))
+	start.grab_focus()
+	ready_button.button_pressed = false
+	await process_frame
+	_ok(start.disabled and not _s.get_local_player().is_ready, "the host un-readies: Start disabled", "")
+	_ok(ready_button.text == data.text_ready_button and not ready_button.button_pressed, "item 8: not ready: the toggle reads 'Ready', not pressed", "\"%s\"" % ready_button.text)
+	_ok(root.gui_get_focus_owner() == ready_button, "item 9: Start disabled while it had focus: focus moves to Ready", "%s" % root.gui_get_focus_owner())
+	ready_button.button_pressed = true
+	await process_frame
+	_ok(not start.disabled, "the host readies again: Start enabled", "")
+	var ready_events: Array[int] = [0]
+	_s.player_ready_changed.connect(func(_p: SessionPlayer) -> void: ready_events[0] += 1)
+	_s.set_ready(true)
+	_ok(ready_events[0] == 0, "item 5: Ready set to the value it already has: no change raised, nothing sent", "%d" % ready_events[0])
+	_s.leave()
+	await _wait(func() -> bool: return _solo())
+	# Fake Steam from here on
+	var fake: FakeSteam = FakeSteam.new()
+	fake.steam_id = HOST_ID
+	fake.owner = HOST_ID
+	_s.attach_steam(fake)
+	var t: SteamTransport = _s.steam_transport
+	t.make_host_peer = func(_id: int) -> MultiplayerPeer: return _enet_server()
+	t.make_client_peer = func(_id: int) -> MultiplayerPeer: return _enet_client(PORT + 1)
+	_ok(_s.has_steam() and t.is_async(), "attach_steam(fake): Steam on, the Steam transport opens asynchronously", "")
+	var other: FakeSteam = FakeSteam.new()
+	_s.attach_steam(other)
+	_ok(_s.steam_transport == t and other.join_requested.get_connections().is_empty() and other.lobby_created.get_connections().is_empty(), "item 3: a second attach_steam is ignored", "")
+	var t2: SteamTransport = SteamTransport.new(other)
+	var hooked: int = other.lobby_created.get_connections().size() + other.lobby_joined.get_connections().size() + other.avatar_loaded.get_connections().size()
+	t2.detach()
+	var after: int = other.lobby_created.get_connections().size() + other.lobby_joined.get_connections().size() + other.avatar_loaded.get_connections().size()
+	_ok(hooked == 3 and after == 0, "item 3: SteamTransport.detach() disconnects its three Steam signals", "%d -> %d" % [hooked, after])
+	var svc: SessionService = SessionService.new()
+	svc.attach_steam(other)
+	var svc_hooked: int = other.join_requested.get_connections().size() + other.lobby_created.get_connections().size()
+	svc.free()
+	var svc_after: int = other.join_requested.get_connections().size() + other.lobby_created.get_connections().size()
+	_ok(svc_hooked == 2 and svc_after == 0, "item 3: a freed Session leaves no Steam signal connected", "%d -> %d" % [svc_hooked, svc_after])
+	_opening.clear()
+	_ok(_s.host_steam() == OK and _s.is_opening() and not _s.is_online(), "Host on Steam: opening, not online yet", "")
+	_ok(fake.calls.has("createLobby(1,%d)" % data.max_players), "createLobby(friends only = 1, max players %d)" % data.max_players, "%s" % [fake.calls])
+	_ok(_opening == [data.text_opening_host], "session_opening says a lobby is being created", "%s" % [_opening])
+	fake.lobby_created.emit(1, LOBBY)
+	await process_frame
+	_ok(_s.is_online() and _s.is_host() and not _s.is_opening(), "lobby_created OK -> host peer made (host_with_lobby path), session open as host", "")
+	_ok(_s.get_transport_label() == data.text_transport_steam and _s.can_invite(), "Steam label, Invite available", "")
+	_ok(_s.get_local_player().steam_id == HOST_ID and _s.get_local_player().is_ready == data.host_starts_ready, "the host's record has its Steam ID and starts ready", "")
+	_ok(lobby.visible and lobby.get_node("%InviteButton").visible and (lobby.get_node("%ModeLabel") as Label).text == data.text_transport_steam, "lobby screen: Steam label and Invite friends", "")
+	_ok(fake.calls.has("getPlayerAvatar(2,%d)" % HOST_ID), "the host's row asked for its avatar: getPlayerAvatar(medium = 2, id)", "")
+	fake.lobby_joined.emit(LOBBY, 0, false, 1)
+	_ok(not fake.calls.has("leaveLobby(%d)" % LOBBY) and _s.is_host(), "item 1: the host's own lobby_joined is kept", "")
+	fake.lobby_joined.emit(LOBBY + 20, 0, false, 1)
+	_ok(fake.calls.has("leaveLobby(%d)" % (LOBBY + 20)) and _s.is_host() and t.get_lobby_id() == LOBBY, "item 1: a stray lobby_joined while hosting is left, the host's lobby kept", "")
+	(lobby.get_node("%InviteButton") as Button).pressed.emit()
+	_ok(fake.calls.has("activateGameOverlayInviteDialog(%d)" % LOBBY) and (menu.get_node("%MessageLabel") as Label).text == "", "Invite friends -> activateGameOverlayInviteDialog(lobby), no message", "")
+	fake.overlay = false
+	(lobby.get_node("%InviteButton") as Button).pressed.emit()
+	_ok((menu.get_node("%MessageLabel") as Label).text == data.text_overlay_off, "overlay off: the menu says to invite from the friends list", "")
+	fake.overlay = true
+	var got_avatar: Array = []
+	_s.avatar_ready.connect(func(id: int, tex: Texture2D) -> void: got_avatar.append([id, tex]))
+	fake.avatar_loaded.emit(HOST_ID, 4, _avatar_bytes(4))
+	await process_frame
+	var tex: Texture2D = _s.get_avatar(HOST_ID)
+	_ok(got_avatar.size() == 1 and tex != null and tex.get_width() == 4, "avatar_loaded -> a 4x4 texture, cached, avatar_ready raised", "")
+	_ok((lobby.get_node("%Member1").get_node("%Avatar") as TextureRect).texture == tex and lobby.get_node("%Member1").get_node("%Avatar").visible, "the host's row shows the avatar", "")
+	_s.get_avatar(CLIENT_ID)
+	fake.avatar_loaded.emit(CLIENT_ID, 4, PackedByteArray([1, 2, 3]))
+	_ok(got_avatar.size() == 1, "a malformed avatar buffer is ignored", "")
+	_s.get_avatar(CLIENT_ID)
+	_ok(fake.calls.count("getPlayerAvatar(2,%d)" % CLIENT_ID) == 2, "item 6: after a bad buffer the avatar is asked for again", "%d asks" % fake.calls.count("getPlayerAvatar(2,%d)" % CLIENT_ID))
+	t.mark_run_started()
+	_ok(fake.calls.has("setLobbyData(%d,%s,%s)" % [LOBBY, SteamTransport.KEY_RUN, SteamTransport.VALUE_RUN_STARTED]), "mark_run_started: the host marks the lobby as running (D2)", "")
+	fake.lobby_data.clear()
+	_ended.clear()
+	(lobby.get_node("%LeaveButton") as Button).pressed.emit()
+	await _wait(func() -> bool: return _solo())
+	_ok(fake.calls.has("leaveLobby(%d)" % LOBBY) and _solo() and menu.get_node("%MainPage").visible, "Leave: leaveLobby(lobby), solo, back to the main page", "")
+	_ok(_s.transport == _s.lan_transport, "item 7: after the Steam session the transport is LAN / direct again", "")
+	_ok(_s.host(PORT + 2) == OK and _s.is_online() and _s.is_host() and not _s.is_opening(), "item 7: a plain host() now opens ENet at once", "")
+	_s.leave()
+	await _wait(func() -> bool: return _solo())
+	# failures
+	_ended.clear()
+	_s.host_steam()
+	fake.lobby_created.emit(2, 0)
+	_ok(_ended == [data.text_steam_create_failed.format({"code": 2})] and _solo(), "lobby_created fails: plain message, solo", "%s" % [_ended])
+	_ok((menu.get_node("%MessageLabel") as Label).text == _ended[0] and menu.get_node("%MainPage").visible, "the failure shows on the menu's message line, main page back", "")
+	_s.host_steam()
+	_s.leave()
+	_ok(_solo(), "Leave while the lobby is being created: solo at once", "")
+	fake.lobby_created.emit(1, LOBBY + 1)
+	_ok(fake.calls.has("leaveLobby(%d)" % (LOBBY + 1)) and _solo(), "the lobby Steam creates after that Leave is left at once", "")
+	_s.host_steam()
+	_s.leave()
+	_s.host_steam()
+	_s.leave()
+	_s.host_steam()
+	fake.lobby_created.emit(1, LOBBY + 21)
+	_ok(_s.is_opening() and fake.calls.has("leaveLobby(%d)" % (LOBBY + 21)), "item 1: two creates abandoned, a third asked: the first late lobby_created is left, not taken", "")
+	fake.lobby_created.emit(2, 0)
+	_ok(_s.is_opening() and not _s.is_online(), "item 1: the second late answer (a failure) is swallowed, still opening", "")
+	fake.lobby_created.emit(1, LOBBY + 22)
+	_ok(_s.is_host() and t.get_lobby_id() == LOBBY + 22 and not fake.calls.has("leaveLobby(%d)" % (LOBBY + 22)), "item 1: the third answer is taken as the new lobby", "")
+	_s.leave()
+	await _wait(func() -> bool: return _solo())
+	_s.host_steam()
+	fake.lobby_joined.emit(LOBBY + 23, 0, false, 1)
+	fake.lobby_joined.emit(LOBBY + 24, 0, false, 1)
+	fake.lobby_created.emit(1, LOBBY + 24)
+	_ok(_s.is_host() and fake.calls.has("leaveLobby(%d)" % (LOBBY + 23)) and not fake.calls.has("leaveLobby(%d)" % (LOBBY + 24)), "item 1: joins seen while creating: a stray one is left, the new lobby's own early join kept", "")
+	_s.leave()
+	await _wait(func() -> bool: return _solo())
+	fake.join_requested.emit(LOBBY + 25, 0)
+	fake.lobby_joined.emit(LOBBY + 26, 0, false, 1)
+	_ok(_s.is_opening() and fake.calls.has("leaveLobby(%d)" % (LOBBY + 26)), "item 1: a stray lobby_joined while joining another lobby is left, still joining", "")
+	_s.leave()
+	_ended.clear()
+	_s.host_steam()
+	var message_before: String = (menu.get_node("%MessageLabel") as Label).text
+	menu.call("_on_steam_host_pressed")
+	_ok((menu.get_node("%MessageLabel") as Label).text == message_before and _ended.is_empty() and _s.is_opening(), "item 2: Host on Steam pressed again while opening: ignored, no 'Could not host'", "\"%s\"" % (menu.get_node("%MessageLabel") as Label).text)
+	fake.join_requested.emit(LOBBY + 27, 0)
+	await process_frame
+	_ok(not fake.calls.has("joinLobby(%d)" % (LOBBY + 27)) and _s.is_opening() and _ended.is_empty(), "item 2: a join request while opening: ignored (logged), no session_ended", "")
+	_s._join_launch_lobby(LOBBY + 28)
+	_ok(not fake.calls.has("joinLobby(%d)" % (LOBBY + 28)) and _ended.is_empty(), "item 2: a +connect_lobby join while opening: ignored, no session_ended", "")
+	_s.leave()
+	fake.names = {CLIENT_ID: "Friend B"}
+	_s.transport = t
+	var steam_named: String = _s._player_name(CLIENT_ID, "claimed", 2)
+	var unknown_claimed: String = _s._player_name(HOST_ID + 99, "claimed", 2)
+	var unknown_empty: String = _s._player_name(HOST_ID + 99, "", 2)
+	var long_name: String = _s._player_name(0, "x".repeat(60), 3)
+	_s.transport = _s.lan_transport
+	_ok(steam_named == "Friend B" and unknown_claimed == "claimed" and unknown_empty == "Player 2" and long_name.length() == data.max_name_length,
+			"item 4: the host names by getFriendPersonaName, else the cleaned claimed name, else 'Player N'", "\"%s\" \"%s\" \"%s\" %d chars" % [steam_named, unknown_claimed, unknown_empty, long_name.length()])
+	_ended.clear()
+	_opening.clear()
+	fake.join_requested.emit(LOBBY + 2, CLIENT_ID)
+	await process_frame
+	_ok(_s.is_opening() and fake.calls.has("joinLobby(%d)" % (LOBBY + 2)) and _opening == [data.text_opening_join], "join_requested (invite / Join game) -> joinLobby(that lobby), opening", "")
+	fake.lobby_joined.emit(LOBBY + 2, 0, false, 4)
+	_ok(_ended == [data.text_lobby_full] and _solo(), "a full lobby (response 4): plain message, solo", "%s" % [_ended])
+	_ended.clear()
+	fake.join_requested.emit(LOBBY + 3, 0)
+	fake.lobby_joined.emit(LOBBY + 3, 0, false, 2)
+	_ok(_ended == [data.text_lobby_gone] and _solo(), "a lobby that is gone (response 2): plain message, solo", "%s" % [_ended])
+	_ended.clear()
+	fake.join_requested.emit(LOBBY + 4, 0)
+	fake.lobby_joined.emit(LOBBY + 4, 0, false, 5)
+	_ok(_ended == [data.text_lobby_join_failed.format({"code": 5})] and _solo(), "another refusal (response 5): message with the code, solo", "%s" % [_ended])
+	_ended.clear()
+	fake.lobby_data[SteamTransport.KEY_RUN] = SteamTransport.VALUE_RUN_STARTED
+	fake.join_requested.emit(LOBBY + 5, 0)
+	fake.lobby_joined.emit(LOBBY + 5, 0, false, 1)
+	_ok(_ended == [data.text_refused_started] and _solo() and fake.calls.has("leaveLobby(%d)" % (LOBBY + 5)), "a run already under way (D2): refused before connecting, lobby left, solo", "%s" % [_ended])
+	fake.lobby_data.clear()
+	_ended.clear()
+	fake.owner = 0
+	fake.join_requested.emit(LOBBY + 6, 0)
+	fake.lobby_joined.emit(LOBBY + 6, 0, false, 1)
+	_ok(_ended == [data.text_lobby_gone] and _solo() and fake.calls.has("leaveLobby(%d)" % (LOBBY + 6)), "joined a lobby with no owner: 'gone', lobby left, solo", "%s" % [_ended])
+	fake.owner = HOST_ID
+	_ended.clear()
+	fake.join_requested.emit(LOBBY + 7, HOST_ID)
+	fake.lobby_joined.emit(LOBBY + 7, 0, false, 1)
+	await process_frame
+	_ok(_s.is_online() and not _s.is_host() and not _s.is_opening(), "lobby_joined OK -> client peer made (connect_to_lobby path), connecting to the host", "")
+	fake.join_requested.emit(LOBBY + 8, 0)
+	_ok(await _wait(func() -> bool: return _s.is_opening(), 3.0) and fake.calls.has("leaveLobby(%d)" % (LOBBY + 7)) and fake.calls.has("joinLobby(%d)" % (LOBBY + 8)),
+			"a new join request while in a lobby: the old lobby is left, the new one asked for", "")
+	_s.leave()
+	fake.lobby_joined.emit(LOBBY + 8, 0, false, 1)
+	_ok(fake.calls.has("leaveLobby(%d)" % (LOBBY + 8)) and _solo(), "a join that succeeds after Leave is left at once (never half-joined)", "")
+	data.open_timeout_seconds = 0.5
+	_ended.clear()
+	fake.join_requested.emit(LOBBY + 9, 0)
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 3.0) and _ended[0] == data.text_steam_timeout and _solo(), "Steam never answers: timeout message, solo", "%s" % [_ended])
+	data.open_timeout_seconds = 15.0
+	fake.launch_line = "%s %d" % [sw, LOBBY + 10]
+	var id: int = _s.join_from_command_line(PackedStringArray())
+	await process_frame
+	await process_frame
+	_ok(id == LOBBY + 10 and fake.calls.has("joinLobby(%d)" % (LOBBY + 10)) and _s.is_opening(), "Steam's getLaunchCommandLine '+connect_lobby <id>' -> joins that lobby once the scene is up", "")
+	_s.leave()
+	fake.launch_line = ""
+	id = _s.join_from_command_line(OS.get_cmdline_args())
+	await process_frame
+	await process_frame
+	_ok(id == LOBBY and fake.calls.has("joinLobby(%d)" % LOBBY) and menu.get_node("%LobbyScreen").visible, "the real command line '+connect_lobby <id>' with Steam -> joinLobby(id), lobby screen shown", "")
+	_s.leave()
+	await process_frame
+	_ok(_solo() and menu.get_node("%MainPage").visible, "Leave while joining: solo, main page", "")
+	fake.join_requested.emit(LOBBY + 29, HOST_ID)
+	fake.lobby_joined.emit(LOBBY + 29, 0, false, 1)
+	await process_frame
+	var entries: Array = [
+		{"id": 1, "name": "Host", "slot": 1, "loaded": false, "ready": true, "steam_id": HOST_ID},
+		{"id": "7", "name": "id is text", "slot": 2, "loaded": false, "ready": false, "steam_id": 0},
+		{"id": 8, "name": 12, "slot": 2, "loaded": false, "ready": false, "steam_id": 0},
+		{"id": 9, "name": "slot is float", "slot": 2.0, "loaded": false, "ready": false, "steam_id": 0},
+		{"id": 10, "name": "ready is int", "slot": 2, "loaded": false, "ready": 1, "steam_id": 0},
+		{"id": 11, "name": "no steam id", "slot": 2, "loaded": false, "ready": false},
+		{"id": 12, "name": "x".repeat(80) + "\u0007", "slot": 9, "loaded": false, "ready": false, "steam_id": 0},
+		"not a dictionary",
+	]
+	_s._rpc_player_list(entries)
+	var ids: Array = _s.get_players().map(func(p: SessionPlayer) -> int: return p.peer_id)
+	var p12: SessionPlayer = _s.get_player(12)
+	_ok(ids.size() == 2 and _s.get_player(1) != null and p12 != null, "item 4: list entries with a wrong-typed or missing field are skipped", "%s" % [ids])
+	_ok(p12 != null and p12.slot == data.max_players and p12.display_name.length() == data.max_name_length and not p12.display_name.contains("\u0007"),
+			"item 4: the slot is clamped to 1..max, the name cleaned and cut", "slot %d, %d chars" % [p12.slot if p12 != null else 0, p12.display_name.length() if p12 != null else 0])
+	_s._end_session("")
+	_ok(_solo() and fake.calls.has("leaveLobby(%d)" % (LOBBY + 29)), "and the session ends cleanly, lobby left", "")
+
+
+# ---- two processes --------------------------------------------------------------------------------------------
+
+func _host() -> void:
+	var data: SessionData = _s.data
+	data.game_scene = _stub_game("host")
+	var fake: FakeSteam = FakeSteam.new()
+	fake.steam_id = HOST_ID
+	fake.owner = HOST_ID
+	_s.attach_steam(fake)
+	_s.steam_transport.make_host_peer = func(_id: int) -> MultiplayerPeer: return _enet_server()
+	_s.steam_transport.read_peer_steam_id = func(_p: MultiplayerPeer, _id: int) -> int: return CLIENT_ID
+	fake.names = {CLIENT_ID: "Friend B"}
+	var client_changes: Array[int] = [0]
+	_s.player_ready_changed.connect(func(p: SessionPlayer) -> void:
+		if p.peer_id != SessionService.HOST_PEER_ID:
+			client_changes[0] += 1)
+	var menu: Control = _menu()
+	await process_frame
+	_ok(menu.get_node("%SteamSection").visible and not menu.get_node("%SteamOffLabel").visible and menu.get_node("%HostButton").visible and menu.get_node("%JoinButton").visible,
+			"menu with Steam: 'Host on Steam' plus the LAN / direct block", "")
+	(menu.get_node("%SteamHostButton") as Button).pressed.emit()
+	_ok(fake.calls.has("createLobby(1,%d)" % data.max_players) and _s.is_opening(), "Host on Steam button -> createLobby(friends only, %d)" % data.max_players, "")
+	fake.lobby_created.emit(1, LOBBY)
+	await process_frame
+	var lobby: LobbyScreen = menu.get_node("%LobbyScreen") as LobbyScreen
+	var start: Button = lobby.get_node("%StartButton") as Button
+	_ok(_s.is_host() and lobby.visible and (lobby.get_node("%ModeLabel") as Label).text == data.text_transport_steam, "lobby screen up as the Steam host", "")
+	_flag("host_up")
+	_ok(await _wait(func() -> bool: return _s.get_player_count() == 2, 60.0), "the client joins through the Steam path: 2 players", "")
+	await process_frame
+	var p2: SessionPlayer = _s.get_players()[1]
+	_ok(p2.display_name == "Friend B" and p2.steam_id == CLIENT_ID, "item 4: the host names the client by getFriendPersonaName(Steam ID read from the connection)", "\"%s\" %d" % [p2.display_name, p2.steam_id])
+	_ok(fake.calls.has("getPlayerAvatar(2,%d)" % CLIENT_ID), "the host's lobby asked for the client's avatar", "")
+	_ok(root.gui_get_focus_owner() == lobby.get_node("%ReadyButton"), "item 9: Start disabled by the join: focus is on Ready, not on Start", "%s" % root.gui_get_focus_owner())
+	var r1: Label = lobby.get_node("%Member1").get_node("%ReadyLabel") as Label
+	var r2: Label = lobby.get_node("%Member2").get_node("%ReadyLabel") as Label
+	_ok(start.visible and start.disabled and not _s.are_all_ready(), "client not ready: Start disabled", "")
+	_ok(r1.text == data.text_status_ready and r2.text == data.text_status_not_ready, "rows: host 'ready', client 'not ready'", "\"%s\" / \"%s\"" % [r1.text, r2.text])
+	_ok(await _wait(func() -> bool: return _s.are_all_ready(), 30.0), "the client presses Ready: the host sees everyone ready", "")
+	await process_frame
+	_ok(not start.disabled and r2.text == data.text_status_ready, "every member ready: Start enabled, row 2 'ready'", "")
+	_flag("saw_ready")
+	_ok(await _wait(func() -> bool: return not _s.are_all_ready(), 30.0), "the client un-readies", "")
+	await process_frame
+	_ok(start.disabled, "Start disabled again", "")
+	_flag("saw_unready")
+	_ok(await _wait(func() -> bool: return _s.are_all_ready(), 30.0), "the client readies again", "")
+	await process_frame
+	(lobby.get_node("%ReadyButton") as Button).button_pressed = false
+	await process_frame
+	_ok(start.disabled and not _s.get_local_player().is_ready, "the host un-readies itself: Start disabled", "")
+	(lobby.get_node("%ReadyButton") as Button).button_pressed = true
+	await process_frame
+	_ok(not start.disabled, "the host readies: Start enabled", "")
+	start.pressed.emit()
+	_ok(_s.is_run_started() and fake.calls.has("setLobbyData(%d,%s,%s)" % [LOBBY, SteamTransport.KEY_RUN, SteamTransport.VALUE_RUN_STARTED]),
+			"Start: the run starts (story 045 path) and the lobby is marked running", "")
+	_ok(await _wait(func() -> bool: return current_scene != null and current_scene.scene_file_path == data.game_scene, 10.0), "the host loads the game scene", "")
+	_flag("host_started")
+	_ok(await _wait(func() -> bool: return _has_flag("client_started"), 60.0), "the client loaded the run too", "")
+	_ok(client_changes[0] == 3, "item 5: the client's 3 real changes arrived; its 2 repeated 'ready' calls changed nothing", "%d changes" % client_changes[0])
+	print("PROBE INFO host: quitting without a goodbye (the client must see a lost connection)")
+
+
+func _client() -> void:
+	var data: SessionData = _s.data
+	data.game_scene = _stub_game("client")
+	var fake: FakeSteam = FakeSteam.new()
+	fake.steam_id = CLIENT_ID
+	fake.owner = HOST_ID
+	_s.attach_steam(fake)
+	_s.steam_transport.make_client_peer = func(_id: int) -> MultiplayerPeer: return _enet_client(PORT)
+	var menu: Control = _menu()
+	await process_frame
+	_ok(await _wait(func() -> bool: return _has_flag("host_up"), 60.0), "the host's lobby is up", "")
+	fake.join_requested.emit(LOBBY, HOST_ID)
+	await process_frame
+	var lobby: LobbyScreen = menu.get_node("%LobbyScreen") as LobbyScreen
+	_ok(fake.calls.has("joinLobby(%d)" % LOBBY) and _s.is_opening() and lobby.visible and (menu.get_node("%MessageLabel") as Label).text == data.text_opening_join,
+			"join_requested (an invite) -> joinLobby, the lobby screen shows, 'Joining the Steam lobby ...'", "")
+	fake.lobby_joined.emit(LOBBY, 0, false, 1)
+	_ok(await _wait(func() -> bool: return _s.get_local_player() != null and _s.get_player_count() == 2, 30.0), "accepted into the host's lobby", "slot %d" % (_s.get_local_player().slot if _s.get_local_player() != null else 0))
+	await process_frame
+	var ready_button: Button = lobby.get_node("%ReadyButton") as Button
+	_ok(ready_button.visible and ready_button.text == data.text_ready_button and not lobby.get_node("%StartButton").visible and lobby.get_node("%InviteButton").visible,
+			"client lobby: Ready shown, no Start, Invite friends shown", "")
+	_ok((lobby.get_node("%Member1").get_node("%ReadyLabel") as Label).text == data.text_status_ready, "the client sees the host as ready", "")
+	_ok(_s.get_local_player().display_name == "Friend B", "item 4: the client's own entry carries the name the host got from Steam", "\"%s\"" % _s.get_local_player().display_name)
+	ready_button.button_pressed = true
+	_ok(await _wait(func() -> bool: return _s.get_local_player().is_ready, 10.0), "Ready reaches the host and comes back in its list", "")
+	_s.set_ready(true)
+	_s.set_ready(true)
+	await process_frame
+	_ok(ready_button.text == data.text_ready_button_on and ready_button.button_pressed, "item 8: the toggle now shows the 'on' text, pressed", "\"%s\"" % ready_button.text)
+	await _wait(func() -> bool: return _has_flag("saw_ready"), 30.0)
+	ready_button.button_pressed = false
+	_ok(await _wait(func() -> bool: return not _s.get_local_player().is_ready, 10.0), "un-ready comes back in the list", "")
+	await _wait(func() -> bool: return _has_flag("saw_unready"), 30.0)
+	ready_button.button_pressed = true
+	_ok(await _wait(func() -> bool: return _s.is_run_started(), 60.0), "the host's Start starts the run here too", "")
+	_ok(await _wait(func() -> bool: return current_scene != null and current_scene.scene_file_path == data.game_scene, 10.0), "the client loads the game scene", "")
+	_flag("client_started")
+	_ok(await _wait(func() -> bool: return not _ended.is_empty(), 30.0) and _ended[0] == data.text_connection_lost, "the host vanishes: 'The connection to the host was lost.'", "%s" % [_ended])
+	_ok(_solo() and fake.calls.has("leaveLobby(%d)" % LOBBY), "solo again and the Steam lobby left", "")
+	_ok(await _wait(func() -> bool: return current_scene != null and current_scene.scene_file_path == data.menu_scene, 10.0), "back at the menu", "")
+	await process_frame
+	_ok(current_scene != null and (current_scene.get_node("%MessageLabel") as Label).text == data.text_connection_lost, "the menu shows the message", "")

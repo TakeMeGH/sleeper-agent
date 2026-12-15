@@ -1,0 +1,162 @@
+extends SceneTree
+## Throwaway probe for story 044: drives fresh SteamService instances with a fake Steam object.
+
+const SERVICE: String = "res://src/net/steam_service.gd"
+const FRAMES: int = 10
+
+var _fails: int = 0
+
+
+class FakeSteam:
+	extends RefCounted
+	var running: bool = true
+	var init_status: int = 0
+	var calls: Dictionary = {}
+
+	func _hit(name: String) -> void:
+		calls[name] = int(calls.get(name, 0)) + 1
+
+	func total() -> int:
+		var n: int = 0
+		for k: String in calls:
+			n += int(calls[k])
+		return n
+
+	func count(name: String) -> int:
+		return int(calls.get(name, 0))
+
+	func isSteamRunning() -> bool:
+		_hit("isSteamRunning")
+		return running
+
+	func steamInitEx(app_id: int, embed: bool) -> Dictionary:
+		_hit("steamInitEx")
+		return {"status": init_status, "verbal": "fake verbal %d (app %d, embed %s)" % [init_status, app_id, embed]}
+
+	func run_callbacks() -> void:
+		_hit("run_callbacks")
+
+	func getPersonaName() -> String:
+		_hit("getPersonaName")
+		return "Fake Abdul"
+
+	func getSteamID() -> int:
+		_hit("getSteamID")
+		return 76561198000000001
+
+	func getAppID() -> int:
+		_hit("getAppID")
+		return 4948960
+
+	func isSubscribed() -> bool:
+		_hit("isSubscribed")
+		return true
+
+	func steamShutdown() -> void:
+		_hit("steamShutdown")
+
+
+func _check(label: String, ok: bool) -> void:
+	print(("PASS " if ok else "FAIL ") + label)
+	if not ok:
+		_fails += 1
+
+
+func _data(app_id: int) -> SteamData:
+	var d := SteamData.new()
+	d.app_id = app_id
+	return d
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _initialize() -> void:
+	var script: GDScript = load(SERVICE)
+
+	print("--- case: running, init OK")
+	var fake := FakeSteam.new()
+	var s: Node = script.new()
+	_check("ok: start returns true", s.start(_data(4948960), fake) == true)
+	_check("ok: is_available", s.is_available())
+	_check("ok: name cached", s.get_user_name() == "Fake Abdul")
+	_check("ok: id cached", s.get_steam_id() == 76561198000000001)
+	_check("ok: app id from getAppID", s.get_app_id() == 4948960)
+	_check("ok: reason empty", s.get_unavailable_reason() == "")
+	_check("ok: init once", fake.count("steamInitEx") == 1)
+	var fake2 := FakeSteam.new()
+	_check("ok: second start returns true", s.start(_data(4948960), fake2) == true)
+	_check("ok: second start never touches Steam", fake2.total() == 0 and fake.count("steamInitEx") == 1)
+	root.add_child(s)
+	_check("ok: processing on", s.is_processing())
+	var before: int = fake.count("run_callbacks")
+	await _frames(FRAMES)
+	var ran: int = fake.count("run_callbacks") - before
+	_check("ok: run_callbacks each frame (%d in %d frames)" % [ran, FRAMES], ran >= FRAMES - 1 and ran <= FRAMES + 1)
+	_check("ok: process_mode ALWAYS (after _ready ran)", s.process_mode == Node.PROCESS_MODE_ALWAYS)
+	paused = true
+	before = fake.count("run_callbacks")
+	await _frames(FRAMES)
+	ran = fake.count("run_callbacks") - before
+	paused = false
+	_check("ok: run_callbacks while paused (%d in %d frames)" % [ran, FRAMES], ran >= FRAMES - 1)
+	_check("ok: no shutdown before free", fake.count("steamShutdown") == 0)
+	s.free()
+	_check("ok: steamShutdown once on free", fake.count("steamShutdown") == 1)
+
+	print("--- case: init fails with status 2")
+	fake = FakeSteam.new()
+	fake.init_status = 2
+	s = script.new()
+	_check("fail2: start returns false", s.start(_data(4948960), fake) == false)
+	var calls_after_start: int = fake.total()
+	_check("fail2: only isSteamRunning + steamInitEx called", calls_after_start == 2 and fake.count("steamInitEx") == 1)
+	_check("fail2: reason has status and verbal", s.get_unavailable_reason() == "steamInitEx failed with status 2: fake verbal 2 (app 4948960, embed false)")
+	_check("fail2: getters empty", s.get_user_name() == "" and s.get_steam_id() == 0 and s.get_app_id() == 0 and not s.is_available())
+	_check("fail2: second start does not retry", s.start(_data(4948960), fake) == false)
+	root.add_child(s)
+	_check("fail2: processing off in tree", not s.is_processing())
+	await _frames(FRAMES)
+	s.free()
+	_check("fail2: no further calls on the fake (frames, second start, free)", fake.total() == calls_after_start)
+
+	print("--- case: app_id 0")
+	fake = FakeSteam.new()
+	s = script.new()
+	_check("app0: start returns false", s.start(_data(0), fake) == false)
+	_check("app0: reason", s.get_unavailable_reason() == "no App ID set in the Steam data (app_id = 0)")
+	_check("app0: fake never called", fake.total() == 0)
+	s.free()
+
+	print("--- case: Steam not running")
+	fake = FakeSteam.new()
+	fake.running = false
+	s = script.new()
+	_check("notrunning: start returns false", s.start(_data(4948960), fake) == false)
+	_check("notrunning: reason", s.get_unavailable_reason() == "Steam is not running")
+	_check("notrunning: steamInitEx never called", fake.count("steamInitEx") == 0 and fake.total() == 1)
+	s.free()
+
+	print("--- case: no singleton (null)")
+	s = script.new()
+	_check("null: start returns false", s.start(_data(4948960), null) == false)
+	_check("null: reason", s.get_unavailable_reason() == "GodotSteam is not loaded")
+	root.add_child(s)
+	_check("null: processing off in tree", not s.is_processing())
+	s.free()
+
+	print("--- case: null data")
+	fake = FakeSteam.new()
+	s = script.new()
+	_check("nodata: start returns false", s.start(null, fake) == false)
+	_check("nodata: fake never called", fake.total() == 0)
+	s.free()
+
+	print("--- autoload in this run")
+	var auto: Node = root.get_node_or_null("SteamService")
+	_check("autoload: present, unavailable, not processing", auto != null and not auto.is_available() and not auto.is_processing())
+
+	print("PROBE DONE: %d failure(s)" % _fails)
+	quit(1 if _fails > 0 else 0)

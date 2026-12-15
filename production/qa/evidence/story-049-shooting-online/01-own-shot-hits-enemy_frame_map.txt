@@ -1,0 +1,9 @@
+# Frame map for 01-own-shot-hits-enemy.png (story 049 part B2), taken 2026-12-13 (take 5, scratchpad p049_shot-5).
+# Client view over ENet on localhost: host headless, client in xvfb, gl_compatibility, 1280x720, --write-movie, --fixed-fps 30.
+# Probe: .scratch/probes/p049_shot.gd / p049_shot.sh. PNG index = process frame (shot00000044.png = process frame 44);
+# 147 PNGs, the SHOT lines run from process 40 to 146. Logs beside this file: _client.log.txt, _host.log.txt.
+# Chosen: shot00000044.png = process frame 44, the frame after the host's RESULT for the client's first shot. Its SHOT line:
+SHOT frame process=44 drawn=44 phase=01-own-shot bullets_live=1 own_hits=1 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+# What it shows: the client's own pistol shot on the still enemy about 10 m ahead. The enemy is drawn in its white hit
+# flash with red blood at its chest, the hit marker is at the crosshair, and "+10" points pop above it. The host's body
+# ("Player 1") stands on the right.

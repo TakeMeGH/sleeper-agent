@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/coop_menu/coop_menu.gd" id="1_menu"]
+[ext_resource type="Resource" path="res://assets/data/ui/coop_menu.tres" id="2_data"]
+[ext_resource type="Theme" path="res://assets/data/ui/menu_theme.tres" id="3_theme"]
+
+[node name="CoopMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 26
+script = ExtResource("1_menu")
+data = ExtResource("2_data")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.35)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_type_variation = &"MenuStack"
+
+[node name="Title" type="Label" parent="Root/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuHeading"
+text = "MENU"
+horizontal_alignment = 1
+
+[node name="Note" type="Label" parent="Root/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "The game keeps running."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LeaveNote" type="Label" parent="Root/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuHint"
+text = "You cannot rejoin this run."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ResumeButton" type="Button" parent="Root/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Resume"
+
+[node name="LeaveButton" type="Button" parent="Root/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Leave run"

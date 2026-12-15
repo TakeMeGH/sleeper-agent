@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="NetMessagesData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/messages/net_messages_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+hold_seconds = 2.5
+fade_seconds = 0.5
+max_visible = 4
+joined_text = "{name} joined"
+left_text = "{name} left"
+kind_colors = Dictionary[StringName, Color]({
+&"joined": Color(0.55, 1, 0.45, 1),
+&"left": Color(0.85, 0.85, 0.82, 1),
+&"down": Color(1, 0.25, 0.22, 1),
+&"revived": Color(0.55, 1, 0.45, 1),
+&"lost": Color(1, 0.84, 0.4, 1)
+})
+default_color = Color(1, 1, 1, 1)
+log_events = false

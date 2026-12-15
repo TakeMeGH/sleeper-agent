@@ -1,0 +1,153 @@
+PROBE DONE hc-client checks=20 fails=0
+PROBE PASS hc-client: client: the host is up | 
+PROBE PASS hc-client: client: joins | 
+PROBE PASS hc-client: client: the game and its level are ready | 
+PROBE PASS hc-client: client: the spawner made an EnemySync that receives | 
+PROBE INFO hc-client: net t=1797184159.5 peer 1: throttle 32/32 loss 0.0000 rtt 44 var 68 last rtt 17; records received this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184160.5 peer 1: throttle 32/32 loss 0.0000 rtt 35 var 44 last rtt 17; records received this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184161.5 peer 1: throttle 32/32 loss 0.0000 rtt 31 var 32 last rtt 17; records received this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184162.5 peer 1: throttle 32/32 loss 0.0000 rtt 29 var 24 last rtt 17; records received this second 17; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184163.5 peer 1: throttle 32/32 loss 0.0000 rtt 25 var 22 last rtt 17; records received this second 57; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184164.5 peer 1: throttle 32/32 loss 0.0000 rtt 22 var 19 last rtt 17; records received this second 98; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184165.5 peer 1: throttle 32/32 loss 0.0000 rtt 23 var 14 last rtt 17; records received this second 126; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184166.5 peer 1: throttle 32/32 loss 0.0000 rtt 24 var 11 last rtt 17; records received this second 141; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184167.6 peer 1: throttle 32/32 loss 0.0000 rtt 23 var 10 last rtt 17; records received this second 149; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184168.6 peer 1: throttle 32/32 loss 0.0000 rtt 21 var 12 last rtt 17; records received this second 94; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184169.6 peer 1: throttle 32/32 loss 0.0004 rtt 21 var 9 last rtt 21; records received this second 94; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184170.6 peer 1: throttle 32/32 loss 0.0004 rtt 21 var 7 last rtt 21; records received this second 48; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184171.6 peer 1: throttle 32/32 loss 0.0004 rtt 19 var 9 last rtt 21; records received this second 46; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184172.6 peer 1: throttle 32/32 loss 0.0004 rtt 19 var 6 last rtt 21; records received this second 44; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184173.6 peer 1: throttle 32/32 loss 0.0004 rtt 19 var 4 last rtt 21; records received this second 33; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184174.6 peer 1: throttle 32/32 loss 0.0004 rtt 20 var 4 last rtt 19; records received this second 49; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184175.7 peer 1: throttle 32/32 loss 0.0004 rtt 18 var 7 last rtt 19; records received this second 41; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184176.7 peer 1: throttle 32/32 loss 0.0004 rtt 18 var 6 last rtt 19; records received this second 34; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184177.7 peer 1: throttle 32/32 loss 0.0004 rtt 18 var 4 last rtt 19; records received this second 27; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184178.7 peer 1: throttle 32/32 loss 0.0004 rtt 18 var 3 last rtt 19; records received this second 17; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184179.7 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 19; records received this second 6; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184180.7 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 6; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184181.7 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 6; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184182.8 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 4; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184183.8 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 2; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184184.8 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184185.8 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184186.8 peer 1: throttle 32/32 loss 0.0007 rtt 18 var 3 last rtt 18; records received this second 20; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184187.8 peer 1: throttle 32/32 loss 0.0007 rtt 16 var 7 last rtt 18; records received this second 65; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184188.8 peer 1: throttle 32/32 loss 0.0007 rtt 16 var 5 last rtt 18; records received this second 103; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184189.8 peer 1: throttle 32/32 loss 0.0006 rtt 18 var 6 last rtt 18; records received this second 136; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184190.8 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 7 last rtt 16; records received this second 177; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184191.8 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 5 last rtt 16; records received this second 179; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184192.8 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 171; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184193.9 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 187; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184194.9 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 143; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184195.9 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 150; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184196.9 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 99; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184197.9 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 93; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184198.9 peer 1: throttle 32/32 loss 0.0006 rtt 16 var 3 last rtt 16; records received this second 99; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184199.9 peer 1: throttle 32/32 loss 0.0005 rtt 16 var 3 last rtt 16; records received this second 99; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184200.9 peer 1: throttle 32/32 loss 0.0005 rtt 16 var 3 last rtt 16; records received this second 69; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184201.9 peer 1: throttle 32/32 loss 0.0005 rtt 18 var 4 last rtt 16; records received this second 93; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184203.0 peer 1: throttle 32/32 loss 0.0005 rtt 19 var 4 last rtt 16; records received this second 70; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184204.0 peer 1: throttle 32/32 loss 0.0005 rtt 15 var 10 last rtt 16; records received this second 70; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184205.0 peer 1: throttle 32/32 loss 0.0005 rtt 17 var 10 last rtt 16; records received this second 52; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184206.0 peer 1: throttle 32/32 loss 0.0005 rtt 17 var 6 last rtt 15; records received this second 47; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184207.0 peer 1: throttle 32/32 loss 0.0005 rtt 17 var 11 last rtt 15; records received this second 49; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184208.0 peer 1: throttle 32/32 loss 0.0005 rtt 19 var 10 last rtt 15; records received this second 38; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184209.0 peer 1: throttle 32/32 loss 0.0005 rtt 19 var 6 last rtt 15; records received this second 45; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184210.0 peer 1: throttle 32/32 loss 0.0012 rtt 19 var 4 last rtt 15; records received this second 43; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184211.0 peer 1: throttle 32/32 loss 0.0012 rtt 19 var 3 last rtt 15; records received this second 43; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184212.1 peer 1: throttle 32/32 loss 0.0012 rtt 19 var 3 last rtt 15; records received this second 36; shot-stream reliable sent this second 0
+PROBE INFO hc-client: net t=1797184213.1 peer 1: throttle 32/32 loss 0.0012 rtt 19 var 3 last rtt 15; records received this second 42; shot-stream reliable sent this second 0
+PROBE PASS hc-client: client: the host reached the exit | 
+PROBE PASS hc-client: client: the exit shows open | 
+PROBE INFO hc-client: net t=1797184214.1 peer 1: throttle 32/32 loss 0.0012 rtt 20 var 3 last rtt 15; records received this second 9; shot-stream reliable sent this second 0
+PROBE PASS hc-client: client: followed the host to the plaza (visit 1) | level plaza visit 1
+PROBE PASS hc-client: client: its own spawner never ran | wave 0 running false; HUD wave 2
+PROBE PASS hc-client: client: no enemy thinks, navigates or is not a puppet | think calls 0, frames with a nav agent 0, non-puppet frames 0
+PROBE PASS hc-client: client: the host wrote its records | 
+PROBE INFO hc-client: client stream stats { &"bytes": 91615, &"records": 3566, &"unknown_records": 7, &"spawns": 24, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 0, &"stale": 5, &"stale_by_kind": { "WAVE": 1, "STATE": 4 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE PASS hc-client: client: no spawn announced twice, no packet rejected | { &"bytes": 91615, &"records": 3566, &"unknown_records": 7, &"spawns": 24, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 0, &"stale": 5, &"stale_by_kind": { "WAVE": 1, "STATE": 4 }, &"ready_visit": 1, &"catch_up_known": 0, &"level_ready_sends": 1, &"level_ready_dropped": 0 }
+PROBE PASS hc-client: client: every host enemy appears once, same id, name and kind | host 24, client 24, wrong [], extra 0
+PROBE INFO hc-client: position error over 18692 drawn living-puppet frames (25 outside the host's record): mean 0.0010 m, p99 0.0266 m, max 0.1419 m; worst 0.142 m (enemy 14, stamp 408671), 0.098 m (enemy 15, stamp 293174), 0.085 m (enemy 24, stamp 466335), 0.085 m (enemy 22, stamp 402169), 0.084 m (enemy 22, stamp 511836)
+PROBE PASS hc-client: client: mean puppet position error <= 0.10 m | 0.0010 m over 18692 frames
+PROBE PASS hc-client: client: max puppet position error <= 0.35 m | 0.1419 m
+PROBE INFO hc-client: animation frames: host walk=823 run=6806 aim=849 attack=4960 reload=665 stagger=864 | client walk=985 run=6817 aim=848 attack=4946 reload=661 stagger=864
+PROBE PASS hc-client: client: every animation state the host showed is seen on the client | missing []
+PROBE PASS hc-client: host and client: the reload pose is shown on both | reload frames host 665, client 661
+PROBE PASS hc-client: host: walk/run, attack and stagger happened (so the client check means something) | not on the host: []
+PROBE PASS hc-client: client: every host death tipped over on the client | host 24, client 24, missing []
+PROBE PASS hc-client: client: bodies fade and are removed as in solo | 12 faded, 9 removed early (corpse cap or visit end)
+PROBE PASS hc-client: client: every enemy door the host opened opened here | host 8, client 8
+PROBE DONE hc-host checks=13 fails=0
+PROBE PASS hc-host: host opens a session | port 24565
+PROBE PASS hc-host: a client joins | 
+PROBE PASS hc-host: the host starts the run | 
+PROBE PASS hc-host: host: the game and its level are ready | 
+PROBE PASS hc-host: host: the spawner made an EnemySync that sends | 
+PROBE PASS hc-host: host: wave 1 starts | 
+PROBE INFO hc-host: wave 1 mix { &"melee": 6 }
+PROBE INFO hc-host: wave 2 mix { &"melee": 8, &"ranged_pistol": 2 }
+PROBE INFO hc-host: net t=1797184160.8 peer 2145719276: throttle 32/32 loss 0.0000 rtt 45 var 56 last rtt 16; records sent this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184161.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 39 var 29 last rtt 16; records sent this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184162.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 29 var 14 last rtt 16; records sent this second 34; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184163.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 29 var 7 last rtt 16; records sent this second 68; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184164.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 25 var 10 last rtt 16; records sent this second 112; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184165.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 19 var 9 last rtt 16; records sent this second 127; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184166.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 15 var 13 last rtt 16; records sent this second 141; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184167.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 13 var 13 last rtt 16; records sent this second 135; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184168.9 peer 2145719276: throttle 32/32 loss 0.0000 rtt 12 var 10 last rtt 16; records sent this second 94; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184169.9 peer 2145719276: throttle 32/32 loss 0.0008 rtt 11 var 8 last rtt 11; records sent this second 80; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184170.9 peer 2145719276: throttle 32/32 loss 0.0008 rtt 10 var 8 last rtt 11; records sent this second 41; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184171.9 peer 2145719276: throttle 32/32 loss 0.0008 rtt 10 var 8 last rtt 11; records sent this second 55; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184172.9 peer 2145719276: throttle 32/32 loss 0.0008 rtt 12 var 11 last rtt 11; records sent this second 29; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184173.9 peer 2145719276: throttle 32/32 loss 0.0008 rtt 11 var 8 last rtt 11; records sent this second 48; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184175.0 peer 2145719276: throttle 32/32 loss 0.0008 rtt 11 var 13 last rtt 9; records sent this second 45; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184176.0 peer 2145719276: throttle 32/32 loss 0.0008 rtt 13 var 15 last rtt 9; records sent this second 46; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184177.0 peer 2145719276: throttle 32/32 loss 0.0008 rtt 11 var 10 last rtt 9; records sent this second 24; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184178.0 peer 2145719276: throttle 32/32 loss 0.0008 rtt 11 var 12 last rtt 9; records sent this second 29; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184179.0 peer 2145719276: throttle 32/32 loss 0.0008 rtt 11 var 9 last rtt 9; records sent this second 10; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184180.0 peer 2145719276: throttle 32/32 loss 0.0007 rtt 11 var 7 last rtt 8; records sent this second 6; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184181.0 peer 2145719276: throttle 32/32 loss 0.0007 rtt 11 var 7 last rtt 8; records sent this second 5; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184182.0 peer 2145719276: throttle 32/32 loss 0.0007 rtt 11 var 7 last rtt 8; records sent this second 6; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184183.0 peer 2145719276: throttle 32/32 loss 0.0007 rtt 11 var 7 last rtt 8; records sent this second 6; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184184.1 peer 2145719276: throttle 32/32 loss 0.0007 rtt 11 var 7 last rtt 8; records sent this second 3; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184185.1 peer 2145719276: throttle 32/32 loss 0.0007 rtt 16 var 15 last rtt 10; records sent this second 1; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184186.1 peer 2145719276: throttle 32/32 loss 0.0007 rtt 18 var 11 last rtt 10; records sent this second 0; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184187.1 peer 2145719276: throttle 32/32 loss 0.0007 rtt 22 var 10 last rtt 10; records sent this second 36; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184188.1 peer 2145719276: throttle 32/32 loss 0.0007 rtt 22 var 9 last rtt 10; records sent this second 70; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184189.1 peer 2145719276: throttle 32/32 loss 0.0007 rtt 20 var 6 last rtt 10; records sent this second 118; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184190.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 18 var 3 last rtt 12; records sent this second 150; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184191.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 16 var 5 last rtt 12; records sent this second 183; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184192.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 13 var 8 last rtt 12; records sent this second 167; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184193.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 11 var 6 last rtt 12; records sent this second 192; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184194.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 9 var 6 last rtt 12; records sent this second 154; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184195.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 9 var 8 last rtt 12; records sent this second 166; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184196.1 peer 2145719276: throttle 32/32 loss 0.0006 rtt 10 var 8 last rtt 9; records sent this second 125; shot-stream reliable sent this second 0
+PROBE INFO hc-host: ranged enemy 22 put through its reload path at 4.0 s (2.2 s reload)
+PROBE INFO hc-host: ranged enemy 23 put through its reload path at 4.0 s (2.2 s reload)
+PROBE INFO hc-host: ranged enemy 24 put through its reload path at 4.0 s (2.2 s reload)
+PROBE INFO hc-host: net t=1797184197.2 peer 2145719276: throttle 32/32 loss 0.0006 rtt 11 var 11 last rtt 9; records sent this second 103; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184198.2 peer 2145719276: throttle 32/32 loss 0.0006 rtt 10 var 7 last rtt 9; records sent this second 75; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184199.2 peer 2145719276: throttle 32/32 loss 0.0005 rtt 10 var 7 last rtt 9; records sent this second 111; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184200.2 peer 2145719276: throttle 32/32 loss 0.0005 rtt 8 var 8 last rtt 9; records sent this second 93; shot-stream reliable sent this second 3
+PROBE INFO hc-host: net t=1797184201.2 peer 2145719276: throttle 32/32 loss 0.0005 rtt 10 var 12 last rtt 8; records sent this second 69; shot-stream reliable sent this second 3
+PROBE INFO hc-host: net t=1797184202.2 peer 2145719276: throttle 32/32 loss 0.0005 rtt 13 var 8 last rtt 8; records sent this second 90; shot-stream reliable sent this second 4
+PROBE INFO hc-host: net t=1797184203.2 peer 2145719276: throttle 32/32 loss 0.0005 rtt 10 var 8 last rtt 8; records sent this second 72; shot-stream reliable sent this second 4
+PROBE INFO hc-host: net t=1797184204.2 peer 2145719276: throttle 32/32 loss 0.0005 rtt 9 var 8 last rtt 8; records sent this second 64; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184205.3 peer 2145719276: throttle 32/32 loss 0.0005 rtt 9 var 8 last rtt 8; records sent this second 49; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184206.3 peer 2145719276: throttle 32/32 loss 0.0005 rtt 11 var 8 last rtt 8; records sent this second 50; shot-stream reliable sent this second 3
+PROBE INFO hc-host: net t=1797184207.3 peer 2145719276: throttle 32/32 loss 0.0005 rtt 9 var 8 last rtt 8; records sent this second 46; shot-stream reliable sent this second 3
+PROBE INFO hc-host: net t=1797184208.3 peer 2145719276: throttle 32/32 loss 0.0005 rtt 10 var 8 last rtt 8; records sent this second 41; shot-stream reliable sent this second 5
+PROBE INFO hc-host: net t=1797184209.3 peer 2145719276: throttle 32/32 loss 0.0004 rtt 9 var 8 last rtt 8; records sent this second 42; shot-stream reliable sent this second 2
+PROBE INFO hc-host: net t=1797184210.3 peer 2145719276: throttle 32/32 loss 0.0004 rtt 10 var 7 last rtt 8; records sent this second 41; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184211.3 peer 2145719276: throttle 32/32 loss 0.0004 rtt 10 var 8 last rtt 8; records sent this second 40; shot-stream reliable sent this second 0
+PROBE INFO hc-host: net t=1797184212.3 peer 2145719276: throttle 32/32 loss 0.0004 rtt 10 var 7 last rtt 8; records sent this second 43; shot-stream reliable sent this second 4
+PROBE PASS hc-host: host: waves 1 and 2 cleared (the probe kills each enemy) | cleared 2, wave 2
+PROBE INFO hc-host: busiest second of the waves: 4636 B to the client; whole session so far 91234 B in 52.3 s
+PROBE INFO hc-host: sent to client 2145719276: 90228 B in 51.5 s = 1752 B/s payload (~2572 B/s with ~40 B/packet of UDP/ENet headers); 889 state packets, 3567 records (4.0 a packet), 167 event packets
+PROBE PASS hc-host: host: enemy stream to the client <= 16000 B/s over waves 1-2 | 1752 B/s mean, busiest second 4636 B
+PROBE PASS hc-host: host: an enemy door opened | 8 opens
+PROBE INFO hc-host: host spawns 24, deaths 24; animation frames seen on the host: walk=823 run=6806 aim=849 attack=4960 reload=665 stagger=864
+PROBE PASS hc-host: host: the exit opens | 
+PROBE PASS hc-host: host: the client saw the exit open | 
+PROBE PASS hc-host: host: walking into the exit travels to the plaza | level plaza visit 1
+PROBE PASS hc-host: host: the client finished its checks | 

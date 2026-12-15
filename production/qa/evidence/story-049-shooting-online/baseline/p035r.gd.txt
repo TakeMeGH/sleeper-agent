@@ -1,0 +1,974 @@
+extends SceneTree
+## Story 035 regression probe (grenade launcher), rebuilt 2026-12-13 as story 049's solo baseline: p035.gd was lost
+## with .scratch; its record is production/qa/evidence/story-035-grenade-launcher/probe.txt (p035, 2026-12-10).
+## Solo, no network session. Real game.tscn (canteen); test geometry at y=80 under root, as p042 does.
+##   godot --headless --fixed-fps 60 --path . -s res://.scratch/probes/p035r.gd
+## Lines: PROBE PASS|FAIL <check> | <detail>; PROBE INFO <text>; RESULT passed=N failed=N info=N.
+## PASS/FAIL details hold only values fixed by data, seeds and the fixed 60 fps step; physics-sim numbers (thrown
+## bodies, tumbling tables) and anything from the lost probe's own layout go in INFO lines.
+
+const GAME: String = "res://src/run/game.tscn"
+const W: String = "res://assets/data/weapons/"
+const E: String = "res://assets/data/enemies/"
+const GRENADE_SCENE: String = "res://src/weapons/grenade.tscn"
+const EXPLOSION_SCENE: String = "res://src/weapons/explosion.tscn"
+const TABLE_DATA: String = "res://assets/data/levels/table_push.tres"
+const TABLE_BOX: Vector3 = Vector3(1.170753, 0.837411, 2.909725)
+const BOX_DATA: String = "res://assets/data/economy/weapon_box.tres"
+const Y: float = 80.0
+const EYE: float = 81.0
+const PLAYER_SPOT: Vector3 = Vector3(-20.0, 80.05, -200.0)
+const ROW1: float = 0.0
+const ROW2: float = -80.0
+const HEART: float = 120.0
+const KINDS: Array = ["melee", "ranged_pistol", "ranged_shotgun", "ranged_smg", "boss"]
+## probe.txt's shots-to-kill rows (one target, damage per blast; story 028 format), 2026-12-10.
+const STK_RECORDED: Array = [
+	["launcher direct (<=1 m)", ["1 / 0.0s", "1 / 0.0s", "1 / 0.0s", "1 / 0.0s", "9 / 5.7s"]],
+	["launcher at 3 m", ["1 / 0.0s", "1 / 0.0s", "1 / 0.0s", "1 / 0.0s", "15 / 10.0s"]],
+	["launcher at edge (5 m)", ["2 / 0.7s", "2 / 0.7s", "2 / 0.7s", "2 / 0.7s", "36 / 25.0s"]],
+	["launcher Overdose direct", ["1 / 0.0s", "1 / 0.0s", "1 / 0.0s", "1 / 0.0s", "5 / 2.9s"]],
+	["lmg (story 028)", ["4 / 0.3s", "3 / 0.2s", "4 / 0.3s", "3 / 0.2s", "65 / 5.8s"]],
+]
+
+var _passed: int = 0
+var _failed: int = 0
+var _infos: int = 0
+var _game: LevelRotation
+var _holder: WeaponHolder
+var _player: PlayerController
+var _feel: GunFeel
+var _pe: PointsEarner
+var _arena: Node3D
+var _cam: Camera3D
+var _gl: GunData
+var _gd: GrenadeData
+var _scorch_size: float = 0.0
+var _temp: Array[Node] = []
+var _hits: Array[Dictionary] = []
+var _blasts: Array[Dictionary] = []
+var _phits: Array[Dictionary] = []
+var _payouts: Array[Dictionary] = []
+var _last_launches: int = 0
+## Melee enemy: its shape's centre above its feet, and its capsule radius (measured once).
+var _h_off: float = 0.9
+var _r: float = 0.0
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var tutorial: Node = root.get_node_or_null("TutorialHost")
+	if tutorial != null:
+		tutorial.call("skip")
+	_gl = load(W + "grenade_launcher.tres") as GunData
+	_gd = _gl.projectile
+	await _boot()
+	_info("physics %d Hz; start level %s; heart held at %.1f bpm" % [Engine.physics_ticks_per_second,
+		_game.get_current_level_id(), _game.heart.get_rate()])
+	_build_arena()
+	await _place_player(PLAYER_SPOT)
+	await _measure_melee()
+	_sec_data()
+	_sec_falloff()
+	await _sec_stk()
+	await _sec_flight()
+	await _sec_blast()
+	await _sec_boss()
+	await _sec_thrown()
+	await _sec_self()
+	await _sec_scorch()
+	await _sec_overdose()
+	_sec_superseded()
+	await _sec_level_change()
+	_game.queue_free()
+	_arena.queue_free()
+	await _ticks(3)
+	print("RESULT passed=%d failed=%d info=%d" % [_passed, _failed, _infos])
+	quit(1 if _failed > 0 else 0)
+
+
+# ------------------------------------------------------------------------------------------------ helpers
+
+func _check(id: String, what: String, ok: bool, detail: String = "") -> void:
+	if ok:
+		_passed += 1
+	else:
+		_failed += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, detail])
+
+
+func _info(text: String) -> void:
+	_infos += 1
+	print("PROBE INFO %s" % text)
+
+
+func _head(text: String) -> void:
+	print("==== %s" % text)
+
+
+func _boot() -> void:
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set(&"start_level_id", &"canteen")
+	root.add_child(g)
+	current_scene = g
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.set_wave_hold(true)
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.set_frozen(true)
+	_player = g.player as PlayerController
+	_player.set_process_unhandled_input(false)
+	_holder = _player.weapon_holder
+	_holder.shot_hit.connect(_on_hit)
+	_holder.blast_landed.connect(_on_blast)
+	_player.hit_taken.connect(_on_player_hit)
+	_pe = _find_pe(g)
+	if _pe != null:
+		_pe.payout_made.connect(_on_payout)
+	_feel = _player.find_child("GunFeel", true, false) as GunFeel
+	_set_heart(HEART)
+	await physics_frame
+
+
+func _find_pe(n: Node) -> PointsEarner:
+	if n is PointsEarner:
+		return n as PointsEarner
+	for c: Node in n.get_children():
+		var found: PointsEarner = _find_pe(c)
+		if found != null:
+			return found
+	return null
+
+
+func _set_heart(rate: float) -> void:
+	_game.heart.set_frozen(false)
+	_game.heart.change_rate(rate - _game.heart.get_rate())
+	_game.heart.set_frozen(true)
+
+
+func _on_hit(pos: Vector3, _normal: Vector3, collider: Object, damageable: bool, killed: bool, direction: Vector3) -> void:
+	_hits.append({"pos": pos, "collider": collider, "damageable": damageable, "killed": killed, "dir": direction,
+		"gun": _holder.get_hit_gun_data(), "push": _holder.get_hit_pushback(), "id": _holder.get_hit_shot_id(),
+		"blast": _holder.is_relaying_blast()})
+
+
+func _on_blast(data: GunData, pos: Vector3) -> void:
+	_blasts.append({"gun": data, "pos": pos, "id": _holder.get_hit_shot_id()})
+
+
+func _on_player_hit(damage: float, source: Variant) -> void:
+	_phits.append({"damage": damage, "src": source})
+
+
+func _on_payout(amount: int, killed: bool, _band: int, multiplier: float) -> void:
+	_payouts.append({"amount": amount, "killed": killed, "mult": multiplier})
+
+
+func _ticks(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+
+
+func _box(center: Vector3, size: Vector3) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	_arena.add_child(body)
+	body.global_position = center
+	return body
+
+
+func _build_arena() -> void:
+	_arena = Node3D.new()
+	_arena.name = "ProbeArena"
+	root.add_child(_arena)
+	_box(Vector3(80.0, Y - 0.5, -120.0), Vector3(240.0, 1.0, 300.0))
+	_cam = Camera3D.new()
+	_arena.add_child(_cam)
+
+
+func _aim(from: Vector3, at: Vector3) -> void:
+	_cam.global_position = from
+	_cam.look_at(at, Vector3.UP)
+
+
+func _place_player(pos: Vector3) -> void:
+	_player.global_position = pos
+	_player.velocity = Vector3.ZERO
+	await _ticks(6)
+
+
+func _gun(gun_name: String, grade: Gun.Grade = Gun.Grade.PLAIN) -> Gun:
+	var g: Gun = _holder._make_gun(load(W + gun_name + ".tres") as GunData, grade)
+	(g.get(&"_rng") as RandomNumberGenerator).seed = 4242
+	_temp.append(g)
+	return g
+
+
+## Fires one shot from the probe camera (as WeaponHolder does, with the player's body excluded). Returns the grenade.
+func _fire(g: Gun, tremor: Vector2 = Vector2.ZERO, spread: float = 0.0) -> Grenade:
+	g.set(&"_cooldown", 0.0)
+	g.set(&"_reloading", false)
+	g.magazine = g.get_magazine_size()
+	g.spread_multiplier = spread
+	g.tremor_degrees = tremor
+	var got: Array[Grenade] = []
+	var cb: Callable = func(gr: Grenade) -> void: got.append(gr)
+	g.grenade_launched.connect(cb)
+	var ex: Array[RID] = []
+	if _holder.exclude_body != null:
+		ex.append(_holder.exclude_body.get_rid())
+	g.try_fire(_cam, ex)
+	g.grenade_launched.disconnect(cb)
+	_last_launches = got.size()
+	return got[0] if not got.is_empty() else null
+
+
+## Waits until the grenade goes off; `samples` gets [age, position, trail emitting, time scale] each tick in flight.
+func _await_explode(gr: Grenade, max_ticks: int, samples: Array = []) -> Dictionary:
+	var out: Dictionary = {"done": false, "center": Vector3.INF, "result": null, "ticks": 0, "age": -1.0}
+	if gr == null:
+		return out
+	if gr.has_exploded():
+		out["done"] = true
+		return out
+	gr.exploded.connect(func(c: Vector3, r: Blast.Result) -> void:
+		out["done"] = true
+		out["center"] = c
+		out["result"] = r
+		out["age"] = gr.get_age()
+	)
+	var i: int = 0
+	while not bool(out["done"]) and i < max_ticks:
+		await physics_frame
+		i += 1
+		if not bool(out["done"]) and is_instance_valid(gr):
+			samples.append([gr.get_age(), gr.global_position, gr.trail != null and gr.trail.emitting, gr.get_time_scale()])
+	out["ticks"] = i
+	return out
+
+
+## A real grenade (real data and explosion scene) goes off at `center`, as p036 and p039 do.
+func _blast(center: Vector3, scale: float = 1.0, relay: bool = true, shooter: CollisionObject3D = null,
+		damage: float = 100.0) -> Blast.Result:
+	var gr: Grenade = (load(GRENADE_SCENE) as PackedScene).instantiate() as Grenade
+	gr.setup(_gd, damage, _gl.pushback, scale, _holder if relay else null, _gl, shooter)
+	_game.add_child(gr)
+	return gr.explode(center, Vector3.UP)
+
+
+func _enemy(file: String, pos: Vector3, health: float = 1000000.0) -> EnemyBase:
+	var d: EnemyData = load(E + file + ".tres") as EnemyData
+	var e: EnemyBase = _game.spawner.spawn_enemy(d, pos, 1)
+	e.global_position = pos
+	e.set_physics_process(false)
+	e.set(&"_target", _player)
+	e.aim_rng.seed = 777
+	if health > 0.0:
+		e.set(&"_health", health)
+		e.set(&"_max_health", health)
+	var rec: Array[float] = []
+	e.damaged.connect(func(a: float, _left: float) -> void: rec.append(a))
+	e.set_meta(&"dmg", rec)
+	_temp.append(e)
+	return e
+
+
+func _dmg(e: EnemyBase) -> Array:
+	return e.get_meta(&"dmg") as Array
+
+
+func _prop(pos: Vector3) -> PushableProp:
+	var prop: PushableProp = PushableProp.new()
+	_arena.add_child(prop)
+	prop.global_position = pos
+	prop.configure(load(TABLE_DATA) as PushablePropData, AABB(Vector3(-TABLE_BOX.x * 0.5, 0.0, -TABLE_BOX.z * 0.5), TABLE_BOX))
+	_temp.append(prop)
+	return prop
+
+
+func _clean() -> void:
+	for n: Node in _temp:
+		if is_instance_valid(n):
+			n.queue_free()
+	_temp.clear()
+	await _ticks(2)
+
+
+func _hit_for(res: Blast.Result, target: Node) -> Blast.Hit:
+	if res == null:
+		return null
+	for h: Blast.Hit in res.hits:
+		if h.target == target:
+			return h
+	return null
+
+
+func _relayed(from: int, target: Object) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k: int in range(from, _hits.size()):
+		if is_instance_valid(target) and _hits[k]["collider"] == target:
+			out.append(_hits[k])
+	return out
+
+
+func _fall(d: float, scale: float = 1.0) -> float:
+	return Blast.falloff(d, _gd.inner_radius * scale, _gd.blast_radius * scale, _gd.edge_fraction)
+
+
+func _near(group: StringName, c: Vector3, tol: float = 0.05) -> Node3D:
+	var best: Node3D = null
+	for n: Node in get_nodes_in_group(group):
+		var n3: Node3D = n as Node3D
+		if n3 != null and n3.global_position.distance_to(c) < tol:
+			best = n3
+	return best
+
+
+func _v(p: Vector3) -> String:
+	return "(%.4f, %.4f, %.4f)" % [p.x, p.y, p.z]
+
+
+func _capsule(body: CollisionObject3D) -> Array:
+	var shapes: Array[CollisionShape3D] = Blast._shapes_of(body)
+	for s: CollisionShape3D in shapes:
+		if s.shape is CapsuleShape3D:
+			return [s.global_position, (s.shape as CapsuleShape3D).radius, shapes.size()]
+	return [body.global_position + Vector3(0.0, 0.9, 0.0), 0.0, shapes.size()]
+
+
+func _measure_melee() -> void:
+	var e: EnemyBase = _enemy("melee", Vector3(0.0, Y, -100.0))
+	await _ticks(2)
+	var cap: Array = _capsule(e)
+	_h_off = (cap[0] as Vector3).y - e.global_position.y
+	_r = float(cap[1])
+	_info("melee collider: %d shapes, capsule radius %.3f m, centre %.3f m above the feet" % [int(cap[2]), _r, _h_off])
+	await _clean()
+
+
+# ------------------------------------------------------------------------------------------------ 1 data
+
+func _sec_data() -> void:
+	_head("1 the gun's data")
+	var gl: Gun = _gun("grenade_launcher")
+	_check("D1", "name and short name", _gl.display_name == "Grenade Launcher" and _gl.short_name == "LAUNCHER",
+		"%s / %s" % [_gl.display_name, _gl.short_name])
+	_check("D2", "semi-automatic, 6-round drum loaded round by round (0.65 s a round, 3.9 s full)",
+		not _gl.automatic and gl.get_magazine_size() == 6 and gl.is_shell_reload()
+		and is_equal_approx(gl.get_shell_load_time(), 0.65) and is_equal_approx(gl.get_reload_time(), 3.9),
+		"automatic %s, magazine %d, shell reload %s, %.2f s a round, %.2f s full" % [_gl.automatic,
+		gl.get_magazine_size(), gl.is_shell_reload(), gl.get_shell_load_time(), gl.get_reload_time()])
+	_check("D3", "fire rate 1.4/s, spread 0.5 deg, centre damage 100, pushback 10, one grenade a shot",
+		is_equal_approx(_gl.fire_rate, 1.4) and is_equal_approx(_gl.spread_degrees, 0.5) and is_equal_approx(gl.get_damage(), 100.0)
+		and is_equal_approx(_gl.pushback, 10.0) and _gl.pellets == 1,
+		"%.2f/s, %.2f deg, %.1f, %.1f, %d" % [_gl.fire_rate, _gl.spread_degrees, gl.get_damage(), _gl.pushback, _gl.pellets])
+	gl.add_spare_ammo(1000)
+	_check("D4", "limited spare: 12 to start, refills cap at 24", _gl.starting_spare == 12 and _gl.max_spare == 24
+		and not _gl.infinite_spare and gl.get_spare_display() == 24, "start %d, max %d, after a big refill %d"
+		% [_gl.starting_spare, _gl.max_spare, gl.get_spare_display()])
+	_check("D5", "flight: 35 m/s, gravity 12, max flight 4 s, spawn offset (0.12, -0.1, -0.45)",
+		is_equal_approx(_gd.launch_speed, 35.0) and is_equal_approx(_gd.gravity, 12.0) and is_equal_approx(_gd.max_flight_seconds, 4.0)
+		and _gd.spawn_offset.is_equal_approx(Vector3(0.12, -0.1, -0.45)),
+		"%.1f, %.1f, %.1f, %s" % [_gd.launch_speed, _gd.gravity, _gd.max_flight_seconds, _v(_gd.spawn_offset)])
+	_check("D6", "blast: radius 5, inner 1, edge fraction 0.25, self-damage 0.3, Overdose radius x1.3, centre lift 0.15",
+		is_equal_approx(_gd.blast_radius, 5.0) and is_equal_approx(_gd.inner_radius, 1.0) and is_equal_approx(_gd.edge_fraction, 0.25)
+		and is_equal_approx(_gd.self_damage_factor, 0.3) and is_equal_approx(_gd.overdose_radius_multiplier, 1.3)
+		and is_equal_approx(_gd.center_lift, 0.15),
+		"%.2f, %.2f, %.2f, %.2f, %.2f, %.2f" % [_gd.blast_radius, _gd.inner_radius, _gd.edge_fraction,
+		_gd.self_damage_factor, _gd.overdose_radius_multiplier, _gd.center_lift])
+	_check("D7", "thrown bodies: 6.5 up, 5 out, 60 % at the edge, 1 tumble", is_equal_approx(_gd.launch_up_speed, 6.5)
+		and is_equal_approx(_gd.launch_out_speed, 5.0) and is_equal_approx(_gd.launch_min_fraction, 0.6) and is_equal_approx(_gd.launch_turns, 1.0),
+		"%.2f, %.2f, %.2f, %.2f" % [_gd.launch_up_speed, _gd.launch_out_speed, _gd.launch_min_fraction, _gd.launch_turns])
+	_check("D8", "camera shake: full inside 4 m, felt out to 18 m, shake entry set", _gd.shake != null
+		and is_equal_approx(_gd.shake_full_distance, 4.0) and is_equal_approx(_gd.shake_max_distance, 18.0),
+		"%.1f, %.1f, %.2f s" % [_gd.shake_full_distance, _gd.shake_max_distance, _gd.shake.shake_seconds if _gd.shake != null else -1.0])
+	var ex: Explosion = (load(EXPLOSION_SCENE) as PackedScene).instantiate() as Explosion
+	_scorch_size = ex.scorch_size
+	_check("D9", "scorch: 10 s, then a 2 s fade, at most 8", is_equal_approx(ex.scorch_seconds, 10.0)
+		and is_equal_approx(ex.scorch_fade_seconds, 2.0) and ex.scorch_cap == 8 and ex.scorch != null,
+		"%.1f s, %.1f s, cap %d, size %.2f m" % [ex.scorch_seconds, ex.scorch_fade_seconds, ex.scorch_cap, ex.scorch_size])
+	ex.free()
+	var scales: Array[String] = []
+	var ok_scale: bool = true
+	for kind: Variant in KINDS:
+		var ed: EnemyData = load(E + String(kind) + ".tres") as EnemyData
+		var want: float = 0.0 if String(kind) == "boss" else 1.0
+		ok_scale = ok_scale and is_equal_approx(ed.blast_launch_scale, want)
+		scales.append("%s %.1f" % [kind, ed.blast_launch_scale])
+	_check("D10", "blast_launch_scale: the boss 0 (too heavy), every other enemy 1", ok_scale, ", ".join(scales))
+	var box: Resource = load(BOX_DATA)
+	var found: Dictionary = {}
+	var t5: Array[String] = []
+	for p: Dictionary in box.get_property_list():
+		var v: Variant = box.get(String(p["name"]))
+		if not (v is Array):
+			continue
+		for entry: Variant in v:
+			if not (entry is Resource):
+				continue
+			var r: Resource = entry as Resource
+			if not (r.get("gun") is GunData):
+				continue
+			var g: GunData = r.get("gun") as GunData
+			found[String(g.gun_id)] = [int(r.get("tier")), float(r.get("weight"))]
+			if int(r.get("tier")) == 4:
+				t5.append(String(g.gun_id))
+	t5.sort()
+	var gle: Array = found.get("grenade_launcher", [-1, -1.0])
+	var lme: Array = found.get("lmg", [-1, -1.0])
+	_check("D11", "slot pool: the launcher is T5 (tier index 4) beside the LMG, same weight 1.0", int(gle[0]) == 4
+		and int(lme[0]) == 4 and is_equal_approx(float(gle[1]), 1.0) and is_equal_approx(float(lme[1]), 1.0),
+		"launcher tier %d weight %.2f, lmg tier %d weight %.2f, T5 guns %s" % [int(gle[0]), float(gle[1]), int(lme[0]), float(lme[1]), t5])
+	var grades: Array = [[Gun.Grade.PAIR, "pair", 125.0, 6, 36, 1.0], [Gun.Grade.LINE, "line", 150.0, 6, 48, 1.0],
+		[Gun.Grade.JACKPOT, "Overdose", 200.0, 9, 60, 1.3]]
+	_check("D12", "plain launcher: blast radius scale 1", is_equal_approx(gl.get_blast_radius_scale(), 1.0), "%.2f" % gl.get_blast_radius_scale())
+	for row: Array in grades:
+		var gg: Gun = _gun("grenade_launcher", row[0])
+		_check("D13.%s" % row[1], "%s: blast damage %.0f, magazine %d, max spare %d, radius scale %.1f" % [row[1], row[2], row[3], row[4], row[5]],
+			is_equal_approx(gg.get_damage(), float(row[2])) and gg.get_magazine_size() == int(row[3])
+			and gg.get_max_spare() == int(row[4]) and is_equal_approx(gg.get_blast_radius_scale(), float(row[5])),
+			"%.1f, %d, %d, %.2f" % [gg.get_damage(), gg.get_magazine_size(), gg.get_max_spare(), gg.get_blast_radius_scale()])
+
+
+func _sec_falloff() -> void:
+	_head("1b falloff and self-damage by distance (Blast.falloff on the data)")
+	var cases: Array = [[0.0, 1.0], [1.0, 1.0], [2.0, 0.8125], [3.0, 0.625], [5.0, 0.25], [5.01, 0.0]]
+	for c: Array in cases:
+		var f: float = _fall(float(c[0]))
+		_check("B1.%.2f" % float(c[0]), "falloff at %.2f m is %.4f" % [float(c[0]), float(c[1])], absf(f - float(c[1])) < 0.00001, "%.6f" % f)
+	var self_dmg: Array[String] = []
+	for d: float in [0.0, 3.0, 5.0]:
+		self_dmg.append("%.2f" % (_gl.damage * _fall(d) * _gd.self_damage_factor))
+	_check("B2", "self-damage 30 bpm at the centre, 18.75 at 3 m, 7.5 at the edge (100 x falloff x 0.3)",
+		", ".join(self_dmg) == "30.00, 18.75, 7.50", ", ".join(self_dmg))
+	var od6: float = _fall(6.0, _gd.overdose_radius_multiplier)
+	_check("B3", "at 6 m: out of a normal blast, inside an Overdosed one (x1.3), falloff 0.322115 (probe.txt 0.32211537)",
+		_fall(6.0) == 0.0 and absf(od6 - 0.32211537) < 0.000001, "normal %.6f, Overdosed %.6f" % [_fall(6.0), od6])
+
+
+# ------------------------------------------------------------------------------------------------ shots to kill
+
+func _sec_stk() -> void:
+	_head("1c shots-to-kill (one target, damage per blast; story 028 format), against probe.txt")
+	var od: Gun = _gun("grenade_launcher", Gun.Grade.JACKPOT)
+	var lmg: GunData = load(W + "lmg.tres") as GunData
+	var per: Array = [[_gl.damage * _fall(0.0), _gl.fire_rate], [_gl.damage * _fall(3.0), _gl.fire_rate],
+		[_gl.damage * _fall(5.0), _gl.fire_rate], [od.get_damage() * _fall(0.0), _gl.fire_rate],
+		[lmg.damage * float(lmg.pellets), lmg.fire_rate]]
+	var healths: Array[String] = []
+	for i: int in STK_RECORDED.size():
+		var label: String = String(STK_RECORDED[i][0])
+		var want: PackedStringArray = PackedStringArray(STK_RECORDED[i][1] as Array)
+		var dmg: float = float(per[i][0])
+		var rate: float = float(per[i][1])
+		var cells: PackedStringArray = PackedStringArray()
+		for k: int in KINDS.size():
+			var e: EnemyBase = _enemy(String(KINDS[k]), Vector3(-10.0 + 4.0 * k, Y, -130.0 - 4.0 * i), 0.0)
+			if i == 0:
+				healths.append("%s %.0f" % [KINDS[k], e.get_max_health()])
+			var n: int = 0
+			while not e.is_dead() and n < 500:
+				e.take_hit(dmg, Vector3.ZERO)
+				n += 1
+			cells.append("%d / %.1fs" % [n, float(n - 1) / rate])
+		await _clean()
+		_check("K%d" % (i + 1), "%s (%.2f a blast) matches probe.txt" % [label, dmg], cells == want,
+			"now [%s], recorded [%s]" % [", ".join(cells), ", ".join(want)])
+	_info("shots-to-kill targets at wave 1 (real health, take_hit like a blast's): %s" % ", ".join(healths))
+
+
+# ------------------------------------------------------------------------------------------------ 2 flight
+
+func _sec_flight() -> void:
+	_head("2 a grenade in flight")
+	var gl: Gun = _gun("grenade_launcher")
+	_temp.append(_box(Vector3(20.0, Y + 2.0, ROW1 - 10.25), Vector3(6.0, 4.0, 0.5)))
+	await _ticks(2)
+	_aim(Vector3(20.0, EYE, ROW1), Vector3(20.0, EYE, ROW1 - 10.0))
+	var spawn: Vector3 = _cam.global_transform * _gd.spawn_offset
+	var v0: Vector3 = -_cam.global_basis.z * _gd.launch_speed
+	var gr: Grenade = _fire(gl)
+	_check("F1", "a shot launches one grenade; the magazine goes 6 -> 5", gr != null and _last_launches == 1 and gl.magazine == 5,
+		"launched %d, magazine %d of %d" % [_last_launches, gl.magazine, gl.get_magazine_size()])
+	if gr == null:
+		return
+	var no_ex: Array[RID] = []
+	var again: bool = gl.try_fire(_cam, no_ex)
+	_check("F2", "a second pull inside the cooldown (1/1.4 s) does not fire", not again and gl.magazine == 5, "fired %s, magazine %d" % [again, gl.magazine])
+	_check("F3", "it is in the grenades group and carries damage 100, pushback 10, radius scale 1, the holder and the shooter",
+		gr.is_in_group(Grenade.GROUP) and is_equal_approx(gr.damage, 100.0) and is_equal_approx(gr.pushback, 10.0)
+		and is_equal_approx(gr.radius_scale, 1.0) and gr.holder == _holder and gr.owner_body == _holder.exclude_body
+		and gr.gun_data == _gl, "damage %.1f, pushback %.1f, scale %.2f" % [gr.damage, gr.pushback, gr.radius_scale])
+	_check("F4", "it is a visible object: body, blinking light and smoke trail (the trail waits its delay)",
+		gr.body != null and gr.blink_light != null and gr.trail != null and not gr.trail.emitting,
+		"trail delay %.2f s" % gr.trail_delay_seconds)
+	var delay: float = gr.trail_delay_seconds
+	var samples: Array = []
+	var out: Dictionary = await _await_explode(gr, 120, samples)
+	var worst: float = 0.0
+	var trail_on: float = -1.0
+	var trail_early: bool = false
+	var scale_ok: bool = true
+	var marks: Array[String] = []
+	for k: int in samples.size():
+		var age: float = float(samples[k][0])
+		var p: Vector3 = samples[k][1]
+		var want: Vector3 = spawn + v0 * age + Vector3(0.0, -0.5 * _gd.gravity * age * age, 0.0)
+		worst = maxf(worst, p.distance_to(want))
+		if bool(samples[k][2]) and trail_on < 0.0:
+			trail_on = age
+		if bool(samples[k][2]) and age < delay - 0.0001:
+			trail_early = true
+		scale_ok = scale_ok and is_equal_approx(float(samples[k][3]), 1.0)
+		if k == 4 or k == 9:
+			marks.append("tick %d age %.4f s at %s vs %s" % [k + 1, age, _v(p), _v(want)])
+	_check("F5", "it flies the arc (35 m/s, gravity 12) from a fixed launch: every tick within 1 mm of the formula",
+		samples.size() >= 10 and worst < 0.001, "%d ticks, worst %.6f m; %s" % [samples.size(), worst, "; ".join(marks)])
+	_check("F6", "the smoke trail starts after its 0.07 s delay, in flight", trail_on >= 0.07 and trail_on < 0.07 + 2.0 / 60.0 and not trail_early,
+		"trail on at age %.4f s" % trail_on)
+	_check("F7", "outside any slow-motion zone it steps at time scale 1 (story 037)", scale_ok and samples.size() > 0, "")
+	var c: Vector3 = out["center"]
+	var t: float = (spawn.z - (ROW1 - 10.0)) / _gd.launch_speed
+	var y_want: float = spawn.y - 0.5 * _gd.gravity * t * t
+	var res: Blast.Result = out["result"] as Blast.Result
+	_check("F8", "it explodes on impact with the world (a wall 10 m out) where the arc meets it",
+		bool(out["done"]) and absf(c.z - (ROW1 - 10.0)) < 0.01 and absf(c.y - y_want) < 0.01 and res != null and res.hits.is_empty(),
+		"at %s, arc meets the wall at y %.4f, after %d ticks" % [_v(c), y_want, int(out["ticks"])])
+	await _ticks(2)
+	var trails: int = 0
+	for n: Node in get_nodes_in_group(Grenade.GROUP):
+		if n is CPUParticles3D:
+			trails += 1
+	_check("F9", "the grenade frees itself; an explosion plays at the impact; its trail is left to fade",
+		not is_instance_valid(gr) and _near(Explosion.GROUP, c) != null and trails >= 1, "released trails %d" % trails)
+
+	# On an enemy.
+	var foe: EnemyBase = _enemy("melee", Vector3(40.0, Y, ROW1 - 8.0))
+	await _ticks(2)
+	_aim(Vector3(40.0, EYE, ROW1), Vector3(40.0, Y + 1.2, ROW1 - 8.0))
+	out = await _await_explode(_fire(gl), 120)
+	c = out["center"]
+	var flat: float = Vector2(c.x - 40.0, c.z - (ROW1 - 8.0)).length()
+	var d: Array = _dmg(foe)
+	_check("F10", "it explodes on an enemy in its path, which takes one full hit (100)", bool(out["done"]) and flat <= _r + 0.02
+		and d.size() == 1 and absf(float(d[0]) - 100.0) < 0.001, "centre %.3f m from its axis (radius %.3f), damage %s" % [flat, _r, d])
+
+	# On a prop.
+	var prop: PushableProp = _prop(Vector3(60.0, Y, ROW1 - 8.0))
+	await _ticks(2)
+	var start: Vector3 = prop.global_position
+	var aabb: AABB = prop.get_box_aabb_world().grow(0.05)
+	_aim(Vector3(60.0, EYE, ROW1), Vector3(60.0, Y + 0.45, ROW1 - 8.0))
+	out = await _await_explode(_fire(gl), 120)
+	c = out["center"]
+	res = out["result"] as Blast.Result
+	var as_prop: bool = res != null and res.props.size() == 1 and res.props[0].target == prop and res.hits.is_empty()
+	_check("F11", "it explodes on a prop (a canteen table); the blast lists it as a prop, not a target",
+		bool(out["done"]) and aabb.has_point(c) and as_prop, "at %s, props %d, targets %d" % [_v(c),
+		res.props.size() if res != null else -1, res.hits.size() if res != null else -1])
+	await _ticks(120)
+	var moved: Vector3 = prop.global_position - start
+	var push_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
+	_info("table 2 s after a blast on its front face moved %s (%.3f m along the push); probe.txt's (2.59781, 0.0, 0.0) was story 035's flat slide"
+		% [_v(moved), moved.dot(push_dir)])
+	_check("F12", "the blast moves the table away from the centre (over 0.3 m along the push)", moved.dot(push_dir) > 0.3, "")
+
+	# No tunnelling: a 2 cm wall at 20 m, 0.58 m steps.
+	_temp.append(_box(Vector3(80.0, Y + 2.0, ROW1 - 20.01), Vector3(6.0, 4.0, 0.02)))
+	await _ticks(2)
+	_aim(Vector3(80.0, EYE, ROW1), Vector3(80.0, EYE + 1.75, ROW1 - 20.0))
+	out = await _await_explode(_fire(gl), 120)
+	c = out["center"]
+	_check("F13", "a 2 cm wall at 20 m stops it (%.2f m steps)" % (_gd.launch_speed / 60.0), bool(out["done"])
+		and absf(c.z - (ROW1 - 20.0)) < 0.01, "at %s" % _v(c))
+
+	# Max flight time.
+	_aim(Vector3(100.0, EYE, ROW1), Vector3(100.0, EYE + 10.0, ROW1 - 1.0))
+	out = await _await_explode(_fire(gl), 300)
+	c = out["center"]
+	res = out["result"] as Blast.Result
+	_check("F14", "touching nothing, it explodes in the air at its max flight time (4 s)", bool(out["done"])
+		and float(out["age"]) >= 4.0 - 0.000001 and float(out["age"]) < 4.0 + 1.0 / 60.0 + 0.000001 and c.y > Y + 10.0
+		and res != null and res.hits.is_empty(), "age %.4f s, at %s" % [float(out["age"]), _v(c)])
+
+	# Tremor and spread bend the launch.
+	_aim(Vector3(120.0, EYE, ROW1), Vector3(120.0, EYE, ROW1 - 10.0))
+	var fwd: Vector3 = -_cam.global_basis.z
+	var gt: Grenade = _fire(gl, Vector2(3.0, 0.0))
+	var vel: Vector3 = gt.get_velocity() if gt != null else Vector3.ZERO
+	var deg: float = rad_to_deg(fwd.angle_to(vel))
+	_check("F15", "aim tremor bends the launch (3 deg yaw)", absf(deg - 3.0) < 0.001 and absf(vel.y) < 0.0001
+		and absf(vel.length() - 35.0) < 0.0001, "%.4f deg, %.4f m/s" % [deg, vel.length()])
+	if gt != null:
+		gt.queue_free()
+	var gs: Gun = _gun("grenade_launcher")
+	var gsp: Grenade = _fire(gs, Vector2.ZERO, 1.0)
+	var sdeg: float = rad_to_deg(fwd.angle_to(gsp.get_velocity())) if gsp != null else -1.0
+	_check("F16", "heart-rate spread (multiplier 1, seed 4242) scatters it inside the 0.5 deg cone", sdeg > 0.0 and sdeg <= 0.5 + 0.0001,
+		"%.4f deg" % sdeg)
+	if gsp != null:
+		gsp.queue_free()
+
+	# A grenade outlives its gun.
+	var g2: Gun = _gun("grenade_launcher")
+	var foe2: EnemyBase = _enemy("melee", Vector3(140.0, Y, ROW1 - 8.0))
+	await _ticks(2)
+	_aim(Vector3(140.0, EYE, ROW1), Vector3(140.0, Y + 1.2, ROW1 - 8.0))
+	var h0: int = _hits.size()
+	var b0: int = _blasts.size()
+	var p0: int = _payouts.size()
+	var go: Grenade = _fire(g2)
+	_temp.erase(g2)
+	g2.queue_free()
+	out = await _await_explode(go, 120)
+	var rel: Array[Dictionary] = _relayed(h0, foe2)
+	_check("F17", "its gun freed in flight, the grenade still goes off, hits, and is relayed for points",
+		bool(out["done"]) and _dmg(foe2).size() == 1 and rel.size() == 1 and rel[0]["gun"] == _gl and bool(rel[0]["blast"])
+		and _blasts.size() == b0 + 1 and _payouts.size() == p0 + 1, "relayed %d, blasts %d, payouts %d"
+		% [rel.size(), _blasts.size() - b0, _payouts.size() - p0])
+
+	# A muzzle past the wall goes off at once.
+	_temp.append(_box(Vector3(160.0, EYE, ROW1 - 0.55), Vector3(4.0, 4.0, 0.5)))
+	await _ticks(2)
+	_aim(Vector3(160.0, EYE, ROW1), Vector3(160.0, EYE, ROW1 - 10.0))
+	b0 = _blasts.size()
+	var gw: Grenade = _fire(gl)
+	var bpos: Vector3 = _blasts[b0]["pos"] if _blasts.size() > b0 else Vector3.INF
+	_check("F18", "a muzzle past the wall in your face goes off at once, on the wall", gw != null and gw.has_exploded()
+		and absf(bpos.z - (ROW1 - 0.3)) < 0.01, "blast at %s" % _v(bpos))
+	await _clean()
+
+
+# ------------------------------------------------------------------------------------------------ 3 the blast
+
+func _sec_blast() -> void:
+	_head("3 the blast: damage and push by distance, line of sight")
+	var c: Vector3 = Vector3(20.0, Y + _h_off, ROW2)
+	var dists: Array[float] = [0.0, 3.0, 4.95, 5.3]
+	var dirs: Array[Vector3] = [Vector3.ZERO, Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT]
+	var foes: Array[EnemyBase] = []
+	for k: int in 4:
+		var off: Vector3 = dirs[k] * (_r + dists[k]) if k > 0 else Vector3.ZERO
+		foes.append(_enemy("melee", Vector3(c.x + off.x, Y, c.z + off.z)))
+	await _ticks(2)
+	var h0: int = _hits.size()
+	var b0: int = _blasts.size()
+	var p0: int = _payouts.size()
+	var res: Blast.Result = _blast(c)
+	for k: int in 4:
+		var hit: Blast.Hit = _hit_for(res, foes[k])
+		var d: Array = _dmg(foes[k])
+		var rel: Array[Dictionary] = _relayed(h0, foes[k])
+		if k < 3:
+			var want: float = _fall(dists[k])
+			var push_ok: bool = rel.size() == 1 and absf(float(rel[0]["push"]) - _gl.pushback * want) < 0.001
+			var dir_ok: bool = k == 0 or (hit != null and hit.direction.dot(dirs[k]) > 0.99)
+			_check("X1.%.2f" % dists[k], "a target %.2f m out takes one hit of 100 x %.4f, pushed 10 x falloff away from the centre"
+				% [dists[k], want], hit != null and absf(hit.distance - dists[k]) < 0.01 and d.size() == 1
+				and absf(float(d[0]) - 100.0 * want) < 0.01 and push_ok and dir_ok,
+				"distance %.3f, damage %s, push %s" % [hit.distance if hit != null else -1.0, d, str(rel[0]["push"]) if rel.size() > 0 else "none"])
+		else:
+			_check("X1.%.2f" % dists[k], "a target %.2f m out (past the radius) is not reached" % dists[k],
+				hit == null and d.is_empty() and rel.is_empty(), "damage %s" % [d])
+	var sorted: bool = true
+	for k: int in range(1, res.hits.size()):
+		sorted = sorted and res.hits[k - 1].distance <= res.hits[k].distance
+	_check("X2", "hits are sorted nearest first; each reached target is relayed once; one blast_landed; one payout",
+		sorted and res.hits.size() == 3 and _hits.size() - h0 == 3 and _blasts.size() == b0 + 1 and _payouts.size() == p0 + 1,
+		"hits %d, relayed %d, blasts %d, payouts %d" % [res.hits.size(), _hits.size() - h0, _blasts.size() - b0, _payouts.size() - p0])
+	var feet: Blast.Result = _blast(Vector3(c.x, Y, c.z))
+	var fh: Blast.Hit = _hit_for(feet, foes[0])
+	_check("X3", "a blast at a target's feet is full damage", fh != null and fh.distance < 0.001 and is_equal_approx(fh.falloff, 1.0),
+		"falloff %.4f" % (fh.falloff if fh != null else -1.0))
+	await _clean()
+
+	var c2: Vector3 = Vector3(40.0, Y + _h_off, ROW2)
+	var behind: EnemyBase = _enemy("melee", Vector3(40.0 + _r + 2.5, Y, ROW2))
+	var wall: StaticBody3D = _box(Vector3(41.5, Y + 2.0, ROW2), Vector3(0.2, 4.0, 4.0))
+	await _ticks(2)
+	var r1: Blast.Result = _blast(c2)
+	_check("X4", "a wall between blocks the blast", _hit_for(r1, behind) == null and _dmg(behind).is_empty(), "")
+	wall.queue_free()
+	await _ticks(2)
+	r1 = _blast(c2)
+	_check("X5", "without the wall the same target is reached", _hit_for(r1, behind) != null and _dmg(behind).size() == 1, "")
+	await _clean()
+
+	var c3: Vector3 = Vector3(60.0, Y + _h_off, ROW2)
+	var near: EnemyBase = _enemy("melee", Vector3(60.0 + _r + 1.5, Y, ROW2))
+	var far: EnemyBase = _enemy("melee", Vector3(60.0 + _r + 3.0, Y, ROW2))
+	await _ticks(2)
+	var r3: Blast.Result = _blast(c3)
+	_check("X6", "other targets never block (two in a line, both reached)", _hit_for(r3, near) != null and _hit_for(r3, far) != null
+		and _dmg(near).size() == 1 and _dmg(far).size() == 1, "%d reached" % r3.hits.size())
+	await _clean()
+
+
+func _sec_boss() -> void:
+	_head("3b the boss")
+	var boss: EnemyBase = _enemy("boss", Vector3(80.0, Y, ROW2), 0.0)
+	await _ticks(2)
+	var bc: Vector3 = _capsule(boss)[0]
+	var hp0: float = boss.get_health()
+	var ar0: float = float(boss.call("get_armour"))
+	_blast(bc)
+	var lost: float = hp0 - boss.get_health()
+	var used: float = ar0 - float(boss.call("get_armour"))
+	_check("Y1", "the boss's armour takes part of a direct blast as a normal hit (health 30, armour 70)",
+		absf(lost - 30.0) < 0.001 and absf(used - 70.0) < 0.001, "health %.1f -> %.1f, armour %.1f -> %.1f"
+		% [hp0, boss.get_health(), ar0, float(boss.call("get_armour"))])
+	boss.set(&"_health", 1.0)
+	boss.set(&"_armour", 0.0)
+	var y0: float = boss.global_position.y
+	_blast(bc)
+	var dead: bool = boss.is_dead()
+	var air: bool = boss.is_airborne()
+	await _ticks(30)
+	_info("dead boss 0.5 s after its killing blast: y moved %.4f m, airborne %s" % [boss.global_position.y - y0, boss.is_airborne()])
+	_check("Y2", "a boss the blast kills is too heavy to throw (blast_launch_scale 0)", dead and not air
+		and absf(boss.global_position.y - y0) < 0.1, "dead %s, airborne %s" % [dead, air])
+	var h0: int = _hits.size()
+	var n0: int = _dmg(boss).size()
+	_blast(bc)
+	var rel: Array[Dictionary] = _relayed(h0, boss)
+	_check("Y3", "a dead body takes no hit, and is relayed once as not damageable", _dmg(boss).size() == n0 and rel.size() == 1
+		and not bool(rel[0]["damageable"]) and not bool(rel[0]["killed"]), "relayed %d" % rel.size())
+	await _clean()
+
+
+func _sec_thrown() -> void:
+	_head("3c pushback, kills, thrown bodies, points")
+	var c: Vector3 = Vector3(120.0, Y + _h_off, ROW2)
+	var a: EnemyBase = _enemy("melee", Vector3(120.0 + _r + 0.5, Y, ROW2), 0.0)
+	var b: EnemyBase = _enemy("melee", Vector3(120.0 - (_r + 2.0), Y, ROW2), 0.0)
+	await _ticks(2)
+	var h0: int = _hits.size()
+	var b0: int = _blasts.size()
+	var p0: int = _payouts.size()
+	var fh0: int = _feel.get_hit_count() if _feel != null else 0
+	var fk0: int = _feel.get_kill_count() if _feel != null else 0
+	_blast(c)
+	var both_dead: bool = a.is_dead() and b.is_dead()
+	var both_air: bool = a.is_airborne() and b.is_airborne()
+	_check("T1", "one grenade kills both melee enemies (50 hp) at 0.5 m and 2 m", both_dead, "health %.1f, %.1f" % [a.get_health(), b.get_health()])
+	var ra: Array[Dictionary] = _relayed(h0, a)
+	var rb: Array[Dictionary] = _relayed(h0, b)
+	_check("T2", "each kill is relayed once through the holder's shot_hit (damageable, killed, the launcher, a blast)",
+		ra.size() == 1 and rb.size() == 1 and bool(ra[0]["killed"]) and bool(rb[0]["killed"]) and bool(ra[0]["damageable"])
+		and bool(ra[0]["blast"]) and ra[0]["gun"] == _gl and ra[0]["id"] == rb[0]["id"], "relayed %d" % (_hits.size() - h0))
+	var pay: Array[String] = []
+	for k: int in range(p0, _payouts.size()):
+		pay.append("%d killed=%s" % [int(_payouts[k]["amount"]), _payouts[k]["killed"]])
+	# Run 1 (2026-12-13) paid 180 = 120 x 1.50: probe.txt's 120 was paid at the lost probe's own in-game heart rate, so
+	# the check compares the base (probe.txt's 120) times the heart multiplier of this payout.
+	var mult: float = float(_payouts[p0]["mult"]) if _payouts.size() > p0 else -1.0
+	_check("T3", "one blast_landed and one payout for the blast, paying two kills: probe.txt's 120 x the heart multiplier",
+		_blasts.size() == b0 + 1 and _payouts.size() == p0 + 1 and int(_payouts[p0]["amount"]) == roundi(120.0 * mult)
+		and bool(_payouts[p0]["killed"]), "heart %.1f bpm, multiplier x%.2f, payouts %s" % [_game.heart.get_rate(), mult, pay])
+	_info("probe.txt's blast payout {amount 120, killed} was paid at the lost probe's in-game heart rate (not recorded); at this probe's held %.0f bpm the multiplier is x%.2f (T3)"
+		% [_game.heart.get_rate(), mult])
+	_check("T4", "hit feedback counted both hits", _feel != null and _feel.get_hit_count() - fh0 == 2,
+		"hits +%d, kills +%d" % [(_feel.get_hit_count() - fh0) if _feel != null else -1, (_feel.get_kill_count() - fk0) if _feel != null else -1])
+	var start_a: float = Vector2(a.global_position.x - c.x, a.global_position.z - c.z).length()
+	var start_b: float = Vector2(b.global_position.x - c.x, b.global_position.z - c.z).length()
+	var peak_a: float = 0.0
+	var peak_b: float = 0.0
+	var land_a: int = -1
+	var land_b: int = -1
+	for i: int in 240:
+		await physics_frame
+		peak_a = maxf(peak_a, a.global_position.y - Y)
+		peak_b = maxf(peak_b, b.global_position.y - Y)
+		if land_a < 0 and not a.is_airborne():
+			land_a = i + 1
+		if land_b < 0 and not b.is_airborne():
+			land_b = i + 1
+	var end_a: float = Vector2(a.global_position.x - c.x, a.global_position.z - c.z).length()
+	var end_b: float = Vector2(b.global_position.x - c.x, b.global_position.z - c.z).length()
+	_info("thrown bodies: near peak %.2f m, landed tick %d, %.2f -> %.2f m out; far peak %.2f m, landed tick %d, %.2f -> %.2f m out (probe.txt in-game: peak 1.52 m, 61 frames, 3.34 -> 6.57 m)"
+		% [peak_a, land_a, start_a, end_a, peak_b, land_b, start_b, end_b])
+	_check("T5", "the blast throws both killed bodies into the air, over 1 m up", both_air and peak_a > 1.0 and peak_b > 1.0, "")
+	_check("T6", "...a kill further out flies lower", peak_b < peak_a, "")
+	_check("T7", "...they land within 4 s and lie (no longer in the air)", land_a > 0 and land_b > 0 and not a.is_airborne() and not b.is_airborne(), "")
+	_check("T8", "...away from the blast (over 1.5 m further out)", end_a - start_a > 1.5 and end_b - start_b > 1.5, "")
+	await _clean()
+
+
+# ------------------------------------------------------------------------------------------------ self, shake, scorch
+
+func _sec_self() -> void:
+	_head("3d self-damage (heart rate) and camera shake by distance")
+	var cap: Array = _capsule(_player)
+	var pc: Vector3 = cap[0]
+	var pr: float = float(cap[1])
+	_info("player collider: %d shapes, capsule radius %.3f m" % [int(cap[2]), pr])
+	var cases: Array = [[0.0, "a blast on the player"], [2.0, "a blast 2 m from the player's surface"]]
+	for k: int in cases.size():
+		var dist: float = float(cases[k][0])
+		var centre: Vector3 = pc + Vector3(pr + dist, 0.0, 0.0) if dist > 0.0 else pc
+		_set_heart(HEART)
+		var ph0: int = _phits.size()
+		var h0: int = _hits.size()
+		_game.heart.set_frozen(false)
+		var before: float = _game.heart.get_rate()
+		var res: Blast.Result = _blast(centre, 1.0, true, _player)
+		var after: float = _game.heart.get_rate()
+		_game.heart.set_frozen(true)
+		var want: float = _gl.damage * _fall(dist) * _gd.self_damage_factor
+		var hit: Blast.Hit = _hit_for(res, _player)
+		var ph: Dictionary = _phits[ph0] if _phits.size() > ph0 else {}
+		var src_ok: bool = not ph.is_empty() and ph["src"] is Vector3 and (ph["src"] as Vector3).is_equal_approx(centre)
+		_check("S%d" % (k + 1), "%s lowers the shooter's heart rate by 100 x falloff x 0.3 = %.3f through the hit path, the arc's source the blast"
+			% [cases[k][1], want], hit != null and absf(hit.distance - dist) < 0.01 and _phits.size() == ph0 + 1
+			and absf(float(ph["damage"]) - want) < 0.001 and absf((before - after) - want) < 0.001 and src_ok,
+			"%.1f -> %.3f bpm, hit %.3f" % [before, after, float(ph["damage"]) if not ph.is_empty() else -1.0])
+		_check("S%db" % (k + 1), "...and the shooter's own hit is not relayed for points", _relayed(h0, _player).is_empty(), "")
+	_set_heart(HEART)
+	var pp: Vector3 = _player.global_position
+	for d: float in [2.0, 11.0, 20.0]:
+		_feel.set(&"_ext_strength", 0.0)
+		_feel.set(&"_ext_left", 0.0)
+		_feel.set(&"_ext_entry", null)
+		_blast(pp + Vector3(0.0, 0.0, -d), 1.0, false, _player)
+		var s: float = float(_feel.get(&"_ext_strength"))
+		var left: float = float(_feel.get(&"_ext_left"))
+		var entry: Variant = _feel.get(&"_ext_entry")
+		var want: float = clampf(1.0 - (d - _gd.shake_full_distance) / (_gd.shake_max_distance - _gd.shake_full_distance), 0.0, 1.0)
+		if want > 0.0:
+			_check("S3.%.0f" % d, "camera shake at %.0f m: strength %.3f (full inside 4 m, none past 18 m)" % [d, want],
+				absf(s - want) < 0.0001 and entry == _gd.shake and absf(left - _gd.shake.shake_seconds) < 0.0001,
+				"strength %.4f, %.2f s" % [s, left])
+		else:
+			_check("S3.%.0f" % d, "camera shake at %.0f m: none" % d, left == 0.0 and entry == null, "strength %.4f" % s)
+	_set_heart(HEART)
+
+
+func _sec_scorch() -> void:
+	_head("3e scorch")
+	var c: Vector3 = Vector3(160.0, Y, ROW2)
+	_blast(c)
+	var sc: Decal = _near(Explosion.SCORCH_GROUP, c) as Decal
+	_check("C1", "a blast leaves a scorch where it hit, sized from the scene (x radius scale 1)", sc != null and sc.visible
+		and absf(sc.size.x - _scorch_size) < 0.0001 and _near(Explosion.GROUP, c) != null, "%.2f m" % (sc.size.x if sc != null else -1.0))
+	for k: int in 9:
+		_blast(c + Vector3(1.0 + k, 0.0, 0.0))
+	var visible: int = 0
+	for n: Node in get_nodes_in_group(Explosion.SCORCH_GROUP):
+		if (n as Node3D).visible:
+			visible += 1
+	_check("C2", "after 10 more blasts at most 8 scorches are kept (the oldest go first)",
+		get_nodes_in_group(Explosion.SCORCH_GROUP).size() == 8 and visible == 8 and not sc.visible,
+		"%d in the group, %d visible, first hidden %s" % [get_nodes_in_group(Explosion.SCORCH_GROUP).size(), visible, not sc.visible])
+
+
+# ------------------------------------------------------------------------------------------------ 4 Overdose
+
+func _sec_overdose() -> void:
+	_head("4 the Overdosed launcher")
+	var c: Vector3 = Vector3(180.0, Y + _h_off, ROW2)
+	var foe: EnemyBase = _enemy("melee", Vector3(180.0 + _r + 6.0, Y, ROW2))
+	await _ticks(2)
+	var r1: Blast.Result = _blast(c, 1.0)
+	var r2: Blast.Result = _blast(c, _gd.overdose_radius_multiplier)
+	var hit: Blast.Hit = _hit_for(r2, foe)
+	var d: Array = _dmg(foe)
+	_check("O1", "6 m out: not reached by a normal blast, reached by an Overdosed one (x1.3) at falloff 0.322115",
+		_hit_for(r1, foe) == null and hit != null and absf(hit.falloff - 0.32211537) < 0.00001 and d.size() == 1
+		and absf(float(d[0]) - 100.0 * hit.falloff) < 0.001, "falloff %.6f, damage %s" % [hit.falloff if hit != null else -1.0, d])
+	var sc: Decal = _near(Explosion.SCORCH_GROUP, c) as Decal
+	_check("O2", "the Overdosed scorch grows with the radius (x1.3)", sc != null and absf(sc.size.x - _scorch_size * 1.3) < 0.0001,
+		"%.3f m" % (sc.size.x if sc != null else -1.0))
+	await _clean()
+
+	var od: Gun = _gun("grenade_launcher", Gun.Grade.JACKPOT)
+	var prey: EnemyBase = _enemy("melee", Vector3(140.0, Y, ROW2 + 12.0), 0.0)
+	await _ticks(2)
+	_aim(Vector3(140.0, EYE, ROW2 + 20.0), Vector3(140.0, Y + 1.2, ROW2 + 12.0))
+	var h0: int = _hits.size()
+	var b0: int = _blasts.size()
+	var p0: int = _payouts.size()
+	var fh0: int = _feel.get_hit_count()
+	var fk0: int = _feel.get_kill_count()
+	var gr: Grenade = _fire(od)
+	var odc: Color = _holder.slots_data.overdose_feel.color
+	_check("O3", "an Overdosed grenade carries damage 200, the radius scale 1.3 and the Overdose tint", gr != null
+		and is_equal_approx(gr.damage, 200.0) and is_equal_approx(gr.radius_scale, 1.3) and gr.tint.a > 0.0 and gr.tint == odc,
+		"damage %.1f, scale %.2f, tint alpha %.2f" % [gr.damage if gr != null else -1.0, gr.radius_scale if gr != null else -1.0,
+		gr.tint.a if gr != null else -1.0])
+	var out: Dictionary = await _await_explode(gr, 120)
+	var rel: Array[Dictionary] = _relayed(h0, prey)
+	_check("O4", "its blast kill is relayed through the holder's shot_hit (damageable, killed, the launcher, push 10)",
+		bool(out["done"]) and prey.is_dead() and rel.size() == 1 and bool(rel[0]["damageable"]) and bool(rel[0]["killed"])
+		and bool(rel[0]["blast"]) and rel[0]["gun"] == _gl and absf(float(rel[0]["push"]) - 10.0) < 0.001, "relayed %d" % rel.size())
+	_check("O5", "...the blast is closed once (blast_landed, the launcher, the same id as its hit)", _blasts.size() == b0 + 1
+		and _blasts[b0]["gun"] == _gl and rel.size() == 1 and _blasts[b0]["id"] == rel[0]["id"], "blasts %d" % (_blasts.size() - b0))
+	_check("O6", "...and pays one kill payout; hit feedback counts one hit and one kill", _payouts.size() == p0 + 1
+		and bool(_payouts[p0]["killed"]) and _feel.get_hit_count() - fh0 == 1 and _feel.get_kill_count() - fk0 == 1,
+		"payouts %d, hits +%d, kills +%d" % [_payouts.size() - p0, _feel.get_hit_count() - fh0, _feel.get_kill_count() - fk0])
+	if _payouts.size() > p0:
+		_info("Overdosed single-kill payout %d points (x%.2f) at %.1f bpm" % [int(_payouts[p0]["amount"]), float(_payouts[p0]["mult"]), _game.heart.get_rate()])
+	await _clean()
+
+
+# ------------------------------------------------------------------------------------------------ superseded, layout
+
+func _sec_superseded() -> void:
+	_head("changed on purpose since 2026-12-10, and the lost probe's layout")
+	_info("probe.txt 'in slow motion it flies on world time (x0.25) 0.0333 s': changed by story 037 (story-037-slow-motion-zone.md:49 'The caster's own grenades slow too'; story 035 Completion Notes: 'slowing in slow motion by story 037, where grenades step by their zone's scale'). F7 checks scale 1 outside zones; zone stepping is p037's.")
+	_info("probe.txt 'the blast shoves the table away from the centre (2.59781, 0.0, 0.0)': a flat slide, changed by story 036 (story-036-...md:33 'shoves every pushable prop') and story 039 (story-039-blasted-props-tumble.md:35 'throws the pushable props it reaches as real 3D bodies'). F11/F12 check the prop is reported and moved away.")
+	_info("story 040 (story-040-enemy-doors-stay-open.md:87): gun.gd, grenade.gd and blast.gd queries leave layer 10 (the player barrier) out; no recorded value changed.")
+	_info("story 041 (story-041-gun-sway.md:133): sway weight 1.5 on the launcher's viewmodel; probe.txt's 'viewmodel (shell reload), feel and audio entries' not rechecked here.")
+	_info("story 042 (story-042-projectile-bullets.md:42): 'Unchanged: the grenade launcher'; the LMG row of the shots-to-kill table is damage per bullet, unchanged by projectile bullets.")
+	_info("story 043: grep finds no grenade, blast or launcher change.")
+	_info("lost probe's own layout, not rechecked: the two-collider and 201-body dummies (one hit per target, the 128-result overlap cap); its arc sample (0.142814, 1.372483, -6.283158) from its own camera (F5 checks the arc against the formula instead); the boss shot 'fired true, mag 4'; self-damage 24.63 at 2.4 m and 120 -> 94.4 in game (S1/S2 use 0 m and 2 m); '...and hurts the shooter [30.0]' after the wall in the face (the probe camera is not the player's body); the seeded slot rates (1.05 %, 17.50 %), the offer labels and HUD names; the ammo crate and Max Ammo paths (D4 checks the 24 cap); 'only the holder is outside reach of the relay context'.")
+
+
+# ------------------------------------------------------------------------------------------------ 5 clean-up
+
+func _sec_level_change() -> void:
+	_head("5 clean-up on a level change")
+	var gl: Gun = _gun("grenade_launcher")
+	_aim(Vector3(100.0, EYE, ROW1), Vector3(100.0, EYE + 10.0, ROW1 - 1.0))
+	var gr: Grenade = _fire(gl)
+	var went: Array = [false]
+	if gr != null:
+		gr.exploded.connect(func(_c: Vector3, _res: Blast.Result) -> void: went[0] = true)
+	_blast(Vector3(160.0, Y, ROW2 - 6.0))
+	await _ticks(2)
+	var n_g: int = get_nodes_in_group(Grenade.GROUP).size()
+	var n_e: int = get_nodes_in_group(Explosion.GROUP).size()
+	var n_s: int = get_nodes_in_group(Explosion.SCORCH_GROUP).size()
+	_check("L1", "before: a grenade in flight, explosions and scorches exist", gr != null and is_instance_valid(gr) and not gr.has_exploded()
+		and n_g >= 1 and n_e >= 1 and n_s >= 1, "")
+	_info("before the level change: %d in grenades (grenades and released trails), %d explosions, %d scorches" % [n_g, n_e, n_s])
+	var b0: int = _blasts.size()
+	var ph0: int = _phits.size()
+	var from: StringName = _game.get_current_level_id()
+	_game.travel_to_next_level()
+	await _ticks(3)
+	_check("L2", "a level change frees the grenade in flight without a blast", not is_instance_valid(gr) and not bool(went[0])
+		and _blasts.size() == b0 and _phits.size() == ph0, "")
+	var a_g: int = get_nodes_in_group(Grenade.GROUP).size()
+	var a_e: int = get_nodes_in_group(Explosion.GROUP).size()
+	var a_s: int = get_nodes_in_group(Explosion.SCORCH_GROUP).size()
+	_check("L3", "...and frees every grenade, trail, explosion and scorch", a_g == 0 and a_e == 0 and a_s == 0,
+		"left: %d, %d, %d" % [a_g, a_e, a_s])
+	var waited: int = 0
+	while (_game.is_traveling() or not _game.is_level_ready()) and waited < 1800:
+		waited += 1
+		await physics_frame
+	_info("travelled %s -> %s (ready %s)" % [from, _game.get_current_level_id(), _game.is_level_ready()])

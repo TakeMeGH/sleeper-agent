@@ -3,6 +3,9 @@ extends Node
 ## Orchestrates the death sequence (story 018): run end -> collapse -> hold -> fade to black -> tip on
 ## black -> results on black. It takes over showing the results from RunEndScreen (`show_on_run_end` is
 ## switched off here), so the results appear only at the end of the sequence. All timing is real time.
+## Story 053: it starts only from RunEndScreen.run_end_requested, that is from RunState.run_ended. Online that comes
+## only from the shared run end (RunState.end_shared_run, every player down or out): a player going down starts the
+## collapse through DownState, which never reaches this flow, so a down alone never shows the tip or the results.
 
 ## Emitted when the flow moves to another stage (names: idle, collapse, hold, fade, tip, results).
 signal stage_changed(stage: StringName, previous_stage: StringName)
@@ -65,6 +68,12 @@ func start(reason: StringName = &"") -> void:
 	if collapse == null:
 		_on_collapse_finished()
 		return
+	# Story 053, online: the player went down earlier (DownState started the collapse, not this flow). A collapse still
+	# falling is waited for; one already at rest goes on at once (start() below returns false). Solo never gets here
+	# with an active collapse: only this flow starts it there.
+	if collapse.is_active() and not collapse.is_finished() and not collapse.is_rising():
+		collapse.finished.connect(_on_collapse_finished, CONNECT_ONE_SHOT)
+		return
 	# Connected before start(): a zero-length collapse finishes inside start().
 	collapse.finished.connect(_on_collapse_finished, CONNECT_ONE_SHOT)
 	if not collapse.start(reason):
@@ -87,6 +96,9 @@ func _on_run_end_requested(reason: StringName) -> void:
 
 
 func _on_collapse_finished() -> void:
+	# Story 053: only a collapse this flow is waiting for moves it on (an online down never does by itself).
+	if _stage != STAGE_COLLAPSE:
+		return
 	_hold_elapsed = 0.0
 	_set_stage(STAGE_HOLD)
 

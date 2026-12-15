@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/run_end/run_end_player_row.gd" id="1_row"]
+
+[node name="RunEndPlayerRow" type="PanelContainer"]
+editor_description = "One player on the online results (story 053). Its look (RunEndRow, RunEndRowLocal, RunEndCell) comes from the theme in run_end_team_panel.tscn, so it shows unstyled when opened on its own. Column widths match the header row there."
+mouse_filter = 2
+theme_type_variation = &"RunEndRow"
+script = ExtResource("1_row")
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Swatch" type="ColorRect" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.9, 0.62, 0, 1)
+
+[node name="NameLabel" type="Label" parent="Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RunEndCell"
+theme_override_colors/font_color = Color(0.9, 0.62, 0, 1)
+text = "Player 1"
+text_overrun_behavior = 3
+
+[node name="KillsLabel" type="Label" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"RunEndCell"
+text = "42"
+horizontal_alignment = 2
+
+[node name="PointsLabel" type="Label" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_type_variation = &"RunEndCell"
+text = "3150"
+horizontal_alignment = 2
+
+[node name="WentDownLabel" type="Label" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"RunEndCell"
+text = "Heart attack"
+horizontal_alignment = 2

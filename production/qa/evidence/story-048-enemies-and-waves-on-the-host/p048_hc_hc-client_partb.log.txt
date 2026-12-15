@@ -1,0 +1,46 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+PROBE PASS hc-client: client: the host is up | 
+SESSION joining 127.0.0.1:24565
+PROBE PASS hc-client: client: joins | 
+SESSION accepted: 2 player(s), this machine is id 1712768193
+SESSION run started by the host
+ENEMYSYNC client: states at 20 Hz, drawn 150 ms behind
+PLAYERS teammate added: Player 1 (slot 1, id 1)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+ENEMYSYNC level ready: visit 0; 0 stale packet(s) dropped so far {  }
+PROBE PASS hc-client: client: the game and its level are ready | 
+PROBE PASS hc-client: client: the spawner made an EnemySync that receives | 
+WAVE started 1
+WAVE started 2
+PROBE PASS hc-client: client: the host reached the exit | 
+EXIT open level=canteen
+PROBE PASS hc-client: client: the exit shows open | 
+ENEMYSYNC travel received: level 1 visit 1
+ENEMYSYNC anomaly: a WAVE packet for visit 0 was dropped (this machine has loaded visit -1)
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=1
+ENEMYSYNC level ready: visit 1; 6 stale packet(s) dropped so far { 7: 1, 1: 5 }
+PROBE PASS hc-client: client: followed the host to the plaza (visit 1) | level plaza visit 1
+PROBE PASS hc-client: client: its own spawner never ran | wave 0 running false; HUD wave 0
+PROBE PASS hc-client: client: no enemy thinks, navigates or is not a puppet | think calls 0, frames with a nav agent 0, non-puppet frames 0
+PROBE PASS hc-client: client: the host wrote its records | 
+PROBE INFO hc-client: client stream stats { &"bytes": 95862, &"records": 3756, &"unknown_records": 7, &"spawns": 24, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 0, &"stale": 6, &"stale_by_kind": { "WAVE": 1, "STATE": 5 }, &"ready_visit": 1 }
+PROBE PASS hc-client: client: no spawn announced twice, no packet rejected | { &"bytes": 95862, &"records": 3756, &"unknown_records": 7, &"spawns": 24, &"duplicate_spawns": 0, &"rejected": 0, &"puppets": 0, &"stale": 6, &"stale_by_kind": { "WAVE": 1, "STATE": 5 }, &"ready_visit": 1 }
+PROBE PASS hc-client: client: every host enemy appears once, same id, name and kind | host 24, client 24, wrong [], extra 0
+PROBE INFO hc-client: position error over 18696 drawn living-puppet frames (24 outside the host's record): mean 0.0014 m, p99 0.0369 m, max 0.1922 m; worst 0.192 m (enemy 24, stamp 346505), 0.192 m (enemy 23, stamp 346505), 0.192 m (enemy 22, stamp 346505), 0.179 m (enemy 11, stamp 346505), 0.179 m (enemy 21, stamp 346505)
+PROBE PASS hc-client: client: mean puppet position error <= 0.10 m | 0.0014 m over 18696 frames
+PROBE PASS hc-client: client: max puppet position error <= 0.35 m | 0.1922 m
+PROBE INFO hc-client: animation frames: host walk=874 run=7051 aim=897 attack=4794 reload=665 stagger=864 | client walk=1069 run=7064 aim=895 attack=4719 reload=663 stagger=864
+PROBE PASS hc-client: client: every animation state the host showed is seen on the client | missing []
+PROBE PASS hc-client: host and client: the reload pose is shown on both | reload frames host 665, client 663
+PROBE PASS hc-client: host: walk/run, attack and stagger happened (so the client check means something) | not on the host: []
+PROBE PASS hc-client: client: every host death tipped over on the client | host 24, client 24, missing []
+PROBE PASS hc-client: client: bodies fade and are removed as in solo | 12 faded, 9 removed early (corpse cap or visit end)
+PROBE PASS hc-client: client: every enemy door the host opened opened here | host 8, client 8
+PROBE DONE hc-client checks=20 fails=0
+PLAYERS anomaly: teammate 1 starved: drawn 140.3 ms past the newest snapshot; clock offset 1.3253 -> 1.5007 s

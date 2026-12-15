@@ -1,0 +1,34 @@
+PROBE DONE time-client checks=13 fails=5
+PROBE PASS time-client: client: the host is up | 
+PROBE PASS time-client: client: joins | 
+PROBE PASS time-client: client: the game is ready | 
+PROBE PASS time-client: client: told where to stand | 
+PROBE FAIL time-client: client: its shots killed the enemy | 8 shots
+PROBE FAIL time-client: client: the killer's own view held still for its hitstop (PlayerTime multiplier and view scale < 1) | min multiplier 1.000
+PROBE INFO time-client: walk: 1.418 m in 1.2 s along (-0.707107, 0.0, 0.707107) (input_locked was false)
+PROBE PASS time-client: client: superspeed started | superspeed
+PROBE INFO time-client: walk: 1.418 m in 1.2 s along (-0.707107, 0.0, 0.707107) (input_locked was false)
+PROBE FAIL time-client: client: its player runs at the superspeed speed (x1.80) | nan m/s under superspeed, nan m/s before: xnan
+PROBE FAIL time-client: client: the walker's puppet steps as before during its superspeed | 0.0579 m before, 0.0191 m during
+PROBE FAIL time-client: client: its bullet under superspeed flies at shot.speed | per-frame travel / shot.speed = nan over 0 frames (shot.speed 120.0)
+PROBE PASS time-client: client: Engine.time_scale is exactly 1.0 on every physics frame | max |scale - 1| 0.000000 over 825 frames
+PROBE PASS time-client: client: WorldTimeScale wrote nothing online (D7) | { "writes": 0, "online_writes": 0, "refused": 0, "last_source": &"", "time_scale": 1.0 }
+PROBE PASS time-client: client: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0 }
+PROBE DONE time-host checks=16 fails=2
+PROBE PASS time-host: host opens a session | 
+PROBE PASS time-host: a client joins | 
+PROBE PASS time-host: the host starts the run | 
+PROBE PASS time-host: host: the game is ready | 
+PROBE PASS time-host: host: a clear line | 
+PROBE FAIL time-host: host: the client's kill happened here | 
+PROBE PASS time-host: host: a client's kill gives the host no hitstop | min multiplier 1.000
+PROBE PASS time-host: host: its own shot killed its enemy | 1 shots
+PROBE PASS time-host: host: the killer's own view held still for its hitstop (PlayerTime multiplier and view scale < 1) | min multiplier 0.050
+PROBE PASS time-host: host: ShiftAbility.get_view_time_scale < 1 during it | min 0.050 over 6 rows
+PROBE PASS time-host: host: the world goes on during it (the walker keeps stepping here) | walker median step 0.0583 m before, 0.0583 m during (6 rows)
+PROBE FAIL time-host: host: the client's RemotePlayer runs at the superspeed speed (x1.80) | nan m/s under superspeed, 44.851 m/s before: xnan
+PROBE PASS time-host: host: the walker's step is unchanged by the client's superspeed | 0.0583 m before, 0.0583 m during
+PROBE PASS time-host: host: Engine.time_scale is exactly 1.0 on every physics frame | max |scale - 1| 0.000000 over 825 frames
+PROBE PASS time-host: host: WorldTimeScale wrote nothing online (D7) | { "writes": 0, "online_writes": 0, "refused": 0, "last_source": &"", "time_scale": 1.0 }
+PROBE PASS time-host: host: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "prop_hash_mismatches": 0 }
+== errors.txt:

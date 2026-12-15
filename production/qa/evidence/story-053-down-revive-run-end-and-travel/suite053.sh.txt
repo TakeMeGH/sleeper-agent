@@ -1,0 +1,124 @@
+#!/bin/bash
+# Story 053 suite (one step at a time: one ENet port, timing). usage: suite053.sh <tag>
+TAG=${1:-final}
+S=/tmp/claude-0/s/030045536102/scratchpad
+G=$S/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+E=production/qa/evidence/story-053-down-revive-run-end-and-travel
+B=$E/baseline
+E52=production/qa/evidence/story-052-economy-online/suite-final
+B52=production/qa/evidence/story-052-economy-online/baseline
+cd /home/user/sleeper-agent || exit 2
+mkdir -p $E/suite-$TAG
+O=$E/suite-$TAG
+SUM=$E/suite_summary_$TAG.txt
+echo "# Story 053 suite ($TAG), $(date -u +%Y-%m-%dT%H:%M:%SZ), Godot $($G --version)" > $SUM
+
+# 1. parse + import
+FILES="res://src/net/life_sync.gd res://src/net/life_sync_data.gd res://src/net/revive_data.gd res://src/net/player_state_sync.gd res://.scratch/probes/p053_shot.gd res://.scratch/probes/p053_restart.gd res://src/player/down_state.gd res://src/player/revive.gd res://src/player/spectate_camera.gd res://src/player/spectate_camera_data.gd res://src/ui/coop/coop_overlay.gd res://src/ui/coop/coop_overlay_data.gd res://src/ui/coop/revive_ring.gd res://src/ui/run_end/run_end_team_panel.gd res://src/ui/run_end/run_end_player_row.gd res://src/ui/run_end/run_end_screen.gd res://src/ui/run_end/run_end_data.gd res://src/run/run_state.gd res://src/run/player_roster.gd res://src/run/level_rotation.gd res://src/run/run_flow.gd res://src/run/death_flow_data.gd res://src/levels/level_exit.gd res://src/net/session.gd res://src/net/card_sync.gd res://src/player/death_collapse.gd res://src/player/player_controller.gd res://src/player/remote_player.gd res://src/player/player_body.gd res://src/player/player_body_data.gd res://src/player/player_name_tag.gd res://src/player/interactor.gd res://src/heart/heart_rate.gd res://src/dosing/substance_inventory.gd res://src/audio/heart_rate_audio.gd res://.scratch/probes/p053.gd res://.scratch/probes/p052.gd res://.scratch/probes/p051.gd res://.scratch/probes/p050.gd res://.scratch/probes/p050_shot.gd res://.scratch/probes/p048.gd res://.scratch/probes/p018.gd"
+NF=$(echo $FILES | wc -w)
+$G --headless --path . -s res://.claude/scripts/godot-parse-check.gd -- $FILES > $O/parse_check.txt 2>&1
+echo "parse: exit $? ok=$(grep -c '^ok' $O/parse_check.txt) of $NF" >> $SUM
+$G --headless --path . --import > $O/import.log 2>&1
+echo "import: exit $? ERROR lines=$(grep -c '^ERROR' $O/import.log)" >> $SUM
+
+# 2. p053 (this story), then p052
+for R in s$TAG s${TAG}b; do
+for sc in down revive bleed spectate3 end travel hostleave solo; do
+  line=$(bash .scratch/probes/p053_run.sh $sc $R 2>/dev/null | grep '^== scenario' | tail -1)
+  D=$S/p053/$sc-$R
+  { echo "$line"; cat $D/probe.txt; echo "== errors.txt:"; cat $D/errors.txt; } > $O/p053_${sc}_${R}_probe.txt
+  echo "p053 [$R] $line" >> $SUM
+done
+done
+for f in 5 60; do
+  bash .scratch/probes/p053_restart.sh $f s$TAG > $O/p053_restart_fps${f}.txt 2>&1
+  cp $S/p053_restart/fps$f-s$TAG/*.log $O/ 2>/dev/null
+  echo "p053_restart fps $f: $(grep -h '^== client' $O/p053_restart_fps${f}.txt) PROBE FAIL lines: $(grep -c 'PROBE FAIL' $O/p053_restart_fps${f}.txt)" >> $SUM
+done
+for sc in points buy door slot cards solo; do
+  line=$(bash .scratch/probes/p052_run.sh $sc s053$TAG 2>/dev/null | grep '^== scenario' | tail -1)
+  D=$S/p052/$sc-s053$TAG
+  { echo "$line"; cat $D/probe.txt; echo "== errors.txt:"; cat $D/errors.txt; } > $O/p052_${sc}_probe.txt
+  echo "p052 $line" >> $SUM
+done
+
+# 3. the streams story 053 sits beside: p051, p050, p049, p048, p047, p045
+for sc in state hits fail pickups maxammo upgrade late solo; do
+  line=$(bash .scratch/probes/p051_run.sh $sc s053$TAG 2>/dev/null | grep '^== scenario' | tail -1)
+  D=$S/p051/$sc-s053$TAG
+  { echo "$line"; cat $D/probe.txt; echo "== errors.txt:"; cat $D/errors.txt; } > $O/p051_${sc}_probe.txt
+  echo "p051 $line" >> $SUM
+done
+for sc in props zones time late solo; do
+  line=$(bash .scratch/probes/p050_run.sh $sc s053$TAG 2>/dev/null | grep '^== scenario' | tail -1)
+  D=$S/p050/$sc-s053$TAG
+  { echo "$line"; cat $D/probe.txt; echo "== errors.txt:"; cat $D/errors.txt; } > $O/p050_${sc}_probe.txt
+  echo "p050 $line" >> $SUM
+done
+for sc in solo shots enemyfire ff cheat lag blast feel; do
+  line=$(bash .scratch/probes/p049_run.sh $sc s053$TAG 2>/dev/null | grep '^== scenario' | tail -1)
+  D=$S/p049/$sc-s053$TAG
+  { echo "$line"; cat $D/probe.txt; echo "== errors.txt:"; cat $D/errors.txt; } > $O/p049_${sc}_probe.txt
+  echo "p049 $line" >> $SUM
+done
+for sc in solo hc travel boss leave target late ranged; do
+  line=$(bash .scratch/probes/p048_run.sh $sc s053$TAG 2>/dev/null | grep '^== scenario')
+  D=$S/p048/$sc-s053$TAG
+  { echo "$line"; cat $D/probe.txt; echo "== errors.txt:"; cat $D/errors.txt; } > $O/p048_${sc}_probe.txt
+  echo "p048 $line" >> $SUM
+done
+for sc in t solo r; do
+  line=$(bash .scratch/probes/p047_run.sh $sc s053$TAG 2>/dev/null | grep '^== scenario')
+  D=$S/p047/$sc-s053$TAG
+  { echo "$line"; cat $D/probe.txt; } > $O/p047_${sc}_probe.txt
+  echo "p047 $line" >> $SUM
+done
+rm -f $O/p045.txt.done
+bash .scratch/probes/p045_all.sh $O/p045.txt 1
+rm -f $O/p045.txt.done
+echo "p045 $(tail -1 $O/p045.txt)" >> $SUM
+
+# 4. solo regressions. p018 (death flow) and p052r, p051r against the 053 baseline (code before 053);
+#    p038 and p038b against the 052 baseline; p037, p039, p035r, p042, p050 solo against 052's final suite; p040, p043 plain
+mkdir -p $O/p018
+bash .scratch/probes/p018_run.sh . $O/p018 > $O/p018/driver.txt 2>&1
+diff $B/p018-run1/probe-norm.txt $O/p018/probe-norm.txt > $O/regression-018-diff.txt
+echo "p018: $(grep '^TOTAL' $O/p018/summary.txt); normalised lines differing from the 053 baseline: $(grep -c '^[<>]' $O/regression-018-diff.txt)" >> $SUM
+timeout 900 $G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p052r.gd > $O/regression-052r.txt 2>&1
+diff <(grep '^PROBE' $B/regression-052r-before.txt) <(grep '^PROBE' $O/regression-052r.txt) > $O/regression-052r-diff.txt
+echo "p052r: PASS $(grep -c '^PROBE PASS' $O/regression-052r.txt) FAIL $(grep -c '^PROBE FAIL' $O/regression-052r.txt) scripterr $(grep -c 'SCRIPT ERROR' $O/regression-052r.txt); PROBE lines differing from the 053 baseline: $(grep -c '^[<>]' $O/regression-052r-diff.txt)" >> $SUM
+timeout 900 $G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p051r.gd > $O/regression-051r.txt 2>&1
+diff <(grep '^PROBE' $B/regression-051r-before.txt) <(grep '^PROBE' $O/regression-051r.txt) > $O/regression-051r-diff.txt
+echo "p051r: PASS $(grep -c '^PROBE PASS' $O/regression-051r.txt) FAIL $(grep -c '^PROBE FAIL' $O/regression-051r.txt) scripterr $(grep -c 'SCRIPT ERROR' $O/regression-051r.txt); PROBE lines differing from the 053 baseline: $(grep -c '^[<>]' $O/regression-051r-diff.txt)" >> $SUM
+timeout 900 $G --headless --path . -s res://.scratch/probes/p038.gd > $O/regression-038.txt 2>&1
+diff <(grep -E '^PROBE (PASS|FAIL|NOTRUN)' $E52/regression-038.txt | sed 's/ | .*//') <(grep -E '^PROBE (PASS|FAIL|NOTRUN)' $O/regression-038.txt | sed 's/ | .*//') > $O/regression-038-diff.txt
+echo "p038: PASS $(grep -c '^PROBE PASS' $O/regression-038.txt) FAIL $(grep -c '^PROBE FAIL' $O/regression-038.txt) NOTRUN $(grep -c '^PROBE NOTRUN' $O/regression-038.txt) scripterr $(grep -c 'SCRIPT ERROR' $O/regression-038.txt); check lines differing from 052 final (text before ' | '): $(grep -c '^[<>]' $O/regression-038-diff.txt)" >> $SUM
+timeout 600 xvfb-run -a $G --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 -s res://.scratch/probes/p038b.gd > $O/regression-038b.txt 2>&1
+echo "p038b: PASS $(grep -c '^PROBE PASS' $O/regression-038b.txt) FAIL $(grep -c '^PROBE FAIL' $O/regression-038b.txt) NOTRUN $(grep -c '^PROBE NOTRUN' $O/regression-038b.txt) scripterr $(grep -c 'SCRIPT ERROR' $O/regression-038b.txt) (052 final: $(grep -c '^PROBE PASS' $E52/regression-038b.txt) PASS)" >> $SUM
+for p in 037 039; do
+  timeout 600 $G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p$p.gd > $O/regression-$p.txt 2>&1
+  diff <(grep -E 'PROBE (PASS|FAIL)|NOTRUN' $E52/regression-$p.txt) <(grep -E 'PROBE (PASS|FAIL)|NOTRUN' $O/regression-$p.txt) > $O/regression-$p-diff.txt
+  echo "p$p: pass=$(grep -c 'PROBE PASS' $O/regression-$p.txt) fail=$(grep -c 'PROBE FAIL' $O/regression-$p.txt) notrun=$(grep -c 'NOTRUN' $O/regression-$p.txt) scripterr=$(grep -c 'SCRIPT ERROR' $O/regression-$p.txt); lines differing from 052 final: $(grep -c '^[<>]' $O/regression-$p-diff.txt)" >> $SUM
+done
+diff <(grep -E 'PROBE (PASS|FAIL)' $E52/p050_solo_probe.txt | sed 's/ | .*//') <(grep -E 'PROBE (PASS|FAIL)' $O/p050_solo_probe.txt | sed 's/ | .*//') > $O/regression-050-solo-diff.txt
+echo "p050 solo vs 052 final: check lines differing (text before ' | '): $(grep -c '^[<>]' $O/regression-050-solo-diff.txt)" >> $SUM
+timeout 900 $G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p035r.gd > $O/regression-035.txt 2>&1
+diff <(grep -E '^PROBE (PASS|FAIL)' $E52/regression-035.txt) <(grep -E '^PROBE (PASS|FAIL)' $O/regression-035.txt) > $O/regression-035-diff.txt
+echo "p035r: PASS $(grep -c '^PROBE PASS' $O/regression-035.txt) FAIL $(grep -c '^PROBE FAIL' $O/regression-035.txt) scripterr $(grep -c 'SCRIPT ERROR' $O/regression-035.txt); lines differing from 052 final: $(grep -c '^[<>]' $O/regression-035-diff.txt)" >> $SUM
+timeout 900 $G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p042.gd > $O/regression-042.txt 2>&1
+diff <(grep -E '^(PASS|FAIL)' $E52/regression-042.txt) <(grep -E '^(PASS|FAIL)' $O/regression-042.txt) > $O/regression-042-diff.txt
+echo "p042: PASS $(grep -c '^PASS' $O/regression-042.txt) FAIL $(grep -c '^FAIL' $O/regression-042.txt) scripterr $(grep -c 'SCRIPT ERROR' $O/regression-042.txt); lines differing from 052 final: $(grep -c '^[<>]' $O/regression-042-diff.txt)" >> $SUM
+for p in 040 043; do
+  timeout 600 $G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p$p.gd > $O/regression-$p.txt 2>&1
+  echo "p$p: pass=$(grep -c 'PROBE PASS' $O/regression-$p.txt) fail=$(grep -c 'PROBE FAIL' $O/regression-$p.txt) notrun=$(grep -c 'NOTRUN' $O/regression-$p.txt) scripterr=$(grep -c 'SCRIPT ERROR' $O/regression-$p.txt)" >> $SUM
+done
+
+# 5. headless runs
+timeout 60 $G --headless --path . --quit-after 600 > $O/headless_main_scene.log 2>&1
+echo "headless main scene: exit $? scripterr=$(grep -c 'SCRIPT ERROR' $O/headless_main_scene.log)" >> $SUM
+timeout 90 $G --headless --path . --quit-after 900 res://src/run/game.tscn > $O/headless_game_direct.log 2>&1
+echo "headless game.tscn: exit $? scripterr=$(grep -c 'SCRIPT ERROR' $O/headless_game_direct.log)" >> $SUM
+timeout 90 $G --headless --path . --quit-after 900 res://src/ai/test_drops_canteen.tscn > $O/headless_test_drops_canteen.log 2>&1
+echo "headless test_drops_canteen.tscn: exit $? placed=$(grep -c '^TEST_DROPS placed' $O/headless_test_drops_canteen.log) scripterr=$(grep -c 'SCRIPT ERROR' $O/headless_test_drops_canteen.log)" >> $SUM
+echo "SUITE_DONE" >> $SUM
+cat $SUM

@@ -1,0 +1,267 @@
+extends "res://.scratch/probes/p052.gd"
+## Story 052 screenshots (from p051_shot): one online session on localhost (real ENet). The client is drawn in xvfb with
+## --write-movie, so its PNG folder is the client's own screen; the host runs headless. Reuses p052.gd's helpers (open,
+## setup, the heart pin, the station hold, the card hooks) by extending it.
+##   host:   godot --headless --path . -s res://.scratch/probes/p052_shot.gd -- shot-host dir=<folder>
+##   client: godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720
+##           --write-movie <folder>/client_frames/shot.png --fixed-fps 30 -s res://.scratch/probes/p052_shot.gd
+##           -- shot-client dir=<folder>
+## Scene: the canteen (visit 0), waves stopped and enemies cleared (p052 _host_open -> _quiet_level). Both hearts are held
+## at the resting rate (p052 _setup pin).
+## Shot 1, the slot machine: the host is given 3000 points (PointsWallet.earn, as p052's slot scenario) and stands at the
+##   machine's front right; the client stands 1.5 m in front of it, 0.35 m to the left (inside the 2.0 m reach), facing the
+##   machine's middle (0.9 m up) every process frame. The host pulls with the station hold (p052 _hold). While the
+##   client's machine is ROLLING it logs one SHOT slot line per process frame (PNG index = process frame).
+## Shot 2, the cards: the host restarts the waves (start_delay 0) and kills every 15 frames until wave 1 is cleared
+##   (p052 _clear_wave). On the client, once its three cards are up and accepting: SHOT cards phase=before lines for
+##   LOG_FRAMES frames while the host is still choosing; then the host picks; after the STATUS (the client alone waiting),
+##   SHOT cards phase=after lines for LOG_FRAMES frames. Then the client picks.
+## Retake 2 (after part C moved the %Waiting label): the optional argument only=cards skips the slot shot. The before
+##   window is BEFORE_FRAMES (15) so the host picks sooner and the after window has more of the 20 s timer; the after
+##   window logs up to LOG_FRAMES while the cards accept. Each SHOT cards line adds the on-screen rows (global rects) of
+##   the Waiting label, the CHOOSE ONE title and the three cards, and whether the label's rect meets the title, a card or
+##   the HUD (y >= HUD_TOP). The host runs in its own xvfb without a movie writer and saves its own screen
+##   (root viewport image) after its pick and after the client's pick, with the same rows logged.
+
+const LOG_FRAMES: int = 40
+const SLOT_MAX_FRAMES: int = 150
+const AIM_HEIGHT: float = 1.2
+const BEFORE_FRAMES: int = 15
+const HUD_TOP: float = 576.0
+
+var _face_from: Vector3 = Vector3.INF
+var _face_at: Vector3 = Vector3.INF
+var _log_mode: String = ""
+var _log_count: int = 0
+var _only: String = ""
+
+
+func _initialize() -> void:
+	var raw: PackedStringArray = OS.get_cmdline_user_args()
+	_role = raw[0] if raw.size() > 0 else "shot-host"
+	_scn = "shot"
+	for arg: String in raw.slice(1):
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("only="):
+			_only = arg.substr(5)
+	if _role.ends_with("-host"):
+		Engine.max_fps = 60
+	_shot_run.call_deferred()
+
+
+func _shot_run() -> void:
+	await process_frame
+	await process_frame
+	_s = root.get_node("Session") as SessionService
+	node_added.connect(_on_node_added)
+	if _role.ends_with("-host"):
+		if await _host_open():
+			_setup(true)
+			await _shot_host()
+	elif await _client_open():
+		_setup(false)
+		await _shot_client()
+	print("PROBE DONE %s checks=%d fails=%d" % [_role, _checks, _fails])
+	quit()
+
+
+func _frames_wait(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+
+func _sight(from: Vector3, to: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, PATH_MASK, [_player().get_rid()])
+	return space.intersect_ray(q).is_empty()
+
+
+## Every process frame (p048_tick on_frame): hold the spot and the look, and log the SHOT line while logging.
+func _frame_row() -> void:
+	if not is_instance_valid(_game) or not is_instance_valid(_pc):
+		return
+	if _face_from.is_finite():
+		_face(_face_from, _face_at)
+	if _log_mode == "slot":
+		_log_slot()
+	elif _log_mode != "":
+		_log_cards()
+
+
+func _log_slot() -> void:
+	var tgt: BuyStation = _interactor.get_target()
+	var in_view: bool = false
+	var los: bool = false
+	var dist: float = -1.0
+	if is_instance_valid(_remote):
+		var chest: Vector3 = _remote.global_position + Vector3.UP * AIM_HEIGHT
+		in_view = _camera.is_position_in_frustum(chest)
+		los = _sight(_camera.global_position, chest)
+		dist = _flat(_remote.global_position - _player().global_position).length()
+	print("SHOT slot process=%d drawn=%d state=%s target_is_box=%s refusal=%s prompt='%s' in_use_text='%s' in_use_here=%s box_in_view=%s host_in_view=%s host_los=%s host_dist=%.2f" % [
+			Engine.get_process_frames(), Engine.get_frames_drawn(), WeaponBox.State.keys()[_box.get_state()], tgt == _box,
+			BuyStation.Refusal.keys()[_interactor.get_refusal()], _box.get_prompt_text(),
+			_box.get_refusal_text(BuyStation.Refusal.IN_USE), _box.is_in_use_by_teammate(),
+			_camera.is_position_in_frustum(_box.global_position + Vector3.UP * 0.9), in_view, los, dist])
+	_log_count += 1
+
+
+func _log_cards() -> void:
+	var o: UpgradeOffer = _game.gate
+	print("SHOT cards phase=%s process=%d drawn=%d open=%s accepting=%s cards=%d waiting_text='%s' seconds_left=%.1f waiting=%s local_done=%s paused=%s blocking=%s %s" % [
+			_log_mode, Engine.get_process_frames(), Engine.get_frames_drawn(), o.is_open(), o.is_accepting(), o.get_cards().size(),
+			o.get_waiting_text(), o.get_seconds_left(), _cards.get_waiting_peers(), o.is_local_pick_done(), paused,
+			_cards.is_blocking_input(), _layout_text()])
+	_log_count += 1
+
+
+## The Waiting label's, the title's and the cards' on-screen rows, and whether the label's rect meets any of them or the
+## HUD.
+func _layout_text() -> String:
+	var o: UpgradeOffer = _game.gate
+	var w: Label = o.get_node_or_null("%Waiting") as Label
+	if w == null:
+		return "layout=none"
+	var wr: Rect2 = w.get_global_rect()
+	var title: Rect2 = Rect2()
+	for n: Node in o.find_children("*", "Label", true, false):
+		if (n as Label).text == "CHOOSE ONE" and (n as Label).is_visible_in_tree():
+			title = (n as Label).get_global_rect()
+	var cards_y: Vector2 = Vector2(INF, -INF)
+	var hit_card: bool = false
+	for c: Control in o.get_card_nodes():
+		if is_instance_valid(c) and c.is_visible_in_tree():
+			var r: Rect2 = c.get_global_rect()
+			cards_y = Vector2(minf(cards_y.x, r.position.y), maxf(cards_y.y, r.end.y))
+			hit_card = hit_card or r.intersects(wr)
+	var hit_title: bool = title.size != Vector2.ZERO and title.intersects(wr)
+	var hit_hud: bool = wr.end.y > HUD_TOP
+	return "label_visible=%s label_rows=%.0f-%.0f label_cols=%.0f-%.0f title_rows=%s cards_rows=%s overlap_title=%s overlap_card=%s overlap_hud=%s viewport=%s" % [
+			w.is_visible_in_tree(), wr.position.y, wr.end.y, wr.position.x, wr.end.x,
+			"%.0f-%.0f" % [title.position.y, title.end.y] if title.size != Vector2.ZERO else "none",
+			"%.0f-%.0f" % [cards_y.x, cards_y.y] if cards_y.x != INF else "none", hit_title, hit_card, hit_hud,
+			root.get_visible_rect().size]
+
+
+## Host (xvfb, no movie writer): saves this machine's screen to <dir>/<name> after the frame is drawn.
+func _save_screen(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = root.get_texture().get_image()
+	var err: int = img.save_png("%s/%s" % [_dir, name]) if img != null else -1
+	print("SHOT host screen %s saved %s: process=%d waiting_text='%s' round_open=%s %s" % [name, err == OK,
+			Engine.get_process_frames(), _game.gate.get_waiting_text(), _cards.is_round_open(), _layout_text()])
+
+
+func _slot_spots() -> Array:
+	var at: Vector3 = _box.global_position + Vector3.UP * 0.9
+	var hs: Vector3 = _box.to_global(Vector3(0.95, 0.0, -0.75))
+	hs.y = _box.global_position.y
+	var cs: Vector3 = _box.to_global(Vector3(-0.35, 0.0, -1.5))
+	cs.y = _box.global_position.y
+	return [hs, cs, at]
+
+
+# ---- host --------------------------------------------------------------------------------------------------------
+
+func _shot_host() -> void:
+	if _only == "cards":
+		_write("h_ready", "cards")
+		await _shot_host_cards()
+		return
+	if _box == null:
+		print("SHOT host: no slot machine")
+		_write("h_ready", "none")
+		return
+	var sp: Array = _slot_spots()
+	_wallet.earn(3000)
+	_face_from = sp[0]
+	_face_at = sp[2]
+	_write("h_ready", "1")
+	await _wait_flag("c_slot_placed", 240.0)
+	await _sleep(1.5)
+	var h: Dictionary = await _hold(_box, sp[0], sp[2], 40)
+	print("SHOT host pull: %s state %s wallet %d" % [_hold_text(h), WeaponBox.State.keys()[_box.get_state()], _wallet.get_balance()])
+	_write("h_pulled", "1")
+	await _wait_flag("c_slot_done", 120.0)
+	await _wait(func() -> bool: return _box.get_state() == WeaponBox.State.IDLE, 40.0)
+	await _shot_host_cards()
+
+
+func _shot_host_cards() -> void:
+	_hook_cards()
+	_face_from = Vector3.INF
+	var spn: WaveSpawner = _game.spawner
+	spn.start_delay = 0.0
+	spn.start(1)
+	var cleared: bool = await _clear_wave()
+	var up: bool = await _wait(_offer_up, 15.0)
+	print("SHOT host cards: wave cleared %s, own offer up %s, round %s" % [cleared, up, _cards.get_round()])
+	await _wait_flag("c_before_done", 30.0)
+	_game.gate.pick_index(0)
+	await _wait(func() -> bool: return _game.gate.is_local_pick_done(), 3.0)
+	print("SHOT host picked: waiting text '%s' waiting %s" % [_game.gate.get_waiting_text(), _cards.get_waiting_peers()])
+	_write("h_picked", "1")
+	await _wait(func() -> bool: return _game.gate.get_waiting_text() != "" and not _game.gate.is_open(), 5.0)
+	await _frames_wait(10)
+	if _only == "cards":
+		await _save_screen("host_after_own_pick.png")
+	await _wait_flag("c_cards_done", 60.0)
+	await _frames_wait(10)
+	if _only == "cards":
+		await _save_screen("host_after_client_pick.png")
+	await _sleep(1.0)
+	print("SHOT host done: round %s" % [_cards.get_round()])
+
+
+# ---- client ------------------------------------------------------------------------------------------------------
+
+func _shot_client() -> void:
+	if not await _wait_flag("h_ready", 240.0) or _read("h_ready") == "none":
+		print("SHOT client: no slot machine")
+		return
+	if _read("h_ready") == "cards":
+		await _shot_client_cards()
+		return
+	if _box == null:
+		return
+	var sp: Array = _slot_spots()
+	_face_from = sp[1]
+	_face_at = sp[2]
+	await _frames_wait(30)
+	_write("c_slot_placed", "1")
+	var rolling: bool = await _wait(func() -> bool: return _box.get_state() == WeaponBox.State.ROLLING, 60.0)
+	print("SHOT client slot: rolling %s (reach %.1f m, camera to the machine %.2f m)" % [rolling, _interactor.data.reach_meters,
+			_camera.global_position.distance_to(sp[2])])
+	_log_count = 0
+	_log_mode = "slot"
+	await _wait(func() -> bool: return _box.get_state() != WeaponBox.State.ROLLING or _log_count >= SLOT_MAX_FRAMES, 120.0)
+	_log_mode = ""
+	print("SHOT client slot: logged %d frames, state now %s" % [_log_count, WeaponBox.State.keys()[_box.get_state()]])
+	_write("c_slot_done", "1")
+	await _shot_client_cards()
+
+
+func _shot_client_cards() -> void:
+	_hook_cards()
+	var up: bool = await _wait(_offer_up, 180.0)
+	await _frames_wait(5)
+	print("SHOT client cards: up %s, round %s" % [up, _cards.get_round()])
+	_log_count = 0
+	_log_mode = "before"
+	await _wait(func() -> bool: return _log_count >= BEFORE_FRAMES, 60.0)
+	_log_mode = ""
+	_write("c_before_done", "1")
+	await _wait_flag("h_picked", 30.0)
+	var status: bool = await _wait(func() -> bool: return _cards.get_waiting_peers() == [_me], 5.0)
+	await _frames_wait(5)
+	print("SHOT client cards: after the host's pick, STATUS %s waiting %s" % [status, _cards.get_waiting_peers()])
+	_log_count = 0
+	_log_mode = "after"
+	await _wait(func() -> bool: return _log_count >= LOG_FRAMES or not _game.gate.is_accepting(), 60.0)
+	_log_mode = ""
+	_game.gate.pick_index(0)
+	await _wait(func() -> bool: return not _cards.is_round_open(), 10.0)
+	print("SHOT client done: round %s" % [_cards.get_round()])
+	_write("c_cards_done", "1")
+	await _frames_wait(30)

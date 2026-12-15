@@ -22,13 +22,24 @@ const LAYER_PEOPLE_BARRIER: int = 256
 ## story 040). Only the player's mask includes it: enemies, props, tumble bodies, corpses, grenades, blasts and bullet
 ## rays leave it out, and the navigation bake does not parse it.
 const LAYER_PLAYER_BARRIER: int = 512
+## Physics layer 11 ("teammate_body", project.godot; story 050): online, on the host only, the kinematic capsule standing
+## for each teammate (PropSync). Only pushable props collide with it (their kinematic move, turn check and tumble body);
+## enemies, the player, bullets, blasts and grenades leave it out, and the props' rest checks and the navigation bake
+## never see it.
+const LAYER_TEAMMATE_BODY: int = 1024
 ## Group of the level loaded in the game (story 043). EnemyBase finds its level, and the level's lowest floor, through it.
 const GROUP: StringName = &"level"
+## Start markers of colour slots 2-4 (story 047): Marker3D children of the level root named PlayerStart2 ... PlayerStart4.
+## Slot 1 is `player_start`.
+const START_NAME_FORMAT: String = "PlayerStart%d"
 
 ## Id used by LevelRotation (matches `level_ids` in levels.tres).
 @export var level_id: StringName = &""
 @export var nav_region: NavigationRegion3D
 @export var player_start: Marker3D
+## Metres between starts when a level lacks a slot's marker (a warning is printed): slot N stands (N - 1) x this to the
+## right of player_start.
+@export var start_fallback_spacing: float = 1.5
 @export var level_exit: LevelExit
 ## The level FBX meshes have inverted winding (story 009 made their materials double-sided). The Compatibility
 ## renderer (web) still culls those faces in the shadow pass, so roofs and walls leak light and cast blocky
@@ -243,9 +254,17 @@ func get_doors() -> Array[BuyDoor]:
 	return doors
 
 
-## World transform the player is placed at when the level loads (position + yaw).
-func get_player_start_transform() -> Transform3D:
-	return player_start.global_transform
+## World transform the player of colour [param slot] (1-4) is placed at when the level loads (position + yaw). Slot 1
+## is player_start; slots 2-4 are the PlayerStart2-4 markers (story 047), so nobody overlaps online.
+func get_player_start_transform(slot: int = 1) -> Transform3D:
+	if slot <= 1:
+		return player_start.global_transform
+	var marker: Marker3D = get_node_or_null(START_NAME_FORMAT % slot) as Marker3D
+	if marker != null:
+		return marker.global_transform
+	push_warning("LevelBase %s: no %s marker; slot %d starts beside player_start" % [level_id, START_NAME_FORMAT % slot, slot])
+	var xf: Transform3D = player_start.global_transform
+	return Transform3D(xf.basis, xf.origin + xf.basis.x.normalized() * start_fallback_spacing * float(slot - 1))
 
 
 ## The level's exit trigger.
@@ -315,6 +334,10 @@ func _wrap_pushable(source: Node3D, spec: PushablePropData) -> void:
 	var parent: Node = source.get_parent()
 	var prop: PushableProp = PushableProp.new()
 	prop.name = source.name
+	if not world.basis.is_equal_approx(world.basis.orthonormalized()):
+		# Story 050: online, PropSync sends a prop's rotation only, so a client's copy would lose this scale or skew.
+		push_warning("LevelBase %s: prop %s is scaled or skewed (basis scale %s); online its copies would lose it"
+				% [level_id, source.name, world.basis.get_scale()])
 	parent.remove_child(source)
 	parent.add_child(prop)
 	prop.global_transform = Transform3D(world.basis, world * pivot)

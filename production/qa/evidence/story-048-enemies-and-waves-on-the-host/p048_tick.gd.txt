@@ -1,0 +1,14 @@
+extends Node
+## Story 048 probe helper: calls back after every other node's physics step and frame (priorities set by p048.gd).
+var on_physics: Callable
+var on_frame: Callable
+
+
+func _physics_process(_delta: float) -> void:
+	if on_physics.is_valid():
+		on_physics.call()
+
+
+func _process(_delta: float) -> void:
+	if on_frame.is_valid():
+		on_frame.call()

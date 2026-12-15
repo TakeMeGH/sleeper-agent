@@ -3,12 +3,20 @@ extends Node
 ## Story 037 (brief MVP feature 39): the one authority on slowed time. It holds the slow-motion zones (centre, radius,
 ## time scale, end time, owner) and answers time_scale_at(position): the slowest scale of the zones whose sphere holds
 ## the position, else 1.0. A zone's owner (the caster) is never slowed by it. Every world-time system asks this node
-## (through scale_for) and scales its own delta; none decides for itself, so a server could own the answer later.
+## (through scale_for) and scales its own delta; none decides for itself.
 ## The answer depends only on the zones and the position, never on a camera or a screen effect.
+##
+## Story 050 (online, ZoneSync): the host owns the answer. The host's TimeZones (Authority.HOST) places every zone, its
+## own player's and, on request, a teammate's (owner: that teammate's RemotePlayer), and ZoneSync sends each to every
+## client. A client's TimeZones (Authority.MIRROR) never decides: add_zone refuses there, and the host's zones are shown
+## with mirror_zone (Zone.host_id, Zone.owner_peer), so every world system on a client is slowed by the same zones.
+## D6: online a zone never slows a player. No player system asks the zones, and an exclude_owner that is a player (this
+## machine's Player or a teammate's RemotePlayer) gets 1.0 from every zone, so no player's voice is pitched either.
+## Solo (Authority.SOLO) is unchanged: the caster is skipped by their own zone only.
 ##
 ## A node in the game scene, found by group (no autoload). Zones are removed when they expire (real seconds, so a
 ## hitstop does not stretch them), when the run ends, when the level changes, and with the scene on a restart.
-## Engine.time_scale is never written here (it stays the kill hitstop's, ShiftAbility).
+## Engine.time_scale is never written here (it stays the solo kill hitstop's: ShiftAbility, through WorldTimeScale).
 
 ## Group the authority joins so world systems can find it without wiring (see find_for).
 const GROUP: StringName = &"time_zones"
@@ -22,6 +30,11 @@ const PROCESS_PRIORITY: int = -1100
 ## Engine processing order: voices are re-pitched after every other node ran, so a voice started this tick (the
 ## explosion's boom, a shot) gets its zone pitch the same tick it plays.
 const VOICE_PRIORITY: int = 1000000
+## Group of this machine's own Player (a teammate's body is a RemotePlayer, which is not in it).
+const PLAYER_GROUP: StringName = &"player"
+
+## Who decides the zones (story 050): SOLO decides alone; HOST decides and ZoneSync sends; MIRROR only shows the host's.
+enum Authority { SOLO, HOST, MIRROR }
 
 ## Emitted when a zone is placed.
 signal zone_added(zone_id: int)
@@ -50,6 +63,12 @@ class Zone:
 	var owner: Node
 	var data: TimeZoneData
 	var look: Node3D
+	## Story 050: the host's id of this zone (the same as id on the host and in solo).
+	var host_id: int = 0
+	## Story 050: the peer id of the player who placed it (0 in solo, or unknown).
+	var owner_peer: int = 0
+	## Story 050, a mirror: real seconds past end_time it waits for the host's REMOVE before it expires here.
+	var expiry_grace: float = 0.0
 
 
 var _zones: Array[Zone] = []
@@ -58,6 +77,9 @@ var _next_id: int = 1
 var _clock: float = 0.0
 var _real: RealClock = RealClock.new()
 var _voices: TimeZoneVoices = TimeZoneVoices.new()
+var _authority: Authority = Authority.SOLO
+## Local add_zone calls refused because this TimeZones mirrors the host (probes expect 0).
+var _refused_local_adds: int = 0
 
 
 func _enter_tree() -> void:
@@ -111,8 +133,10 @@ static func scale_for(from_node: Node, position: Vector3, exclude_owner: Node = 
 
 ## The time scale that applies at position: the slowest scale of the zones containing it, else 1.0. A position is in a
 ## zone while its distance to the centre is at most the radius. Zones owned by exclude_owner are skipped (the caster is
-## never slowed by their own zone).
+## never slowed by their own zone). Online (story 050, D6) every zone is skipped when exclude_owner is a player.
 func time_scale_at(position: Vector3, exclude_owner: Node = null) -> float:
+	if exclude_owner != null and _authority != Authority.SOLO and is_player(exclude_owner):
+		return 1.0
 	var result: float = 1.0
 	for zone: Zone in _zones:
 		if exclude_owner != null and zone.owner == exclude_owner:
@@ -127,8 +151,10 @@ func safe_scale_at(position: Vector3, exclude_owner: Node = null) -> float:
 	return maxf(time_scale_at(position, exclude_owner), MIN_SCALE)
 
 
-## The zone (or null) that sets the scale at position: the slowest one containing it.
+## The zone (or null) that sets the scale at position: the slowest one containing it. Online (D6) none for a player.
 func zone_at(position: Vector3, exclude_owner: Node = null) -> Zone:
+	if exclude_owner != null and _authority != Authority.SOLO and is_player(exclude_owner):
+		return null
 	var best: Zone = null
 	for zone: Zone in _zones:
 		if exclude_owner != null and zone.owner == exclude_owner:
@@ -148,21 +174,71 @@ func is_inside_own_zone(position: Vector3, zone_owner: Node) -> bool:
 	return false
 
 
+## True when node is a player: this machine's Player (PLAYER_GROUP) or a teammate's body (RemotePlayer). Story 050, D6.
+static func is_player(node: Node) -> bool:
+	return node != null and (node.is_in_group(PLAYER_GROUP) or node is RemotePlayer)
+
+
+## Story 050: who decides the zones here. ZoneSync sets HOST or MIRROR online and SOLO when the stream stops. Going into
+## or out of MIRROR clears every zone (mirrors and local zones never mix).
+func set_authority(mode: Authority) -> void:
+	if mode == _authority:
+		return
+	if mode == Authority.MIRROR or _authority == Authority.MIRROR:
+		clear()
+	_authority = mode
+
+
+## Story 050: who decides the zones here (SOLO, HOST or MIRROR).
+func get_authority() -> Authority:
+	return _authority
+
+
+## Story 050: local add_zone calls refused because this TimeZones mirrors the host (for probes; 0 expected).
+func get_refused_local_adds() -> int:
+	return _refused_local_adds
+
+
 ## Places a zone of zone_data at center for duration real seconds, owned by zone_owner (never slowed by it).
-## Returns its id (0 when nothing was placed: no data or a duration of 0).
+## Returns its id (0 when nothing was placed: no data or a duration of 0, or a client online, story 050: a mirror never
+## decides, so its zones come from the host through mirror_zone).
 func add_zone(center: Vector3, zone_data: TimeZoneData, duration: float, zone_owner: Node = null) -> int:
+	if _authority == Authority.MIRROR:
+		_refused_local_adds += 1
+		push_warning("TimeZones: add_zone on a client online; zones come from the host (ZoneSync).")
+		return 0
 	if zone_data == null or duration <= 0.0 or zone_data.radius <= 0.0:
 		return 0
+	return _place(center + Vector3.UP * zone_data.center_height, zone_data.radius, zone_data.time_scale_inside, zone_data,
+			duration, zone_owner, 0, 0, 0.0)
+
+
+## Story 050, a client online (ZoneSync): shows the host's zone host_id here, with the centre, radius and scale the host
+## placed it with (zone_data gives the voice and look values), for duration real seconds, owned by zone_owner
+## (owner_peer on the wire). It also expires here expiry_grace real seconds after that, should the host's REMOVE never
+## come. Returns its local id (0 when nothing was placed: not a mirror, no data, no radius or no time left).
+func mirror_zone(host_id: int, center: Vector3, radius: float, time_scale: float, zone_data: TimeZoneData,
+		duration: float, zone_owner: Node, owner_peer: int, expiry_grace: float) -> int:
+	if _authority != Authority.MIRROR or zone_data == null or duration <= 0.0 or radius <= 0.0:
+		return 0
+	return _place(center, radius, time_scale, zone_data, duration, zone_owner, host_id, owner_peer, maxf(expiry_grace, 0.0))
+
+
+func _place(center: Vector3, radius: float, time_scale: float, zone_data: TimeZoneData, duration: float,
+		zone_owner: Node, host_id: int, owner_peer: int, expiry_grace: float) -> int:
 	var zone: Zone = Zone.new()
 	zone.id = _next_id
 	_next_id += 1
-	zone.center = center + Vector3.UP * zone_data.center_height
-	zone.radius = zone_data.radius
-	zone.time_scale = clampf(zone_data.time_scale_inside, 0.0, 1.0)
+	zone.center = center
+	zone.radius = radius
+	zone.time_scale = clampf(time_scale, 0.0, 1.0)
 	zone.start_time = _clock
 	zone.end_time = _clock + duration
 	zone.owner = zone_owner
 	zone.data = zone_data
+	zone.host_id = host_id if host_id != 0 else zone.id
+	zone.owner_peer = owner_peer
+	zone.expiry_grace = expiry_grace
 	_zones.append(zone)
 	zone.look = _spawn_look(zone, duration)
 	zone_added.emit(zone.id)
@@ -188,11 +264,12 @@ func clear() -> void:
 
 
 ## Advances the authority clock by real_delta real seconds and expires the zones whose time is up (probes may call it).
+## A mirrored zone (story 050) waits its expiry_grace longer for the host's REMOVE.
 func advance(real_delta: float) -> void:
 	_clock += maxf(real_delta, 0.0)
 	var expired: Array[int] = []
 	for zone: Zone in _zones:
-		if _clock >= zone.end_time:
+		if _clock >= zone.end_time + zone.expiry_grace:
 			expired.append(zone.id)
 	for zone_id: int in expired:
 		remove_zone(zone_id)

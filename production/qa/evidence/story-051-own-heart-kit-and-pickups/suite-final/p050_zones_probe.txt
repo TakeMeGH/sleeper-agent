@@ -1,0 +1,54 @@
+== scenario zones run s051final: PASS=42 FAIL=0 script-errors=0
+PROBE DONE zones-client checks=21 fails=0
+PROBE PASS zones-client: client: the host is up | 
+PROBE PASS zones-client: client: joins | 
+PROBE PASS zones-client: client: the game is ready | 
+PROBE PASS zones-client: client: ZoneSync mirrors, TimeZones authority MIRROR, the Shift asks the host | 
+PROBE PASS zones-client: client: told where the zone goes | 
+PROBE INFO zones-client: walk: 6.000 m in 1.2 s along (0.0, 0.0, 1.0) (input_locked was false)
+PROBE PASS zones-client: client: the Shift sent a zone request and placed nothing itself | request 1, { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 0, "removes_sent": 0, "ends": 0, "ends_ignored": 0, "catch_ups_sent": 0, "catch_up_zones": 0, "requests_sent": 1, "requests_answered": 0, "refused": 0, "timed_out": 0, "adds": 0, "mirrored": 0, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 0, "ends_sent": 0, "rejected": 0, "stale": 0, "answer_seconds_max": 0.0, "pending_request": 1, "zones_now": 0, "sent_bytes": 28, "received_bytes": 0 }
+PROBE PASS zones-client: client: mirrored its zone (count 1, owner its own Player) and the Shift took it | answer [[1, 1, 0.017391]], ["host id 1 owner 886511786 centre (0.0, 0.000943, -8.16) left 7.00"]
+PROBE PASS zones-client: client: its zone's centre is the host's | 0.0000003 m
+PROBE PASS zones-client: client: the host's RemotePlayer walks across this zone at full speed | inside 5.011 m/s (61 frames), outside 5.003 m/s (57 frames): x1.0017
+PROBE PASS zones-client: client: time_scale_at(the teammate's position, the teammate) is 1.0 on every inside frame | 109 inside frames, 0 scaled
+PROBE PASS zones-client: client: the slow motion ran 7 s and the cooldown followed, as in solo | effect 7.07 s, cooldown left 8.00 s, events [["start", &"slow_motion", 10735], ["end", &"slow_motion", 17785]]
+PROBE PASS zones-client: client: its zone ended here with the effect | []; stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 0, "removes_sent": 0, "ends": 0, "ends_ignored": 0, "catch_ups_sent": 0, "catch_up_zones": 0, "requests_sent": 1, "requests_answered": 1, "refused": 0, "timed_out": 0, "adds": 1, "mirrored": 1, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 1, "ends_sent": 1, "rejected": 0, "stale": 0, "answer_seconds_max": 0.017391, "pending_request": 0, "zones_now": 0, "sent_bytes": 41, "received_bytes": 58 }
+PROBE PASS zones-client: client: the host's zone shows here (owner its RemotePlayer, centre the host's) | ["host id 2 owner 1 centre (0.0, 0.000942, -8.16) left 7.00"]; 0.0000004 m
+PROBE INFO zones-client: walk: 6.000 m in 1.2 s along (0.0, 0.0, 1.0) (input_locked was false)
+PROBE PASS zones-client: client: its player walks inside the host's zone at full speed and is never scaled (D6) | inside 4.999 m/s (54 frames), outside before 5.000 m/s: x0.9998; unscaled true
+PROBE PASS zones-client: client: the host's bullet inside the zone was slowed here | 24 bullet-frames, min 0.300
+PROBE PASS zones-client: client: the host's grenade inside the zone was slowed here | 18 grenade-frames, min 0.300
+PROBE INFO zones-client: slowed enemy puppet error over 391 frames: mean 0.0001 m, max 0.0074 m (the host's enemy moved 4.96 m over 401 rows)
+PROBE PASS zones-client: client: the slowed enemy's puppet follows the host's (mean <= 0.10, max <= 0.35 m) | mean 0.0001 max 0.0074 m over 391 frames
+PROBE PASS zones-client: client: the host answered the cheating requests with REFUSED | 2 refusals; { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 0, "removes_sent": 0, "ends": 0, "ends_ignored": 0, "catch_ups_sent": 0, "catch_up_zones": 0, "requests_sent": 1, "requests_answered": 1, "refused": 2, "timed_out": 0, "adds": 3, "mirrored": 3, "duplicates": 0, "late_adds": 1, "removes": 1, "removes_unknown": 2, "ends_sent": 2, "rejected": 0, "stale": 0, "answer_seconds_max": 0.017391, "pending_request": 0, "zones_now": 0, "sent_bytes": 54, "received_bytes": 198 }
+PROBE INFO zones-client: client zone stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 0, "removes_sent": 0, "ends": 0, "ends_ignored": 0, "catch_ups_sent": 0, "catch_up_zones": 0, "requests_sent": 1, "requests_answered": 1, "refused": 2, "timed_out": 0, "adds": 3, "mirrored": 3, "duplicates": 0, "late_adds": 1, "removes": 1, "removes_unknown": 2, "ends_sent": 2, "rejected": 0, "stale": 0, "answer_seconds_max": 0.017391, "pending_request": 0, "zones_now": 0, "sent_bytes": 54, "received_bytes": 198 }; voices re-pitched: player 0, enemy 423
+PROBE PASS zones-client: client: no voice under a player (the host's shots in this zone) is re-pitched | 0 player voice-frames
+PROBE PASS zones-client: client: an enemy's voice inside the host's zone is re-pitched here | 423 enemy voice-frames
+PROBE PASS zones-client: client: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0 }
+PROBE DONE zones-host checks=21 fails=0
+PROBE PASS zones-host: host opens a session | 
+PROBE PASS zones-host: a client joins | 
+PROBE PASS zones-host: the host starts the run | 
+PROBE PASS zones-host: host: the game is ready | 
+PROBE PASS zones-host: host: ZoneSync on the host side, TimeZones authority HOST | 
+PROBE PASS zones-host: host: an open spot for the zones (a clear 7 m walk through it, 7 m to one side, 4.5 m to the other; props included) | 
+PROBE INFO zones-host: walk: 6.000 m in 1.2 s along (1.0, 0.0, 0.0) (input_locked was false)
+PROBE PASS zones-host: host: the client's zone request was accepted | { "requests": 1, "accepted": 1, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 1, "removes_sent": 0, "ends": 0, "ends_ignored": 0, "catch_ups_sent": 1, "catch_up_zones": 0, "requests_sent": 0, "requests_answered": 0, "refused": 0, "timed_out": 0, "adds": 0, "mirrored": 0, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 0, "ends_sent": 0, "rejected": 0, "stale": 0, "answer_seconds_max": 0.0, "pending_request": 0, "zones_now": 1, "sent_bytes": 45, "received_bytes": 28 }
+PROBE PASS zones-host: host: placed the client's zone here, owned by its RemotePlayer | ["host id 1 owner 886511786 centre (0.0, 0.000943, -8.16) left 7.00"]
+PROBE INFO zones-host: walk: 6.000 m in 1.2 s along (1.0, 0.0, 0.0) (input_locked was false)
+PROBE PASS zones-host: host: its player inside the client's zone walks at full speed (D6) | inside 5.044 m/s (54 frames), outside 5.018 m/s (54 frames): x1.0051; scale at the centre 0.300
+PROBE PASS zones-host: host: time_scale_at(its position, its player) is 1.0 on every inside frame | 
+PROBE PASS zones-host: host: the client's zone ended here too | []
+PROBE PASS zones-host: host: its own Shift placed a zone here, owned by its player, and sent it | ["host id 2 owner 1 centre (0.0, 0.000942, -8.16) left 7.00"]
+PROBE INFO zones-host: host: a still ranged enemy inside the zone, shot voice @AudioStreamPlayer3D@422:<AudioStreamPlayer3D#425201767386>
+PROBE PASS zones-host: host: time_scale_at(the teammate's position, the teammate) is 1.0 on every inside frame | 108 inside frames, 0 scaled
+PROBE PASS zones-host: host: the client's RemotePlayer walks inside the host's zone at its outside speed | inside 5.023 m/s (61 frames), outside before 4.995 m/s (60 frames): x1.0055
+PROBE PASS zones-host: host: the enemy inside the host's zone runs slowed (D6) | 401 of 401 frames below 1.0, min 0.300
+PROBE PASS zones-host: host: a bullet inside the zone was slowed | 22 bullet-frames inside, min scale 0.300
+PROBE PASS zones-host: host: a grenade inside the zone was slowed | 18 grenade-frames inside, min scale 0.300
+PROBE PASS zones-host: host: refused a request 20 m from the placer (ORIGIN) and one too soon (RATE) | before { "requests": 1, "accepted": 1, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 2, "removes_sent": 2, "ends": 1, "ends_ignored": 0, "catch_ups_sent": 1, "catch_up_zones": 0, "requests_sent": 0, "requests_answered": 0, "refused": 0, "timed_out": 0, "adds": 0, "mirrored": 0, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 0, "ends_sent": 0, "rejected": 0, "stale": 0, "answer_seconds_max": 0.0, "pending_request": 0, "zones_now": 0, "sent_bytes": 116, "received_bytes": 41 } after { "requests": 4, "accepted": 2, "refused_rate": 1, "refused_origin": 1, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 3, "removes_sent": 3, "ends": 2, "ends_ignored": 0, "catch_ups_sent": 1, "catch_up_zones": 0, "requests_sent": 0, "requests_answered": 0, "refused": 0, "timed_out": 0, "adds": 0, "mirrored": 0, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 0, "ends_sent": 0, "rejected": 0, "stale": 0, "answer_seconds_max": 0.0, "pending_request": 0, "zones_now": 0, "sent_bytes": 198, "received_bytes": 138 }
+PROBE INFO zones-host: host zone stats { "requests": 4, "accepted": 2, "refused_rate": 1, "refused_origin": 1, "refused_malformed": 0, "refused_ended": 0, "refused_stale": 0, "refused_not_placed": 0, "adds_sent": 3, "removes_sent": 3, "ends": 2, "ends_ignored": 0, "catch_ups_sent": 1, "catch_up_zones": 0, "requests_sent": 0, "requests_answered": 0, "refused": 0, "timed_out": 0, "adds": 0, "mirrored": 0, "duplicates": 0, "late_adds": 0, "removes": 0, "removes_unknown": 0, "ends_sent": 0, "rejected": 0, "stale": 0, "answer_seconds_max": 0.0, "pending_request": 0, "zones_now": 0, "sent_bytes": 198, "received_bytes": 138 }; voices re-pitched: player 0, enemy 423
+PROBE PASS zones-host: host: no voice under a player is re-pitched | 0 player voice-frames
+PROBE PASS zones-host: host: an enemy's voice inside the zone is re-pitched | 423 enemy voice-frames
+PROBE PASS zones-host: host: no stream rejected or failed to read a packet (magic 0x50/0x45/0x53/0x5A/0x4F apart) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "prop_hash_mismatches": 0 }
+== errors.txt:

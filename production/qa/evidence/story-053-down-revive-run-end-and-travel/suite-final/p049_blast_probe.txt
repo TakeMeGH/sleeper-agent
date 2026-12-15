@@ -1,0 +1,53 @@
+== scenario blast run s053final: PASS=46 FAIL=0 script-errors=0
+PROBE DONE blast-client checks=25 fails=0
+PROBE PASS blast-client: client: the host is up | 
+PROBE PASS blast-client: client: joins | 
+PROBE PASS blast-client: client: the game is ready | 
+PROBE PASS blast-client: client: a ShotSync predicts this machine's shots | 
+PROBE PASS blast-client: client: told where to stand | 
+PROBE PASS blast-client: client: the setup is written | 
+PROBE PASS blast-client: client: the host is ready for the blasts | 
+PROBE PASS blast-client: client: the launch drew this machine's own grenade at once | id 1, grenades [[true, false]]
+PROBE PASS blast-client: client: the host's blast and result of this launch arrived once | 1 blasts, 1 results
+PROBE PASS blast-client: client: the host's blast went off where this machine drew its grenade | drawn at (0.459352, 0.709358, -8.918445), host centre (0.459352, 0.709358, -8.918445): 0.0000 m
+PROBE PASS blast-client: client: the drawn grenade handed over to the host's without a snap | ["0.000000 m after 0.013 s"]
+PROBE PASS blast-client: client: each target of the blast came back as shot_hit with one shot id, closed by blast_landed once | 2 shot_hit, 2 targets, ids [2, 2], blast_landed 1 (id 2)
+PROBE PASS blast-client: client: the kill was credited here, once, with its points | 2 kills (1 on the first enemy), payouts [[120, true]]
+PROBE PASS blast-client: client: a blast 10 m away took no heart rate | 0 hits taken
+PROBE PASS blast-client: client: the blast of the second launch arrived once | 2 blasts
+PROBE PASS blast-client: client: its own blast lowered its own heart rate once, with the hit arc at the blast | [[22.1372764371336, (7.281802, 0.000004, -8.725729), 22.1372764371336, 1]] (damage, source, drop, arcs); centre (7.281802, 0.000004, -8.725729)
+PROBE INFO blast-client: second launch: drawn at 0.0000 m from the host's centre; handover ["0.000000 m"]
+PROBE PASS blast-client: client: the host launched near this player | 
+PROBE PASS blast-client: client: the host's grenade was drawn here and its blast arrived once | 3 blasts, drawn grenades 1
+PROBE PASS blast-client: client: this player stood in the host's blast and took no hit (D12) | in reach true, 1 hits taken in all
+PROBE PASS blast-client: client: the host's grenade flew here to where the host's went off | 0.0000 m
+PROBE PASS blast-client: client: one explosion per blast here | 3
+PROBE PASS blast-client: client: each explosion played at the host's centre | max 0.000000 m
+PROBE PASS blast-client: client: each blast shook this machine's camera by its own player's distance | ["d 9.57 m: 0.602 (want 0.602)", "d 2.73 m: 1.000 (want 1.000)", "d 2.12 m: 1.000 (want 1.000)"]
+PROBE PASS blast-client: client: each blast showed its fire and scorch here | ["scorch true fire true", "scorch true fire true", "scorch true fire true"]
+PROBE PASS blast-client: client: every grenade here was drawn, and the launches across the floor trailed smoke | [[true, true], [true, false], [true, true]]
+PROBE INFO blast-client: client stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 0, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 2, "grenade_handovers": 2, "grenade_handover_max": 0.00000011920929, "drawn_grenades": 1, "blasts_drawn": 3, "blast_results": 2, "grenades_timed_out": 0, "teammate_shots_heard": 1, "loadout_resends": 1, "pending": 0, "pending_grenades": 0, "received_bytes": 411 }
+PROBE DONE blast-host checks=21 fails=0
+PROBE PASS blast-host: host opens a session | 
+PROBE PASS blast-host: a client joins | 
+PROBE PASS blast-host: the host starts the run | 
+PROBE PASS blast-host: host: the game is ready | 
+PROBE PASS blast-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE PASS blast-host: host: a clear 10 m line of fire on open floor | 
+PROBE PASS blast-host: host: the client stands at the start of the line | 
+PROBE PASS blast-host: host: the client launched at the enemy | 
+PROBE PASS blast-host: host: the client's grenade exploded once here | 1 blasts, 1 explosions
+PROBE PASS blast-host: host: each enemy in the blast was hit once (damage and push in one take_hit) and the first died once | hits 1 / 1, deaths [1, 2]
+PROBE PASS blast-host: host: the kill was thrown once | airborne at the blast true
+PROBE PASS blast-host: host: the host's player got no shot_hit, blast_landed or points of the client's blast | 0 shot_hit, 0 blast_landed, 0 payouts
+PROBE PASS blast-host: host: the host's player stood in the client's blast and took no hit (D12) | in reach true, 0 hits taken
+PROBE PASS blast-host: host: the client launched at its feet | 
+PROBE PASS blast-host: host: the client's second grenade exploded once here | 2 blasts, 2 explosions, 0 hits taken
+PROBE PASS blast-host: host: the host's own grenade exploded once here | 1 blasts, 3 explosions
+PROBE PASS blast-host: host: each blast shook this machine's camera by its own player's distance | ["d 2.52 m: 1.000 (want 1.000)", "d 7.66 m: 0.739 (want 0.739)", "d 5.88 m: 0.866 (want 0.866)"]
+PROBE PASS blast-host: host: each blast showed its fire and scorch here | ["scorch true fire true", "scorch true fire true", "scorch true fire true"]
+PROBE PASS blast-host: host: each grenade here was real (not drawn), and the launches across the floor trailed smoke | [[false, true], [false, false], [false, true]]
+PROBE PASS blast-host: host: the client checked | 
+PROBE PASS blast-host: host: the client played each blast at the host's centre | 3 centres, max 0.000001 m
+PROBE INFO blast-host: host stats { "requests": 2, "accepted": 2, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 2, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 2, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 3, "blasts_sent": 3, "blast_results_sent": 2, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 2, "loadout_resends": 0, "pending": 0, "pending_grenades": 0, "received_bytes": 173 }
+== errors.txt:

@@ -1,0 +1,38 @@
+== scenario travel run sfinal: PASS=30 FAIL=0 INCONCLUSIVE=0 script-errors=0 exit travel-host 0 exit travel-client 0 
+PROBE DONE travel-client checks=13 fails=0
+PROBE PASS travel-client: client: the host is up | 
+PROBE PASS travel-client: client: joins | 
+PROBE PASS travel-client: client: the game is ready | scene Game:<Node3D#155424130900>
+PROBE PASS travel-client: client: the exit count "0/2 at the exit" shows here | lines ["0/2 at the exit"]
+PROBE PASS travel-client: client: "1/2 at the exit" shows here | lines ["1/2 at the exit"] count (1, 2)
+PROBE INFO travel-client: exit: the client's feet in the exit's frame (0.0, -0.068438, 0.0), contains_point true, on floor true
+PROBE PASS travel-client: client: a PLAYING player's heart is not reset at the travel | rate 134.70; revived rows since []
+PROBE PASS travel-client: client: visit 1: the fade-ins start together (GO) | 0.004 s apart; here loaded->fade 0.025 s, released->fade 0.001 s
+PROBE PASS travel-client: client: the heart passes out before the second travel | 
+PROBE PASS travel-client: client: the downed player comes along: up at 80 bpm (TRAVEL) | revived [80.0, 1797222988.49166] row [1640745461, 0, 6, 0, 1797222988.49186]
+PROBE PASS travel-client: client: it starts the next level up | collapse false locked false crosshair true; 0.000 m from its start; lines []
+PROBE PASS travel-client: client: visit 2: the fade-ins start together (GO) | 0.009 s apart; here loaded->fade 0.026 s, released->fade 0.001 s
+PROBE PASS travel-client: client: loading late, it fades in once loaded (the GO came on its LEVEL_READY) | fade-in 0.018 s after its level_ready; released 0.017 s after
+PROBE PASS travel-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO travel-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 1, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 2, "exits": 5, "gos": 3, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 138 }
+PROBE DONE travel-host checks=17 fails=0
+PROBE PASS travel-host: host opens a session | 
+PROBE PASS travel-host: 2 players join | 
+PROBE PASS travel-host: the host starts the run | 
+PROBE PASS travel-host: host: the game is ready | scene Game:<Node3D#154971146066>
+PROBE PASS travel-host: host: the exit opens and shows "0/2 at the exit" | lines ["0/2 at the exit"] count (0, 2)
+PROBE INFO travel-host: exit: the host's feet in the exit's frame (0.0, -0.068438, 0.0) (box: |x|,|z| <= 1.5, 0 <= y <= 3), contains_point true, on floor true, exit y 0.069
+PROBE PASS travel-host: host: one of two in the exit: "1/2 at the exit" shows and stays, no travel for 3 s | seen true; lines now ["1/2 at the exit"]; count (1, 2)
+PROBE PASS travel-host: host: both in the exit: the travel starts <= 1.0 s | 0.060 s; count (-1, -1); lines []
+PROBE PASS travel-host: host: a PLAYING player's heart is not reset at the travel | rate 136.45; revived rows since []
+PROBE PASS travel-host: host: visit 1: the fade-ins start together (GO) | 0.004 s apart; here loaded->fade 0.013 s, released->fade 0.002 s
+PROBE PASS travel-host: host: the client is down before the second travel | 
+PROBE PASS travel-host: host: with the client down the count is "0/1 at the exit" | lines ["0/1 at the exit"]
+PROBE PASS travel-host: host: the only living player in the exit travels | 0.050 s; feet in the exit's frame (0.0, 0.091833, 0.0); count (-1, -1)
+PROBE PASS travel-host: host: the downed client is PLAYING (TRAVEL) at the travel | row [1640745461, 0, 6, 0, 1797222988.48369]
+PROBE PASS travel-host: host: the client's body stands in the next level | life 0 down false visible true
+PROBE PASS travel-host: host: visit 2: the fade-ins start together (GO) | 0.009 s apart; here loaded->fade 0.026 s, released->fade 0.001 s
+PROBE PASS travel-host: host: with the client still loading, the fade-in starts at the 5 s limit, and the GO goes out once the client has loaded | fade-in 4.957 s after level_loaded; released 4.940 s; GO sent later: true
+PROBE PASS travel-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO travel-host: life stats { "downs": 1, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 2, "exits_sent": 5, "gos_sent": 3, "results_sent": 0, "catch_ups_sent": 4, "stats_received": 1, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 138, "received_bytes": 17 }
+== errors.txt:

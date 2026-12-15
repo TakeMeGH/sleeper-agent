@@ -16,6 +16,8 @@ extends Resource
 @export var refuse_full_ammo_text: String = "AMMO FULL"
 @export var refuse_full_item_text: String = "CAN'T CARRY MORE"
 @export var refuse_unavailable_text: String = "UNAVAILABLE"
+## Story 052: a shared station a teammate is using (the slot machine online).
+@export var refuse_in_use_text: String = "IN USE"
 
 @export_group("Sounds")
 ## Played at the station when the buy goes through (the cash sound itself is story 024's).

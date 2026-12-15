@@ -3,6 +3,10 @@ extends BuyStation
 ## One luck button on the slot machine cabinet (story 033): a hold-interact buy station like the vending
 ## machine's buttons. Its level lives in the run (RunState), not here. Buying it raises the level; the machine
 ## reads the levels at its next pull, so a buy during a spin never changes the pull in progress.
+## Story 052 part B, online (D10; solo is unchanged): the level is the machine's, for every player. A buy is asked of the
+## host (EconomySync); the host raises its RunState at the decision and SlotSync sends the new level to every machine.
+## The buyer's machine takes only the points. A maxed level is refused on the host, and the price the buyer saw must be
+## the host's, so two buys of the same level at once pay once.
 
 var _upgrade: SlotUpgradeData
 var _box_data: WeaponBoxData
@@ -190,3 +194,44 @@ func _build_pips() -> void:
 		add_child(pip)
 		_pips.append(pip)
 		_pip_mats.append(mat)
+
+
+# ---- story 052 part B: online ---------------------------------------------------------------------------------------
+
+## Online, a luck buy is asked of the host (EconomySync).
+func is_host_checked() -> bool:
+	return SlotSync.find(self) != null
+
+
+## Online, a grant is final: the host has raised the level for everyone.
+func is_shared() -> bool:
+	return SlotSync.find(self) != null
+
+
+## Online, host: a maxed level (or a button with no run) cannot be bought.
+func check_shared(_peer_id: int) -> Refusal:
+	if SlotSync.find(self) == null:
+		return Refusal.NONE
+	return _check_goods(null)
+
+
+## Online, this machine's player's grant: the host checks, takes the points and raises the level as in solo; a client
+## takes the points only and plays the buy feel (the level comes with SlotSync's LEVEL). Solo: as BuyStation.
+func apply_grant(context: BuyContext, price: int) -> bool:
+	var sync: SlotSync = SlotSync.find(self)
+	if sync == null or sync.is_host_side():
+		return super.apply_grant(context, price)
+	if context == null or context.wallet == null or not context.wallet.try_spend(price):
+		refuse(Refusal.CANNOT_AFFORD)
+		return false
+	_on_bought(context)
+	bought.emit(self)
+	return true
+
+
+## Online, a teammate's luck buy: the buy sounds here; the host also raises the level now (SlotSync sends it on).
+func _on_teammate_bought(_peer_id: int) -> void:
+	var sync: SlotSync = SlotSync.find(self)
+	if sync != null and sync.is_host_side() and _check_goods(null) == Refusal.NONE:
+		_deliver(null)
+	_on_bought(null)

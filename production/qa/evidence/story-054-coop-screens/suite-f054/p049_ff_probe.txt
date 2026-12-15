@@ -1,0 +1,23 @@
+== scenario ff run sf054: PASS=19 FAIL=0 script-errors=0
+PROBE DONE ff-client checks=9 fails=0
+PROBE PASS ff-client: client: the host is up | 
+PROBE PASS ff-client: client: joins | 
+PROBE PASS ff-client: client: the game is ready | 
+PROBE PASS ff-client: client: a ShotSync predicts this machine's shots | 
+PROBE PASS ff-client: client: told where to stand | 
+PROBE PASS ff-client: client: the setup is written | 
+PROBE PASS ff-client: client: each shot through the host's body hit the enemy behind (feedback here) | 3 feedback of 3 shots
+PROBE PASS ff-client: client: the host shot through this player | 
+PROBE PASS ff-client: client: the host's bullets passed through this player (no damage, no hit) | 3 host shots, 0 hits taken
+PROBE DONE ff-host checks=10 fails=0
+PROBE PASS ff-host: host opens a session | 
+PROBE PASS ff-host: a client joins | 
+PROBE PASS ff-host: the host starts the run | 
+PROBE PASS ff-host: host: the game is ready | 
+PROBE PASS ff-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE PASS ff-host: host: a clear 10 m line of fire on open floor | 
+PROBE PASS ff-host: host: the client stands at the start of the line | 
+PROBE PASS ff-host: host: the client shot through the host | 
+PROBE PASS ff-host: host: the client's bullets passed through the host's player (no damage, no hit) | 0 hits taken
+PROBE PASS ff-host: host: each of them went on to an enemy behind the host | 3 enemy hits of 3 shots, 2 on the first
+== errors.txt:

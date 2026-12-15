@@ -5,11 +5,14 @@ extends Node
 ## LevelRotation.set_wave_hold. Shown hints and the skip flag live in this autoload (memory only), so they
 ## survive reload_current_scene() and are gone on the next launch. Nothing is written to disk.
 ##
-## Activation: only when the running game scene is the project main scene, or when the scene root has
-## the meta `tutorial_enabled` = true (capture scenes). Other scenes (test_range, test_arena, game_*)
-## are not touched. Debug meta on the game root (capture scenes): `tutorial_step` (opening id to start at,
-## "none" = opening done), `tutorial_hold_wave` (bool, keep wave start held), `tutorial_set_rate` (bpm),
-## `tutorial_moment` + `tutorial_moment_frames` (simulate a moment after N frames).
+## Activation: solo only. It starts when the running game scene is the project main scene, the Session's game scene
+## (SessionData.game_scene, game.tscn; story 045 made the menu the main scene), or when the scene root has the meta
+## `tutorial_enabled` = true (capture scenes; LevelRotation also sets it on game.tscn played solo). Online (story 054,
+## D11: Session.is_online(), on the host and on every client) it never starts, whatever the scene or its meta: no
+## hint, no wave hold, no heart limits. Other scenes (test_range, test_arena, game_*) are not touched.
+## Debug meta on the game root (capture scenes): `tutorial_step` (opening id to start at, "none" = opening done),
+## `tutorial_hold_wave` (bool, keep wave start held), `tutorial_set_rate` (bpm), `tutorial_moment` +
+## `tutorial_moment_frames` (simulate a moment after N frames).
 ## All time is real time (RealClock).
 
 ## A hint went up.
@@ -279,10 +282,12 @@ func _on_node_added(node: Node) -> void:
 
 func _begin_scene(game: LevelRotation) -> void:
 	_end_runtime()
+	# Story 054 (D11): never online, on the host and on every client.
+	if _is_online():
+		return
 	if _skipped:
 		return
-	var main_scene: String = str(ProjectSettings.get_setting("application/run/main_scene", ""))
-	if not (bool(game.get_meta(META_ENABLED, false)) or game.scene_file_path == main_scene):
+	if not _is_tutorial_scene(game):
 		return
 	_game = game
 	_apply_debug_step(game)
@@ -291,6 +296,29 @@ func _begin_scene(game: LevelRotation) -> void:
 	if _hold_active:
 		game.set_wave_hold(true)
 	_bind.call_deferred(game)
+
+
+## True when [param game] runs the tutorial (solo): its meta, the project main scene, or the Session's game scene.
+func _is_tutorial_scene(game: LevelRotation) -> bool:
+	if bool(game.get_meta(META_ENABLED, false)):
+		return true
+	var main_scene: String = str(ProjectSettings.get_setting("application/run/main_scene", ""))
+	if game.scene_file_path == main_scene:
+		return true
+	var session: SessionService = _session()
+	return session != null and session.data != null and game.scene_file_path == session.data.game_scene
+
+
+## Story 054 (D11): true while a session is online (host or client). No Session autoload: false (solo).
+func _is_online() -> bool:
+	var session: SessionService = _session()
+	return session != null and session.is_online()
+
+
+## The Session autoload, fetched by path: `-s` probes cannot compile its name, and it is loaded after this autoload.
+## Null without it.
+func _session() -> SessionService:
+	return get_node_or_null(^"/root/Session") as SessionService
 
 
 func _bind(game: LevelRotation) -> void:

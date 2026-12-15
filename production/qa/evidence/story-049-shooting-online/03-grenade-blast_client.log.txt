@@ -1,0 +1,163 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+Movie Maker mode enabled, recording movie in 1280×720 @ 30 FPS...
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+PROBE PASS client: client: the host is up | 
+SESSION joining 127.0.0.1:24565
+PROBE PASS client: client: joins | 
+SESSION accepted: 2 player(s), this machine is id 123093553
+SESSION run started by the host
+PLAYERS teammate added: Player 1 (slot 1, id 1)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE PASS client: client: the game is ready | 
+PROBE PASS client: client: a ShotSync predicts this machine's shots | 
+PLAYERS anomaly: teammate 1 starved: drawn 166.0 ms past the newest snapshot; clock offset 1.7243 -> 1.9253 s
+PLAYERS anomaly: teammate 1 starved: drawn 112.1 ms past the newest snapshot; clock offset 1.7483 -> 1.8954 s (+1 more since the last line)
+WAVE started 1
+PLAYERS anomaly: teammate 1 starved: drawn 118.4 ms past the newest snapshot; clock offset 1.7316 -> 1.8850 s (+2 more since the last line)
+PROBE PASS client: client: told where to stand | 
+PLAYERS anomaly: teammate 1 starved: drawn 110.7 ms past the newest snapshot; clock offset 1.7546 -> 1.9004 s (+3 more since the last line)
+PLAYERS anomaly: teammate 1 starved: drawn 127.2 ms past the newest snapshot; clock offset 1.9215 -> 2.0836 s (+4 more since the last line)
+PROBE PASS client: client: the setup is written | 
+SHOT frame process=40 drawn=40 phase=01-own-shot bullets_live=0 own_hits=0 marker=none splats=0 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=41 drawn=41 phase=01-own-shot bullets_live=0 own_hits=0 marker=none splats=0 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT client eye (3.901261, 1.600943, 0.78109) chest (-0.571326, 1.200918, -7.842669)
+SHOT blocker /root/Game/LevelHolder/Canteen/NavigationRegion3D/Model/canteen_main at 0.00 m (layers 1)
+SHOT blocker /root/Game/melee_1/EnemyVisual/Pivot/enemy_a/rig_enemy_a/Skeleton3D/base_male at 0.00 m (layers 1)
+SHOT blocker /root/Game/melee_2/EnemyVisual/Pivot/enemy_a/rig_enemy_a/Skeleton3D/base_male at 0.00 m (layers 1)
+SHOT frame process=42 drawn=42 phase=01-own-shot bullets_live=1 own_hits=0 marker=none splats=0 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=43 drawn=43 phase=01-own-shot bullets_live=1 own_hits=1 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=44 drawn=44 phase=01-own-shot bullets_live=1 own_hits=1 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=45 drawn=45 phase=01-own-shot bullets_live=0 own_hits=1 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=46 drawn=46 phase=01-own-shot bullets_live=1 own_hits=1 marker=none splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=47 drawn=47 phase=01-own-shot bullets_live=1 own_hits=2 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=48 drawn=48 phase=01-own-shot bullets_live=1 own_hits=2 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=49 drawn=49 phase=01-own-shot bullets_live=0 own_hits=2 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=50 drawn=50 phase=01-own-shot bullets_live=1 own_hits=2 marker=none splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=51 drawn=51 phase=01-own-shot bullets_live=1 own_hits=3 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=52 drawn=52 phase=01-own-shot bullets_live=1 own_hits=3 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=53 drawn=53 phase=01-own-shot bullets_live=0 own_hits=3 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=54 drawn=54 phase=01-own-shot bullets_live=1 own_hits=3 marker=none splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=55 drawn=55 phase=01-own-shot bullets_live=1 own_hits=4 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=56 drawn=56 phase=01-own-shot bullets_live=1 own_hits=4 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=57 drawn=57 phase=01-own-shot bullets_live=0 own_hits=4 marker=hit splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=58 drawn=58 phase=01-own-shot bullets_live=1 own_hits=4 marker=none splats=1 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=59 drawn=59 phase=01-own-shot bullets_live=1 own_hits=5 marker=hit splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=60 drawn=60 phase=01-own-shot bullets_live=1 own_hits=5 marker=hit splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=61 drawn=61 phase=01-own-shot bullets_live=0 own_hits=5 marker=hit splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=62 drawn=62 phase=01-own-shot bullets_live=1 own_hits=5 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=63 drawn=63 phase=01-own-shot bullets_live=1 own_hits=6 marker=hit splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=64 drawn=64 phase=01-own-shot bullets_live=1 own_hits=6 marker=hit splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=65 drawn=65 phase=01-own-shot bullets_live=0 own_hits=6 marker=hit splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=66 drawn=66 phase=01-own-shot bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=67 drawn=67 phase=01-own-shot bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=68 drawn=68 phase=01-own-shot bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=69 drawn=69 phase=02-teammate bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=70 drawn=70 phase=02-teammate bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=71 drawn=71 phase=02-teammate bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=72 drawn=72 phase=02-teammate bullets_live=0 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=0 explosions=0 blast_age=-1
+SHOT frame process=73 drawn=73 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=1 explosions=0 blast_age=-1
+SHOT frame process=74 drawn=74 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=2 explosions=0 blast_age=-1
+SHOT frame process=75 drawn=75 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=2 explosions=0 blast_age=-1
+SHOT frame process=76 drawn=76 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=3 explosions=0 blast_age=-1
+SHOT frame process=77 drawn=77 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=2 host_in_view=true host_flashes=4 explosions=0 blast_age=-1
+SHOT frame process=78 drawn=78 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=3 host_in_view=true host_flashes=4 explosions=0 blast_age=-1
+SHOT frame process=79 drawn=79 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=3 host_in_view=true host_flashes=5 explosions=0 blast_age=-1
+SHOT frame process=80 drawn=80 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=3 host_in_view=true host_flashes=6 explosions=0 blast_age=-1
+SHOT frame process=81 drawn=81 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=3 host_in_view=true host_flashes=6 explosions=0 blast_age=-1
+SHOT frame process=82 drawn=82 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=3 host_in_view=true host_flashes=7 explosions=0 blast_age=-1
+SHOT frame process=83 drawn=83 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=4 host_in_view=true host_flashes=8 explosions=0 blast_age=-1
+SHOT frame process=84 drawn=84 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=4 host_in_view=true host_flashes=8 explosions=0 blast_age=-1
+SHOT frame process=85 drawn=85 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=4 host_in_view=true host_flashes=9 explosions=0 blast_age=-1
+SHOT frame process=86 drawn=86 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=5 host_in_view=true host_flashes=9 explosions=0 blast_age=-1
+SHOT frame process=87 drawn=87 phase=02-teammate bullets_live=2 own_hits=6 marker=none splats=5 host_in_view=true host_flashes=10 explosions=0 blast_age=-1
+SHOT frame process=88 drawn=88 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=11 explosions=0 blast_age=-1
+SHOT frame process=89 drawn=89 phase=02-teammate bullets_live=1 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=11 explosions=0 blast_age=-1
+SHOT frame process=90 drawn=90 phase=03-blast bullets_live=1 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=91 drawn=91 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=92 drawn=92 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=93 drawn=93 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=94 drawn=94 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=95 drawn=95 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=96 drawn=96 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=97 drawn=97 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=98 drawn=98 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=12 explosions=0 blast_age=-1
+SHOT frame process=99 drawn=99 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=0 blast_age=-1
+SHOT frame process=100 drawn=100 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=0
+SHOT frame process=101 drawn=101 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=1
+SHOT frame process=102 drawn=102 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=2
+SHOT frame process=103 drawn=103 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=3
+SHOT frame process=104 drawn=104 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=4
+SHOT frame process=105 drawn=105 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=5
+SHOT frame process=106 drawn=106 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=6
+SHOT frame process=107 drawn=107 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=7
+SHOT frame process=108 drawn=108 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=8
+SHOT frame process=109 drawn=109 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=9
+SHOT frame process=110 drawn=110 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=10
+SHOT frame process=111 drawn=111 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=11
+SHOT frame process=112 drawn=112 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=12
+SHOT frame process=113 drawn=113 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=13
+SHOT frame process=114 drawn=114 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=14
+SHOT frame process=115 drawn=115 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=15
+SHOT frame process=116 drawn=116 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=16
+SHOT frame process=117 drawn=117 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=17
+SHOT frame process=118 drawn=118 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=18
+SHOT frame process=119 drawn=119 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=19
+SHOT frame process=120 drawn=120 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=20
+SHOT frame process=121 drawn=121 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=21
+SHOT frame process=122 drawn=122 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=22
+SHOT frame process=123 drawn=123 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=23
+SHOT frame process=124 drawn=124 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=24
+SHOT frame process=125 drawn=125 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=25
+SHOT frame process=126 drawn=126 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=26
+SHOT frame process=127 drawn=127 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=27
+SHOT frame process=128 drawn=128 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=28
+SHOT frame process=129 drawn=129 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=29
+SHOT frame process=130 drawn=130 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=30
+SHOT frame process=131 drawn=131 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=31
+SHOT frame process=132 drawn=132 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=32
+SHOT frame process=133 drawn=133 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=33
+SHOT frame process=134 drawn=134 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=34
+SHOT frame process=135 drawn=135 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=35
+SHOT frame process=136 drawn=136 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=36
+SHOT frame process=137 drawn=137 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=37
+SHOT frame process=138 drawn=138 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=38
+SHOT frame process=139 drawn=139 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=39
+SHOT frame process=140 drawn=140 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=40
+SHOT frame process=141 drawn=141 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=41
+SHOT frame process=142 drawn=142 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=42
+SHOT frame process=143 drawn=143 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=43
+SHOT frame process=144 drawn=144 phase=03-blast bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=44
+SHOT frame process=145 drawn=145 phase=end bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=45
+PROBE DONE client checks=6 fails=0
+SESSION session ended: "The connection to the host was lost."
+PLAYERS teammate removed: id 1
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:649)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://.scratch/probes/p049_shot.gd:153)
+       [1] _process (res://.scratch/probes/p048_tick.gd:14)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:649)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://.scratch/probes/p049_shot.gd:161)
+       [1] _process (res://.scratch/probes/p048_tick.gd:14)
+ERROR: Condition "!is_inside_world()" is true. Returning: Vector<Plane>()
+   at: get_frustum (scene/3d/camera_3d.cpp:793)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://.scratch/probes/p049_shot.gd:161)
+       [1] _process (res://.scratch/probes/p048_tick.gd:14)
+SHOT frame process=146 drawn=146 phase=end bullets_live=0 own_hits=6 marker=none splats=6 host_in_view=true host_flashes=13 explosions=1 blast_age=46
+--------------------------------------------------------------------------------
+Done recording movie at path: /tmp/claude-0/s/030045536102/scratchpad/p049_shot-5/frames/shot.png
+147 frames at 30 FPS (movie length: 00:00:04:27), recorded in 00:00:35 (11% of real-time speed).
+CPU render time: 1.63 seconds (average: 11.08 ms/frame)
+GPU render time: 1.97 seconds (average: 13.43 ms/frame)
+Encoding time: 20.33 seconds (average: 138.29 ms/frame)
+--------------------------------------------------------------------------------

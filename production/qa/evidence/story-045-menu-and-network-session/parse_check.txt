@@ -1,0 +1,9 @@
+exit 0 res://src/net/session.gd
+exit 0 res://src/net/session_data.gd
+exit 0 res://src/net/session_player.gd
+exit 0 res://src/net/session_transport.gd
+exit 0 res://src/ui/main_menu/main_menu.gd
+exit 0 res://src/ui/main_menu/lobby_player_row.gd
+exit 0 res://src/ui/main_menu/waiting_overlay.gd
+exit 0 res://src/ui/main_menu/menu_capture.gd
+exit 0 res://src/run/level_rotation.gd

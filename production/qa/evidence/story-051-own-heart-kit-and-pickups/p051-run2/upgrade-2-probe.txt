@@ -1,0 +1,20 @@
+PROBE DONE upgrade-client checks=6 fails=0
+PROBE PASS upgrade-client: client: the host is up | 
+PROBE PASS upgrade-client: client: joins | 
+PROBE PASS upgrade-client: client: the game is ready | 
+PROBE PASS upgrade-client: client: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1460212750 mate 1
+PROBE PASS upgrade-client: client: Deep Pockets raised the client's caps (applied here) | level 1 caps 9/5 -> 11/6 (expect 11/6) coffee 11; host caps 9 5
+PROBE PASS upgrade-client: client: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO upgrade-client: pss stats { "states_sent": 38, "states_sent_reliable": 0, "packets_sent": 38, "send_failed": 0, "states_received": 38, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "sent_bytes": 1102, "received_bytes": 1102, "teammates": 1 }
+PROBE INFO upgrade-client: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 0, "catch_up_pickups": 0, "carry_received": 0, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 1, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 10, "received_bytes": 0 }
+PROBE DONE upgrade-host checks=8 fails=0
+PROBE PASS upgrade-host: host opens a session | 
+PROBE PASS upgrade-host: a client joins | 
+PROBE PASS upgrade-host: the host starts the run | 
+PROBE PASS upgrade-host: host: the game is ready | 
+PROBE PASS upgrade-host: host: a PlayerStateSync and a PickupSync run, the heart does not end the run online | pss true pks true ends_run_on_failure false; me 1 mate 1460212750
+PROBE PASS upgrade-host: host: the client's Deep Pockets did not change the host's caps or card level | caps [9, 5] -> 9/5 level 0
+PROBE PASS upgrade-host: host: the client's coffee count at its new cap shows here | want 11 here { &"coffee": 11, &"cigarette": 4 }
+PROBE PASS upgrade-host: host: no stream rejected or failed to read a packet (7 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0 }
+PROBE INFO upgrade-host: pss stats { "states_sent": 38, "states_sent_reliable": 0, "packets_sent": 38, "send_failed": 0, "states_received": 38, "states_forwarded": 0, "stale": 0, "unknown_origin": 0, "rejected": 0, "failures_sent": 0, "failures_recorded": 0, "failures_duplicate": 0, "failures_from_state": 0, "sent_bytes": 1102, "received_bytes": 1102, "teammates": 1 }
+PROBE INFO upgrade-host: pks stats { "spawned": 0, "spawns_sent": 0, "offers": 0, "takes_local": 0, "takes_remote": 0, "declines_full": 0, "declines_stale": 0, "declines_ended": 0, "offer_timeouts": 0, "late_answers": 0, "expiries": 0, "evictions": 0, "removes_sent": 0, "catch_ups_sent": 1, "catch_up_pickups": 0, "carry_received": 1, "spawns_received": 0, "copies_shown": 0, "duplicates": 0, "removes_received": 0, "removes_unknown": 0, "gives": 0, "gives_taken": 0, "gives_full": 0, "gives_stale": 0, "gives_ended": 0, "copy_expiries": 0, "carry_sent": 0, "stale": 0, "rejected": 0, "max_ammo_fills": 0, "late_answers_accepted": 0, "gives_repeated": 0, "max_ammo_fills_skipped": 0, "pickups_now": 0, "queued": 0, "sent_bytes": 0, "received_bytes": 10 }

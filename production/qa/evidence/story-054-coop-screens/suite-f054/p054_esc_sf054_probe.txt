@@ -1,0 +1,95 @@
+== scenario esc: PASS 75 FAIL 0
+PROBE DONE esc-client checks=44 fails=0
+PROBE INFO esc-client: display X11
+PROBE INFO esc-client: canvas (1280.0, 720.0) window (1280, 720)
+PROBE PASS esc-client: client: the host is up | 
+PROBE PASS esc-client: client: joins | 
+PROBE PASS esc-client: client: accepted | slot 2
+PROBE PASS esc-client: client: the game is ready | scene Game:<Node3D#157521282911>
+PROBE PASS esc-client: client: a CoopMenu exists, closed, on layer 26 | CoopMenu:<CanvasLayer#188760461465>
+PROBE PASS esc-client: client: (precondition) the mouse is captured in the game | CAPTURED
+PROBE PASS esc-client: client: (precondition) the crate is the Interactor's target | target AmmoCrate:<StaticBody3D#193676186082>
+PROBE PASS esc-client: client: Esc opens the menu: not paused, time scale 1, held, input_locked untouched, texts from data, Resume focused | 1 frames; paused false; time_scale 1.00; held true locked false; lines ["MENU", "The game keeps running.", "You cannot rejoin this run.", "Resume", "Leave run"]; focus ResumeButton
+PROBE PASS esc-client: client: the menu frees the mouse | VISIBLE
+PROBE PASS esc-client: client: W held 1 s with the menu open does not move the player | 0.0000 m
+PROBE PASS esc-client: client: fire with the menu open shoots nothing | shots 0; magazine 12 -> 12; fire still pressed after the event: false; mouse VISIBLE
+PROBE PASS esc-client: client: key 2 with the menu open does not switch the gun | pistol -> pistol; carried [&"pistol", &"smg"]
+PROBE PASS esc-client: client: Shift with the menu open starts no ability | started 0 active false
+PROBE PASS esc-client: client: a dose held with the menu open consumes nothing | coffee 7 -> 7 over 3.5 s; consuming seen false
+PROBE PASS esc-client: client: F held at the crate with the menu open buys nothing | events []; wallet 1500 -> 1500; max hold 0.00; target <null>
+PROBE PASS esc-client: client: the reload key with the menu open starts no reload | reloading false
+PROBE PASS esc-client: client: with the menu open its streams keep sending and the world moves | states_sent 32 -> 149; packets 98 -> 449; enemy puppet path 4.72 m; paused false; time_scale 1.00
+PROBE PASS esc-client: client: Resume closes the menu and lets go of the player | open false held false blocked false
+PROBE PASS esc-client: client: after Resume the mouse is captured | CAPTURED
+PROBE PASS esc-client: client: after Resume W moves the player | 3.332 m in 0.5 s
+PROBE PASS esc-client: client: Esc opens, a held (echo) Esc does not toggle, Esc closes | open true / true / false; mouse CAPTURED
+PROBE INFO esc-client: reload across the menu (risk 5): left 1.367 s before the menu, 0.067 s after 1.0 s open (reload time 1.50 s); ran while open
+PROBE PASS esc-client: client: a reload interrupted by the menu finishes after it closes | 0.000 s after the close; magazine 12/12
+PROBE PASS esc-client: client: the menu opens while down; DOWN still shows | open true life 1 lines ["DOWN", "0:29"] mouse VISIBLE
+PROBE INFO esc-client: mouse while the menu was open across the revive and stand-up (risk 2): 37 frames recorded, 1 not VISIBLE, longest run 1
+PROBE PASS esc-client: client: revived with the menu open: after the stand-up still held, mouse free (any capture undone <= 2 frames) | row [1288453521, 0, 4, 1, 1797231756.67863]; stood true; open true held true blocked true; moved 0.0000 m; mouse VISIBLE; not-visible frames 1 (longest 1)
+PROBE PASS esc-client: client: closing the menu after the stand-up frees the player and captures the mouse | moved 3.244 m; mouse CAPTURED
+PROBE PASS esc-client: client: F held 3.5 s at the downed host with the menu open starts no revive | target before true; events []; host life 1
+PROBE PASS esc-client: client: after closing the menu its hold revives the host | hold { "target": true, "mid": 0.39730977777778, "mid_el": 1.51093506813049, "completed": false, "how": "finish", "t_start": 1797231772.15777, "t_press": 1797231772.15696, "t_end": 1797231775.14744, "events": ["started 1 0.001"] }
+PROBE PASS esc-client: client: the menu opens while OUT and the spectating goes on | row [1288453521, 2, 3, 0, 1797231811.93493] open true spectating true watched 1 mouse VISIBLE
+PROBE INFO esc-client: mouse after closing the menu while OUT: VISIBLE (input_locked true)
+PROBE PASS esc-client: client: returns at the next wave | row [1288453521, 0, 5, 0, 1797231814.72882]
+PROBE PASS esc-client: client: (precondition) its menu is open before the cards | 
+PROBE PASS esc-client: client: a card round opening closes the menu (<= 1 frame) | round seen true; closed at frame 737, round at [[false, 737, 1797231832.17165]] (0 frames); mouse VISIBLE
+PROBE PASS esc-client: client: Esc while the cards are up opens no menu and the cards stay | menu false cards true
+PROBE INFO esc-client: mouse with the cards up: VISIBLE
+PROBE PASS esc-client: client: after the cards close the mouse is captured again | cards closed true; mouse CAPTURED
+PROBE PASS esc-client: client: (precondition) menu open while down before the run ends | open true
+PROBE PASS esc-client: client: the menu is closed when the run ends and the results show | ended rows [open, mouse, t] [[false, 0, 1797231854.91547]]; results true; mouse now VISIBLE
+PROBE PASS esc-client: client: a new game scene after the Restart | 
+PROBE PASS esc-client: client: the game is ready | scene Game:<Node3D#666659460260>
+PROBE PASS esc-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO esc-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 0 }
+PROBE PASS esc-client: client: Leave run shows "Leaving..." and disables both buttons | 'Leaving...' disabled true / true
+PROBE PASS esc-client: client: Leave run ends its session and loads the menu | 0.182 s; ended [["", 1797231867.40444]]; menu true
+PROBE PASS esc-client: client: joins the second session | 
+PROBE PASS esc-client: client: a new game scene after the Restart | 
+PROBE PASS esc-client: client: the game is ready | scene Game:<Node3D#787186977621>
+PROBE PASS esc-client: client: the host's Leave run sends it to the menu with "The host left the game." | 0.179 s; ended [["The host left the game.", 1797231871.26038]]; menu true; label 'The host left the game.'
+PROBE DONE esc-host checks=31 fails=0
+PROBE INFO esc-host: display X11
+PROBE INFO esc-host: canvas (1280.0, 720.0) window (640, 360)
+PROBE PASS esc-host: host opens a session | 
+PROBE PASS esc-host: 2 players join | 
+PROBE PASS esc-host: the host starts the run | 
+PROBE PASS esc-host: host: the game is ready | scene Game:<Node3D#162554447710>
+PROBE INFO esc-host: host: over the client's menu window 7.66 frames/s and 58.43 physics ticks/s (wall 14.223 s, game time 13.870 s)
+PROBE INFO esc-host: host: time_survived against wall time (the round-1 measure, now INFO): +13.870 s in 14.223 s wall (-0.353 s)
+PROBE PASS esc-host: host: its run time goes on while the client's menu is open | time_survived +13.870 s; physics 831 ticks / 60 = 13.850 s; window 14.223 s wall; paused seen false; time_scale 1.00-1.00
+PROBE PASS esc-host: host: its enemy keeps moving while the client's menu is open | path 3.67 m
+PROBE PASS esc-host: host: the client's magazine after its reload reaches the host <= 1 s | client 12 host 12
+PROBE PASS esc-host: host: its 3 s hold revives the client (client menu open) | 3.033 s after the hold started; row [1288453521, 0, 4, 1, 1797231756.50666]; hold { "target": true, "mid": 0.4755129382716, "mid_el": 1.5590660572052, "completed": false, "how": "finish", "t_start": 1797231753.4738, "t_press": 1797231753.47286, "t_end": 1797231756.67658, "events": ["started 1288453521 0.001"] }
+PROBE PASS esc-host: host: "Player 1 revived Player 2" on the host's screen (client menu open) | lines ["Player 1 revived Player 2"]
+PROBE PASS esc-host: host: 0.5 s after the revive the revive prompt is gone (client menu open) | target 0; lines []
+PROBE PASS esc-host: host: no revive from the client's menu: reviver 0 throughout, bleed runs | reviver max 0; bleed 28.92 -> 25.30
+PROBE PASS esc-host: host: revived by the client after its menu closed | row [1, 0, 4, 1288453521, 1797231775.13661]
+PROBE PASS esc-host: host: (precondition) its menu is open before the cards | 
+PROBE PASS esc-host: host: a card round opening closes the menu (<= 1 frame) | round seen true; closed at frame 1139, round at [[false, 1139, 1797231832.08452]] (0 frames); mouse VISIBLE
+PROBE PASS esc-host: host: Esc while the cards are up opens no menu and the cards stay | menu false cards true
+PROBE INFO esc-host: mouse with the cards up: VISIBLE
+PROBE PASS esc-host: host: after the cards close the mouse is captured again (engine-check risk 1) | cards closed true; mouse CAPTURED
+PROBE INFO esc-host: host: the next wave after both picks started: true
+PROBE PASS esc-host: host: Restart | 
+PROBE PASS esc-host: host: a new game scene after the Restart | 
+PROBE PASS esc-host: host: the game is ready | scene Game:<Node3D#715162391993>
+PROBE PASS esc-host: host: the client's Leave: player_left <= 3.0 s, "Player 2 left" shows, its item is gone, the run goes on | 0.002 s; lines ["Player 2 left"]; items 0; ended false
+PROBE PASS esc-host: host: the message stack is oldest first in every frame | violations []
+PROBE PASS esc-host: host: no message line is also in CoopOverlay's lines | []
+PROBE PASS esc-host: host: no message line covers the crosshair, ExitCount, revive prompt or banner (every frame) | 0 hits []
+PROBE PASS esc-host: host: hosts again | 
+PROBE PASS esc-host: host: the client joins the second session | 
+PROBE PASS esc-host: host: starts the second run | 
+PROBE PASS esc-host: host: a new game scene after the Restart | 
+PROBE PASS esc-host: host: the game is ready | scene Game:<Node3D#838508484105>
+PROBE PASS esc-host: host: its menu shows the host note | open true lines ["MENU", "The game keeps running.", "Leaving ends the run for everyone.", "Resume", "Leave run"]
+PROBE PASS esc-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO esc-host: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 1, "stats_received": 0, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 0, "received_bytes": 0 }
+PROBE PASS esc-host: host: Leave run as the host ends its session and loads the menu | ended [["", 1797231871.32372]]; menu true
+== errors.txt:
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN

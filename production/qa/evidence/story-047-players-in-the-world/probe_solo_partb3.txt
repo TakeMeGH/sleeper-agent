@@ -1,0 +1,24 @@
+== scenario solo run partb3: PASS=20 FAIL=0 script-errors=0
+
+PROBE DONE solo checks=20 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game scene and its level are ready | 
+PROBE PASS solo: the game scene has Players (PlayerRoster) | 
+PROBE PASS solo: solo: no Players children | children 0
+PROBE PASS solo: solo: nothing sent or received, the stream is off | sent 0 received 0
+PROBE PASS solo: solo: the local player is the scene's Player, wired as today | 
+PROBE PASS solo: solo: the player is at slot 1's start = player_start (canteen) | at (0.00, 0.00, -8.16)
+PROBE PASS solo: canteen start 1: its own marker, on the floor, clear of walls and props | at (0.00, 0.00, -8.16), floor -0.000 m below, touching []
+PROBE PASS solo: canteen start 2: its own marker, on the floor, clear of walls and props | at (-1.50, 0.00, -8.16), floor -0.000 m below, touching []
+PROBE PASS solo: canteen start 3: its own marker, on the floor, clear of walls and props | at (1.50, 0.00, -8.16), floor -0.000 m below, touching []
+PROBE PASS solo: canteen start 4: its own marker, on the floor, clear of walls and props | at (-3.00, 0.00, -8.16), floor -0.000 m below, touching []
+PROBE PASS solo: canteen: the 4 starts are at least 1.0 m apart | closest pair 1.50 m
+PROBE PASS solo: solo: travel to the plaza | level plaza
+PROBE PASS solo: solo: after travel the player is at the plaza's slot 1 start | at (0.04, 0.00, 14.42)
+PROBE PASS solo: plaza start 1: its own marker, on the floor, clear of walls and props | at (0.04, 0.00, 14.42), floor -0.000 m below, touching []
+PROBE PASS solo: plaza start 2: its own marker, on the floor, clear of walls and props | at (1.54, 0.00, 14.42), floor -0.000 m below, touching []
+PROBE PASS solo: plaza start 3: its own marker, on the floor, clear of walls and props | at (-1.46, 0.00, 14.42), floor 0.000 m below, touching []
+PROBE PASS solo: plaza start 4: its own marker, on the floor, clear of walls and props | at (3.04, 0.00, 14.42), floor -0.000 m below, touching []
+PROBE PASS solo: plaza: the 4 starts are at least 1.0 m apart | closest pair 1.50 m
+PROBE PASS solo: solo after travel: still no teammates, nothing sent | 
+== errors.txt:

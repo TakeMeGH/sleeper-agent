@@ -1,0 +1,35 @@
+== scenario lag run s053final: PASS=27 FAIL=0 script-errors=0
+PROBE DONE lag-client checks=12 fails=0
+PROBE PASS lag-client: client: the host is up | 
+PROBE PASS lag-client: client: joins | 
+PROBE PASS lag-client: client: the game is ready | 
+PROBE PASS lag-client: client: a ShotSync predicts this machine's shots | 
+PROBE PASS lag-client: client: told where to stand | 
+PROBE PASS lag-client: client: the setup is written | 
+PROBE PASS lag-client: client: the first enemy's puppet is here | 
+PROBE PASS lag-client: client: each host result reached gun_feel, points and sounds as shot_hit once | 15 shot_hit, 15 results
+PROBE PASS lag-client: client: every shot landed once, from the host | 15 landed, 15 sent
+PROBE PASS lag-client: client: the kill arrived here, on the puppet, once (lag: kept alive) | 0 kills, 0 on the first enemy
+PROBE PASS lag-client: client: the local bullet handed over to the host's copy without a snap | 15 handovers, lateral max 0.000000 m, echo after ["0.217", "0.217", "0.217", "0.234", "0.217", "0.217", "0.217", "0.217", "0.217", "0.217", "0.217", "0.217", "0.217", "0.217", "0.217"] s
+PROBE INFO lag-client: hit point error (100 ms added): 14 hits, mean 0.0000 m, max 0.0000 m; pull to hit feedback [300.415008544922, 301.287994384766, 317.154998779297, 299.723999023438, 300.013000488281, 300.361999511719, 300.904998779297, 301.023010253906, 300.343994140625, 299.875, 300.635986328125, 300.558013916016, 299.950012207031, 300.071014404297] ms
+PROBE PASS lag-client: client: at 100 ms a still enemy is hit where the crosshair is (>= 12 hits) | 14 hits, mean 0.0000 m, max 0.0000 m
+PROBE INFO lag-client: client stats { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 0, "ends_sent": 0, "impacts_sent": 0, "results_sent": 0, "landed_sent": 0, "struck_sent": 0, "requests_sent": 15, "handovers": 15, "handover_lateral_max": 0.0, "handover_seconds_max": 0.233823, "results": 15, "landed": 15, "refused": 0, "timed_out": 0, "impacts_drawn": 0, "struck_applied": 0, "drawn_shots": 0, "ends": 15, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 0, "loadout_resends": 1, "pending": 0, "pending_grenades": 0, "received_bytes": 2355 }
+PROBE DONE lag-host checks=15 fails=0
+PROBE PASS lag-host: host opens a session | 
+PROBE PASS lag-host: a client joins | 
+PROBE PASS lag-host: the host starts the run | 
+PROBE PASS lag-host: host: the game is ready | 
+PROBE PASS lag-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE PASS lag-host: host: a clear 10 m line of fire on open floor | 
+PROBE PASS lag-host: host: the client stands at the start of the line | 
+PROBE PASS lag-host: host: the client has fired | 
+PROBE PASS lag-host: host: every hit of the client's bullets reached the client once (RESULT) | 15 host hits, 15 results, 15 matched
+PROBE PASS lag-host: host: each damageable hit was applied once on the host | 14 applied, 14 damageable
+PROBE PASS lag-host: host: the first enemy died once (lag: kept alive) | 0
+PROBE INFO lag-host: the target moved 0.0000 m on the host while it was shot (pushback zeroed)
+PROBE PASS lag-host: host: the host's own player got no hit, kill or points of the client's shots | 0 shot_hit, 0 shot_landed
+PROBE PASS lag-host: host: the client's impact point is the host's hit point | max 0.000000 m
+PROBE PASS lag-host: host: the host drew each of the client's impacts at its hit point | 15 drawn, max 0.000000 m
+PROBE PASS lag-host: host: shot stream to the client while it fired <= 6000 B/s | 417 B/s over 5.6 s
+PROBE INFO lag-host: host stats { "requests": 15, "accepted": 15, "refused_rate": 0, "refused_gun": 0, "refused_origin": 0, "refused_malformed": 0, "shots_sent": 15, "ends_sent": 15, "impacts_sent": 15, "results_sent": 15, "landed_sent": 15, "struck_sent": 0, "requests_sent": 0, "handovers": 0, "handover_lateral_max": 0, "handover_seconds_max": 0, "results": 0, "landed": 0, "refused": 0, "timed_out": 0, "impacts_drawn": 15, "struck_applied": 0, "drawn_shots": 0, "ends": 0, "rejected": 0, "stale": 0, "grenades_sent": 0, "blasts_sent": 0, "blast_results_sent": 0, "blast_hits_dropped": 0, "grenade_requests_sent": 0, "grenade_handovers": 0, "grenade_handover_max": 0, "drawn_grenades": 0, "blasts_drawn": 0, "blast_results": 0, "grenades_timed_out": 0, "teammate_shots_heard": 15, "loadout_resends": 0, "pending": 0, "pending_grenades": 0, "received_bytes": 939 }; scenario 6.2 s
+== errors.txt:

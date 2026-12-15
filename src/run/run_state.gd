@@ -10,6 +10,14 @@ signal door_opened(level_id: StringName, door_id: StringName)
 signal slot_upgrade_raised(upgrade_id: StringName, level: int)
 ## Emitted once when the run ends, after the totals are final and the session best is updated.
 signal run_ended(reason: StringName)
+## Story 053 (online): player [param peer_id]'s life changed from [param previous] to [param state] (Life).
+signal player_life_changed(peer_id: int, state: int, previous: int)
+
+## Story 053 (D4, online): a player's life as the host decided it. Solo never sets one (everyone is PLAYING).
+enum Life { PLAYING, DOWN, OUT }
+
+## Story 053: the end reason of the shared online run end (every player down or out at once).
+const REASON_TEAM_DOWN: StringName = &"team_down"
 
 ## Wave number shown by the HUD (the spawner writes it).
 @export var wave: int = 1
@@ -38,6 +46,9 @@ var _wallet: PointsWallet
 var _ended: bool = false
 var _end_reason: StringName = &""
 var _was_new_best: bool = false
+## Story 053 (online): each player's Life by peer id (absent = PLAYING), and the shared end's rows.
+var _lives: Dictionary[int, int] = {}
+var _team_results: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -65,6 +76,43 @@ func end_run(reason: StringName) -> void:
 	if _was_new_best:
 		_session_best = result
 	run_ended.emit(reason)
+
+
+## Story 053 (online; LifeSync calls it): ends the run for the whole team with the host's numbers: [param seconds]
+## survived and [param wave_reached] replace this machine's, [param rows] are the team results (one Dictionary per
+## player, as RunEndScreen.set_team_results takes them). The reason is REASON_TEAM_DOWN; an online run never counts
+## for the session best (it stays a solo record). Then run_ended goes out as in solo, so the death flow plays. Ignored
+## when the run already ended.
+func end_shared_run(seconds: float, wave_reached: int, rows: Array[Dictionary]) -> void:
+	if _ended:
+		return
+	_ended = true
+	counting = false
+	time_survived = seconds
+	wave = wave_reached
+	_team_results = rows.duplicate(true)
+	_end_reason = REASON_TEAM_DOWN
+	_was_new_best = false
+	run_ended.emit(REASON_TEAM_DOWN)
+
+
+## Story 053: the team results of the shared run end (empty before it, and in solo).
+func get_team_results() -> Array[Dictionary]:
+	return _team_results.duplicate(true)
+
+
+## Story 053 (online; LifeSync sets it): player [param peer_id]'s Life. Emits player_life_changed on a change.
+func set_player_life(peer_id: int, state: int) -> void:
+	var previous: int = get_player_life(peer_id)
+	if state == previous:
+		return
+	_lives[peer_id] = state
+	player_life_changed.emit(peer_id, state, previous)
+
+
+## Story 053: player [param peer_id]'s Life (PLAYING for anyone never set, and always in solo).
+func get_player_life(peer_id: int) -> int:
+	return int(_lives.get(peer_id, Life.PLAYING))
 
 
 ## True once the run has ended.
@@ -137,7 +185,7 @@ func get_time_survived() -> float:
 	return time_survived
 
 
-## How the run ended (&"passed_out" / &"heart_attack"), or &"" while it runs.
+## How the run ended (&"passed_out" / &"heart_attack"; online REASON_TEAM_DOWN), or &"" while it runs.
 func get_end_reason() -> StringName:
 	return _end_reason
 

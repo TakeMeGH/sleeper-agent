@@ -1,0 +1,2 @@
+exit points-host 0
+exit points-client 0

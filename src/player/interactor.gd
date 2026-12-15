@@ -3,9 +3,17 @@ extends Node
 ## The shared interaction (story 026; the weapon box 027 and the doors 029 reuse it): every physics frame it casts
 ## a ray from the camera and remembers the BuyStation in reach; every rendered frame, while the interact action is
 ## held, it fills a hold; a full hold buys, letting go early cancels. A press on a station that cannot be bought is
-## refused at once. Interact is ignored while diving or when input is locked. The hold counts real seconds
-## (frame delta divided by Engine.time_scale), so hitstop and slow motion do not stretch it and the frame rate
+## refused at once. Interact is ignored while diving or while the player's input is blocked
+## (PlayerController.is_input_blocked: locked, or held by the online Esc menu, story 054). The hold counts real
+## seconds (frame delta divided by Engine.time_scale), so hitstop and slow motion do not stretch it and the frame rate
 ## does not either. The BuyPrompt reads get_target / get_refusal / get_hold_progress and the signals.
+## Story 052, online: a full hold on a station that is_host_checked asks the host (EconomySync.request_buy) instead of
+## buying here. Until the answer the ring stays full and a new press is ignored; a GRANT ends as a buy here (the station
+## applied it: points taken, goods given), a refusal (or no answer in time) as a refused press, and the host's reason
+## stays on the prompt until the player looks away or presses again. Solo (no EconomySync) is unchanged.
+## Story 053, online: while Revive suppresses it (a downed teammate in reach, or a revive held or waiting), it has no
+## target (no prompt) and buys nothing; an F still held when the suppression ends is not a new press. Solo never
+## suppresses it.
 
 ## Emitted when the station in reach changes (null = none, also when the station was freed).
 signal target_changed(station: BuyStation)
@@ -36,6 +44,14 @@ var _armed_price: int = 0
 var _was_held: bool = false
 var _context_override: BuyContext
 var _query: PhysicsRayQueryParameters3D
+## Story 052, online: the station whose buy waits for the host (null none).
+var _waiting_station: BuyStation
+var _waiting: bool = false
+## Story 052, online: the host's last refusal, shown for that station until the player looks away or presses again.
+var _answer_refusal: BuyStation.Refusal = BuyStation.Refusal.NONE
+var _answer_station: BuyStation
+## Story 053: see set_suppressed().
+var _suppressed: bool = false
 
 
 func _physics_process(_delta: float) -> void:
@@ -70,20 +86,26 @@ func update(real_delta: float, held: bool, rescan: bool = true) -> void:
 		target_changed.emit(_target)
 	_refusal = BuyStation.Refusal.NONE
 	var context: BuyContext = null
+	var pressed: bool = held and not blocked
+	if _answer_refusal != BuyStation.Refusal.NONE and (_answer_station != _target or (pressed and not _was_held)):
+		_answer_refusal = BuyStation.Refusal.NONE
+		_answer_station = null
 	if _target != null:
 		context = make_context()
 		_refusal = _target.can_buy(context)
+		if _refusal == BuyStation.Refusal.NONE and _answer_refusal != BuyStation.Refusal.NONE:
+			_refusal = _answer_refusal
 		if _armed and (_refusal != BuyStation.Refusal.NONE or _target.get_price() != _armed_price):
 			_cancel()
-	var pressed: bool = held and not blocked
 	if not pressed:
 		if _armed:
 			_cancel()
-		_was_held = false
+		# Story 053: an F held through a suppression (a revive) does not start a buy when it ends.
+		_was_held = held and _suppressed
 		return
 	var just_pressed: bool = not _was_held
 	_was_held = true
-	if _target == null:
+	if _target == null or _waiting:
 		return
 	if just_pressed:
 		if _refusal != BuyStation.Refusal.NONE:
@@ -100,6 +122,13 @@ func update(real_delta: float, held: bool, rescan: bool = true) -> void:
 		var done: BuyStation = _target
 		_armed = false
 		_progress = 0.0
+		var economy: EconomySync = done.get_economy() if done.is_host_checked() else null
+		if economy != null:
+			# Story 052: the host decides; the answer may come at once (the host's own player).
+			_waiting = true
+			_waiting_station = done
+			economy.request_buy(done, done.get_price(), context, _on_host_answer.bind(done))
+			return
 		if done.buy(context):
 			_play_dip(done)
 			bought.emit(done)
@@ -117,9 +146,45 @@ func get_refusal() -> BuyStation.Refusal:
 	return _refusal
 
 
-## 0-1 fill of the hold in progress (0 when none).
+## 0-1 fill of the hold in progress (0 when none; full while the station in reach waits for the host's answer).
 func get_hold_progress() -> float:
+	if _waiting and _target != null and _target == _waiting_station:
+		return 1.0
 	return clampf(_progress, 0.0, 1.0) if _armed else 0.0
+
+
+## Story 052, online: true while a buy of this player waits for the host's answer.
+func is_waiting_for_host() -> bool:
+	return _waiting
+
+
+## Story 052, online: the host answered the buy of [param station] (EconomySync calls it once per request). A grant has
+## already been applied by the station (points taken, goods given).
+func _on_host_answer(_request_id: int, granted: bool, reason: BuyStation.Refusal, station: BuyStation) -> void:
+	_waiting = false
+	_waiting_station = null
+	if not is_instance_valid(station):
+		return
+	if granted:
+		_play_dip(station)
+		bought.emit(station)
+		return
+	_answer_refusal = reason if reason != BuyStation.Refusal.NONE else BuyStation.Refusal.UNAVAILABLE
+	_answer_station = station
+	if station == _target:
+		_refusal = _answer_refusal
+	refused.emit(station, _answer_refusal)
+
+
+## Story 053 (D4, online): while [param value] is true there is no target (no prompt), a hold in progress is
+## cancelled, and nothing is bought; Revive sets it while a downed teammate is in reach or a revive is held.
+func set_suppressed(value: bool) -> void:
+	_suppressed = value
+
+
+## Story 053: true while set_suppressed(true) is in force.
+func is_suppressed() -> bool:
+	return _suppressed
 
 
 ## True while a hold is running.
@@ -153,9 +218,11 @@ func make_context() -> BuyContext:
 
 
 func _is_blocked() -> bool:
+	if _suppressed:
+		return true
 	if body == null:
 		return false
-	if body.input_locked:
+	if body.is_input_blocked():
 		return true
 	return body.dive_state != null and body.dive_state.is_diving()
 

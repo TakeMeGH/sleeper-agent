@@ -1,0 +1,9 @@
+p008_waves exit 0
+p008_melee exit 0
+p040 exit 1
+p042 exit 0
+p043 exit 0
+p008_waves diff lines 0
+p008_melee diff lines 0
+p021 diff lines 4
+SOLO_DONE

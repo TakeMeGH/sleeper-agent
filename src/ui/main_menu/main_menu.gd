@@ -1,0 +1,129 @@
+class_name MainMenu
+extends Control
+## The main scene (stories 045 and 046): Solo; with Steam running, "Host on Steam" (a friends-only lobby that friends
+## join by invite or "Join game"); always the LAN / direct block for development (Host, an address and a port, Join);
+## Quit. Without Steam the Steam block is hidden and a line says why. After a host or join the lobby screen
+## (src/ui/lobby/lobby_screen.tscn, the same for Steam and LAN) takes the main page's place. Messages (a failure, the
+## host left, the connection was lost) show on the line under the panel.
+##
+## The layout is in main_menu.tscn; this script finds the nodes by their unique names and fills in values. It never
+## touches a network peer: it asks the Session autoload and listens to its signals.
+
+@onready var _main_page: Control = %MainPage
+@onready var _solo_button: Button = %SoloButton
+@onready var _steam_section: Control = %SteamSection
+@onready var _steam_host_button: Button = %SteamHostButton
+@onready var _steam_off_label: Label = %SteamOffLabel
+@onready var _lan_label: Label = %LanLabel
+@onready var _host_button: Button = %HostButton
+@onready var _address_field: LineEdit = %AddressField
+@onready var _port_field: SpinBox = %PortField
+@onready var _join_button: Button = %JoinButton
+@onready var _quit_button: Button = %QuitButton
+@onready var _lobby: LobbyScreen = %LobbyScreen
+@onready var _message_label: Label = %MessageLabel
+
+
+func _ready() -> void:
+	# Coming back from a run, the mouse is still captured.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var data: SessionData = Session.data
+	_address_field.text = data.default_address
+	_port_field.value = data.port
+	_lan_label.text = data.text_transport_lan
+	_steam_off_label.text = data.text_menu_steam_off
+	var steam: bool = Session.has_steam()
+	_steam_section.visible = steam
+	_steam_off_label.visible = not steam
+	_solo_button.pressed.connect(_on_solo_pressed)
+	_steam_host_button.pressed.connect(_on_steam_host_pressed)
+	_host_button.pressed.connect(_on_host_pressed)
+	_join_button.pressed.connect(_on_join_pressed)
+	_quit_button.pressed.connect(_on_quit_pressed)
+	_address_field.text_submitted.connect(_on_address_submitted)
+	_lobby.message_requested.connect(_on_lobby_message)
+	Session.session_opening.connect(_on_session_opening)
+	Session.session_opened.connect(_on_session_opened)
+	Session.session_ended.connect(_on_session_ended)
+	_message_label.text = Session.take_pending_message()
+	_show_lobby(Session.is_online() or Session.is_opening())
+
+
+func _on_solo_pressed() -> void:
+	Session.start_run()
+
+
+func _on_steam_host_pressed() -> void:
+	var err: Error = Session.host_steam()
+	if err == ERR_ALREADY_IN_USE:
+		return
+	if err == ERR_UNAVAILABLE:
+		_message_label.text = Session.get_last_error()
+	elif err != OK:
+		_message_label.text = Session.data.text_host_failed.format({"reason": Session.get_last_error()})
+
+
+func _on_host_pressed() -> void:
+	var port: int = int(_port_field.value)
+	_lobby.lan_port = port
+	var err: Error = Session.host_lan(port)
+	if err == ERR_ALREADY_IN_USE:
+		return
+	if err != OK:
+		_message_label.text = Session.data.text_host_failed.format({"reason": Session.get_last_error()})
+		return
+	_message_label.text = ""
+
+
+func _on_join_pressed() -> void:
+	var address: String = _address_field.text.strip_edges()
+	if address.is_empty():
+		_message_label.text = Session.data.text_join_no_address
+		return
+	var port: int = int(_port_field.value)
+	var err: Error = Session.join_lan(address, port)
+	if err == ERR_ALREADY_IN_USE:
+		return
+	if err != OK:
+		_message_label.text = Session.data.text_join_failed.format({"reason": Session.get_last_error()})
+		return
+	_message_label.text = Session.data.text_connecting.format({"address": address, "port": port})
+	_show_lobby(true)
+
+
+func _on_address_submitted(_text: String) -> void:
+	_on_join_pressed()
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
+
+
+func _on_session_opening(message: String) -> void:
+	_message_label.text = message
+	_show_lobby(true)
+
+
+func _on_session_opened() -> void:
+	_message_label.text = ""
+	_show_lobby(true)
+
+
+func _on_session_ended(reason: String) -> void:
+	_message_label.text = reason
+	_show_lobby(false)
+
+
+func _on_lobby_message(text: String) -> void:
+	_message_label.text = text
+
+
+## Switches between the main page and the lobby screen and puts the keyboard / gamepad focus on the first button.
+func _show_lobby(lobby: bool) -> void:
+	_main_page.visible = not lobby
+	_lobby.visible = lobby
+	if lobby:
+		_lobby.reset_buttons()
+		_lobby.focus_first()
+	else:
+		_solo_button.grab_focus()

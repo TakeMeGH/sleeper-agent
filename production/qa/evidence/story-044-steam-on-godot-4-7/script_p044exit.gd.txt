@@ -1,0 +1,26 @@
+extends SceneTree
+## Story 044: is the GodotSteam singleton still callable when a root child (as an autoload is) is freed at quit?
+
+class ExitNode:
+	extends Node
+	var steam: Object = null
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			print("PROBE predelete at quit: is_instance_valid(steam) = ", is_instance_valid(steam),
+					", has_singleton = ", Engine.has_singleton("Steam"),
+					", version = ", steam.call(&"get_godotsteam_version") if is_instance_valid(steam) else "n/a")
+
+var _frames: int = 0
+
+func _initialize() -> void:
+	var n := ExitNode.new()
+	n.name = "ExitProbe"
+	n.steam = Engine.get_singleton("Steam")
+	root.add_child(n)
+	print("PROBE autoload SteamService present = ", root.has_node(^"SteamService"))
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames == 5:
+		quit()
+	return false

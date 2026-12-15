@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/player/remote_player.gd" id="1_rp"]
+[ext_resource type="Resource" path="res://assets/data/net/player_sync.tres" id="2_sync"]
+[ext_resource type="Script" path="res://src/player/player_body.gd" id="3_body"]
+[ext_resource type="Resource" path="res://assets/data/net/player_body.tres" id="4_bodydata"]
+[ext_resource type="Resource" path="res://assets/data/audio/audio_config.tres" id="5_audio"]
+[ext_resource type="Script" path="res://src/player/player_name_tag.gd" id="6_tag"]
+
+[node name="RemotePlayer" type="Node3D" node_paths=PackedStringArray("body", "name_label")]
+script = ExtResource("1_rp")
+data = ExtResource("2_sync")
+body = NodePath("Body")
+name_label = NodePath("NameLabel")
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("3_body")
+data = ExtResource("4_bodydata")
+audio_config = ExtResource("5_audio")
+
+[node name="NameLabel" type="Label3D" parent="." node_paths=PackedStringArray("body")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+billboard = 1
+no_depth_test = true
+double_sided = true
+text = "Player"
+font_size = 48
+outline_size = 14
+script = ExtResource("6_tag")
+data = ExtResource("4_bodydata")
+body = NodePath("../Body")

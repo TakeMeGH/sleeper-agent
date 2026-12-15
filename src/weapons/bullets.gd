@@ -15,6 +15,24 @@ extends Node3D
 ##
 ## Every bullet is drawn as a short bright streak by one MultiMeshInstance3D on the world render layer. A node in the
 ## game scene, found by group (no autoload); a scene without one gets one from find_or_create.
+##
+## Story 049 (online, ShotSync): ShotSync sets observed (and, on a client, predict_player_shots) and listens to the
+## signals below; it is the only thing that sets them. Solo never sets them: no signal is emitted, nothing is drawn-only,
+## and every line of the solo path above is taken as before. A DRAWN bullet is a streak only (a teammate's or an
+## enemy's bullet as the host runs it, or this machine's own predicted shot): it resolves nothing and ends where the
+## host says (end_drawn), or at the first thing its sweep hits when its shot has a mask.
+
+## Online only (observed): a shot was fired here, after its bullets were added. directions are the unit directions.
+signal fired(shot: Shot, origin: Vector3, directions: Array[Vector3], drawn_from: Vector3)
+## Online only (observed): one hit of a PLAYER bullet, after the gun's rules were applied (pierces: it goes on).
+signal player_hit(shot: Shot, pellet: int, position: Vector3, normal: Vector3, collider: Object, damageable: bool,
+		killed: bool, pierces: bool, direction: Vector3)
+## Online only (observed): an ENEMY bullet reached a teammate's body (teammate_test) and stopped there.
+signal teammate_hit(shot: Shot, teammate: Node3D, position: Vector3, direction: Vector3)
+## Online only (observed): one bullet ended (hit, range, cap, clear or end_drawn) after travelled metres.
+signal bullet_ended(shot: Shot, pellet: int, travelled: float)
+## Online only (observed): the last bullet of a shot ended.
+signal shot_ended(shot: Shot)
 
 ## Group the owner joins (see find_for).
 const GROUP: StringName = &"bullets"
@@ -27,8 +45,9 @@ const DEFAULT_LOOK_PATH: String = "res://assets/data/weapons/bullet_look.tres"
 const RANGE_EPSILON: float = 0.001
 
 ## How a hit resolves. PLAYER: the player's gun rules, reported through Shot.holder. ENEMY: the first thing hit stops
-## the bullet, and a collider in the "player" group gets take_hit(damage, direction, source_position).
-enum Rules { PLAYER, ENEMY }
+## the bullet, and a collider in the "player" group gets take_hit(damage, direction, source_position). DRAWN (story
+## 049): nothing is applied or reported; the bullet stops at the first thing its sweep hits (no sweep with mask 0).
+enum Rules { PLAYER, ENEMY, DRAWN }
 
 ## Streak look, live cap and enemy fallback (DEFAULT_LOOK_PATH when unset).
 @export var look: BulletLookData
@@ -36,6 +55,15 @@ enum Rules { PLAYER, ENEMY }
 @export var heart: HeartRate
 ## Optional: the level rotation; a level change (travel_started, level_loaded) clears every bullet.
 @export var level_rotation: LevelRotation
+
+## Story 049: set by ShotSync online; emits the signals above. False in solo.
+var observed: bool = false
+## Story 049: set by ShotSync on a client. A PLAYER shot fired here becomes DRAWN (this machine's prediction): the
+## host's copy is the one that hits, and ShotSync relays its hits and closes the shot.
+var predict_player_shots: bool = false
+## Story 049: set by ShotSync on the host. Called as teammate_test(from, to) for each sweep of an ENEMY bullet; returns
+## {} or {"node": Node3D, "position": Vector3} for the first teammate body (no collider) the segment reaches.
+var teammate_test: Callable
 
 
 ## One trigger pull, shared by its bullets. The shooter fills it at the pull and hands it to fire().
@@ -68,6 +96,10 @@ class Shot:
 	var holder: WeaponHolder
 	var shot_id: int = 0
 	var overdosed: bool = false
+	## Story 049 (ShotSync): the shot's key on the wire (0 until the host gives it one), and the peer id of the remote
+	## player who asked the host for it (0 = this machine's own shot, or an enemy's).
+	var net_key: int = 0
+	var net_peer: int = 0
 	## Bullets of this shot still in flight (kept by Bullets).
 	var live: int = 0
 
@@ -86,6 +118,9 @@ class Bullet:
 	var hits: int = 0
 	var skip: Array[RID] = []
 	var done: bool = false
+	## Story 049: this bullet's index in its shot's directions, and the travel where the host ended it (INF = unknown).
+	var pellet: int = 0
+	var stop_at: float = INF
 
 
 var _live: Array[Bullet] = []
@@ -140,9 +175,12 @@ static func find_or_create(from_node: Node) -> Bullets:
 ## seen on screen; origin for a shooter without a viewmodel): the drawn start blends onto the logical line over
 ## look.muzzle_join_distance metres of travel. At the live cap the oldest bullet is removed first.
 func fire(shot: Shot, origin: Vector3, directions: Array[Vector3], drawn_from: Vector3) -> void:
+	if predict_player_shots and shot.rules == Rules.PLAYER:
+		shot.rules = Rules.DRAWN
 	# Counted up front, so a removal by the cap while the pellets spawn cannot land the shot early.
 	shot.live += directions.size()
 	var start_scale: float = _scale_at(origin)
+	var pellet: int = 0
 	for direction: Vector3 in directions:
 		if _live_count >= look.live_cap:
 			_remove_oldest()
@@ -161,9 +199,35 @@ func fire(shot: Shot, origin: Vector3, directions: Array[Vector3], drawn_from: V
 		bullet.hits = 0
 		bullet.skip = shot.exclude.duplicate()
 		bullet.done = false
+		bullet.pellet = pellet
+		bullet.stop_at = INF
+		pellet += 1
 		_live.append(bullet)
 		_live_count += 1
 	_peak_live = maxi(_peak_live, _live_count)
+	if observed:
+		fired.emit(shot, origin, directions, drawn_from)
+
+
+## Story 049: the host ended bullet [param pellet] of DRAWN shot [param shot] after [param travelled] metres. It ends
+## now when it has flown that far already, else when it gets there. Ignored for a bullet already ended.
+func end_drawn(shot: Shot, pellet: int, travelled: float) -> void:
+	for bullet: Bullet in _live:
+		if bullet.done or bullet.shot != shot or bullet.pellet != pellet:
+			continue
+		bullet.stop_at = travelled
+		if bullet.travelled >= travelled - RANGE_EPSILON:
+			_end(bullet)
+		return
+
+
+## Story 049: [pellet, position, travelled] of every bullet of [param shot] still in flight (the handover's check).
+func get_flight(shot: Shot) -> Array[Array]:
+	var out: Array[Array] = []
+	for bullet: Bullet in _live:
+		if not bullet.done and bullet.shot == shot:
+			out.append([bullet.pellet, bullet.position, bullet.travelled])
+	return out
 
 
 ## Removes every bullet in flight without a hit, closing every open shot (run end, level change, restart).
@@ -229,7 +293,9 @@ func _process(_delta: float) -> void:
 func _step(bullet: Bullet, engine_delta: float, space: PhysicsDirectSpaceState3D) -> void:
 	var shot: Shot = bullet.shot
 	bullet.time_scale = _scale_at(bullet.position)
-	var remaining: float = shot.max_range - bullet.travelled
+	# stop_at is INF unless the host ended this DRAWN bullet (story 049), so this is shot.max_range in solo.
+	var limit: float = minf(shot.max_range, bullet.stop_at)
+	var remaining: float = limit - bullet.travelled
 	if remaining <= RANGE_EPSILON:
 		_end(bullet)
 		return
@@ -239,7 +305,17 @@ func _step(bullet: Bullet, engine_delta: float, space: PhysicsDirectSpaceState3D
 		return
 	var from: Vector3 = bullet.position
 	var to: Vector3 = from + bullet.direction * move
-	while true:
+	# Story 049, host: a teammate's body has no collider here; the sweep stops short of it, and it is hit if no world
+	# collider comes first. Nothing is built unless an enemy bullet runs on the host (solo: the bool stays false).
+	var mate_hit: bool = false
+	var mate_node: Node3D = null
+	if shot.rules == Rules.ENEMY and teammate_test.is_valid():
+		var mate: Dictionary = teammate_test.call(from, to)
+		if not mate.is_empty():
+			mate_hit = true
+			mate_node = mate["node"] as Node3D
+			to = mate["position"]
+	while shot.collision_mask != 0:
 		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, shot.collision_mask, bullet.skip)
 		# A body that moved onto the bullet's last point between ticks holds the sweep's start: hit it from inside too.
 		query.hit_from_inside = true
@@ -261,7 +337,11 @@ func _step(bullet: Bullet, engine_delta: float, space: PhysicsDirectSpaceState3D
 		from = at
 	bullet.travelled += from.distance_to(to)
 	bullet.position = to
-	if move >= remaining or bullet.travelled >= shot.max_range - RANGE_EPSILON:
+	if mate_hit:
+		teammate_hit.emit(shot, mate_node, to, bullet.direction)
+		_end(bullet)
+		return
+	if move >= remaining or bullet.travelled >= limit - RANGE_EPSILON:
 		_end(bullet)
 
 
@@ -269,6 +349,8 @@ func _step(bullet: Bullet, engine_delta: float, space: PhysicsDirectSpaceState3D
 func _resolve(bullet: Bullet, hit: Dictionary) -> bool:
 	var shot: Shot = bullet.shot
 	var collider: Object = hit["collider"]
+	if shot.rules == Rules.DRAWN:
+		return false
 	if shot.rules == Rules.ENEMY:
 		if collider is Node and (collider as Node).is_in_group(&"player") and collider.has_method("take_hit"):
 			collider.call("take_hit", shot.damage, bullet.direction, shot.source_position)
@@ -299,6 +381,9 @@ func _resolve(bullet: Bullet, hit: Dictionary) -> bool:
 				bullet.direction)
 	elif is_instance_valid(shot.gun):
 		shot.gun.shot_hit.emit(hit["position"], hit["normal"], collider, damageable, killed, bullet.direction)
+	if observed:
+		player_hit.emit(shot, bullet.pellet, hit["position"], hit["normal"], collider, damageable, killed, pierces,
+				bullet.direction)
 	if not pierces:
 		return false
 	# Every collision object of this enemy is excluded, so it counts once however many colliders the bullet crosses.
@@ -314,8 +399,13 @@ func _end(bullet: Bullet) -> void:
 	_live_count -= 1
 	var shot: Shot = bullet.shot
 	shot.live -= 1
-	if shot.live == 0 and is_instance_valid(shot.holder):
+	if observed:
+		bullet_ended.emit(shot, bullet.pellet, bullet.travelled)
+	# A DRAWN shot never lands here: online, the host's copy lands it (ShotSync).
+	if shot.live == 0 and shot.rules != Rules.DRAWN and is_instance_valid(shot.holder):
 		shot.holder.land_shot(shot.gun_data, shot.shot_id)
+	if shot.live == 0 and observed:
+		shot_ended.emit(shot)
 
 
 func _remove_oldest() -> void:

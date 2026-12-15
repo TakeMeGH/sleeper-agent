@@ -326,12 +326,20 @@ func _launch_grenade(camera: Camera3D) -> void:
 	if is_overdosed() and holder != null and holder.slots_data != null and holder.slots_data.overdose_feel != null:
 		tint = holder.slots_data.overdose_feel.color
 	grenade.setup(g, get_damage(), data.pushback, get_blast_radius_scale(), holder, data, shooter, tint)
+	# Story 049: online, a client's grenade is drawn only (its prediction; the host's copy is the one that explodes).
+	if holder != null and holder.predict_grenades:
+		grenade.drawn = true
 	var parent: Node = holder.get_grenade_parent() if holder != null else null
 	if parent == null:
 		parent = camera.get_tree().current_scene if camera.get_tree().current_scene != null else camera.get_tree().root
 	parent.add_child(grenade)
 	var direction: Vector3 = _shot_direction(camera.global_transform.basis)
-	grenade.launch(camera.global_transform * g.spawn_offset, direction * g.launch_speed, camera.global_position)
+	var from: Vector3 = camera.global_transform * g.spawn_offset
+	var velocity: Vector3 = direction * g.launch_speed
+	# Story 049: ShotSync hears of the launch before it leaves the muzzle (a blast at the muzzle is seen too).
+	if holder != null and holder.grenade_observer.is_valid():
+		holder.grenade_observer.call(grenade, from, velocity, camera.global_position)
+	grenade.launch(from, velocity, camera.global_position)
 	grenade_launched.emit(grenade)
 
 
@@ -346,8 +354,7 @@ func _fire_bullets(camera: Camera3D, exclude: Array[RID]) -> void:
 	shot.pushback = data.pushback
 	shot.pierce_count = pierce_count
 	shot.pierce_damage_multiplier = pierce_damage_multiplier
-	shot.collision_mask = 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER \
-			& ~LevelBase.LAYER_PLAYER_BARRIER
+	shot.collision_mask = bullet_mask()
 	shot.exclude = exclude.duplicate()
 	shot.speed = data.bullet_speed
 	shot.max_range = data.max_range
@@ -366,6 +373,13 @@ func _fire_bullets(camera: Camera3D, exclude: Array[RID]) -> void:
 	var origin: Vector3 = camera.global_position
 	var muzzle: Vector3 = holder.get_muzzle_point(data) if holder != null else origin
 	Bullets.find_or_create(self).fire(shot, origin, directions, muzzle)
+
+
+## The collision mask of a player bullet's sweep: everything but the interact and barrier layers (story 049: the host
+## sweeps a teammate's requested shot with the same mask).
+static func bullet_mask() -> int:
+	return 0xFFFFFFFF & ~BuyStation.LAYER_INTERACT & ~LevelBase.LAYER_PEOPLE_BARRIER & ~LevelBase.LAYER_PLAYER_BARRIER \
+			& ~LevelBase.LAYER_TEAMMATE_BODY
 
 
 func _handling_scale() -> float:

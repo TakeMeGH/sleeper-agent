@@ -1,0 +1,62 @@
+Story 054 engine check (godot-gdscript-specialist, report only), 2026-12-15.
+
+Story 054 engine and GDScript check, report only (nothing edited, no ENet or xvfb). I found no must-fix items. The risks below are things to test online, since nothing in 054 has run against real peers.
+
+## Must fix
+None found.
+
+## Risk
+1. **Host mouse after a card round opened with the menu open.** `src/ui/coop_menu/coop_menu.gd:267` closes the menu on `round_opened`. On the host, `open_round_offer` runs before the signal (`src/net/card_sync.gd:284`, then `:300`). `UpgradeOffer._open_cards` (`src/ui/upgrade_cards/upgrade_offer.gd:363`) has already saved `_previous_mouse_mode` as VISIBLE. After the pick the mouse stays visible, and the player needs one click to recapture it (`src/player/player_controller.gd:89`). A client is fine, because its signal fires first. Builder 3 reported this too. It is not a hang or a lock, so I am calling it a risk rather than a must-fix. A fix would be for CoopMenu to close before the cards open, or for UpgradeOffer to restore a captured mouse. Please confirm with the qa-tester.
+2. **Mouse flicker when DownState stands up during the menu.** `src/player/down_state.gd:126` sets the mouse CAPTURED for one frame. The menu's `_process` (`coop_menu.gd:208`) puts it back to VISIBLE on the next frame, and the menu hold keeps input blocked, so input stays correct. Expect one frame of the cursor being hidden.
+3. **Danger pulse speed under time_scale.** The `%Pulse` AnimationPlayer in `src/ui/hud/teammate_item.tscn` runs in idle mode, so hitstop and slow motion stretch it. This is cosmetic only. Using RealClock would fix it, or just accept it. Net messages already use real time correctly: the `ignore_time_scale` Hold timer and a RealClock-advanced AnimationPlayer in manual mode (`net_message_item.gd:213`, `:240`).
+4. **Signal connections without matching disconnects.**
+   - `src/ui/hud/teammate_panel.gd:62-64` and `:190-191` connect to Session, RunState and PlayerStateSync and never disconnect. `coop_menu.gd:92` and `:261` connect to RunState and CardSync and never disconnect. `net_messages.gd`'s `_exit_tree` disconnects the Session signals. `coop_menu.gd`'s `_exit_tree` disconnects only `session_ended`.
+   - Godot drops a connection automatically when the receiver is freed, so there is no double-fire on restart or scene change. It would matter only if a node were removed from the tree without being freed.
+   - The panel's Session signal callbacks are not removed when the Hud leaves the tree. Adding an `_exit_tree` to the panel would be tidier.
+   - `CoopMenu._exit_tree` also disconnects `session_ended`, and `_ready` is the only place that reconnects it. A node removed and re-added would lose that connection. The class doc already says the menu is not meant to be re-added.
+5. **Weapon holder freezes while the menu is open.** `player_controller.gd:74` stops the weapon holder's physics while the menu is held, as it already does for `input_locked`. A reload or cooldown in progress will stall for the time the menu is open. This is probably acceptable. Check that reload progress and weapon state sync to teammates behave.
+6. **Revive hold dropped by the menu.** `revive.gd:199` cancels an in-flight revive hold, and also a full hold waiting for the host, when the menu opens. This is the builder's documented choice. It means opening Esc can abort a revive another player is waiting on.
+7. **Menu can open while down or out.** `CoopMenu.can_open()` (`coop_menu.gd:112`) does not check life state. The mouse rules look correct (`_may_capture` honours `input_locked`). Test it with a downed player, a spectating player and a stand-up while the menu is open.
+8. **Solo tutorial and later stale probes.** `.scratch/probes/p053.gd:657` reads the revived line from `CoopOverlay.get_visible_lines()`, which now comes from NetMessages. Builder 2 flagged this.
+9. **Stack overlap in the lobby.** The NetMessages stack (x 16-456, y 16-124) in `main_menu.tscn` can overlap the corner of the centred menu panel. Check this in `lobby-joined.png`.
+10. **Leaked resources.** Builder 1 saw "3 resources still in use at exit" on headless `game.tscn` (audio WAVs) that the pre-054 copy did not show. I did not find the cause. Rerun to see whether it is real.
+11. **Hud in solo after an online session ends.** `Hud.get_bar_height_ratio()` flips to the solo ratio as soon as Session resets, while the Hud may live a few more frames. It is called only at `_ready` or place time, so it is harmless today.
+
+## Style
+- `teammate_item.gd:52`: `data.stale_modulate if stale and data != null else Color.WHITE` is correct, but a plain guard would read better.
+- `hud.gd`: `_is_online()` is a static function named with an underscore. It works, but a free helper or a shared autoload lookup would avoid duplicating the `/root/Session` lookup. The same lookup is repeated in `tutorial_host.gd`, `teammate_panel.gd`, `net_messages.gd` and `coop_menu.gd`.
+- `.tres` files for typed dictionaries and arrays (`net_messages.tres`, `teammate_panel.tres`) write `Array[int]` for `Array[HeartRate.Zone]`. That is valid, and zones 0 and 4 equal LOW and HIGH.
+
+## Checked and found correct
+- **4.7 API use.** I found nothing from the deprecated or breaking-changes lists. `Timer.ignore_time_scale`, `AnimationMixer.callback_mode_process` MANUAL, typed `Dictionary[K, V]` and `Label.text_overrun_behavior = 3` are all valid.
+- **Typed GDScript.** All new files and diffs are fully typed. `SessionService`, `PlayerStateSync.find_for` and `LifeSync.find_for` exist. The signal signatures match `round_opened(int, Array[int])`, `run_ended(StringName)` and `session_ended(String)`. `is_leaving`, `is_host`, `leave` and `has_ended` exist. `Session` has `text_connection_lost` and `data.game_scene`.
+- **Input order.** The menu is added after CardSync and LifeSync. `_input` runs in reverse tree order, so the menu sees Esc first. When the cards block input (`can_open` is false), the event passes on and `UpgradeOffer._input` (`upgrade_offer.gd:128`) swallows it. The menu marks Esc handled when it opens or closes, so `PlayerController._unhandled_input` never sees it. `is_input_blocked()` gates look, move, dive, interactor, revive and the weapon holder. The menu hold never writes `input_locked`, and the owners of `input_locked` stay in control of it.
+- **No pause and no time-scale change.** The menu sets neither. `can_open` refuses when the tree is paused. The menu and the messages are PROCESS_MODE_ALWAYS.
+- **Close-on-event paths.** Closing on `run_ended`, `session_ended` and a card round opening is correct. Close with `recapture=false` leaves the mouse to the results screen or the menu scene. `main_menu.gd:29` sets the mouse VISIBLE.
+- **Restart while open.** `_exit_tree` releases the hold. The new PlayerController captures the mouse in `_ready`.
+- **hud.tscn restructure.**
+  - There are no duplicate ext_resource ids, and the header carries no `load_steps` (4.7 form).
+  - Every existing unique_id is kept. The new `Rows` and `TeamPanel` nodes have none.
+  - `%TeamPanel` is unique. No other reference to `Bar/Boxes` exists in src, tests, tools or `.scratch`.
+  - The five bar-ratio readers now call `get_bar_height_ratio()`, and a grep finds no other reader.
+  - In solo the panel is hidden and idle, `Boxes` fills `Rows`, and the builder's rect comparison matched the pre-054 copy apart from a 0.334 px rounding on the unseen `Boxes` HBox itself.
+- **Scene files.** `teammate_item.tscn` (AnimationPlayer library with RESET and danger, valid sub_resource refs), `net_message_item.tscn`, `net_messages.tscn`, `coop_menu.tscn` and `main_menu.tscn` look right. The `main_menu.tscn` ext_resource id `4_messages` is unique, and `session.tres` and `player_body.tres` use unique ids with the hud_theme uid.
+- **Stacks.** Net message lines hide, then `queue_free` from inside `animation_finished`. Panel item removal uses `remove_child`, then `queue_free`, and iterates `keys()` copies. The `queue_free` and `remove_child` handling is safe.
+- **Messages.** Join and leave skipping works: the local player is skipped, and every player already in the list at `session_opened` is skipped once. LifeSync posts "is down" only for a `changed` state and not for this machine's own player. The revived post is correct and does not repeat when `changed` is false.
+- **Tutorial.** `_begin_scene` returns early online. In solo the meta set by LevelRotation (or the `game_scene` match) still starts it. Builder 4's probe showed it starting solo before and after.
+- **Name tag.** It takes only the font from the theme. The null case is safe.
+- **Overlay.** `_place_own_state` runs deferred and finds the Hud through `camera_mirrors`, which Hud joins at `hud.gd:107`. Nothing else uses the removed `%Message`, `show_message` or `message_*` fields. Matches in `cheat_data.gd`, `cheats.gd` and `main_menu.gd` are different fields (`cheat_data.gd:14-16`, `main_menu.gd:24`).
+
+## Files read
+- **Briefs and docs:** `brief054e.md`, all four `report054_*.md`, `deprecated-apis.md`, `breaking-changes.md` (4.7 section) and `modules/ui.md`.
+- **Full reads:** `coop_menu.gd`, `coop_menu.tscn`, `teammate_panel.gd`, `teammate_item.gd`, `teammate_item.tscn`, `teammate_panel.tscn`, `net_messages.gd`, `net_message_item.gd`, `net_message_item.tscn` (first 80 lines), `net_messages.tscn` (header), and the three data `.tres` files.
+- **Diffs against base054:** `player_controller.gd`, `interactor.gd`, `revive.gd`, `player_body_data.gd`, `player_name_tag.gd`, `player_body.tres`, `tutorial_host.gd`, `hud.gd`, `hud_data.gd`, `hud.tres`, `hud.tscn`, `hud_theme.tres`, the five bar-ratio readers, `life_sync.gd`, `life_sync_data.gd`, `life_sync.tres`, `coop_overlay.gd`, `coop_overlay.tscn`, `coop_overlay_data.gd`, `coop_overlay.tres`, `player_roster.gd`, `main_menu.tscn`, `session.tres`.
+- **Cross-checks:** the relevant parts of `card_sync.gd`, `upgrade_offer.gd`, `down_state.gd` and `session.gd`.
+
+## Not reached or only skimmed
+- The full `teammate_panel_data.gd`, `net_messages_data.gd` and `coop_menu_data.gd` (export lines only), and the `.uid` files.
+- `net_messages.tscn` body (layout, three placeholders) beyond its header.
+- The `hud.tscn` node bodies beyond the diff.
+- `player_roster.gd` outside the online block.
+- `session.gd` around `leave()` and `_end_session_later`.
+- Nothing was run (no headless import or parse check). I relied on the builders' reported runs.

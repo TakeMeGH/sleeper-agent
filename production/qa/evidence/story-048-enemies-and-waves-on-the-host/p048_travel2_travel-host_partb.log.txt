@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+PROBE PASS travel-host: host opens a session | port 24565
+SESSION player joined: Player 2 (slot 2, id 2071147732)
+PROBE PASS travel-host: a client joins | 
+SESSION run started with 2 player(s)
+PROBE PASS travel-host: the host starts the run | 
+ENEMYSYNC host: states at 20 Hz, drawn 150 ms behind
+PLAYERS teammate added: Player 2 (slot 2, id 2071147732)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+ENEMYSYNC client 2071147732 has loaded visit 0
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+PROBE PASS travel-host: host: the game and its level are ready | 
+PROBE PASS travel-host: host: the spawner made an EnemySync that sends | 
+WaveSpawner: wave 1 sized for 2 players: 9 enemies (solo 6)
+WAVE started 1
+EXIT open level=canteen
+ENEMYSYNC travel sent: level 1 visit 1
+WAVE hold: visit 1 waits for every client to load plaza
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=1 first_wave=4
+PROBE PASS travel-host: host: travelled to the plaza (visit 1) | level plaza
+PROBE PASS travel-host: host: the plaza's first wave is held while the client is still loading | client loaded visit 0
+ENEMYSYNC client 2071147732 has loaded visit 1
+WAVE hold released: every client loaded visit 1 after 2095 ms
+PROBE PASS travel-host: host: the hold is released once the client has loaded the plaza | released true after 2008 ms; client loaded visit 1
+WaveSpawner: wave 4 sized for 2 players: 11 enemies (solo 7)
+WAVE started 4
+PROBE PASS travel-host: host: the plaza's first wave (wave 4) spawned in full | 11 of 11, mix { &"boss": 1, &"melee": 6, &"ranged_pistol": 2, &"ranged_shotgun": 2 }
+PROBE PASS travel-host: host: its first plaza enemy spawned only after the client had loaded the plaza | client's loaded visit at the first spawn: 1; first spawn 4561 ms after the plaza loaded here
+ENEMYSYNC hit sent to teammate 2071147732: 19.50 damage from (2.63, 0.00, 13.26)
+PROBE PASS travel-host: host: the client finished its checks | 
+PROBE DONE travel-host checks=11 fails=0

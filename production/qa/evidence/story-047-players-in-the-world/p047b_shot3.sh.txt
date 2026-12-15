@@ -1,0 +1,12 @@
+#!/bin/bash
+# Story 047 part B screenshots: headless client + host in xvfb with --write-movie (one run at a time; ENet port).
+G=/tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64
+D=/tmp/claude-0/s/030045536102/scratchpad/p047b_shot3
+cd /home/user/sleeper-agent || exit 2
+rm -rf "$D"; mkdir -p "$D/frames"
+timeout 240 $G --headless --path . -s res://.scratch/probes/p047b_shot3.gd -- client dir=$D > "$D/client.log" 2>&1 &
+CP=$!
+timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 --write-movie "$D/frames/shot.png" --fixed-fps 30 --quit-after 9000 -s res://.scratch/probes/p047b_shot3.gd -- host dir=$D > "$D/host.log" 2>&1
+echo "host exit $?"
+wait $CP; echo "client exit $?"
+ls "$D/frames" | wc -l

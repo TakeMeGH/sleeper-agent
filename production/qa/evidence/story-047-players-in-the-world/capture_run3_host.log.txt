@@ -1,0 +1,120 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+Movie Maker mode enabled, recording movie in 1280×720 @ 30 FPS...
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+SESSION hosting on port 24565
+SHOT host opens: OK
+SESSION player joined: Player 2 (slot 2, id 106530571)
+SESSION run started with 2 player(s)
+PLAYERS teammate added: Player 2 (slot 2, id 106530571)
+PLAYERS 1 teammate(s); sending 32-byte snapshots at 30 Hz
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+SESSION loaded: Player 1
+SESSION loaded: Player 2
+SESSION all 2 player(s) loaded
+SHOT host stands at (-3.0, 0.000004, -0.799996), 3.50 m from the spot (-6.5, 0.000004, -0.799996)
+STATE pf=6 drawn=6 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=7.54
+STATE pf=7 drawn=7 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=8 drawn=8 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=9 drawn=9 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=10 drawn=10 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=11 drawn=11 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=12 drawn=12 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=13 drawn=13 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=14 drawn=14 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=15 drawn=15 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=16 drawn=16 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=17 drawn=17 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=18 drawn=18 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=19 drawn=19 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=20 drawn=20 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=21 drawn=21 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=22 drawn=22 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=23 drawn=23 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=24 drawn=24 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=25 drawn=25 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=26 drawn=26 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=27 drawn=27 walking=false speed=2.50 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.41666666666667, "flashes": 0, "locomotion": &"run" } los=clear alpha=1.00 occluded=false dist=3.99
+STATE pf=28 drawn=28 walking=true speed=4.99 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0, "reach": 0.0, "consume": 0.0, "footsteps": 0.83333333333333, "flashes": 0, "locomotion": &"run" } los=clear alpha=1.00 occluded=false dist=3.67
+STATE pf=29 drawn=29 walking=false speed=2.67 diving=true phase=1 item= gun=pistol pose={ "tilt": 13.3333333333333, "reach": 0.20000000794729, "consume": 0.0, "footsteps": 0.61111111111111, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.51
+STATE pf=30 drawn=30 walking=false speed=2.58 diving=true phase=1 item= gun=pistol pose={ "tilt": 22.2222222222222, "reach": 0.33333334657881, "consume": 0.0, "footsteps": 0.38888888888889, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.57
+STATE pf=31 drawn=31 walking=false speed=2.50 diving=true phase=2 item= gun=pistol pose={ "tilt": 41.4814814814815, "reach": 0.55555556438587, "consume": 0.0, "footsteps": 0.16666666666667, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.58
+STATE pf=32 drawn=32 walking=false speed=2.50 diving=true phase=2 item= gun=pistol pose={ "tilt": 54.320987654321, "reach": 0.70370370959058, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.76
+STATE pf=33 drawn=33 walking=false speed=0.81 diving=true phase=3 item= gun=pistol pose={ "tilt": 65.5473251028807, "reach": 0.80246913972705, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.90
+STATE pf=34 drawn=34 walking=false speed=0.00 diving=true phase=3 item= gun=pistol pose={ "tilt": 73.0315500685871, "reach": 0.86831275981804, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=35 drawn=35 walking=false speed=0.00 diving=true phase=4 item= gun=pistol pose={ "tilt": 60.3543667123914, "reach": 0.6455418408721, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=36 drawn=36 walking=false speed=0.00 diving=true phase=4 item= gun=pistol pose={ "tilt": 51.9029111415943, "reach": 0.49702789490815, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=37 drawn=37 walking=false speed=0.00 diving=true phase=4 item= gun=pistol pose={ "tilt": 46.2686074277295, "reach": 0.39801859759884, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=38 drawn=38 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 30.845738285153, "reach": 0.26534573173256, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=39 drawn=39 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 20.5638255234353, "reach": 0.17689715448837, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=40 drawn=40 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 13.7092170156236, "reach": 0.11793143632558, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=41 drawn=41 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 9.13947801041571, "reach": 0.07862095755039, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.92
+STATE pf=42 drawn=42 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 6.09298534027714, "reach": 0.05241397170026, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=43 drawn=43 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 4.06199022685143, "reach": 0.03494264780017, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=44 drawn=44 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 2.70799348456762, "reach": 0.02329509853345, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=45 drawn=45 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 1.80532898971175, "reach": 0.01553006568897, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=4.08
+STATE pf=46 drawn=46 walking=true speed=4.99 diving=false phase=0 item= gun=pistol pose={ "tilt": 1.20355265980783, "reach": 0.01035337712598, "consume": 0.0, "footsteps": 0.41666666666667, "flashes": 0, "locomotion": &"run" } los=clear alpha=1.00 occluded=false dist=3.99
+STATE pf=47 drawn=47 walking=true speed=3.74 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.80236843987189, "reach": 0.00690225141732, "consume": 0.0, "footsteps": 0.83333333333333, "flashes": 0, "locomotion": &"run" } los=clear alpha=1.00 occluded=false dist=3.65
+STATE pf=48 drawn=48 walking=false speed=2.67 diving=true phase=1 item= gun=pistol pose={ "tilt": 13.8682456265813, "reach": 0.20460150889216, "consume": 0.0, "footsteps": 0.61111111111111, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.52
+STATE pf=49 drawn=49 walking=false speed=2.50 diving=true phase=2 item= gun=pistol pose={ "tilt": 35.9121637510542, "reach": 0.46973433926144, "consume": 0.0, "footsteps": 0.38888888888889, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.56
+WAVE started 1
+STATE pf=50 drawn=50 walking=false speed=2.50 diving=true phase=2 item= gun=pistol pose={ "tilt": 50.6081091673694, "reach": 0.64648955950763, "consume": 0.0, "footsteps": 0.16666666666667, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.59
+STATE pf=51 drawn=51 walking=false speed=2.06 diving=true phase=3 item= gun=pistol pose={ "tilt": 63.0720727782463, "reach": 0.76432637300509, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.78
+STATE pf=52 drawn=52 walking=false speed=0.31 diving=true phase=3 item= gun=pistol pose={ "tilt": 71.3813818521642, "reach": 0.84288424867006, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=53 drawn=53 walking=false speed=0.00 diving=true phase=4 item= gun=pistol pose={ "tilt": 59.2542545681095, "reach": 0.62858950010678, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=54 drawn=54 walking=false speed=0.00 diving=true phase=4 item= gun=pistol pose={ "tilt": 51.1695030454063, "reach": 0.48572633439793, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=55 drawn=55 walking=false speed=0.00 diving=true phase=4 item= gun=pistol pose={ "tilt": 45.7796686969375, "reach": 0.39048422392537, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=56 drawn=56 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 30.5197791312917, "reach": 0.26032281595024, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=57 drawn=57 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 20.3465194208611, "reach": 0.17354854396683, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=58 drawn=58 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 13.5643462805741, "reach": 0.11569902931122, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=59 drawn=59 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 9.04289752038273, "reach": 0.07713268620748, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.88
+STATE pf=60 drawn=60 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 6.02859834692182, "reach": 0.05142179080499, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=61 drawn=61 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 4.01906556461455, "reach": 0.03428119386999, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=62 drawn=62 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 2.67937704307636, "reach": 0.02285412924666, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=63 drawn=63 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 1.78625136205091, "reach": 0.01523608616444, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=64 drawn=64 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 1.19083424136727, "reach": 0.01015739077629, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=65 drawn=65 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.79388949424485, "reach": 0.00677159385086, "consume": 0.13333333333333, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=66 drawn=66 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.5292596628299, "reach": 0.00451439590057, "consume": 0.26666666666667, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=67 drawn=67 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.35283977521993, "reach": 0.00300959726705, "consume": 0.4, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=68 drawn=68 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.23522651681329, "reach": 0.00200639817803, "consume": 0.53333333333333, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=69 drawn=69 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.15681767787553, "reach": 0.00133759878536, "consume": 0.66666666666667, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=70 drawn=70 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.10454511858368, "reach": 0.00089173252357, "consume": 0.8, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=71 drawn=71 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.06969674572246, "reach": 0.00059448834905, "consume": 0.93333333333333, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=72 drawn=72 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.0464644971483, "reach": 0.00039632556603, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=73 drawn=73 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.0309763314322, "reach": 0.00026421704402, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=74 drawn=74 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.02065088762147, "reach": 0.00017614469601, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=75 drawn=75 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.01376725841431, "reach": 0.00011742979734, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=76 drawn=76 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.00917817227621, "reach": 0.00007828653156, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=77 drawn=77 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.00611878151747, "reach": 0.00005219102104, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=78 drawn=78 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.00407918767831, "reach": 0.00003479401403, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=79 drawn=79 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.00271945845221, "reach": 0.00002319600935, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=80 drawn=80 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.00181297230147, "reach": 0.00001546400623, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=81 drawn=81 walking=false speed=0.00 diving=false phase=0 item=coffee gun=pistol pose={ "tilt": 0.00120864820098, "reach": 0.00001030933749, "consume": 1.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=82 drawn=82 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.00080576546732, "reach": 0.00000687289166, "consume": 0.86666666666667, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=83 drawn=83 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.00053717697821, "reach": 0.00000458192777, "consume": 0.73333333333333, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=84 drawn=84 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.00035811798548, "reach": 0.00000305461852, "consume": 0.6, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=85 drawn=85 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.00023874532365, "reach": 0.00000203641234, "consume": 0.46666666666667, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=86 drawn=86 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0001591635491, "reach": 0.00000135760823, "consume": 0.33333333333333, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=87 drawn=87 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.00010610903273, "reach": 0.00000090507215, "consume": 0.2, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=88 drawn=88 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.00007073935516, "reach": 0.00000060338144, "consume": 0.06666666666667, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=89 drawn=89 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0000471595701, "reach": 0.00000040225429, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+STATE pf=90 drawn=90 walking=false speed=0.00 diving=false phase=0 item= gun=pistol pose={ "tilt": 0.0000314397134, "reach": 0.00000026816953, "consume": 0.0, "footsteps": 0.0, "flashes": 0, "locomotion": &"idle" } los=clear alpha=1.00 occluded=false dist=3.55
+SHOT host done
+SESSION player left: Player 2 (slot 2)
+PLAYERS teammate removed: id 106530571
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+--------------------------------------------------------------------------------
+Done recording movie at path: /tmp/claude-0/s/030045536102/scratchpad/p047b_shot3/frames/shot.png
+96 frames at 30 FPS (movie length: 00:00:03:06), recorded in 00:00:20 (15% of real-time speed).
+CPU render time: 1.16 seconds (average: 12.12 ms/frame)
+GPU render time: 1.42 seconds (average: 14.79 ms/frame)
+Encoding time: 10.04 seconds (average: 104.62 ms/frame)
+--------------------------------------------------------------------------------

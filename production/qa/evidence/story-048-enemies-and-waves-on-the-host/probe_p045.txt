@@ -1,0 +1,189 @@
+# Story 045 probe, p045.gd via p045_run.sh: real Session over ENet on localhost, one headless Godot per role.
+# 2026-12-13T14:18:31Z, 1 round(s) of every scenario. Godot 4.7.2.stable.official.ed1daf0bf
+== scenario solo run run1: PASS=13 FAIL=0 script-errors=0
+PROBE DONE solo checks=13 fails=0
+PROBE PASS solo: solo is_authority() is true | 
+PROBE PASS solo: solo is_online() and is_host() are false | 
+PROBE PASS solo: solo is one local player, id 1, slot 1 | name "Player 1"
+PROBE PASS solo: no network peer is created in solo | OfflineMultiplayerPeer
+PROBE INFO solo: engine fact: the default offline peer answers multiplayer.is_server() = true, unique id 1
+PROBE PASS solo: solo has nobody to wait for | 
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: game scene is the current scene | res://src/run/game.tscn
+PROBE PASS solo: solo has no waiting panel | 
+PROBE PASS solo: solo from the menu path keeps the tutorial switched on | meta tutorial_enabled
+PROBE PASS solo: solo tutorial opening holds wave 1 as before | is_wave_held() = true
+PROBE PASS solo: solo releases the wave hold when the tutorial is skipped | 
+PROBE PASS solo: solo wave 1 starts | wave_started(1)
+PROBE PASS solo: solo still has no peer and still decides during the run | 
+
+== scenario e run run1: PASS=8 FAIL=0 script-errors=3
+PROBE DONE e-busy checks=3 fails=0
+PROBE PASS e-busy: the port is taken by someone else | port 24565
+PROBE PASS e-busy: hosting on a taken port fails with a reason | Can't create: "Can't create (UDP port 24565)"
+PROBE PASS e-busy: a failed host() leaves solo untouched | 
+PROBE DONE e-dead checks=5 fails=0
+PROBE PASS e-dead: join() to a port nobody listens on starts | err OK
+PROBE PASS e-dead: a join nobody answers ends with a message | "Could not connect to the host." after 8.0 s (limit 8.0 s)
+PROBE PASS e-dead: the connect timeout from the data is honoured | 8.0 s
+PROBE PASS e-dead: solo again after the failed join | 
+PROBE PASS e-dead: an unusable address is refused with a reason | err Can't connect, "Can't create (:24999)"
+# engine ERROR lines in this scenario:
+#   ERROR: Couldn't create an ENet host.
+#   ERROR: Couldn't resolve the server IP address or domain name.
+#   ERROR: Couldn't connect to the ENet multiplayer server.
+
+== scenario b run run1: PASS=15 FAIL=0 script-errors=0
+PROBE DONE b-client checks=8 fails=0
+PROBE PASS b-client: client starts joining | 
+PROBE PASS b-client: client is accepted into the lobby | slot 2
+PROBE PASS b-client: the client leaves the lobby: session_ended with no message | 
+PROBE PASS b-client: the client is solo again | 
+PROBE PASS b-client: the client joins again | 
+PROBE PASS b-client: the host leaves the lobby: the client gets a message | 
+PROBE PASS b-client: the message says the host left | "The host left the game."
+PROBE PASS b-client: the client is solo again after the host left | 
+PROBE DONE b-host checks=7 fails=0
+PROBE PASS b-host: host opens a session | 
+PROBE PASS b-host: a client joins the lobby: 2 players | slots [1, 2]
+PROBE PASS b-host: the client leaves the lobby: the host's list drops to 1 | slots [1]
+PROBE PASS b-host: the same client joins again and gets slot 2 back | slots [1, 2]
+PROBE PASS b-host: the host leaves the lobby: session_ended with no message | 
+PROBE PASS b-host: the host is solo again | 
+PROBE PASS b-host: no scene change was needed (the host never left the lobby) | current scene <none>
+
+== scenario a run run1: PASS=33 FAIL=0 script-errors=0
+PROBE DONE a-client checks=12 fails=0
+PROBE PASS a-client: client starts joining | 
+PROBE PASS a-client: client is accepted: its list shows 2 players | slot 2, id 1535604602, name "Player 2"
+PROBE PASS a-client: a client is not the authority | 
+PROBE PASS a-client: the host's Start reaches the client | 
+PROBE PASS a-client: client sees the host as loaded while itself still loading | own loaded=false
+PROBE PASS a-client: the client's own state is still loading | 
+PROBE PASS a-client: the host has checked its hold | 
+PROBE PASS a-client: the client gets all_players_loaded | events ["joined:1", "joined:2", "loaded:1", "loaded:2", "all"]
+PROBE PASS a-client: the client's flag is set before all | ["joined:1", "joined:2", "loaded:1", "loaded:2", "all"]
+PROBE PASS a-client: the client leaves mid-run: session_ended with no message | 
+PROBE PASS a-client: the client is solo again | 
+PROBE PASS a-client: the client is back in the menu | 
+PROBE DONE a-host checks=21 fails=0
+PROBE PASS a-host: host opens a session | port 24565
+PROBE PASS a-host: a client joins: the host's list shows 2 players | slots [1, 2] names ["Player 1", "Player 2"]
+PROBE PASS a-host: the client got slot 2, "Player 2" and its own colour | 
+PROBE PASS a-host: the host starts the run | 
+PROBE PASS a-host: the host loads game.tscn | 
+PROBE PASS a-host: the host's own level is loaded and reported | 
+PROBE PASS a-host: host loaded, client still loading: the wave hold is kept | held=true client.loaded=false
+PROBE PASS a-host: the waiting panel is up on the host | 
+PROBE PASS a-host: 60 frames later the wave still has not started | wave_seen=0
+PROBE PASS a-host: the client reports loaded: the host marks everyone loaded | events ["joined:1", "joined:2", "loaded:1", "loaded:2", "all"]
+PROBE PASS a-host: the hold is released only now, with both flags set | 
+PROBE PASS a-host: order of events: both loaded, then all | ["joined:1", "joined:2", "loaded:1", "loaded:2", "all"]
+PROBE PASS a-host: the waiting panel hides itself | 
+PROBE PASS a-host: wave 1 starts only after the release | ["joined:1", "joined:2", "loaded:1", "loaded:2", "all", "wave:1"]
+PROBE PASS a-host: the client saw all_players_loaded too | 
+PROBE PASS a-host: the client leaves mid-run: the host's list drops to 1 | slots [1]
+PROBE PASS a-host: the run goes on after the client left | game scene alive, session still online, run still started
+PROBE PASS a-host: player_left was raised for slot 2 | ["joined:1", "joined:2", "loaded:1", "loaded:2", "all", "wave:1", "left:2"]
+PROBE PASS a-host: the host leaves on purpose: session_ended with no message | 
+PROBE PASS a-host: the host is solo again | 
+PROBE PASS a-host: the host is back in the menu | 
+
+== scenario d run run1: PASS=65 FAIL=0 script-errors=1
+PROBE DONE d-c1 checks=14 fails=0
+PROBE PASS d-c1: client 1 starts joining | 
+PROBE PASS d-c1: client 1 is accepted | 
+PROBE PASS d-c1: client 1 got slot 2 | "Player 2"
+PROBE PASS d-c1: client 1 sees the list of 4 | slots [1, 2, 3, 4]
+PROBE PASS d-c1: client 1 loads the run the host started | 
+PROBE PASS d-c1: client 1 gets all_players_loaded | 
+PROBE PASS d-c1: client 1's hold is released and its flag is set | 
+PROBE PASS d-c1: client 1's wave 1 starts | 
+PROBE PASS d-c1: client 1 sees the list drop to 3 | slots [1, 2, 3]
+PROBE PASS d-c1: client 1: the host leaves, a message arrives | after 248 ms
+PROBE PASS d-c1: client 1: the message is "the host left" | "The host left the game."
+PROBE PASS d-c1: client 1 is solo again: no peer, authority, one player | 
+PROBE PASS d-c1: client 1 is back in the menu | 
+PROBE PASS d-c1: client 1: the menu shows the message | "The host left the game."
+PROBE DONE d-c2 checks=14 fails=0
+PROBE PASS d-c2: client 2 starts joining | 
+PROBE PASS d-c2: client 2 is accepted | 
+PROBE PASS d-c2: client 2 got slot 3 | "Player 3"
+PROBE PASS d-c2: client 2 sees the list of 4 | slots [1, 2, 3, 4]
+PROBE PASS d-c2: client 2 loads the run the host started | 
+PROBE PASS d-c2: client 2 gets all_players_loaded | 
+PROBE PASS d-c2: client 2's hold is released and its flag is set | 
+PROBE PASS d-c2: client 2's wave 1 starts | 
+PROBE PASS d-c2: client 2 sees the list drop to 3 | slots [1, 2, 3]
+PROBE PASS d-c2: client 2: the host leaves, a message arrives | after 250 ms
+PROBE PASS d-c2: client 2: the message is "the host left" | "The host left the game."
+PROBE PASS d-c2: client 2 is solo again: no peer, authority, one player | 
+PROBE PASS d-c2: client 2 is back in the menu | 
+PROBE PASS d-c2: client 2: the menu shows the message | "The host left the game."
+PROBE DONE d-c3 checks=11 fails=0
+PROBE PASS d-c3: client 3 starts joining | 
+PROBE PASS d-c3: client 3 is accepted | 
+PROBE PASS d-c3: client 3 got slot 4 | "Player 4"
+PROBE PASS d-c3: client 3 sees the list of 4 | slots [1, 2, 3, 4]
+PROBE PASS d-c3: client 3 loads the run the host started | 
+PROBE PASS d-c3: client 3 gets all_players_loaded | 
+PROBE PASS d-c3: client 3's hold is released and its flag is set | 
+PROBE PASS d-c3: client 3's wave 1 starts | 
+PROBE PASS d-c3: client 3 leaves mid-run: session_ended with no message | 
+PROBE PASS d-c3: client 3 is solo again | 
+PROBE PASS d-c3: client 3 is back in the menu | 
+PROBE DONE d-c4 checks=3 fails=0
+PROBE PASS d-c4: the fifth player starts joining | 
+PROBE PASS d-c4: a fifth join is refused with the full message | message: "The game is full (4 players)."
+PROBE PASS d-c4: a fifth join is refused with the full message: solo again, no peer | online=false players=1
+PROBE DONE d-host checks=20 fails=0
+PROBE PASS d-host: host opens a session | 
+PROBE PASS d-host: three clients join: the host's list shows 4 players | slots [1, 2, 3, 4]
+PROBE PASS d-host: slots 1-4 and names Player 1-4 | ["Player 1", "Player 2", "Player 3", "Player 4"]
+PROBE PASS d-host: four different slot colours | 
+PROBE PASS d-host: the fifth player was refused (host side wait) | 
+PROBE PASS d-host: the refused player is not in the host's list | slots [1, 2, 3, 4]
+PROBE PASS d-host: the host starts the run with 4 players | 
+PROBE PASS d-host: the host loads game.tscn | 
+PROBE PASS d-host: all 4 players load the run | events ["joined:1", "joined:2", "joined:3", "joined:4", "loaded:1", "loaded:3", "loaded:2", "loaded:4", "all"]
+PROBE PASS d-host: the hold was released after 4 loaded reports | ["joined:1", "joined:2", "joined:3", "joined:4", "loaded:1", "loaded:3", "loaded:2", "loaded:4", "all"]
+PROBE PASS d-host: wave 1 starts after the release | 
+PROBE PASS d-host: the late join was refused (host side wait) | 
+PROBE PASS d-host: the late joiner is not in the list | 
+PROBE PASS d-host: a client leaves mid-run: the host's list drops to 3 | slots [1, 2, 3]
+PROBE PASS d-host: the leaver's slot (4) is gone, the others stay | ["joined:1", "joined:2", "joined:3", "joined:4", "loaded:1", "loaded:3", "loaded:2", "loaded:4", "all", "wave:1", "left:4"]
+PROBE PASS d-host: the run goes on after a client left | game scene alive, session still online, run still started
+PROBE PASS d-host: the other clients saw the list drop to 3 too | 
+PROBE PASS d-host: the host leaves: session_ended with no message | 
+PROBE PASS d-host: the host is solo again | 
+PROBE PASS d-host: the host is back in the menu | 
+PROBE DONE d-late checks=3 fails=0
+PROBE PASS d-late: a late player starts joining after the run started | 
+PROBE PASS d-late: a join after the run started is refused with a message | message: "The host has already started the run."
+PROBE PASS d-late: a join after the run started is refused with a message: solo again, no peer | online=false players=1
+# engine ERROR lines in this scenario:
+#   ERROR: Unable to send packet on channel 0, max channels: 0
+
+.scratch/probes/p045_run.sh: line 15:  5195 Killed                  timeout $CEIL $G --headless --path . -s res://.scratch/probes/p045.gd -- "$role" dir=$D > "$D/$role.log" 2>&1
+.scratch/probes/p045_run.sh: line 12:  5194 Killed                  timeout $CEIL $G --headless --path . -s res://.scratch/probes/p045.gd -- "$role" dir=$D > "$D/$role.log" 2>&1
+== scenario c run run1: PASS=15 FAIL=0 script-errors=0
+PROBE PASS c-c1: client 1 starts joining | 
+PROBE PASS c-c1: client 1 loads the run | 
+PROBE DONE c-c2 checks=7 fails=0
+PROBE PASS c-c2: client 2 starts joining | 
+PROBE PASS c-c2: client 2 loads the run | 
+PROBE PASS c-c2: client 2: the host process was killed, a message arrives | 
+PROBE INFO c-c2: client 2 noticed the dead host after 2.73 s (waited 5525 ms in this process)
+PROBE PASS c-c2: client 2: a lost host reads "connection lost", not "host left" | "The connection to the host was lost."
+PROBE PASS c-c2: client 2: the drop timeout from the data is honoured | 2.73 s
+PROBE PASS c-c2: client 2 is solo again | 
+PROBE PASS c-c2: client 2 is back in the menu | 
+PROBE PASS c-host: host opens a session (drop timeout 2.0 s) | 
+PROBE PASS c-host: the host starts the run | 
+PROBE PASS c-host: all three load | 
+PROBE PASS c-host: a client process was killed: the host drops it from the list | slots [1, 2]
+PROBE INFO c-host: the host noticed the killed client after 2.52 s (ENet default would be 5 s or more; data says 2.0 s)
+PROBE PASS c-host: the drop timeout from the data is honoured | 2.52 s
+PROBE PASS c-host: the run goes on after a client crashed | game scene alive, session still online, run still started
+
+# TOTAL over 1 round(s): PASS=149 FAIL=0

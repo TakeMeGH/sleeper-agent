@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CoopScalingData" format=3]
+
+[ext_resource type="Script" path="res://src/net/coop_scaling_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+enemies_per_extra_player = 0.5
+boss_health_per_player = 1.0
+target_recheck_seconds = 2.0
+lost_target_repick_min_seconds = 0.05
+lost_target_repick_max_seconds = 0.3
+no_target_retry_seconds = 0.25
+target_chest_height = 1.0
+target_reach_tolerance = 1.5
+target_switch_margin = 1.0

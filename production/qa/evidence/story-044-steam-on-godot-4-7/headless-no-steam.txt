@@ -1,0 +1,9 @@
+# Story 044: the game run headless in the cloud (no Steam client), 600 frames, 2026-12-13
+# /tmp/claude-0/s/030045536102/scratchpad/godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 600
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+# exit code 0

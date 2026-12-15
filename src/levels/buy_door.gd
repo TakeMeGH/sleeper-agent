@@ -6,6 +6,9 @@ extends BuyStation
 ## sting; the collider goes at data.passable_after. The state lives in the run (RunState, keyed by level id +
 ## door id), so the door stays open when its level comes back and closes again on a restart.
 ## Built by its DoorArea, which sets gate_size and door_data before adding it.
+## Story 052 (D5): online a door is shared. One player pays (the host checks the buy); the host opens it on every machine
+## (show_teammate_buy: animated, the same sound, marked in that machine's RunState) and refuses a second buy while it is
+## not closed (check_shared). A machine that loads the level late restores it with no feel (restore_from_host).
 
 ## Emitted when the door opens (animated = false when restored from the run). Listeners rebake the navigation
 ## and add the area's spawn points.
@@ -124,6 +127,41 @@ func _deliver(_context: BuyContext) -> void:
 func _on_bought(context: BuyContext) -> void:
 	super._on_bought(context)
 	_shake_player()
+
+
+## Story 052: online, the host checks every door buy.
+func is_host_checked() -> bool:
+	return true
+
+
+## Story 052: one door for every player.
+func is_shared() -> bool:
+	return true
+
+
+## Story 052, host: a door that is no longer closed cannot be bought again (the second of two buyers at once).
+func check_shared(_peer_id: int) -> Refusal:
+	return _check_goods(null)
+
+
+## Story 052: a teammate bought the door: it opens here as for the buyer (rising, debris, sound, shake, RunState).
+func _on_teammate_bought(_peer_id: int) -> void:
+	if _state != State.CLOSED:
+		return
+	_deliver(null)
+	_on_bought(null)
+
+
+## Story 052, host: a late machine must open this door.
+func needs_catch_up() -> bool:
+	return is_open()
+
+
+## Story 052, client: the door was bought before this machine loaded the level: open at once, kept in the run.
+func restore_from_host() -> void:
+	if _run_state != null:
+		_run_state.mark_door_open(_level_id, door_id)
+	restore_open()
 
 
 func _release_collider() -> void:

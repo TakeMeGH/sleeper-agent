@@ -68,3 +68,7 @@ Stamp: `story-018-death-and-loading-flow/stamp.txt`.
 
 ## Sign-off
 - [x] Approved — art/feel (Abdul, 2026-12-13)
+
+## After story 053 (2026-12-15)
+
+Story 053 lets `death_collapse.gd` stand back up, for online downs, and `run_flow.gd` waits for a collapse that is already playing. Solo is unchanged: this story's probe `p018`, restored from this folder, gives 166/0 on the 053 code with 0 normalised lines differing from a baseline taken before 053. The only probe change is `TutorialHost.skip()` in `_initialize`. See [story-053-down-revive-run-end-and-travel-evidence.md](story-053-down-revive-run-end-and-travel-evidence.md).

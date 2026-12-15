@@ -5,6 +5,10 @@ extends RefCounted
 ## sound sources need no change. A voice under a node in TimeZones.EXEMPT_GROUP (slot machine, buy stations) is never
 ## touched; a voice under the player is the caster's own and the caster's zone skips it.
 ## A source that sets its own pitch_scale later (a random pitch per shot) is respected: the new value becomes the base.
+## Story 050 (D6): a voice under a teammate's body (RemotePlayer) is a player's voice too; online TimeZones skips every
+## zone for a player (TimeZones.is_player), so no player's voice is ever pitched online (a teammate inside someone's
+## zone sounds at full speed). Each machine pitches from the zones it holds (on a client, the host's mirrored ones).
+## Solo is unchanged.
 
 const PLAYER_GROUP: StringName = &"player"
 
@@ -90,7 +94,7 @@ func _on_node_added(node: Node) -> void:
 	while walk != null:
 		if walk.is_in_group(TimeZones.EXEMPT_GROUP):
 			return
-		if player_node == null and walk.is_in_group(PLAYER_GROUP):
+		if player_node == null and (walk.is_in_group(PLAYER_GROUP) or walk is RemotePlayer):
 			player_node = walk
 		walk = walk.get_parent()
 	_voices[voice] = player_node

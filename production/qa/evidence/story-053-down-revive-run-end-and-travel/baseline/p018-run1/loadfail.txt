@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PROBE layers fade=20 tip=25 results=30 hud=3
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+ERROR: LEVEL scene 0 is not a LevelBase
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _load_level (res://src/run/level_rotation.gd:395)
+       [1] _ready (res://src/run/level_rotation.gd:116)
+ERROR: LEVEL not ready (level scene failed to load); fading in anyway.
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _wait_level_ready (res://src/run/level_rotation.gd:520)
+PROBE frame1 alpha=1.000 ready=false
+PROBE level clear frame=20 ready_frame=-1 violations=0
+PROBE loadfail at frame 120: alpha=0.000 ready=false clear_frame=20
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+--- p018_run.sh checks
+CHECK PASS loadfail X1 probe ran to its end (exit 0, PROBE output, no TIMEOUT) | exit=0 lines=4
+CHECK PASS loadfail L1 layers fade 20, tip 25, results 30, HUD 3 | layers fade=20 tip=25 results=30 hud=3
+CHECK PASS loadfail S1 level starts black (frame 1 alpha 1, not ready) | frame1 alpha=1.000 ready=false
+CHECK PASS loadfail F1 load failure logged | 
+CHECK PASS loadfail F2 fades in anyway (alpha 0 by frame 120, still not ready) | loadfail at frame 120: alpha=0.000 ready=false clear_frame=20
+CHECKS mode=loadfail exit=0 PASS=5 FAIL=0 script-errors=0 other-errors=0

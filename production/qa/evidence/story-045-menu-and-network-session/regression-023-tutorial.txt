@@ -1,0 +1,28 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Steam not available: Steam is not running
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+PROBE f=2 active=true held=true limits=(40.0, 160.0)
+PROBE f=60 clamp low rate=40.0 zone=1 countdown=0.00
+PROBE f=60 clamp high rate=160.0 zone=3 countdown=0.00
+PROBE f=85 hint_shown move_look text='Move with WASD, look with the mouse' targets=[] danger=false
+PROBE f=176 hint_ended move_look completed=true elapsed=1.51
+PROBE f=213 hint_shown heart_falls text='Your heart rate keeps falling' targets=[&"heart_panel"] danger=false
+PROBE f=514 hint_ended heart_falls completed=true elapsed=5.00
+PROBE f=551 hint_shown coffee text='Hold Q to drink coffee and raise it' targets=[&"coffee_row", &"heart_panel"] danger=false
+PROBE f=643 hint_ended coffee completed=true elapsed=1.53
+PROBE f=680 hint_shown cigarette text='Hold E to smoke and calm it' targets=[&"cigarette_row", &"heart_panel"] danger=false
+PROBE f=772 hint_ended cigarette completed=true elapsed=1.53
+PROBE f=774 released held=false limits=(40.0, 160.0) spawner_wave=0 enemies=0 shown=[&"move_look", &"heart_falls", &"coffee", &"cigarette"]
+WAVE started 1
+PROBE f=864 hint_shown shoot text='Press left mouse to shoot' targets=[&"gun_panel"] danger=false
+PROBE f=865 shoot up; limits=(-inf, inf) spawner_wave=1 enemies=0 max_enemies_while_held=0
+WAVE cleared 1
+OFFER open cards=thick_skin, strong_brew, bounty
+PROBE f=4801 STOP cap reached step=1
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

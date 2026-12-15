@@ -8,6 +8,9 @@ extends Resource
 ## Share of the screen height taken by the bottom bar. The HUD applies it to the bar, the 3D view, the viewmodel and
 ## the crosshair, and the screen overlays read it too, so it lives here rather than in the scene.
 @export_range(0.1, 0.4, 0.01) var bar_height_ratio: float = 0.2
+## Online (story 054) the bar also holds the 38 px teammate row above the boxes, so it takes this share instead and the
+## boxes keep their solo height at 1280x720. Read through Hud.get_bar_height_ratio(), never directly.
+@export_range(0.1, 0.5, 0.01) var team_bar_height_ratio: float = 0.26
 
 @export_group("Art")
 ## Face picture per level (0 calm to face_danger_steps.size() + 1) and substance icon per kind.

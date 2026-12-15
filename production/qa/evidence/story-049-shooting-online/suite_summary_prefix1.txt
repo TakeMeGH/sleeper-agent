@@ -1,0 +1,19 @@
+# Story 049 suite (final), 2026-12-13T17:10:54Z, Godot 4.7.2.stable.official.ed1daf0bf
+parse: exit 0 ok=16 of 16
+import: exit 0 ERROR lines=0
+p049 == scenario solo run final: PASS=6 FAIL=0 script-errors=0
+p049 == scenario shots run final: PASS=38 FAIL=0 script-errors=0
+p049 == scenario enemyfire run final: PASS=21 FAIL=0 script-errors=0
+p049 == scenario ff run final: PASS=19 FAIL=0 script-errors=0
+p049 == scenario cheat run final: PASS=18 FAIL=0 script-errors=0
+p049 == scenario lag run final: PASS=27 FAIL=0 script-errors=0
+p049 == scenario blast run final: PASS=46 FAIL=0 script-errors=0
+p049 == scenario feel run final: PASS=50 FAIL=0 script-errors=0
+p048 == scenario solo run s049final: PASS=8 FAIL=0 script-errors=0
+p048 == scenario hc run s049final: PASS=33 FAIL=0 script-errors=0
+p048 == scenario travel run s049final: PASS=20 FAIL=0 script-errors=0
+p048 == scenario boss run s049final: PASS=19 FAIL=0 script-errors=0
+p048 == scenario leave run s049final: PASS=15 FAIL=0 script-errors=0
+p048 == scenario target run s049final: PASS=32 FAIL=0 script-errors=0
+p048 == scenario late run s049final: PASS=21 FAIL=0 script-errors=0
+STOPPED here by the coordinator: the engine check's fix round 1 changes shot_sync.gd and bullets.gd, so the suite is rerun in full afterwards.

@@ -1,0 +1,10 @@
+== scenario solo run s053final: PASS=7 FAIL=0 script-errors=0
+PROBE DONE solo checks=7 fails=0
+PROBE PASS solo: solo start_run() loads the game | 
+PROBE PASS solo: solo: the game is ready | 
+PROBE PASS solo: solo: no PropSync, no ZoneSync, TimeZones SOLO, the Shift places its own zone | PropSync <null> ZoneSync <null> authority 0
+PROBE PASS solo: solo: a table | 
+PROBE PASS solo: solo: a thrown table tumbles and comes to rest | lying true tilt 90
+PROBE PASS solo: solo: the Shift placed its zone at once, owned by the player | zone (0.0, 0.001, -8.16)
+PROBE PASS solo: solo: the hitstop writes Engine.time_scale as before and puts it back | lowest 0.050000, stats { "writes": 2, "online_writes": 0, "refused": 0, "last_source": &"hitstop", "time_scale": 1.0 }, now 1.000
+== errors.txt:

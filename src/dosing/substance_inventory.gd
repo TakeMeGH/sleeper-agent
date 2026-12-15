@@ -98,6 +98,16 @@ func add_substance(kind: StringName, amount: int) -> int:
 	return added
 
 
+## Story 053 (D4, online: a return after bleeding out): raises each kind's count to its data start_count, never
+## lowers one (a player holding more keeps it). Emits count_changed for each count that changed.
+func restore_start_counts() -> void:
+	for kind: StringName in _data:
+		var start: int = _data[kind].start_count
+		if _counts[kind] < start:
+			_counts[kind] = start
+			count_changed.emit(kind, start)
+
+
 ## Ends a hold in progress exactly as letting go does: consume_ended is emitted, nothing is spent and
 ## nothing is lost (hold progress toward the next unit is kept). Does nothing when not consuming.
 func stop_consuming() -> void:
