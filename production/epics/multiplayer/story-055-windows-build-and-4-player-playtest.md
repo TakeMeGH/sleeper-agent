@@ -1,14 +1,14 @@
 # Story 055: Windows build with Steam and a 4-player playtest
 
 > **Epic**: Multiplayer
-> **Status**: Blocked
+> **Status**: In Progress
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-13
+> **Last Updated**: 2026-12-15
 
-BLOCKED: waiting on story 044's Steam check (`docs/engine-reference/godot/plugins/godotsteam.md`); it also needs stories 045-054 built. Every decision was confirmed by Abdul on 2026-12-13.
+IN PROGRESS (2026-12-15): stories 045-054 are built. The Windows export preset and exports work (evidence doc). Abdul reported a fine 4-player Steam game with 3 friends; the measured parts (checklist, fps, network use, drift, lag) are not recorded yet. Every decision was confirmed by Abdul on 2026-12-13.
 
 ## Context
 
