@@ -83,3 +83,4 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 066 | Buyable gates: the artist's gate as an area door | Integration | Complete | N/A |
 | 067 | A level kit for the artist | Integration | Complete | N/A |
 | 068 | The carpark as the endless map: areas, gates and placements | Integration | In Progress | N/A |
+| 069 | The slow-motion zone follows the player | Integration | Complete | N/A |
