@@ -5,6 +5,8 @@ extends Node
 ## travels to the next level, 9 (cheat_add_points) pays CheatData.points_amount into the run's wallet,
 ## 0 (cheat_freeze_heart) toggles a heart-rate freeze.
 ## Feedback: a persistent label while frozen and a short fading message per cheat, on its own CanvasLayer.
+## Story 070: the same three cheats are rows on the debug panel (F1, DebugPanel), registered in _ready through the
+## panel's code way, with the live heart rate and zone as a read-out. The buttons call the same methods as the keys.
 
 @export var data: CheatData
 ## The game root (owns level travel).
@@ -22,8 +24,14 @@ var _frozen_label: Label
 var _tween: Tween
 
 
+## True where the cheats (and the debug panel with them) exist: debug builds, and release builds while
+## [param cheat_data].enabled_in_release is true.
+static func is_allowed(cheat_data: CheatData) -> bool:
+	return OS.is_debug_build() or (cheat_data != null and cheat_data.enabled_in_release)
+
+
 func _ready() -> void:
-	enabled = OS.is_debug_build() or (data != null and data.enabled_in_release)
+	enabled = is_allowed(data)
 	if not enabled:
 		return
 	_layer = CanvasLayer.new()
@@ -36,6 +44,7 @@ func _ready() -> void:
 	_frozen_label.visible = false
 	_layer.add_child(_message_label)
 	_layer.add_child(_frozen_label)
+	_register_panel_rows()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -76,6 +85,39 @@ func toggle_freeze() -> void:
 	heart.set_frozen(not heart.is_frozen())
 	_frozen_label.visible = heart.is_frozen()
 	_show_message(data.frozen_message_text if heart.is_frozen() else data.unfrozen_message_text)
+
+
+## Story 070: the three cheats and the heart read-out on the debug panel, through its code way (one call each).
+func _register_panel_rows() -> void:
+	var panel: DebugPanel = DebugPanel.find_for(self)
+	if panel == null:
+		return
+	panel.add_button(data.panel_page, data.skip_row_label, skip_level, self, _skip_blocked_reason)
+	panel.add_button(data.panel_page, data.points_row_label, add_points, self)
+	panel.add_toggle(data.panel_page, data.freeze_row_label, heart.is_frozen, _set_frozen, self)
+	panel.add_readout(data.readout_page, data.readout_label, _heart_readout, self)
+
+
+## "" while skip level can act; else why not (the panel greys its button out with this as the tooltip).
+func _skip_blocked_reason() -> String:
+	if rotation.data.endless:
+		return data.skip_endless_reason
+	if run_state.has_ended():
+		return data.skip_ended_reason
+	if rotation.is_traveling():
+		return data.skip_traveling_reason
+	return ""
+
+
+## The freeze toggle's setter: toggles through toggle_freeze (same message and label as the 0 key) when it differs.
+func _set_frozen(frozen: bool) -> void:
+	if frozen != heart.is_frozen():
+		toggle_freeze()
+
+
+## The live heart rate and zone, for the panel's read-out.
+func _heart_readout() -> String:
+	return data.readout_format % [heart.get_rate(), HeartRate.Zone.keys()[heart.get_zone()]]
 
 
 func _show_message(text: String) -> void:

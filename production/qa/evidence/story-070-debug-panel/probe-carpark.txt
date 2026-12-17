@@ -1,0 +1,56 @@
+PROBE INFO p070 section carpark, debug build true
+PROBE INFO booted res://src/run/game.tscn at carpark
+PROBE PASS E1 the panel exists in the game, found from any node | DebugPanel:<CanvasLayer#175087029442>
+PROBE PASS E2 the pages, in the data's order, the probe's unlisted page last | [&"Cheats", &"Heart", &"Probe"]
+PROBE PASS E3 every row of the story is on its page | Cheats/Skip level DebugRowButton, Cheats/Add points DebugRowButton, Cheats/Freeze heart DebugRowToggle, Heart/Heart rate DebugRowReadout, Heart/Fall per second DebugRowNumber, Heart/Drop per damage DebugRowNumber
+PROBE PASS E4 closed on boot, nothing of it visible, the player free | open false visible false held false
+PROBE PASS F1 F1 opens the panel: shown, the player held, input blocked, the mouse free | open true visible true held true blocked true mouse 0 (headless: 0 before)
+PROBE PASS F2 the game is not paused while it is open | paused false
+PROBE PASS F3 physics keeps running while it is open | 
+PROBE PASS F4 F1 closes it: hidden, the hold released | open false held false blocked false
+PROBE PASS F5 it reopens on the page it was closed on | Heart
+PROBE PASS F6 and again after switching back | Cheats
+PROBE PASS H1 closing leaves the online Esc menu's hold in force | menu true blocked true
+PROBE PASS H2 closing leaves input_locked (death collapse, cards online) in force | locked true blocked true
+PROBE PASS H3 with both released the player is free again | 
+PROBE PASS K1 the 9 key still adds points with the panel open | 500 -> 10500
+PROBE PASS K2 the 0 key still toggles the freeze with the panel open | true -> false
+PROBE PASS K3 digits typed into a field go to the field, not to the cheats | balance 10500 -> 10500, frozen true -> true, field text '90', focus true
+PROBE PASS K4 F1 closes the panel while the field has focus | open false
+PROBE PASS C1 Add points pays what the 9 key pays, with its message | 10500 -> 20500, message '+10,000 POINTS'
+PROBE PASS C2 the Freeze toggle freezes the heart, with the HEART FROZEN label | frozen true label true toggle true
+PROBE PASS C3 the toggle follows a freeze changed with the 0 key | frozen false toggle false
+PROBE PASS C4 and follows it by itself while open (poll) | toggle true
+PROBE PASS C5 Skip level is greyed out on the endless map, the reason in its tooltip | disabled true reason 'The endless map has no next level.'
+PROBE PASS C6 pressing it greyed does nothing | 
+PROBE PASS V1 the defaults shown are the file's (3.0 and 1.0) | 3.0, 1.0
+PROBE PASS V2 untuned, the heart falls 3.0 bpm a second | 3.0000 bpm/s
+PROBE PASS V3 setting Fall per second writes the shared data the heart reads | 7.50, same resource true
+PROBE PASS V4 slider and field are kept in step | slider 7.50 field 7.50
+PROBE PASS V5 moving the slider sets the value and the field | data 4.20 field 4.20
+PROBE PASS V6 typing a number in the field sets the value and the slider | data 7.50 slider 7.50
+PROBE PASS V7 the ranges come from the data (0-20 by 0.1, 0-5 by 0.05) | 
+PROBE PASS V8 the heart now falls at the tuned 7.5 bpm a second (measured over 2 s) | 7.5000 bpm/s
+PROBE PASS V9 one 10-damage hit now drops the rate by 25 bpm (2.5 per damage) | 25.0000 bpm
+PROBE PASS V10 the card text reads the tuned base | 'Heart rate falls 7 bpm a second instead of 7.5.'
+PROBE PASS V11 with Slow Burn II, the row keeps the base and shows 'in effect' 6.5 | value 7.50 in effect true 6.50, hit row shown false
+PROBE PASS V12 and the heart falls at 6.5 (the tuned base with the card on top) | 6.5000 bpm/s
+PROBE PASS V13 Reset gives back the file's values | 3.00, 1.00
+PROBE PASS X1 a data entry added in the data (no code) is a number row on its page | [&"Cheats", &"Heart", &"Probe"]
+PROBE PASS X2 it edits its resource, with the file's value as its default | max_rate 240.0 default 250.0
+PROBE PASS X3 a new page appears with its first code row, after the listed pages | [&"Cheats", &"Heart", &"Probe", &"Probe2"]
+PROBE PASS X4 each kind drives its owner's values | { "pressed": 1, "on": true, "n": 4.5 }, readout 'n=4.5'
+PROBE PASS X5 a code number's Reset gives the value it had when added | { "pressed": 1, "on": true, "n": 1.0 }
+PROBE PASS X6 the owner leaving the tree takes its rows away | 
+PROBE PASS X7 the panel polls on with no error after the rows went | 
+PROBE PASS S1 a page with more rows than fit scrolls: it never grows with its rows, its scrollbar shows | page height 1212 (min 0, viewport (1280.0, 1280.0)), content 2390, bar shown true
+PROBE INFO booted res://src/run/game.tscn at carpark
+PROBE PASS P1 a restart keeps the tuned value, the default stays the file's | value 6.00 data 6.00 default 3.00
+PROBE INFO with no game loaded, the heart file is still cached: true
+PROBE INFO booted res://src/run/game.tscn at carpark
+PROBE PASS P2 a trip through the main menu keeps it too | data 6.00 default 3.00
+PROBE PASS P3 nothing was written to heart_rate.tres | 
+PROBE PASS R1 the run's end closes the panel and lets go of the player's debug hold | open false held false
+PROBE PASS R2 the panel cannot open after the run ended | 
+PROBE PASS R3 F1 is ignored after the run ended | 
+PROBE TOTAL checks=50 pass=50 fail=0

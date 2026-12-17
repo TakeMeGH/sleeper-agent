@@ -1,0 +1,11 @@
+SHOT production/qa/evidence/story-070-debug-panel/01-panel-closed.png ok
+PROBE PASS the mouse is free while the panel is open (real window) | before 2, open 0
+SHOT production/qa/evidence/story-070-debug-panel/02-cheats-page-freeze-on.png ok
+PROBE PASS closing gives the mouse back as it was (captured) | 2
+SHOT production/qa/evidence/story-070-debug-panel/03a-heart-page-fall-7_5.png ok
+SHOT production/qa/evidence/story-070-debug-panel/03b-heart-page-fall-7_5-one-second-later.png ok
+PROBE INFO read-out 116.9 bpm  FAST, then one second later 108.3 bpm  FAST
+SHOT production/qa/evidence/story-070-debug-panel/04-heart-page-in-effect-slow-burn-2.png ok
+SHOT production/qa/evidence/story-070-debug-panel/05-cheats-page-skip-greyed-tooltip.png ok
+PROBE INFO skip disabled true, tooltip 'The endless map has no next level.'
+PROBE DONE checks=2 fails=0

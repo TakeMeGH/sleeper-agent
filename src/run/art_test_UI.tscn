@@ -34,6 +34,7 @@
 [ext_resource type="Resource" path="res://assets/data/ui/buy_prompt.tres" id="94_promptdata"]
 [ext_resource type="Script" path="res://src/debug/cheats.gd" id="50_cheats"]
 [ext_resource type="Resource" path="res://assets/data/debug/cheats.tres" id="51_cheatdata"]
+[ext_resource type="PackedScene" path="res://src/debug/debug_panel.tscn" id="54_debugpanel"]
 [ext_resource type="Script" path="res://src/audio/enemy_audio.gd" id="52_enemyaudio"]
 [ext_resource type="Resource" path="res://assets/data/audio/audio_config.tres" id="53_audiocfg"]
 
@@ -193,7 +194,7 @@ script = ExtResource("93_prompt")
 data = ExtResource("94_promptdata")
 interactor = NodePath("../../Player/Head/Camera3D/Interactor")
 
-; Debug cheats (F5 skip level, F6 +points, F7 freeze heart); inert in release exports.
+; Debug cheats (8 skip level, 9 +points, 0 freeze heart); on in debug builds, and in release builds while CheatData.enabled_in_release.
 [node name="Cheats" type="Node" parent="." node_paths=PackedStringArray("rotation", "run_state", "heart")]
 script = ExtResource("50_cheats")
 data = ExtResource("51_cheatdata")
@@ -205,3 +206,9 @@ heart = NodePath("../Player/HeartRate")
 script = ExtResource("52_enemyaudio")
 spawner = NodePath("../WaveSpawner")
 config = ExtResource("53_audiocfg")
+
+; Story 070: the F1 debug panel (pages of cheats and tunable values), there exactly when the cheats are. Appended last
+; so the capture scenes' node indexes hold.
+[node name="DebugPanel" parent="." node_paths=PackedStringArray("player", "run_state") instance=ExtResource("54_debugpanel")]
+player = NodePath("../Player")
+run_state = NodePath("../RunState")

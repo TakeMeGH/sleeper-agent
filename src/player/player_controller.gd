@@ -7,6 +7,8 @@ extends CharacterBody3D
 ## set_menu_hold). is_input_blocked() is true while either is set: look, movement, dive, Esc, firing, the weapon keys,
 ## buying and reviving stop, and nothing pauses. Each owner clears only its own flag, so closing the menu never unlocks
 ## a downed player and a stand-up never frees a player inside the menu. Solo nothing sets the menu hold.
+## Story 070: a third flag, the debug hold (the F1 debug panel calls set_debug_hold), works the same way and is counted
+## by is_input_blocked() too; releasing it leaves input_locked and the menu hold in force.
 
 ## Emitted by take_hit. source_position is a Vector3 (attacker world position) or null when unknown.
 signal hit_taken(damage: float, source_position: Variant)
@@ -33,6 +35,8 @@ var input_locked: bool = false
 var _targetable: bool = true
 ## Story 054: see set_menu_hold().
 var _menu_held: bool = false
+## Story 070: see set_debug_hold().
+var _debug_held: bool = false
 
 
 func _ready() -> void:
@@ -63,9 +67,23 @@ func is_menu_held() -> bool:
 	return _menu_held
 
 
-## Story 054: true while this player's own input does not act: input_locked, or the menu hold.
+## Story 070 (the debug panel, DebugPanel): holds ([param held] true) or releases this player's own input as
+## set_menu_hold does, with a flag of its own, so closing the panel never releases the online Esc menu's hold or
+## input_locked, and the other way round. Nothing pauses. The mouse mode is the panel's to set; this does not change it.
+func set_debug_hold(held: bool) -> void:
+	_debug_held = held
+	_apply_input_state()
+
+
+## Story 070: true while set_debug_hold(true) is in force.
+func is_debug_held() -> bool:
+	return _debug_held
+
+
+## Story 054: true while this player's own input does not act: input_locked, the menu hold, or (story 070) the debug
+## hold.
 func is_input_blocked() -> bool:
-	return input_locked or _menu_held
+	return input_locked or _menu_held or _debug_held
 
 
 ## Story 054: the weapon holder fires and takes its keys (switch, reload) only while nothing blocks input.

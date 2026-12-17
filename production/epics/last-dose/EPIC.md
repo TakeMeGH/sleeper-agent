@@ -84,3 +84,4 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 067 | A level kit for the artist | Integration | Complete | N/A |
 | 068 | The carpark as the endless map: areas, gates and placements | Integration | In Progress | N/A |
 | 069 | The slow-motion zone follows the player | Integration | Complete | N/A |
+| 070 | The debug panel: F1 opens pages of cheats and tunable values | UI | In Progress | N/A |

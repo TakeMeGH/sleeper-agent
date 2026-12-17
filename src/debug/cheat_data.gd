@@ -22,6 +22,22 @@ extends Resource
 ## Persistent label shown while the heart is frozen.
 @export var frozen_label_text: String = "HEART FROZEN"
 
+@export_group("Debug panel")
+## Page of the debug panel (story 070) the three cheat rows go on.
+@export var panel_page: StringName = &"Cheats"
+@export var skip_row_label: String = "Skip level"
+@export var points_row_label: String = "Add points"
+@export var freeze_row_label: String = "Freeze heart"
+## Tooltips of the greyed-out Skip level button: in the endless map, during a level change, after the run ended.
+@export var skip_endless_reason: String = "The endless map has no next level."
+@export var skip_traveling_reason: String = "A level change is under way."
+@export var skip_ended_reason: String = "The run has ended."
+## Page and label of the live heart read-out.
+@export var readout_page: StringName = &"Heart"
+@export var readout_label: String = "Heart rate"
+## Format of the read-out: one %.1f for the rate (bpm), one %s for the zone.
+@export var readout_format: String = "%.1f bpm  %s"
+
 @export_group("Look")
 @export var message_font_size: int = 40
 @export var frozen_font_size: int = 22

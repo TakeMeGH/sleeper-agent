@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/debug/debug_row_number.gd" id="1_row"]
+
+[node name="DebugRowNumber" type="VBoxContainer"]
+offset_right = 360.0
+offset_bottom = 80.0
+theme_type_variation = &"DebugRowColumn"
+script = ExtResource("1_row")
+
+[node name="Top" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Value"
+
+[node name="Reset" type="Button" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset"
+
+[node name="Edit" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Slider" type="HSlider" parent="Edit"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+scrollable = false
+
+[node name="Field" type="SpinBox" parent="Edit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+select_all_on_focus = true
+
+[node name="Info" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Default" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DebugHint"
+text = "default: 0.0"
+
+[node name="InEffect" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DebugEffect"
+text = "in effect: 0.00"

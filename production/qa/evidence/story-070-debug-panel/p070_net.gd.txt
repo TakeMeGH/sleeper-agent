@@ -1,0 +1,85 @@
+extends "res://.scratch/probes/p050.gd"
+## Story 070 online probe: the debug panel's heart values tune this machine's own heart only. Real Session, real game
+## scene, real ENet on localhost, one headless Godot per role (p050.gd's open, flags and rows):
+##   godot --headless --path . -s res://.scratch/probes/p070_net.gd -- tune-host dir=<folder>
+##   godot --headless --path . -s res://.scratch/probes/p070_net.gd -- tune-client dir=<folder>
+## The host clears the enemies. The client opens its panel with F1 (its player held, then freed), sets Fall per second
+## to 10 and measures its own heart's fall over 120 physics ticks: 10 bpm a second. The host, after the client tuned,
+## measures its own: still the file's 3 bpm a second, its panel untouched. p050's per-tick heart pin is off while either
+## measures.
+
+const TUNED: float = 10.0
+const FILE_FALL: float = 3.0
+const TICKS: int = 120
+const TOL: float = 0.01
+const START: float = 150.0
+
+var _pin_off: bool = false
+
+
+func _pin_heart() -> void:
+	if not _pin_off:
+		super()
+
+
+func _tune_host() -> void:
+	_game.spawner.stop()
+	_game.debug_kill_enemies()
+	await _sleep(1.0)
+	_write("h_clear", "1")
+	var panel: DebugPanel = DebugPanel.find_for(_game)
+	_ok(panel != null, "host: the debug panel exists online", "")
+	if not _ok(await _wait_flag("c_tuned", 90.0), "host: the client tuned its fall", ""):
+		return
+	var fall: float = await _measure()
+	_ok(absf(fall - FILE_FALL) <= FILE_FALL * TOL and is_equal_approx(_game.heart.data.drop_per_second, FILE_FALL),
+			"host: its own heart still falls at the file's 3 bpm a second", "%.4f bpm/s, data %.2f" % [fall,
+			_game.heart.data.drop_per_second])
+	_write("h_measured", "1")
+	await _wait_flag("c_done", 60.0)
+
+
+func _tune_client() -> void:
+	if not _ok(await _wait_flag("h_clear", 90.0), "client: the host cleared the enemies", ""):
+		return
+	var panel: DebugPanel = DebugPanel.find_for(_game)
+	if not _ok(panel != null, "client: the debug panel exists online", ""):
+		return
+	var player: PlayerController = _game.player as PlayerController
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = &"debug_panel"
+	ev.pressed = true
+	root.push_input(ev)
+	await physics_frame
+	_ok(panel.is_open() and player.is_debug_held() and player.is_input_blocked() and not paused,
+			"client: F1 opens it, its own player held, nothing paused", "open %s held %s paused %s" % [panel.is_open(),
+			player.is_debug_held(), paused])
+	var row: DebugRowNumber = panel.find_row(&"Heart", "Fall per second") as DebugRowNumber
+	row.set_value(TUNED)
+	root.push_input(ev)
+	await physics_frame
+	_ok(not panel.is_open() and not player.is_input_blocked(), "client: F1 closes it, its player free", "")
+	_write("c_tuned", "1")
+	var fall: float = await _measure()
+	_ok(absf(fall - TUNED) <= TUNED * TOL, "client: its own heart falls at the tuned 10 bpm a second", "%.4f bpm/s" % fall)
+	await _wait_flag("h_measured", 60.0)
+	row.reset()
+	_ok(is_equal_approx(_game.heart.data.drop_per_second, FILE_FALL), "client: Reset gives the file's 3 back", "")
+	_write("c_done", "1")
+
+
+## This machine's own heart's fall in bpm a second over TICKS physics ticks, unpinned and unfrozen.
+func _measure() -> float:
+	var heart: HeartRate = _game.heart
+	_pin_off = true
+	heart.set_frozen(false)
+	heart.clear_rate_limits()
+	heart.change_rate(START - heart.get_rate())
+	await physics_frame
+	var r0: float = heart.get_rate()
+	for i: int in TICKS:
+		await physics_frame
+	var r1: float = heart.get_rate()
+	_pin_off = false
+	_info("heart %.3f -> %.3f over %d ticks, ended %s" % [r0, r1, TICKS, heart.has_ended()])
+	return (r0 - r1) / (float(TICKS) / float(Engine.physics_ticks_per_second))

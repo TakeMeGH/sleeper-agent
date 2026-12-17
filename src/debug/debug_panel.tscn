@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/debug/debug_panel.gd" id="1_panel"]
+[ext_resource type="Resource" path="res://assets/data/debug/debug_panel.tres" id="2_data"]
+[ext_resource type="Resource" path="res://assets/data/debug/cheats.tres" id="3_cheats"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.07, 0.075, 0.09, 0.9)
+border_width_left = 1
+border_color = Color(0.3, 0.32, 0.36, 1)
+
+[sub_resource type="Theme" id="Theme_debug"]
+default_font_size = 14
+DebugEffect/base_type = &"Label"
+DebugEffect/colors/font_color = Color(1, 0.8, 0.4, 1)
+DebugEffect/font_sizes/font_size = 12
+DebugHint/base_type = &"Label"
+DebugHint/colors/font_color = Color(0.62, 0.64, 0.68, 1)
+DebugHint/font_sizes/font_size = 12
+DebugRowColumn/base_type = &"VBoxContainer"
+DebugRowColumn/constants/separation = 2
+DebugRows/base_type = &"VBoxContainer"
+DebugRows/constants/separation = 10
+DebugTitle/base_type = &"Label"
+DebugTitle/colors/font_color = Color(1, 0.8, 0.4, 1)
+DebugValue/base_type = &"Label"
+DebugValue/colors/font_color = Color(0.55, 0.85, 1, 1)
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="DebugPanel" type="CanvasLayer"]
+process_mode = 3
+layer = 50
+visible = false
+script = ExtResource("1_panel")
+data = ExtResource("2_data")
+cheat_data = ExtResource("3_cheats")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_debug")
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -400.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Panel"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Root/Panel/Column"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/Panel/Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DebugTitle"
+text = "DEBUG"
+
+[node name="Hint" type="Label" parent="Root/Panel/Column/Header"]
+layout_mode = 2
+theme_type_variation = &"DebugHint"
+text = "F1 closes"
+
+[node name="Tabs" type="TabContainer" parent="Root/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3

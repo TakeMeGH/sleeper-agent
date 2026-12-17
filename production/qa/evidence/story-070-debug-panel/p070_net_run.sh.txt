@@ -1,0 +1,15 @@
+#!/bin/bash
+# Story 070 online probe driver, Windows (Git Bash): host and client headless over ENet on localhost. One run at a time.
+G="E:/GodotEngine/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+cd /e/GodotProject/sleeper-agent || exit 2
+D=.scratch/p070_net/${1:-1}; rm -rf "$D"; mkdir -p "$D"
+W=$(pwd -W)/$D
+timeout 400 "$G" --headless --path . -s res://.scratch/probes/p070_net.gd -- tune-host dir=$W > "$D/host.log" 2>&1 &
+HP=$!
+timeout 400 "$G" --headless --path . -s res://.scratch/probes/p070_net.gd -- tune-client dir=$W > "$D/client.log" 2>&1
+echo "client exit $?"; wait $HP; echo "host exit $?"
+grep -h "^PROBE" "$D"/*.log | sort -s -k3,3 > "$D/probe.txt"
+grep -h -E "SCRIPT ERROR|^ERROR|Parse Error|WARNING" "$D"/*.log | grep -v "resources still in use\|ObjectDB" > "$D/errors.txt"
+cat "$D/probe.txt" | cut -c1-300
+echo "== PASS=$(grep -c '^PROBE PASS' $D/probe.txt) FAIL=$(grep -c '^PROBE FAIL' $D/probe.txt) errors=$(wc -l < $D/errors.txt)"
+head -5 "$D/errors.txt"

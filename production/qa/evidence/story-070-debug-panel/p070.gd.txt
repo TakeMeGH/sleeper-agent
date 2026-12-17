@@ -1,0 +1,541 @@
+extends SceneTree
+## Story 070 probe: the F1 debug panel. One section per process:
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p070.gd -- carpark
+##   G --headless --fixed-fps 60 --path . -s res://.scratch/probes/p070.gd -- classic
+## carpark  res://src/run/game.tscn (the endless carpark): the panel exists, its pages and rows; F1 opens and closes it;
+##          the player is held while open and freed after; a menu hold and input_locked stay in force through a close;
+##          it reopens on its last page; the 9 and 0 keys still work while it is open; digits typed into a number field
+##          go to the field, F1 still closes; add points and freeze do what their keys do, the toggle follows the 0 key;
+##          skip level is greyed out with the endless reason; fall per second and drop per damage change the measured
+##          fall over 2 s and the drop of one hit; Slow Burn II shows "in effect" and the fall follows it; the card text
+##          reads the tuned base; Reset gives the file's value; a tuned value survives a restart and a trip through the
+##          main menu (nothing else holding the file); the file on disk never changes; a data entry added before boot
+##          makes a row on a page after the listed ones and edits its resource; code rows of all four kinds, one call
+##          each, go away with their owner; a long page scrolls; the run's end closes the panel and F1 is ignored after.
+## classic  res://src/run/game_classic.tscn (canteen and plaza, not endless): skip level is enabled, its press travels
+##          (the same as the 8 key) and shows LEVEL SKIPPED; greyed with the traveling reason during travel; greyed with
+##          the run-ended reason after the run ends.
+## Lines: PROBE PASS|FAIL|INFO ..., PROBE TOTAL.
+
+const CARPARK: String = "res://src/run/game.tscn"
+const CLASSIC: String = "res://src/run/game_classic.tscn"
+const HEART_PATH: String = "res://assets/data/heart/heart_rate.tres"
+const PANEL_DATA_PATH: String = "res://assets/data/debug/debug_panel.tres"
+const SLOW_BURN: String = "res://assets/data/upgrades/slow_burn.tres"
+## Physics ticks measured for a fall (2 s at --fixed-fps 60).
+const FALL_TICKS: int = 120
+const TICK: float = 1.0 / 60.0
+## The story's tolerance on a measured fall.
+const FALL_TOL: float = 0.01
+## A rate well inside the normal and fast zones, so no limit or countdown touches a measurement.
+const START_RATE: float = 150.0
+const SAME: float = 0.0001
+
+var _checks: int = 0
+var _passes: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _panel: DebugPanel
+var _cheats: Cheats
+var _player: PlayerController
+var _heart: HeartRate
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var section: String = args[0] if args.size() > 0 else "carpark"
+	_info("p070 section %s, debug build %s" % [section, OS.is_debug_build()])
+	match section:
+		"classic":
+			await _classic()
+		_:
+			await _carpark()
+	print("PROBE TOTAL checks=%d pass=%d fail=%d" % [_checks, _passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- carpark -------------------------------------------------------------------------------------------------
+
+func _carpark() -> void:
+	# A data entry added before the game loads: the panel reads its data in _ready (the shared, cached resource).
+	var panel_data: DebugPanelData = load(PANEL_DATA_PATH) as DebugPanelData
+	var extra: DebugValueEntry = DebugValueEntry.new()
+	extra.page = &"Probe"
+	extra.label = "Max rate"
+	extra.resource = load(HEART_PATH)
+	extra.property = &"max_rate"
+	extra.min_value = 0.0
+	extra.max_value = 300.0
+	extra.step = 1.0
+	panel_data.entries.append(extra)
+	await _boot(CARPARK)
+	_check("E1", "the panel exists in the game, found from any node", _panel != null and DebugPanel.find_for(_player) == _panel,
+			"%s" % _panel)
+	if _panel == null:
+		return
+	_check("E2", "the pages, in the data's order, the probe's unlisted page last", _panel.get_page_names() == [&"Cheats", &"Heart", &"Probe"],
+			"%s" % [_panel.get_page_names()])
+	var labels: Array[String] = []
+	for pair: Array in [[&"Cheats", "Skip level"], [&"Cheats", "Add points"], [&"Cheats", "Freeze heart"],
+			[&"Heart", "Heart rate"], [&"Heart", "Fall per second"], [&"Heart", "Drop per damage"]]:
+		var row: DebugRow = _panel.find_row(pair[0], pair[1])
+		labels.append("%s/%s %s" % [pair[0], pair[1], row.get_class() if row == null else str(row.get_script().get_global_name())])
+	_check("E3", "every row of the story is on its page", not labels.any(func(s: String) -> bool: return s.ends_with("Control") or s.ends_with("Nil")),
+			", ".join(labels))
+	_check("E4", "closed on boot, nothing of it visible, the player free", not _panel.is_open() and not _panel.visible
+			and not _player.is_debug_held() and not _player.is_input_blocked(), "open %s visible %s held %s"
+			% [_panel.is_open(), _panel.visible, _player.is_debug_held()])
+
+	await _open_close()
+	await _holds()
+	await _keys_and_typing()
+	await _cheat_rows()
+	await _heart_values()
+	await _extend(panel_data, extra)
+	await _scroll()
+	await _persist()
+	panel_data.entries.erase(extra)
+	await _run_end()
+
+
+func _open_close() -> void:
+	var mouse_before: Input.MouseMode = Input.mouse_mode
+	await _f1()
+	_check("F1", "F1 opens the panel: shown, the player held, input blocked, the mouse free",
+			_panel.is_open() and _panel.visible and _player.is_debug_held() and _player.is_input_blocked(),
+			"open %s visible %s held %s blocked %s mouse %d (headless: %d before)" % [_panel.is_open(), _panel.visible,
+			_player.is_debug_held(), _player.is_input_blocked(), Input.mouse_mode, mouse_before])
+	_check("F2", "the game is not paused while it is open", not paused, "paused %s" % paused)
+	var t0: int = _game.get_tree().get_frame()
+	await _step(3)
+	_check("F3", "physics keeps running while it is open", _game.get_tree().get_frame() > t0, "")
+	await _f1()
+	_check("F4", "F1 closes it: hidden, the hold released", not _panel.is_open() and not _panel.visible
+			and not _player.is_debug_held() and not _player.is_input_blocked(), "open %s held %s blocked %s"
+			% [_panel.is_open(), _player.is_debug_held(), _player.is_input_blocked()])
+	# Last page.
+	_panel.open()
+	_panel.show_page(&"Heart")
+	_panel.close()
+	_panel.open()
+	_check("F5", "it reopens on the page it was closed on", _panel.get_current_page() == &"Heart",
+			"%s" % _panel.get_current_page())
+	_panel.show_page(&"Cheats")
+	_panel.close()
+	_panel.open()
+	_check("F6", "and again after switching back", _panel.get_current_page() == &"Cheats", "%s" % _panel.get_current_page())
+	_panel.close()
+
+
+func _holds() -> void:
+	_player.set_menu_hold(true)
+	_panel.open()
+	_panel.close()
+	_check("H1", "closing leaves the online Esc menu's hold in force", _player.is_menu_held() and _player.is_input_blocked(),
+			"menu %s blocked %s" % [_player.is_menu_held(), _player.is_input_blocked()])
+	_player.set_menu_hold(false)
+	_player.set_input_locked(true)
+	_panel.open()
+	_panel.close()
+	_check("H2", "closing leaves input_locked (death collapse, cards online) in force", _player.input_locked
+			and _player.is_input_blocked(), "locked %s blocked %s" % [_player.input_locked, _player.is_input_blocked()])
+	_player.set_input_locked(false)
+	_check("H3", "with both released the player is free again", not _player.is_input_blocked(), "")
+
+
+func _keys_and_typing() -> void:
+	var wallet: PointsWallet = _game.run_state.get_wallet()
+	var amount: int = _cheats.data.points_amount
+	_panel.open()
+	var before: int = wallet.get_balance()
+	_key(KEY_9, "9")
+	await _step(1)
+	_check("K1", "the 9 key still adds points with the panel open", wallet.get_balance() == before + amount,
+			"%d -> %d" % [before, wallet.get_balance()])
+	var frozen0: bool = _heart.is_frozen()
+	_key(KEY_0, "0")
+	await _step(1)
+	_check("K2", "the 0 key still toggles the freeze with the panel open", _heart.is_frozen() != frozen0,
+			"%s -> %s" % [frozen0, _heart.is_frozen()])
+	_key(KEY_0, "0")
+	await _step(1)
+	# Typing into a number field.
+	_panel.show_page(&"Heart")
+	var row: DebugRowNumber = _panel.find_row(&"Heart", "Fall per second") as DebugRowNumber
+	var field: SpinBox = row.get_node("%Field") as SpinBox
+	field.get_line_edit().grab_focus()
+	await _step(1)
+	before = wallet.get_balance()
+	frozen0 = _heart.is_frozen()
+	_key(KEY_9, "9")
+	_key(KEY_0, "0")
+	await _step(1)
+	_check("K3", "digits typed into a field go to the field, not to the cheats", wallet.get_balance() == before
+			and _heart.is_frozen() == frozen0, "balance %d -> %d, frozen %s -> %s, field text '%s', focus %s"
+			% [before, wallet.get_balance(), frozen0, _heart.is_frozen(), field.get_line_edit().text,
+			field.get_line_edit().has_focus()])
+	_key(KEY_F1, "")
+	await _step(1)
+	_check("K4", "F1 closes the panel while the field has focus", not _panel.is_open() and not _player.is_debug_held(),
+			"open %s" % _panel.is_open())
+	row.reset()
+
+
+func _cheat_rows() -> void:
+	var wallet: PointsWallet = _game.run_state.get_wallet()
+	_panel.open()
+	_panel.show_page(&"Cheats")
+	var points: DebugRowButton = _panel.find_row(&"Cheats", "Add points") as DebugRowButton
+	var before: int = wallet.get_balance()
+	points.press()
+	await _step(1)
+	var message: Label = _cheats.get("_message_label") as Label
+	_check("C1", "Add points pays what the 9 key pays, with its message", wallet.get_balance() == before
+			+ _cheats.data.points_amount and message.visible and message.text == _cheats.data.points_text_format
+			% "10,000", "%d -> %d, message '%s'" % [before, wallet.get_balance(), message.text])
+	var freeze: DebugRowToggle = _panel.find_row(&"Cheats", "Freeze heart") as DebugRowToggle
+	var frozen_label: Label = _cheats.get("_frozen_label") as Label
+	freeze.set_value(true)
+	await _step(1)
+	_check("C2", "the Freeze toggle freezes the heart, with the HEART FROZEN label", _heart.is_frozen() and frozen_label.visible
+			and freeze.get_value(), "frozen %s label %s toggle %s" % [_heart.is_frozen(), frozen_label.visible, freeze.get_value()])
+	_cheats.toggle_freeze()
+	_panel.refresh()
+	await _step(1)
+	_check("C3", "the toggle follows a freeze changed with the 0 key", not _heart.is_frozen() and not freeze.get_value(),
+			"frozen %s toggle %s" % [_heart.is_frozen(), freeze.get_value()])
+	_cheats.toggle_freeze()
+	await _wait_poll()
+	_check("C4", "and follows it by itself while open (poll)", _heart.is_frozen() and freeze.get_value(), "toggle %s" % freeze.get_value())
+	freeze.set_value(false)
+	var skip: DebugRowButton = _panel.find_row(&"Cheats", "Skip level") as DebugRowButton
+	var visit: int = _game.get_visit_index()
+	_check("C5", "Skip level is greyed out on the endless map, the reason in its tooltip", skip.is_disabled()
+			and skip.get_disabled_reason() == _cheats.data.skip_endless_reason
+			and (skip.get_node("%Button") as Button).tooltip_text == _cheats.data.skip_endless_reason,
+			"disabled %s reason '%s'" % [skip.is_disabled(), skip.get_disabled_reason()])
+	skip.press()
+	await _step(2)
+	_check("C6", "pressing it greyed does nothing", _game.get_visit_index() == visit and not _game.is_traveling(), "")
+	_panel.close()
+
+
+func _heart_values() -> void:
+	_heart.set_frozen(false)
+	var fall: DebugRowNumber = _panel.find_row(&"Heart", "Fall per second") as DebugRowNumber
+	var hit: DebugRowNumber = _panel.find_row(&"Heart", "Drop per damage") as DebugRowNumber
+	_check("V1", "the defaults shown are the file's (3.0 and 1.0)", is_equal_approx(fall.get_default_value(), 3.0)
+			and is_equal_approx(hit.get_default_value(), 1.0), "%s, %s" % [fall.get_default_value(), hit.get_default_value()])
+	var base_fall: float = await _measure_fall()
+	_check("V2", "untuned, the heart falls 3.0 bpm a second", absf(base_fall - 3.0) <= 3.0 * FALL_TOL, "%.4f bpm/s" % base_fall)
+	_panel.open()
+	_panel.show_page(&"Heart")
+	fall.set_value(7.5)
+	_check("V3", "setting Fall per second writes the shared data the heart reads", is_equal_approx(_heart.data.drop_per_second, 7.5)
+			and _heart.data == load(HEART_PATH), "%.2f, same resource %s" % [_heart.data.drop_per_second, _heart.data == load(HEART_PATH)])
+	var slider: HSlider = fall.get_node("%Slider") as HSlider
+	var field: SpinBox = fall.get_node("%Field") as SpinBox
+	_check("V4", "slider and field are kept in step", is_equal_approx(slider.value, 7.5) and is_equal_approx(field.value, 7.5),
+			"slider %.2f field %.2f" % [slider.value, field.value])
+	slider.value = 4.2
+	await _step(1)
+	_check("V5", "moving the slider sets the value and the field", is_equal_approx(_heart.data.drop_per_second, 4.2)
+			and is_equal_approx(field.value, 4.2), "data %.2f field %.2f" % [_heart.data.drop_per_second, field.value])
+	field.value = 7.5
+	await _step(1)
+	_check("V6", "typing a number in the field sets the value and the slider", is_equal_approx(_heart.data.drop_per_second, 7.5)
+			and is_equal_approx(slider.value, 7.5), "data %.2f slider %.2f" % [_heart.data.drop_per_second, slider.value])
+	_check("V7", "the ranges come from the data (0-20 by 0.1, 0-5 by 0.05)", is_equal_approx(slider.min_value, 0.0)
+			and is_equal_approx(slider.max_value, 20.0) and is_equal_approx(slider.step, 0.1)
+			and is_equal_approx((hit.get_node("%Slider") as HSlider).max_value, 5.0)
+			and is_equal_approx((hit.get_node("%Slider") as HSlider).step, 0.05), "")
+	_panel.close()
+	var tuned_fall: float = await _measure_fall()
+	_check("V8", "the heart now falls at the tuned 7.5 bpm a second (measured over 2 s)", absf(tuned_fall - 7.5) <= 7.5 * FALL_TOL,
+			"%.4f bpm/s" % tuned_fall)
+	hit.set_value(2.5)
+	_heart.set_frozen(false)
+	_heart.change_rate(START_RATE - _heart.get_rate())
+	var r0: float = _heart.get_rate()
+	_player.take_hit(10.0, Vector3.ZERO, null)
+	var drop: float = r0 - _heart.get_rate()
+	_heart.set_frozen(true)
+	_check("V9", "one 10-damage hit now drops the rate by 25 bpm (2.5 per damage)", absf(drop - 25.0) <= SAME,
+			"%.4f bpm" % drop)
+	# Upgrades on top.
+	var runs: RunUpgrades = RunUpgrades.find_for(_game)
+	var card: UpgradeCardData = load(SLOW_BURN) as UpgradeCardData
+	_check("V10", "the card text reads the tuned base", card.describe(1).contains("7.5"), "'%s'" % card.describe(1))
+	runs.pick(card)
+	runs.pick(card)
+	_panel.open()
+	_panel.show_page(&"Heart")
+	_panel.refresh()
+	_check("V11", "with Slow Burn II, the row keeps the base and shows 'in effect' 6.5", is_equal_approx(fall.get_value(), 7.5)
+			and fall.is_in_effect_shown() and is_equal_approx(fall.get_in_effect_value(), 6.5)
+			and not hit.is_in_effect_shown(), "value %.2f in effect %s %.2f, hit row shown %s" % [fall.get_value(),
+			fall.is_in_effect_shown(), fall.get_in_effect_value(), hit.is_in_effect_shown()])
+	_panel.close()
+	var upgraded: float = await _measure_fall()
+	_check("V12", "and the heart falls at 6.5 (the tuned base with the card on top)", absf(upgraded - 6.5) <= 6.5 * FALL_TOL,
+			"%.4f bpm/s" % upgraded)
+	fall.reset()
+	hit.reset()
+	_check("V13", "Reset gives back the file's values", is_equal_approx(_heart.data.drop_per_second, 3.0)
+			and is_equal_approx(_heart.data.bpm_per_damage, 1.0), "%.2f, %.2f" % [_heart.data.drop_per_second,
+			_heart.data.bpm_per_damage])
+
+
+func _extend(panel_data: DebugPanelData, extra: DebugValueEntry) -> void:
+	var row: DebugRowNumber = _panel.find_row(&"Probe", "Max rate") as DebugRowNumber
+	_check("X1", "a data entry added in the data (no code) is a number row on its page", row != null,
+			"%s" % [_panel.get_page_names()])
+	if row != null:
+		row.set_value(240.0)
+		_check("X2", "it edits its resource, with the file's value as its default", is_equal_approx(_heart.data.max_rate, 240.0)
+				and is_equal_approx(row.get_default_value(), 250.0) and not row.is_in_effect_shown(),
+				"max_rate %.1f default %.1f" % [_heart.data.max_rate, row.get_default_value()])
+		row.reset()
+	# Code rows of all four kinds, one call each, tied to an owner.
+	var holder: Node = Node.new()
+	holder.name = "ProbeOwner"
+	_game.add_child(holder)
+	var state: Dictionary = {"pressed": 0, "on": false, "n": 1.0}
+	_panel.add_button(&"Probe2", "Bump", func() -> void: state["pressed"] += 1, holder)
+	_panel.add_toggle(&"Probe2", "Switch", func() -> bool: return state["on"], func(v: bool) -> void: state["on"] = v, holder)
+	_panel.add_number(&"Probe2", "Amount", func() -> float: return state["n"], func(v: float) -> void: state["n"] = v,
+			0.0, 10.0, 0.5, holder)
+	_panel.add_readout(&"Probe2", "Seen", func() -> String: return "n=%.1f" % state["n"], holder)
+	var b: DebugRowButton = _panel.find_row(&"Probe2", "Bump") as DebugRowButton
+	var t: DebugRowToggle = _panel.find_row(&"Probe2", "Switch") as DebugRowToggle
+	var n: DebugRowNumber = _panel.find_row(&"Probe2", "Amount") as DebugRowNumber
+	var r: DebugRowReadout = _panel.find_row(&"Probe2", "Seen") as DebugRowReadout
+	_check("X3", "a new page appears with its first code row, after the listed pages",
+			_panel.get_page_names().back() == &"Probe2" and b != null and t != null and n != null and r != null,
+			"%s" % [_panel.get_page_names()])
+	if b == null or t == null or n == null or r == null:
+		return
+	b.press()
+	t.set_value(true)
+	n.set_value(4.5)
+	_panel.open()
+	_panel.show_page(&"Probe2")
+	_panel.refresh()
+	_check("X4", "each kind drives its owner's values", state["pressed"] == 1 and state["on"] and is_equal_approx(state["n"], 4.5)
+			and r.get_value_text() == "n=4.5" and is_equal_approx(n.get_default_value(), 1.0), "%s, readout '%s'"
+			% [state, r.get_value_text()])
+	n.reset()
+	_check("X5", "a code number's Reset gives the value it had when added", is_equal_approx(state["n"], 1.0), "%s" % state)
+	_panel.close()
+	holder.queue_free()
+	await _step(2)
+	_check("X6", "the owner leaving the tree takes its rows away", _panel.find_row(&"Probe2", "Bump") == null
+			and _panel.find_row(&"Probe2", "Seen") == null, "")
+	_panel.open()
+	_panel.refresh()
+	await _wait_poll()
+	_check("X7", "the panel polls on with no error after the rows went", _panel.is_open(), "")
+	_panel.close()
+
+
+func _scroll() -> void:
+	var holder: Node = Node.new()
+	_game.add_child(holder)
+	for i: int in 80:
+		_panel.add_readout(&"Long", "Line %d" % i, func() -> String: return str(i), holder)
+	_panel.open()
+	_panel.show_page(&"Long")
+	await _step(3)
+	var page: ScrollContainer = _panel.find_row(&"Long", "Line 0").get_parent().get_parent() as ScrollContainer
+	var bar: VScrollBar = page.get_v_scroll_bar() if page != null else null
+	_check("S1", "a page with more rows than fit scrolls: it never grows with its rows, its scrollbar shows",
+			page != null and is_zero_approx(page.get_combined_minimum_size().y) and bar.max_value > page.size.y + 1.0
+			and bar.visible, "page height %.0f (min %.0f, viewport %s), content %.0f, bar shown %s" % [page.size.y,
+			page.get_combined_minimum_size().y, root.get_visible_rect().size, bar.max_value, bar.visible])
+	_panel.close()
+	holder.queue_free()
+	await _step(2)
+
+
+func _persist() -> void:
+	var fall: DebugRowNumber = _panel.find_row(&"Heart", "Fall per second") as DebugRowNumber
+	fall.set_value(6.0)
+	# Restart: the game scene freed and loaded again.
+	await _unboot()
+	await _boot(CARPARK)
+	fall = _panel.find_row(&"Heart", "Fall per second") as DebugRowNumber
+	_check("P1", "a restart keeps the tuned value, the default stays the file's", is_equal_approx(fall.get_value(), 6.0)
+			and is_equal_approx(_heart.data.drop_per_second, 6.0) and is_equal_approx(fall.get_default_value(), 3.0),
+			"value %.2f data %.2f default %.2f" % [fall.get_value(), _heart.data.drop_per_second, fall.get_default_value()])
+	# The main menu: no game, nothing of the probe holding the heart file.
+	await _unboot()
+	await _step(10)
+	_info("with no game loaded, the heart file is still cached: %s" % ResourceLoader.has_cached(HEART_PATH))
+	await _boot(CARPARK)
+	fall = _panel.find_row(&"Heart", "Fall per second") as DebugRowNumber
+	_check("P2", "a trip through the main menu keeps it too", is_equal_approx(_heart.data.drop_per_second, 6.0)
+			and is_equal_approx(fall.get_default_value(), 3.0), "data %.2f default %.2f" % [_heart.data.drop_per_second,
+			fall.get_default_value()])
+	var on_disk: HeartRateData = ResourceLoader.load(HEART_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as HeartRateData
+	var text: String = FileAccess.get_file_as_string(HEART_PATH)
+	_check("P3", "nothing was written to heart_rate.tres", is_equal_approx(on_disk.drop_per_second, 3.0)
+			and text.contains("drop_per_second = 3.0") and text.contains("bpm_per_damage = 1.0"), "")
+	fall.reset()
+
+
+func _run_end() -> void:
+	_panel.open()
+	_game.run_state.end_run(HeartRate.REASON_PASSED_OUT)
+	await _step(2)
+	_check("R1", "the run's end closes the panel and lets go of the player's debug hold", not _panel.is_open()
+			and not _player.is_debug_held(), "open %s held %s" % [_panel.is_open(), _player.is_debug_held()])
+	_check("R2", "the panel cannot open after the run ended", not _panel.can_open(), "")
+	await _f1()
+	_check("R3", "F1 is ignored after the run ended", not _panel.is_open(), "")
+
+
+# ---- classic -------------------------------------------------------------------------------------------------
+
+func _classic() -> void:
+	await _boot(CLASSIC)
+	if _panel == null:
+		_check("L0", "the panel exists", false, "")
+		return
+	_panel.open()
+	_panel.show_page(&"Cheats")
+	var skip: DebugRowButton = _panel.find_row(&"Cheats", "Skip level") as DebugRowButton
+	_panel.refresh()
+	_check("L1", "Skip level is enabled where there is a next level", not skip.is_disabled() and skip.get_disabled_reason() == "",
+			"level %s, endless %s" % [_game.get_current_level_id(), _game.data.endless])
+	var visit: int = _game.get_visit_index()
+	var level: StringName = _game.get_current_level_id()
+	skip.press()
+	await _step(2)
+	var message: Label = _cheats.get("_message_label") as Label
+	_check("L2", "its press travels on, with the LEVEL SKIPPED message", _game.is_traveling() and message.text == _cheats.data.skip_text,
+			"traveling %s message '%s'" % [_game.is_traveling(), message.text])
+	_panel.refresh()
+	_check("L3", "greyed with the traveling reason during the travel", skip.is_disabled()
+			and skip.get_disabled_reason() == _cheats.data.skip_traveling_reason, "'%s'" % skip.get_disabled_reason())
+	var waited: int = 0
+	while (_game.is_traveling() or not _game.is_level_ready()) and waited < 1800:
+		waited += 1
+		await physics_frame
+	_check("L4", "the travel arrives at the next level, as the 8 key does", _game.get_visit_index() == visit + 1
+			and _game.get_current_level_id() != level, "visit %d -> %d, %s -> %s" % [visit, _game.get_visit_index(), level,
+			_game.get_current_level_id()])
+	_panel.close()
+	_panel.open()
+	_panel.show_page(&"Cheats")
+	skip = _panel.find_row(&"Cheats", "Skip level") as DebugRowButton
+	_check("L5", "the panel and its rows are still there after the level change", skip != null and not skip.is_disabled(),
+			"%s" % [_panel.get_page_names()])
+	_panel.close()
+	_game.run_state.end_run(HeartRate.REASON_PASSED_OUT)
+	await _step(1)
+	if skip != null:
+		skip.refresh()
+		_check("L6", "greyed with the run-ended reason after the run ends", skip.is_disabled()
+				and skip.get_disabled_reason() == _cheats.data.skip_ended_reason, "'%s'" % skip.get_disabled_reason())
+
+
+# ---- helpers -------------------------------------------------------------------------------------------------
+
+func _boot(path: String) -> void:
+	var g: LevelRotation = (load(path) as PackedScene).instantiate() as LevelRotation
+	g.set_meta(&"tutorial_step", "none")
+	root.add_child(g)
+	current_scene = g
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	_game = g
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	_player = g.player as PlayerController
+	_heart = g.heart
+	_heart.set_frozen(true)
+	_heart.clear_rate_limits()
+	_cheats = g.get_node("Cheats") as Cheats
+	_panel = DebugPanel.find_for(g)
+	await _step(5)
+	_info("booted %s at %s" % [path, g.get_current_level_id()])
+
+
+func _unboot() -> void:
+	var g: LevelRotation = _game
+	_game = null
+	_panel = null
+	_cheats = null
+	_player = null
+	_heart = null
+	current_scene = null
+	g.queue_free()
+	await _step(3)
+
+
+func _measure_fall() -> float:
+	_heart.set_frozen(false)
+	_heart.change_rate(START_RATE - _heart.get_rate())
+	await physics_frame
+	var r0: float = _heart.get_rate()
+	for i: int in FALL_TICKS:
+		await physics_frame
+	var r1: float = _heart.get_rate()
+	_heart.set_frozen(true)
+	return (r0 - r1) / (FALL_TICKS * TICK)
+
+
+func _f1() -> void:
+	var ev: InputEventAction = InputEventAction.new()
+	ev.action = &"debug_panel"
+	ev.pressed = true
+	root.push_input(ev)
+	await _step(1)
+
+
+func _key(code: Key, text: String) -> void:
+	var ev: InputEventKey = InputEventKey.new()
+	ev.keycode = code
+	ev.physical_keycode = code
+	ev.unicode = text.unicode_at(0) if not text.is_empty() else 0
+	ev.pressed = true
+	root.push_input(ev)
+	var up: InputEventKey = ev.duplicate() as InputEventKey
+	up.pressed = false
+	root.push_input(up)
+
+
+func _wait_poll() -> void:
+	var data: DebugPanelData = _panel.data
+	var until: int = Time.get_ticks_msec() + int(data.poll_seconds * 1000.0) + 50
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	await process_frame
+
+
+func _step(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+
+
+func _check(id: String, what: String, ok: bool, info: String) -> void:
+	_checks += 1
+	if ok:
+		_passes += 1
+	else:
+		_fails += 1
+	print("PROBE %s %s %s | %s" % ["PASS" if ok else "FAIL", id, what, info])
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)

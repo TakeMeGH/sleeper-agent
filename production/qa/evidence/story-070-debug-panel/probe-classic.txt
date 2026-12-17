@@ -1,0 +1,9 @@
+PROBE INFO p070 section classic, debug build true
+PROBE INFO booted res://src/run/game_classic.tscn at canteen
+PROBE PASS L1 Skip level is enabled where there is a next level | level canteen, endless false
+PROBE PASS L2 its press travels on, with the LEVEL SKIPPED message | traveling true message 'LEVEL SKIPPED'
+PROBE PASS L3 greyed with the traveling reason during the travel | 'A level change is under way.'
+PROBE PASS L4 the travel arrives at the next level, as the 8 key does | visit 0 -> 1, canteen -> plaza
+PROBE PASS L5 the panel and its rows are still there after the level change | [&"Cheats", &"Heart"]
+PROBE PASS L6 greyed with the run-ended reason after the run ends | 'The run has ended.'
+PROBE TOTAL checks=6 pass=6 fail=0

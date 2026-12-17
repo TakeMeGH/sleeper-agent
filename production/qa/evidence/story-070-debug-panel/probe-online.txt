@@ -1,0 +1,20 @@
+PROBE DONE tune-client checks=9 fails=0
+PROBE PASS tune-client: client: the host is up | 
+PROBE PASS tune-client: client: joins | 
+PROBE PASS tune-client: client: the game is ready | 
+PROBE PASS tune-client: client: the host cleared the enemies | 
+PROBE PASS tune-client: client: the debug panel exists online | 
+PROBE PASS tune-client: client: F1 opens it, its own player held, nothing paused | open true held true paused false
+PROBE PASS tune-client: client: F1 closes it, its player free | 
+PROBE INFO tune-client: heart 149.833 -> 129.833 over 120 ticks, ended false
+PROBE PASS tune-client: client: its own heart falls at the tuned 10 bpm a second | 10.0000 bpm/s
+PROBE PASS tune-client: client: Reset gives the file's 3 back | 
+PROBE DONE tune-host checks=7 fails=0
+PROBE PASS tune-host: host opens a session | 
+PROBE PASS tune-host: a client joins | 
+PROBE PASS tune-host: the host starts the run | 
+PROBE PASS tune-host: host: the game is ready | 
+PROBE PASS tune-host: host: the debug panel exists online | 
+PROBE PASS tune-host: host: the client tuned its fall | 
+PROBE INFO tune-host: heart 150.000 -> 144.000 over 120 ticks, ended false
+PROBE PASS tune-host: host: its own heart still falls at the file's 3 bpm a second | 3.0000 bpm/s, data 3.00
