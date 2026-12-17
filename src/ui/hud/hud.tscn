@@ -1,14 +1,13 @@
 [gd_scene format=3 uid="uid://cbq271fanmquw"]
 
 [ext_resource type="Script" uid="uid://c2e7exmvr7gkr" path="res://src/ui/hud/hud.gd" id="1_hud"]
-[ext_resource type="Resource" path="res://assets/data/ui/hud.tres" id="2_data"]
+[ext_resource type="Resource" uid="uid://b72axg3d6cyh7" path="res://assets/data/ui/hud.tres" id="2_data"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/substance_row.tscn" id="3_g2kha"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/gun_slot.tscn" id="4_rxagf"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/ammo_pop.tscn" id="5_ljgop"]
 [ext_resource type="Theme" uid="uid://bxyy7xiosbw0d" path="res://assets/data/ui/hud_theme.tres" id="6_tvn8q"]
 [ext_resource type="Script" uid="uid://dy42okhrryeql" path="res://src/ui/hud/hud_frame.gd" id="7_s7scb"]
-[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/bar.tres" id="8_whmeo"]
-[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/box.tres" id="9_t210l"]
+[ext_resource type="Resource" uid="uid://cp0b28p3psbvc" path="res://assets/data/ui/hud_styles/bar_greens.tres" id="8_g2kha"]
 [ext_resource type="Texture2D" uid="uid://cigj64v378qpe" path="res://assets/art/ui/hud/hud_glyph_13_left.png" id="10_air4j"]
 [ext_resource type="Texture2D" uid="uid://ba1mrrcxxifl8" path="res://assets/art/ui/hud/hud_icon_coffee.png" id="11_lb1pd"]
 [ext_resource type="Texture2D" uid="uid://dl58w3d0cb7ke" path="res://assets/art/ui/hud/hud_glyph_14_right.png" id="12_gcgkn"]
@@ -22,6 +21,8 @@
 [ext_resource type="Texture2D" uid="uid://bhercwthwk47p" path="res://assets/art/ui/hud/hud_face_0.png" id="20_754np"]
 [ext_resource type="Script" uid="uid://n4wbrykw1rwy" path="res://src/ui/hud/points_counter.gd" id="21_t5oo3"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/teammate_panel.tscn" id="22_team"]
+
+[sub_resource type="Theme" id="Theme_c0v7j"]
 
 [node name="StatusBar" type="Node" unique_id=1161540364]
 script = ExtResource("1_hud")
@@ -83,27 +84,27 @@ unique_name_in_owner = true
 editor_description = "Top anchor is set at runtime from Hud.get_bar_height_ratio(): HudData.bar_height_ratio in solo, team_bar_height_ratio online (assets/data/ui/hud.tres), which the 3D view and the screen overlays share."
 texture_filter = 1
 texture_repeat = 2
-anchors_preset = 0
+layout_mode = 1
 anchor_top = 0.8
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("8_whmeo")
+style = ExtResource("8_g2kha")
 
-[node name="Rows" type="VBoxContainer" parent="BarLayer/Root/Bar"]
+[node name="Rows" type="VBoxContainer" parent="BarLayer/Root/Bar" unique_id=539065845]
 editor_description = "Story 054: the teammate row (online only, hidden in solo) above the boxes. In solo Boxes is the only visible child, so every box keeps its rect; online the Hud raises the bar to HudData.team_bar_height_ratio and the boxes keep their height."
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 9.333
 offset_top = 9.333
-offset_right = -9.333
-offset_bottom = -9.333
+offset_right = -9.333008
+offset_bottom = -9.333008
 mouse_filter = 2
 theme_override_constants/separation = 5
 
-[node name="TeamPanel" parent="BarLayer/Root/Bar/Rows" instance=ExtResource("22_team")]
+[node name="TeamPanel" parent="BarLayer/Root/Bar/Rows" unique_id=1369361997 instance=ExtResource("22_team")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -123,7 +124,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 8.75
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("9_t210l")
+style = ExtResource("8_g2kha")
 
 [node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Rows/Boxes/SubstancePanel" unique_id=1377236543]
 layout_mode = 0
@@ -253,7 +254,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 9.0
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("9_t210l")
+style = ExtResource("8_g2kha")
 
 [node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Rows/Boxes/HeartPanel" unique_id=1392173364]
 layout_mode = 0
@@ -291,6 +292,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 mouse_filter = 2
+theme = SubResource("Theme_c0v7j")
 script = ExtResource("16_yqmcv")
 glyphs = ExtResource("17_ulf7a")
 tint = Color(0.45, 0.92, 0.5, 1)
@@ -314,7 +316,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 script = ExtResource("18_58h30")
-back_color = Color(0.02, 0.06, 0.03, 1)
+back_color = Color(0.019799998, 0.06, 0.029849999, 0)
 strip = ExtResource("19_u7jpa")
 art_scale = 2.0
 tint = Color(0.45, 0.92, 0.5, 1)
@@ -351,7 +353,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 4.5
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("9_t210l")
+style = ExtResource("8_g2kha")
 
 [node name="Content" type="CenterContainer" parent="BarLayer/Root/Bar/Rows/Boxes/FacePanel" unique_id=901329859]
 layout_mode = 0
@@ -383,7 +385,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 9.5
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("9_t210l")
+style = ExtResource("8_g2kha")
 
 [node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Rows/Boxes/RunPanel" unique_id=303765587]
 layout_mode = 0
@@ -449,7 +451,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 9.25
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("9_t210l")
+style = ExtResource("8_g2kha")
 
 [node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel" unique_id=1521048654]
 layout_mode = 0
@@ -472,14 +474,17 @@ theme_override_constants/separation = 3
 
 [node name="PlaceholderSlot1" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content/SlotRow" unique_id=1123294624 instance=ExtResource("4_rxagf")]
 layout_mode = 2
+style = ExtResource("8_g2kha")
 
 [node name="PlaceholderSlot2" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content/SlotRow" unique_id=1840246026 instance=ExtResource("4_rxagf")]
 layout_mode = 2
 preview_text = "2 -"
+style = ExtResource("8_g2kha")
 
 [node name="PlaceholderSlot3" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content/SlotRow" unique_id=886742062 instance=ExtResource("4_rxagf")]
 layout_mode = 2
 preview_text = "3 -"
+style = ExtResource("8_g2kha")
 
 [node name="AmmoRow" type="Control" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content" unique_id=1320670495]
 unique_name_in_owner = true
@@ -503,7 +508,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 6.5
 mouse_filter = 2
 script = ExtResource("7_s7scb")
-style = ExtResource("9_t210l")
+style = ExtResource("8_g2kha")
 
 [node name="Content" type="VBoxContainer" parent="BarLayer/Root/Bar/Rows/Boxes/PointsPanel" unique_id=731638539]
 layout_mode = 0

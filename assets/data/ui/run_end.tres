@@ -1,18 +1,6 @@
-[gd_resource type="Resource" script_class="RunEndData" format=3]
+[gd_resource type="Resource" script_class="RunEndData" format=3 uid="uid://cefppq7vqj3qd"]
 
-[ext_resource type="Script" path="res://src/ui/run_end/run_end_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://duw3t331nr0mp" path="res://src/ui/run_end/run_end_data.gd" id="1_data"]
 
 [resource]
 script = ExtResource("1_data")
-online_title = "EVERYONE IS DOWN"
-team_player_caption = "PLAYER"
-team_kills_caption = "KILLS"
-team_points_caption = "POINTS"
-team_went_down_caption = "WENT DOWN"
-went_down_passed_out = "Passed out"
-went_down_heart_attack = "Heart attack"
-went_down_bled_out = "Bled out"
-restart_choice_text = "RESTART"
-menu_choice_text = "MENU"
-waiting_for_host_text = "Waiting for the host"
-leave_choice_text = "LEAVE"

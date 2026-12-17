@@ -4,10 +4,10 @@
 [ext_resource type="Script" uid="uid://ute6t16wg758" path="res://src/waves/wave_enemy_entry.gd" id="2_we"]
 [ext_resource type="Script" uid="uid://bgc3fea8dhsy2" path="res://src/ai/enemy_data.gd" id="3_ed"]
 [ext_resource type="Resource" path="res://assets/data/enemies/melee.tres" id="4_melee"]
-[ext_resource type="Resource" uid="uid://2ow4ekahxwe0" path="res://assets/data/enemies/ranged_pistol.tres" id="5_ranged"]
-[ext_resource type="Resource" uid="uid://cgdj78bsvi3dd" path="res://assets/data/enemies/boss.tres" id="6_boss"]
-[ext_resource type="Resource" uid="uid://cwsr2mkm0d8sw" path="res://assets/data/enemies/ranged_shotgun.tres" id="7_shotgun"]
-[ext_resource type="Resource" uid="uid://c0heb0uln3wqr" path="res://assets/data/enemies/ranged_smg.tres" id="8_smg"]
+[ext_resource type="Resource" uid="uid://bm6ed1sn7ubba" path="res://assets/data/enemies/ranged_pistol.tres" id="5_ranged"]
+[ext_resource type="Resource" uid="uid://fpjbrfhnos0q" path="res://assets/data/enemies/boss.tres" id="6_boss"]
+[ext_resource type="Resource" uid="uid://b0g270beo4yur" path="res://assets/data/enemies/ranged_shotgun.tres" id="7_shotgun"]
+[ext_resource type="Resource" uid="uid://10tl7eq3x0od" path="res://assets/data/enemies/ranged_smg.tres" id="8_smg"]
 
 [sub_resource type="Resource" id="Entry_boss"]
 script = ExtResource("2_we")

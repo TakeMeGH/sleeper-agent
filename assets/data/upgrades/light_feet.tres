@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="UpgradeCardData" format=3]
+[gd_resource type="Resource" script_class="UpgradeCardData" format=3 uid="uid://cjq0ai22cnt31"]
 
-[ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
-[ext_resource type="Script" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
-[ext_resource type="Texture2D" path="res://assets/ui/upgrade_icons/light_feet.png" id="9_icon"]
+[ext_resource type="Script" uid="uid://cmjgto7pbbqk0" path="res://src/upgrades/upgrade_card_data.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://be4u64q7jr2f4" path="res://src/upgrades/upgrade_effect.gd" id="2_eff"]
+[ext_resource type="Texture2D" uid="uid://y2tpykeq53eb" path="res://assets/ui/upgrade_icons/light_feet.png" id="9_icon"]
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2_eff")
@@ -16,7 +16,5 @@ id = &"light_feet"
 display_name = "LIGHT FEET"
 category = &"abilities"
 icon = ExtResource("9_icon")
-max_level = 3
-weight = 1.0
 effects = Array[ExtResource("2_eff")]([SubResource("effect_0")])
 description = "Walking speed +{change} %."

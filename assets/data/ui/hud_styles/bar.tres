@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="HudFrameStyle" format=3]
+[gd_resource type="Resource" script_class="HudFrameStyle" format=3 uid="uid://dsl4hsltr3kmm"]
 
-[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_bevel_tile.png" id="1_5bcvp"]
-[ext_resource type="Script" path="res://src/ui/hud/hud_frame_style.gd" id="2_85r5h"]
+[ext_resource type="Texture2D" uid="uid://mlj6eidk1lnd" path="res://assets/art/ui/hud/hud_bevel_tile.png" id="1_5bcvp"]
+[ext_resource type="Script" uid="uid://bp1nhlryxijnq" path="res://src/ui/hud/hud_frame_style.gd" id="2_85r5h"]
 
 [resource]
 script = ExtResource("2_85r5h")
