@@ -1,0 +1,466 @@
+extends Node
+## Scratch capture + measure driver for the viewmodel grip hand.
+## In the carpark, holds each gun in turn; measures each finger of the grip hand (CPU-skinned hand mesh) against
+## the gun mesh (gap or clip depth, mm), then photographs the grip from several angles. Ends with the free hand and
+## its prop (coffee), measured against the prop mesh.
+## User args: out=<dir> [guns=a,b,c] [nofree=1] [noshots=1]
+##   [set=<gun>.<prop>=<x>,<y>,<z>;...]  runtime override of a ViewmodelGunData Vector3 property (tuning, not saved)
+const GUNS: Array[String] = ["pistol", "smg", "shotgun", "revolver", "assault_rifle", "lmg", "marksman_rifle", "grenade_launcher"]
+const GUN_VIEWS: Array[String] = ["fp", "zoom", "left", "front", "right", "below"]
+const FREE_VIEWS: Array[String] = ["fp", "zoom", "out", "in"]
+const FINGERS: PackedStringArray = ["f_index", "f_middle", "f_ring", "f_pinky", "thumb"]
+const STAND: Vector3 = Vector3(-2.0, 0.0, -18.0)
+const LOOK: Vector3 = Vector3(-2.0, 1.0, 10.0)
+const SETTLE_FRAMES: int = 100
+const VIEW_FRAMES: int = 4
+const ORTHO_SIZE: float = 0.3
+const ORTHO_Y: float = -0.04
+const ORTHO_Z: float = 0.05
+
+var _frame: int = 0
+var _ready_at: int = -1
+var _game: LevelRotation
+var _holder: WeaponHolder
+var _vm: Viewmodel
+var _args: Dictionary = {}
+var _guns: Array[String] = []
+var _gun_index: int = 0
+var _view_index: int = -1
+var _next_at: int = 0
+var _view: String = ""
+var _main_mask: int = 0
+var _busy: bool = false
+
+
+func _ready() -> void:
+	_game = get_parent() as LevelRotation
+	_holder = _game.get_node("Player/Head/Camera3D/WeaponHolder") as WeaponHolder
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 1000
+	for a: String in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = a.split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	for g: String in (_args.get("guns", ",".join(GUNS)) as String).split(","):
+		_guns.append(g)
+	if not _args.has("nofree"):
+		_guns.append("free")
+
+
+func _views() -> Array[String]:
+	if _args.has("noshots"):
+		return []
+	if _args.has("views") and _guns[_gun_index] != "free":
+		var out: Array[String] = []
+		for v: String in (_args["views"] as String).split(","):
+			out.append(v)
+		return out
+	if _args.has("fviews") and _guns[_gun_index] == "free":
+		var fo: Array[String] = []
+		for v: String in (_args["fviews"] as String).split(","):
+			fo.append(v)
+		return fo
+	return FREE_VIEWS if _guns[_gun_index] == "free" else GUN_VIEWS
+
+
+func _physics_process(_delta: float) -> void:
+	_frame += 1
+	if _frame <= 3:
+		_game.spawner.stop()
+	if not _game.is_level_ready():
+		return
+	if _ready_at < 0:
+		_ready_at = _frame
+		_game.heart.set_frozen(true)
+		_game.spawner.stop()
+		_game.debug_kill_enemies()
+		_vm = get_tree().root.find_children("*", "Viewmodel", true, false)[0] as Viewmodel
+		_main_mask = _vm.camera.cull_mask
+		_apply_overrides()
+		for layer: Node in ([] if _args.has("keepui") else get_tree().root.find_children("*", "CanvasLayer", true, false)):
+			if layer.find_child("ViewViewport", true, false) == null:
+				(layer as CanvasLayer).visible = false
+		_next_at = _frame + 30
+	var player: CharacterBody3D = _game.player
+	player.global_position = STAND + Vector3(0.0, 0.05, 0.0)
+	player.velocity = Vector3.ZERO
+	var dir: Vector3 = LOOK - (STAND + Vector3(0.0, 1.6, 0.0))
+	player.rotation.y = atan2(-dir.x, -dir.z)
+	(player.get_node("Head") as Node3D).rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	if _busy or _frame < _next_at:
+		return
+	if _view_index < 0:
+		var g: String = _guns[_gun_index]
+		if g != "free":
+			_equip(g)
+		_view_index = 0
+		_next_at = _frame + SETTLE_FRAMES
+		return
+	if _view_index == 0:
+		_measure()
+		if _args.has("profile") and _guns[_gun_index] != "free":
+			_profile()
+	var views: Array[String] = _views()
+	if _view_index < views.size():
+		_view = views[_view_index]
+		_busy = true
+		_hide_other_arm(true)
+		for i: int in VIEW_FRAMES:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img: Image = get_viewport().get_texture().get_image()
+		if _view == "ortho" or _view == "bare":
+			var cam: Camera3D = _vm.get_view_camera()
+			var pv: Transform3D = _vm.get_gun_pivot().global_transform
+			var vp: Viewport = cam.get_viewport()
+			print("MAP %s vp=%s img=%s o=%s y05=%s z05=%s" % [_guns[_gun_index], vp.get_visible_rect().size, img.get_size(),
+					cam.unproject_position(pv * Vector3.ZERO), cam.unproject_position(pv * Vector3(0, 0.05, 0)),
+					cam.unproject_position(pv * Vector3(0, 0, 0.05))])
+		img.save_png("%s/%s_%s.png" % [_args["out"], _guns[_gun_index], _view])
+		_hide_other_arm(false)
+		_busy = false
+		_view = ""
+	_view_index += 1
+	if _view_index >= views.size():
+		_view_index = -1
+		_gun_index += 1
+		if _gun_index >= _guns.size():
+			print("DONE")
+			get_tree().quit(0)
+			return
+	_next_at = _frame + 1
+
+
+func _process(_delta: float) -> void:
+	if _vm == null:
+		return
+	var cam: Camera3D = _vm.get_view_camera()
+	if _view == "" or _view == "fp":
+		_vm.camera.cull_mask = _main_mask
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		return
+	var free: bool = _guns[_gun_index] == "free"
+	var target: Vector3 = _free_center() if free else _grip_point()
+	var pivot: Transform3D = _vm.get_gun_pivot().global_transform
+	var b: Basis = pivot.basis.orthonormalized()
+	if _view == "zoom":
+		_vm.camera.cull_mask = _main_mask
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.fov = 24.0
+		cam.global_transform = Transform3D(Basis.looking_at(target - cam.global_position, b.y), cam.global_position)
+		return
+	_vm.camera.cull_mask = 0
+	if _view == "ortho" or _view == "bare":
+		# Flat side view from the gun's left, centred on pivot (0, ORTHO_Y, ORTHO_Z), ORTHO_SIZE metres tall.
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = ORTHO_SIZE
+		var c: Vector3 = pivot * Vector3(0.0, ORTHO_Y, ORTHO_Z)
+		var e: Vector3 = c - b.x * 1.0
+		cam.global_transform = Transform3D(Basis.looking_at(c - e, b.y), e)
+		return
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 40.0
+	var offset: Vector3 = Vector3.ZERO
+	var up: Vector3 = b.y
+	match _view:
+		"left":
+			offset = -b.x * 0.26 - b.z * 0.03
+		"front":
+			offset = -b.x * 0.17 - b.z * 0.19 - b.y * 0.04
+		"right":
+			offset = b.x * 0.26 - b.z * 0.03
+		"below":
+			offset = -b.y * 0.26 - b.x * 0.06 - b.z * 0.04
+			up = -b.z
+		"out":
+			offset = -b.x * 0.26 + b.y * 0.04
+		"in":
+			offset = b.x * 0.22 - b.z * 0.12
+		"ffront":
+			offset = -b.z * 0.26 + b.x * 0.05 + b.y * 0.03
+		"fbelow":
+			offset = -b.y * 0.26 - b.z * 0.04
+			up = -b.z
+	var eye: Vector3 = target + offset
+	cam.global_transform = Transform3D(Basis.looking_at(target - eye, up), eye)
+
+
+## Hides the arm not being looked at (bone scale; the viewmodel only resets rotations) in the side views.
+func _hide_other_arm(hide: bool) -> void:
+	var sk: Skeleton3D = _vm._skeleton
+	var free: bool = _guns[_gun_index] == "free"
+	var side: String = ".R" if free else ".L"
+	var bone: int = sk.find_bone("upper_arm" + side)
+	var s: float = 0.0001 if hide and _view != "fp" and _view != "zoom" else 1.0
+	sk.set_bone_pose_scale(bone, Vector3.ONE * s)
+	var own: int = sk.find_bone("upper_arm" + (".L" if free else ".R"))
+	sk.set_bone_pose_scale(own, Vector3.ONE * (0.0001 if hide and _view == "bare" else 1.0))
+
+
+func _grip_point() -> Vector3:
+	var entry: ViewmodelGunData = _vm._active_gun
+	return _vm.get_gun_pivot().global_transform * (entry.grip_position + Vector3(0.0, -0.02, -0.03))
+
+
+func _free_center() -> Vector3:
+	var sk: Skeleton3D = _vm._skeleton
+	var a: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand.L")).origin
+	var c: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("f_middle.01.L")).origin
+	return (a + c) * 0.5
+
+
+func _equip(gun_name: String) -> void:
+	if gun_name == "pistol":
+		_holder.switch_to(0)
+		_vm._show_gun(&"pistol")
+		return
+	var data: GunData = load("res://assets/data/weapons/%s.tres" % gun_name) as GunData
+	var slot: int = _holder.give_gun(data, false)
+	_holder.switch_to(slot)
+
+
+func _apply_overrides() -> void:
+	if not _args.has("set"):
+		return
+	for item: String in (_args["set"] as String).split(";", false):
+		var kv: PackedStringArray = item.split("=")
+		var path: PackedStringArray = kv[0].split(".")
+		var n: PackedFloat64Array = PackedFloat64Array()
+		for x: String in kv[1].split(","):
+			n.append(float(x))
+		for entry: ViewmodelGunData in _vm.data.guns:
+			if String(entry.gun_id) == path[0]:
+				entry.set(path[1], Vector3(n[0], n[1], n[2]))
+				print("OVERRIDE ", path[0], ".", path[1], " = ", entry.get(path[1]))
+		for sub: ViewmodelSubstanceData in _vm.data.substances:
+			if String(sub.kind) == path[0]:
+				sub.set(path[1], Vector3(n[0], n[1], n[2]))
+				print("OVERRIDE ", path[0], ".", path[1], " = ", sub.get(path[1]))
+
+
+# --- Measurement -----------------------------------------------------------------------------------
+
+func _measure() -> void:
+	var free: bool = _guns[_gun_index] == "free"
+	var side: String = ".L" if free else ".R"
+	var target_root: Node3D
+	if free:
+		target_root = _vm._props.get(_vm.get_shown_kind()) as Node3D
+	else:
+		target_root = _vm.get_active_gun_model()
+	var tris: PackedVector3Array = _world_faces(target_root)
+	if free:
+		var lo: Vector3 = Vector3.INF
+		var hi: Vector3 = -Vector3.INF
+		var ft: Transform3D = _vm._skeleton.global_transform * _vm._skeleton.get_bone_global_pose(_vm._skeleton.find_bone("hand.L"))
+		for p: Vector3 in tris:
+			var q: Vector3 = target_root.global_transform.affine_inverse() * p
+			lo = lo.min(q)
+			hi = hi.max(q)
+		print("PROP %s local size=%s centre=%s" % [_vm.get_shown_kind(), hi - lo, (hi + lo) * 0.5])
+	var groups: Dictionary = _hand_groups(side)
+	# Orientation of the target's faces: which winding points out (centroid test).
+	var centroid: Vector3 = Vector3.ZERO
+	for p: Vector3 in tris:
+		centroid += p
+	centroid /= maxf(tris.size(), 1)
+	var vote: float = 0.0
+	for t: int in range(0, tris.size(), 3):
+		var n: Vector3 = (tris[t + 1] - tris[t]).cross(tris[t + 2] - tris[t])
+		vote += n.dot((tris[t] + tris[t + 1] + tris[t + 2]) / 3.0 - centroid)
+	var flip: float = 1.0 if vote >= 0.0 else -1.0
+	var line: String = "MEASURE %s" % _guns[_gun_index]
+	for name: String in ["palm", "f_index", "f_middle", "f_ring", "f_pinky", "thumb"]:
+		var verts: Array = groups.get(name, [])
+		var deepest: float = 1e9
+		var nearest_out: float = 1e9
+		var inside: int = 0
+		for v: Vector3 in verts:
+			var d: float = _signed_distance(v, tris, flip)
+			deepest = minf(deepest, d)
+			if d < -0.002:
+				inside += 1
+			if d >= 0.0:
+				nearest_out = minf(nearest_out, d)
+		var touching: bool = deepest < 0.004
+		line += "  %s: min=%+.0fmm in=%d/%d" % [name, deepest * 1000.0, inside, verts.size()]
+		if not touching:
+			line += " GAP"
+	print(line)
+	if not free:
+		var sk: Skeleton3D = _vm._skeleton
+		var inv: Transform3D = _vm.get_gun_pivot().global_transform.affine_inverse()
+		var pts: String = "BONES %s" % _guns[_gun_index]
+		for bn: String in ["hand.R", "f_index.01.R", "f_index.03.R_end", "f_middle.01.R", "f_middle.03.R_end",
+				"f_pinky.01.R", "f_pinky.03.R_end", "thumb.01.R", "thumb.03.R_end"]:
+			var p: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bn)).origin)
+			pts += " %s=%.4f,%.4f,%.4f" % [bn, p.x, p.y, p.z]
+		print(pts)
+
+
+## ASCII side map of the gun in gun-pivot space: per 5 mm cell in (z, y), the x extent of the mesh along an x ray.
+func _profile() -> void:
+	var inv: Transform3D = _vm.get_gun_pivot().global_transform.affine_inverse()
+	var world: PackedVector3Array = _world_faces(_vm.get_active_gun_model())
+	var tris: PackedVector3Array = PackedVector3Array()
+	for p: Vector3 in world:
+		tris.append(inv * p)
+	print("PROFILE %s  cols z=-0.100..0.150 step 0.005; cell = x width in mm/5 (0-9,+), '.' empty" % _guns[_gun_index])
+	var y: float = 0.10
+	while y > -0.081:
+		var row: String = ""
+		var centers: String = ""
+		var z: float = -0.10
+		while z < 0.1501:
+			var hits: PackedFloat32Array = _ray_x(tris, y, z)
+			if hits.is_empty():
+				row += "."
+			else:
+				var w: float = hits[hits.size() - 1] - hits[0]
+				var c: int = int(round(w * 1000.0 / 5.0))
+				row += "+" if c > 9 else str(c)
+				if absf(fmod(z + 1.0, 0.025)) < 0.001 or absf(fmod(z + 1.0, 0.025) - 0.025) < 0.001:
+					centers += " z%.3f:x%.3f..%.3f" % [z, hits[0], hits[hits.size() - 1]]
+			z += 0.005
+		print("PROF y%+.3f %s%s" % [y, row, centers])
+		y -= 0.005
+
+
+func _ray_x(tris: PackedVector3Array, y: float, z: float) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for t: int in range(0, tris.size(), 3):
+		var a: Vector3 = tris[t]
+		var b: Vector3 = tris[t + 1]
+		var c: Vector3 = tris[t + 2]
+		# 2D point-in-triangle in (y, z), then x by barycentric interpolation.
+		var d: float = (b.y - c.y) * (a.z - c.z) + (c.z - b.z) * (a.y - c.y)
+		if absf(d) < 1e-12:
+			continue
+		var l1: float = ((b.y - c.y) * (z - c.z) + (c.z - b.z) * (y - c.y)) / d
+		var l2: float = ((c.y - a.y) * (z - c.z) + (a.z - c.z) * (y - c.y)) / d
+		var l3: float = 1.0 - l1 - l2
+		if l1 < 0.0 or l2 < 0.0 or l3 < 0.0:
+			continue
+		out.append(l1 * a.x + l2 * b.x + l3 * c.x)
+	out.sort()
+	return out
+
+
+## World-space triangles of every mesh under root.
+func _world_faces(root: Node) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for node: Node in [root] + root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var xf: Transform3D = mi.global_transform
+		for p: Vector3 in mi.mesh.get_faces():
+			out.append(xf * p)
+	return out
+
+
+## CPU-skinned hand vertices (world), grouped by the finger (or palm) their heaviest bone belongs to.
+func _hand_groups(side: String) -> Dictionary:
+	var sk: Skeleton3D = _vm._skeleton
+	var groups: Dictionary = {}
+	var bone_group: Dictionary = {}
+	for b: int in sk.get_bone_count():
+		var bname: String = sk.get_bone_name(b)
+		if not bname.ends_with(side):
+			continue
+		var g: String = "palm" if bname.begins_with("hand") or bname.begins_with("palm") else ""
+		for f: String in FINGERS:
+			if bname.begins_with(f + "."):
+				g = f
+		if g != "":
+			bone_group[b] = g
+	for node: Node in sk.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.skin == null or mi.mesh == null:
+			continue
+		var skin: Skin = mi.skin
+		var bind_xf: Array[Transform3D] = []
+		var bind_bone: PackedInt32Array = PackedInt32Array()
+		for i: int in skin.get_bind_count():
+			var bone: int = skin.get_bind_bone(i)
+			if bone < 0:
+				bone = sk.find_bone(skin.get_bind_name(i))
+			bind_bone.append(bone)
+			bind_xf.append(sk.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+		var xf: Transform3D = mi.global_transform
+		for s: int in mi.mesh.get_surface_count():
+			var arrays: Array = mi.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			if bones.is_empty():
+				continue
+			var per: int = bones.size() / verts.size()
+			for v: int in verts.size():
+				var best: int = -1
+				var best_w: float = 0.0
+				var pos: Vector3 = Vector3.ZERO
+				for k: int in per:
+					var w: float = weights[v * per + k]
+					if w <= 0.0:
+						continue
+					var bi: int = bones[v * per + k]
+					pos += (bind_xf[bi] * verts[v]) * w
+					if w > best_w:
+						best_w = w
+						best = bind_bone[bi]
+				if not bone_group.has(best):
+					continue
+				var g: String = bone_group[best]
+				if not groups.has(g):
+					groups[g] = []
+				(groups[g] as Array).append(xf * pos)
+	return groups
+
+
+func _signed_distance(p: Vector3, tris: PackedVector3Array, flip: float) -> float:
+	var best: float = 1e9
+	var sign: float = 1.0
+	for t: int in range(0, tris.size(), 3):
+		var a: Vector3 = tris[t]
+		var b: Vector3 = tris[t + 1]
+		var c: Vector3 = tris[t + 2]
+		var q: Vector3 = _closest_on_triangle(p, a, b, c)
+		var d: float = p.distance_squared_to(q)
+		if d < best - 1e-12:
+			best = d
+			var n: Vector3 = (b - a).cross(c - a) * flip
+			sign = -1.0 if (p - q).dot(n) < 0.0 else 1.0
+	return sqrt(best) * sign
+
+
+static func _closest_on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab: Vector3 = b - a
+	var ac: Vector3 = c - a
+	var ap: Vector3 = p - a
+	var d1: float = ab.dot(ap)
+	var d2: float = ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0:
+		return a
+	var bp: Vector3 = p - b
+	var d3: float = ab.dot(bp)
+	var d4: float = ac.dot(bp)
+	if d3 >= 0.0 and d4 <= d3:
+		return b
+	var vc: float = d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+		return a + ab * (d1 / (d1 - d3))
+	var cp: Vector3 = p - c
+	var d5: float = ab.dot(cp)
+	var d6: float = ac.dot(cp)
+	if d6 >= 0.0 and d5 <= d6:
+		return c
+	var vb: float = d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+		return a + ac * (d2 / (d2 - d6))
+	var va: float = d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
+	var denom: float = 1.0 / (va + vb + vc)
+	var v: float = vb * denom
+	var w: float = vc * denom
+	return a + ab * v + ac * w

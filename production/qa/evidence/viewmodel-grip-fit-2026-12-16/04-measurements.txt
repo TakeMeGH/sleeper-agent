@@ -1,0 +1,37 @@
+# Grip measurement: finger gap (+) or clip depth (-), mm, nearest point of the CPU-skinned hand mesh to the gun (or can) mesh.
+# in=n/m: vertices more than 2 mm inside. GAP: no vertex within 4 mm. Sign comes from the nearest face's normal, so deep
+# negatives on thin parts (grenade launcher ring/pinky, LMG palm) are sign errors; the side views are the check there.
+
+## BEFORE
+MEASURE pistol  palm: min=-17mm in=8/57  f_index: min=-6mm in=2/45  f_middle: min=-12mm in=12/45  f_ring: min=-11mm in=10/44  f_pinky: min=-4mm in=3/42  thumb: min=-15mm in=4/54
+MEASURE smg  palm: min=-13mm in=10/57  f_index: min=-3mm in=2/45  f_middle: min=-2mm in=1/45  f_ring: min=-4mm in=1/44  f_pinky: min=-2mm in=1/42  thumb: min=-15mm in=6/54
+MEASURE shotgun  palm: min=-42mm in=11/57  f_index: min=-4mm in=3/45  f_middle: min=-8mm in=6/45  f_ring: min=+7mm in=0/44 GAP  f_pinky: min=+30mm in=0/42 GAP  thumb: min=-1mm in=0/54
+MEASURE revolver  palm: min=-12mm in=9/57  f_index: min=-2mm in=0/45  f_middle: min=-7mm in=2/45  f_ring: min=-6mm in=4/44  f_pinky: min=-34mm in=3/42  thumb: min=-12mm in=2/54
+MEASURE assault_rifle  palm: min=-11mm in=1/57  f_index: min=+11mm in=0/45 GAP  f_middle: min=+25mm in=0/45 GAP  f_ring: min=+23mm in=0/44 GAP  f_pinky: min=+23mm in=0/42 GAP  thumb: min=-12mm in=4/54
+MEASURE lmg  palm: min=-41mm in=6/57  f_index: min=+6mm in=0/45 GAP  f_middle: min=+6mm in=0/45 GAP  f_ring: min=+37mm in=0/44 GAP  f_pinky: min=+55mm in=0/42 GAP  thumb: min=-1mm in=0/54
+MEASURE marksman_rifle  palm: min=-12mm in=13/57  f_index: min=-41mm in=6/45  f_middle: min=-9mm in=6/45  f_ring: min=-5mm in=6/44  f_pinky: min=+3mm in=0/42  thumb: min=-8mm in=1/54
+MEASURE grenade_launcher  palm: min=-54mm in=8/57  f_index: min=-6mm in=1/45  f_middle: min=-1mm in=0/45  f_ring: min=+33mm in=0/44 GAP  f_pinky: min=+59mm in=0/42 GAP  thumb: min=-70mm in=2/54
+MEASURE free  palm: min=-8mm in=4/57  f_index: min=+11mm in=0/45 GAP  f_middle: min=-23mm in=22/45  f_ring: min=-22mm in=27/44  f_pinky: min=-23mm in=21/42  thumb: min=-20mm in=23/54
+
+## AFTER (saved viewmodel.tres, no overrides)
+MEASURE pistol  palm: min=-13mm in=11/57  f_index: min=-11mm in=5/45  f_middle: min=-8mm in=2/45  f_ring: min=-8mm in=2/44  f_pinky: min=-9mm in=4/42  thumb: min=-13mm in=11/54
+MEASURE smg  palm: min=-12mm in=12/57  f_index: min=-6mm in=4/45  f_middle: min=-6mm in=1/45  f_ring: min=-5mm in=1/44  f_pinky: min=-6mm in=2/42  thumb: min=-17mm in=11/54
+MEASURE shotgun  palm: min=-10mm in=7/57  f_index: min=+11mm in=0/45 GAP  f_middle: min=-3mm in=5/45  f_ring: min=-5mm in=5/44  f_pinky: min=-6mm in=4/42  thumb: min=-6mm in=2/54
+MEASURE revolver  palm: min=-13mm in=8/57  f_index: min=-10mm in=4/45  f_middle: min=-8mm in=3/45  f_ring: min=-0mm in=0/44  f_pinky: min=-4mm in=2/42  thumb: min=-8mm in=3/54
+MEASURE assault_rifle  palm: min=-17mm in=12/57  f_index: min=-0mm in=0/45  f_middle: min=-4mm in=4/45  f_ring: min=-6mm in=4/44  f_pinky: min=-7mm in=1/42  thumb: min=-20mm in=12/54
+MEASURE lmg  palm: min=-45mm in=5/57  f_index: min=-9mm in=4/45  f_middle: min=-4mm in=3/45  f_ring: min=-1mm in=0/44  f_pinky: min=+15mm in=0/42 GAP  thumb: min=-10mm in=6/54
+MEASURE marksman_rifle  palm: min=-25mm in=7/57  f_index: min=-9mm in=3/45  f_middle: min=-2mm in=0/45  f_ring: min=-26mm in=1/44  f_pinky: min=+9mm in=0/42 GAP  thumb: min=-8mm in=8/54
+MEASURE grenade_launcher  palm: min=-24mm in=5/57  f_index: min=-6mm in=5/45  f_middle: min=-4mm in=3/45  f_ring: min=-28mm in=5/44  f_pinky: min=-49mm in=15/42  thumb: min=+0mm in=0/54
+MEASURE free  palm: min=-3mm in=1/57  f_index: min=-1mm in=0/45  f_middle: min=+1mm in=0/45  f_ring: min=-2mm in=3/44  f_pinky: min=-8mm in=9/42  thumb: min=-22mm in=23/54
+
+## Drinking pose (rest pose set to the raised pose at runtime)
+before: MEASURE free  palm: min=-8mm in=3/57  f_index: min=+9mm in=0/45 GAP  f_middle: min=-23mm in=22/45  f_ring: min=-22mm in=27/44  f_pinky: min=-23mm in=21/42  thumb: min=-20mm in=23/54
+after:  MEASURE free  palm: min=-3mm in=1/57  f_index: min=-24mm in=14/45  f_middle: min=-7mm in=8/45  f_ring: min=-10mm in=8/44  f_pinky: min=-13mm in=13/42  thumb: min=-22mm in=23/54
+
+## Cigarette (2026-12-17, saved viewmodel.tres, option B: rest rotation (10,55,90), scale 0.7, offset y 0.005)
+# fx_rise_speed/drift/scatter scaled by 0.5/0.7: a CPUParticles3D with local_coords off takes its parent's scale
+# into emission velocity and position (checked in .scratch/fxscale), so the smoke's world motion stays as tuned.
+before rest:     palm: min=+18mm in=0/57 GAP  f_index: min=+7mm in=0/45 GAP  f_middle: min=+2mm in=0/45  f_ring: min=+30mm in=0/44 GAP  f_pinky: min=+57mm in=0/42 GAP  thumb: min=+32mm in=0/54 GAP
+after rest:      palm: min=+17mm in=0/57 GAP  f_index: min=+5mm in=0/45 GAP  f_middle: min=+1mm in=0/45  f_ring: min=+28mm in=0/44 GAP  f_pinky: min=+56mm in=0/42 GAP  thumb: min=+36mm in=0/54 GAP
+after halfway:   palm: min=+18mm in=0/57 GAP  f_index: min=+5mm in=0/45 GAP  f_middle: min=+1mm in=0/45  f_ring: min=+27mm in=0/44 GAP  f_pinky: min=+55mm in=0/42 GAP  thumb: min=+36mm in=0/54 GAP
+after smoking:   palm: min=+18mm in=0/57 GAP  f_index: min=+5mm in=0/45 GAP  f_middle: min=+0mm in=0/45  f_ring: min=+26mm in=0/44 GAP  f_pinky: min=+54mm in=0/42 GAP  thumb: min=+36mm in=0/54 GAP

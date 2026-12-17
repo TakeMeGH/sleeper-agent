@@ -1,0 +1,34 @@
+"""Transfer the tuned SMG hand-to-grip relationship to each gun's grip (pivot space, metres, degrees)."""
+import math, sys
+def rx(a):
+    c, s = math.cos(a), math.sin(a); return [[1,0,0],[0,c,-s],[0,s,c]]
+def ry(a):
+    c, s = math.cos(a), math.sin(a); return [[c,0,s],[0,1,0],[-s,0,c]]
+def rz(a):
+    c, s = math.cos(a), math.sin(a); return [[c,-s,0],[s,c,0],[0,0,1]]
+def mm(a, b): return [[sum(a[i][k]*b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+def mv(a, v): return [sum(a[i][k]*v[k] for k in range(3)) for i in range(3)]
+def tr(a): return [[a[j][i] for j in range(3)] for i in range(3)]
+def R(pitch, yaw=8.0, roll=-90.0):
+    return mm(ry(math.radians(yaw)), mm(rx(math.radians(pitch)), rz(math.radians(roll))))
+SMG_W = [0.044, 0.002, 0.099]; SMG_P = [0.0, 0.0275, 0.019]; SMG_RAKE = 10.6; SMG_HW = 0.018
+o = mv(tr(R(0.0)), [SMG_W[i] - SMG_P[i] for i in range(3)])
+# gun: P (grip top centre), rake (deg back from vertical), half width, yaw, extra (dx, dy, dz) nudge
+GUNS = {
+    "pistol":   ([0.0, 0.0375, -0.0073], 11.8, 0.017, 8.0),
+    "revolver": ([0.0, 0.030, -0.0075], 14.0, 0.018, 8.0),
+    "assault_rifle": ([0.0, 0.0225, -0.031], 32.0, 0.011, 8.0),
+    "lmg":      ([0.0, 0.0525, -0.023], 37.0, 0.008, 8.0),
+    "marksman_rifle": ([0.0, -0.0075, 0.015], 18.0, 0.011, 8.0),
+    "grenade_launcher": ([0.0645, 0.020, 0.0686], 16.0, 0.0065, 20.0),
+    "shotgun":  ([0.0, -0.005, 0.005], 75.0, 0.011, 8.0),
+    "shotgun_60":  ([0.0, -0.005, 0.01], 60.0, 0.011, 8.0),
+    "shotgun_50":  ([0.0, -0.008, 0.015], 50.0, 0.011, 8.0),
+}
+for g, (P, rake, hw, yaw) in GUNS.items():
+    p = -(rake - SMG_RAKE)
+    r = R(p, yaw)
+    w = mv(r, o)
+    n = mv(r, [0, -1, 0])
+    W = [P[i] + w[i] + n[i] * (SMG_HW - hw) for i in range(3)]
+    print("%-17s grip_position=%.4f,%.4f,%.4f  grip_rotation_degrees=%.1f,%.1f,-90" % (g, W[0], W[1], W[2], p, yaw))
