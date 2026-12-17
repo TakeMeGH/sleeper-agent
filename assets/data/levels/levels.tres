@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="LevelRotationData" format=3]
+[gd_resource type="Resource" script_class="LevelRotationData" format=3 uid="uid://b8j18emf3wn8i"]
 
-[ext_resource type="Script" path="res://src/run/level_rotation_data.gd" id="1_r"]
-[ext_resource type="PackedScene" path="res://src/levels/carpark.tscn" id="2_k"]
+[ext_resource type="Script" uid="uid://blro6imocp24a" path="res://src/run/level_rotation_data.gd" id="1_r"]
+[ext_resource type="PackedScene" uid="uid://dj6wt0qy8rwxr" path="res://src/levels/carpark.tscn" id="2_k"]
 
 [resource]
 script = ExtResource("1_r")
 level_ids = PackedStringArray("carpark")
 level_scenes = Array[PackedScene]([ExtResource("2_k")])
-first_wave_delay = 1.5
 endless = true

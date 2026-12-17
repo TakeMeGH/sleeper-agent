@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="BuyDoorData" format=3]
+[gd_resource type="Resource" script_class="BuyDoorData" format=3 uid="uid://c45hssuwjnsxy"]
 
-[ext_resource type="Script" path="res://src/levels/buy_door_data.gd" id="1_data"]
-[ext_resource type="Script" path="res://src/economy/station_sound_data.gd" id="2_snd"]
-[ext_resource type="Script" path="res://src/weapons/gun_feel_data.gd" id="3_feel"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_door_open.wav" id="4_open"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_door_sting.wav" id="5_sting"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="6_refuse"]
+[ext_resource type="Script" uid="uid://btmg0ty860ob5" path="res://src/levels/buy_door_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://baynqtvnebjhk" path="res://src/economy/station_sound_data.gd" id="2_snd"]
+[ext_resource type="Script" uid="uid://dy763bp73vyij" path="res://src/weapons/gun_feel_data.gd" id="3_feel"]
+[ext_resource type="AudioStream" uid="uid://cql3y7jp6gsab" path="res://assets/audio/sfx/synth/sfx_door_open.wav" id="4_open"]
+[ext_resource type="AudioStream" uid="uid://dxgiud6tnu352" path="res://assets/audio/sfx/synth/sfx_door_sting.wav" id="5_sting"]
+[ext_resource type="AudioStream" uid="uid://bkywk0p3om85k" path="res://assets/audio/sfx/synth/sfx_buy_refused.wav" id="6_refuse"]
 
 [sub_resource type="Resource" id="Snd_open"]
 script = ExtResource("2_snd")
@@ -32,13 +32,12 @@ shake_frequency = 14.0
 
 [resource]
 script = ExtResource("1_data")
+shake = SubResource("Shake_1")
 item_name = "BARRED DOOR"
 description = "Opens a new area"
 price = 750
-refuse_poor_text = "NOT ENOUGH POINTS"
 refuse_unavailable_text = "ALREADY OPEN"
 buy_sounds = Array[ExtResource("2_snd")]([SubResource("Snd_open"), SubResource("Snd_sting")])
 refuse_clip = ExtResource("6_refuse")
-shake = SubResource("Shake_1")
 sound_unit_size = 6.0
 sound_max_distance = 45.0
