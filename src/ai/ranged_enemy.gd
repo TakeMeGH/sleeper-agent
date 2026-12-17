@@ -19,6 +19,8 @@ var _reload_timer: float = 0.0
 var _no_line_timer: float = 0.0
 var _burst_index: int = 0
 var _pulls: int = 0
+## Seconds until the next firing spot pick while none is held (story 065: a pick that found none waits spot_retry_seconds).
+var _pick_wait: float = 0.0
 
 
 func _ready() -> void:
@@ -173,9 +175,13 @@ func _think(delta: float) -> void:
 	match _state:
 		STATE_MOVE_TO_SPOT:
 			if _spot == null:
-				_spot = _pick_spot()
+				_pick_wait -= delta
+				if _pick_wait <= 0.0:
+					_spot = _pick_spot()
+					if _spot == null:
+						_pick_wait = data.spot_retry_seconds
 			if _spot != null:
-				var goal: Vector3 = _spot_goal()
+				var goal: Vector3 = _spot_goal(_spot)
 				if _flat_distance_to(goal) <= data.spot_arrive_distance:
 					_begin_shoot()
 				else:
@@ -240,11 +246,11 @@ func _begin_shoot() -> void:
 	_set_state(STATE_SHOOT)
 
 
-## Where the enemy stands for its firing spot: the spot's nearest point on the navigation mesh, so a spot just
+## Where the enemy stands for a firing spot: the spot's nearest point on the navigation mesh, so a spot just
 ## off the mesh (a pushed table now over it) is still reached instead of walked at forever. Falls back to the
 ## spot itself when the mesh is further than spot_snap_max_distance (or there is no mesh).
-func _spot_goal() -> Vector3:
-	var spot: Vector3 = _spot.global_position
+func _spot_goal(marker: Marker3D) -> Vector3:
+	var spot: Vector3 = marker.global_position
 	var near: Vector3 = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
 	if Vector2(near.x - spot.x, near.z - spot.z).length() > data.spot_snap_max_distance:
 		return spot
@@ -268,14 +274,17 @@ func _release_spot() -> void:
 
 
 ## Picks a free firing spot in the distance band, preferring spots with a clear line of fire to the player.
-## Reserves it for this enemy. Returns null when the level has no spots.
+## Story 065: only spots outside closed areas (LevelArea.is_open_at) that the enemy can walk to (the navigation path
+## ends within data.spot_reach_tolerance of the spot's goal). Reserves it for this enemy. Returns null when no spot
+## qualifies.
 func _pick_spot(avoid: Marker3D = null) -> Marker3D:
 	var in_band_clear: Array[Marker3D] = []
 	var in_band: Array[Marker3D] = []
 	var others: Array[Marker3D] = []
+	var map: RID = get_world_3d().navigation_map
 	for node: Node in get_tree().get_nodes_in_group(GROUP_SPOT):
 		var marker: Marker3D = node as Marker3D
-		if marker == null or marker == avoid:
+		if marker == null or marker == avoid or not LevelArea.is_open_at(marker):
 			continue
 		if marker.has_meta(META_OCCUPANT):
 			var occupant: Variant = marker.get_meta(META_OCCUPANT)
@@ -283,13 +292,20 @@ func _pick_spot(avoid: Marker3D = null) -> Marker3D:
 				continue
 		var d: float = Vector2(marker.global_position.x - _target_position().x,
 			marker.global_position.z - _target_position().z).length()
-		if d >= data.band_min and d <= data.band_max:
+		var banded: bool = d >= data.band_min and d <= data.band_max
+		if not banded and d > data.shot_range:
+			continue
+		var goal: Vector3 = _spot_goal(marker)
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, global_position, goal, true)
+		if path.is_empty() or path[path.size() - 1].distance_to(goal) > data.spot_reach_tolerance:
+			continue
+		if banded:
 			var from: Vector3 = marker.global_position + Vector3.UP * data.spot_check_height
 			if _has_clear_line(from):
 				in_band_clear.append(marker)
 			else:
 				in_band.append(marker)
-		elif d <= data.shot_range:
+		else:
 			others.append(marker)
 	var pool: Array[Marker3D] = in_band_clear
 	if pool.is_empty():

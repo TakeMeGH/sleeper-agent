@@ -50,7 +50,7 @@ level_exit = NodePath("LevelExit")
 environment = SubResource("Env_1")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.0509, 0.3289, -0.9430, -0.0000, 0.9442, 0.3293, 0.9987, -0.0168, 0.0481, 0, 20, 0)
+transform = Transform3D(-0.043929942, 0.19001168, 0.98079765, -0.025501862, -0.98164034, 0.18903379, 0.9987091, -0.016708627, 0.047970347, 0, 20, 0)
 light_color = Color(0.5377, 0.7442, 1, 1)
 light_energy = 1.0
 shadow_enabled = true

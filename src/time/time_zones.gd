@@ -14,6 +14,12 @@ extends Node
 ## machine's Player or a teammate's RemotePlayer) gets 1.0 from every zone, so no player's voice is pitched either.
 ## Solo (Authority.SOLO) is unchanged: the caster is skipped by their own zone only.
 ##
+## Story 069 (brief feature 39, changed 2026-12-16): a zone whose data follows_owner moves with its owner for its whole
+## duration (follow_owners, each physics tick), centred under them and planted on the ground under their feet: with no
+## ground in reach (a fall off an upper floor) it keeps its height, and on landing it settles onto the new floor. Every
+## machine moves it from its own copy of the owner (a client's mirror from this machine's Player or the teammate's
+## RemotePlayer) and the level's own geometry, so no packet carries the movement.
+##
 ## A node in the game scene, found by group (no autoload). Zones are removed when they expire (real seconds, so a
 ## hitstop does not stretch them), when the run ends, when the level changes, and with the scene on a restart.
 ## Engine.time_scale is never written here (it stays the solo kill hitstop's: ShiftAbility, through WorldTimeScale).
@@ -32,6 +38,11 @@ const PROCESS_PRIORITY: int = -1100
 const VOICE_PRIORITY: int = 1000000
 ## Group of this machine's own Player (a teammate's body is a RemotePlayer, which is not in it).
 const PLAYER_GROUP: StringName = &"player"
+## Story 069: physics layers a following zone stands on: layer 1, the level's world (floors, ramps, walls, props). The
+## barriers (layers 9, 10), the teammate bodies (11) and the enemies are left out.
+const GROUND_MASK: int = 1
+## Story 069: metres above the owner's feet the ground ray starts (so a floor the feet rest on is found).
+const GROUND_RAY_LIFT: float = 0.1
 
 ## Who decides the zones (story 050): SOLO decides alone; HOST decides and ZoneSync sends; MIRROR only shows the host's.
 enum Authority { SOLO, HOST, MIRROR }
@@ -69,6 +80,13 @@ class Zone:
 	var owner_peer: int = 0
 	## Story 050, a mirror: real seconds past end_time it waits for the host's REMOVE before it expires here.
 	var expiry_grace: float = 0.0
+	## Story 069: true while the zone moves with its owner (TimeZoneData.follows_owner and an owner that is a Node3D).
+	var follows: bool = false
+	## Story 069: world y of the floor the zone sits on now (center.y without data.center_height).
+	var floor_y: float = 0.0
+	## Story 069: the floor height a landing settles from, and real seconds into that settle (-1 when not settling).
+	var settle_from: float = 0.0
+	var settle_time: float = -1.0
 
 
 var _zones: Array[Zone] = []
@@ -110,6 +128,69 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	advance(_real.step(delta))
+
+
+func _physics_process(delta: float) -> void:
+	# Physics ticks keep their count per real second under a hitstop; only their delta is scaled. Undo the scale.
+	follow_owners(delta / maxf(Engine.time_scale, MIN_SCALE))
+
+
+## Story 069: moves every following zone (and its look) to its owner, by real_delta real seconds of settling. Runs at
+## the start of each physics tick (PROCESS_PRIORITY), before the systems that ask, so they read this tick's centre;
+## probes may call it. Horizontally the centre is under the owner. Its height is the ground under the owner's feet
+## (GROUND_MASK, at most data.height_ground_reach below them): on a floor, a ramp, or a hop down a ramp it follows that
+## ground. With no ground in reach (a fall off an upper floor, the top of a dive) it keeps its height, so the zone never
+## flies with them. A jump in the ground's height of more than data.height_settle_min_metres (landing on a lower floor)
+## is settled over data.height_settle_seconds, easing out. A zone whose owner is gone stays where it last was.
+func follow_owners(real_delta: float) -> void:
+	for zone: Zone in _zones:
+		if zone.follows:
+			_follow(zone, maxf(real_delta, 0.0))
+
+
+func _follow(zone: Zone, real_delta: float) -> void:
+	if not is_instance_valid(zone.owner) or not zone.owner.is_inside_tree():
+		return
+	var body: Node3D = zone.owner as Node3D
+	var feet: Vector3 = body.global_position
+	var ground: float = _ground_below(body, feet, zone.data.height_ground_reach)
+	if is_finite(ground):
+		var settle_seconds: float = maxf(zone.data.height_settle_seconds, 0.0)
+		if zone.settle_time < 0.0 and settle_seconds > 0.0 \
+				and absf(ground - zone.floor_y) > maxf(zone.data.height_settle_min_metres, 0.0):
+			zone.settle_from = zone.floor_y
+			zone.settle_time = 0.0
+		if zone.settle_time >= 0.0:
+			zone.settle_time += real_delta
+			var t: float = clampf(zone.settle_time / maxf(settle_seconds, MIN_SCALE), 0.0, 1.0)
+			# Ease out (quadratic): quick at first, soft as it reaches the floor. The goal is the ground of this tick.
+			zone.floor_y = lerpf(zone.settle_from, ground, 1.0 - (1.0 - t) * (1.0 - t))
+			if t >= 1.0:
+				zone.settle_time = -1.0
+		else:
+			zone.floor_y = ground
+	else:
+		# No ground in reach: hold the height it has now (a settle cut short stops where it is, with no jump).
+		zone.settle_time = -1.0
+	zone.center = Vector3(feet.x, zone.floor_y + zone.data.center_height, feet.z)
+	if zone.look != null and is_instance_valid(zone.look):
+		zone.look.global_position = zone.center
+
+
+## Story 069: world y of the ground under feet (a ray from GROUND_RAY_LIFT above them down to reach below them, on
+## GROUND_MASK, the owner's own body left out), or INF when there is none in reach. It reads only the level's geometry,
+## so a teammate's RemotePlayer gives the same answer on every machine as the Player does on its own.
+static func _ground_below(body: Node3D, feet: Vector3, reach: float) -> float:
+	var world: World3D = body.get_world_3d()
+	if world == null or reach <= 0.0:
+		return INF
+	var exclude: Array[RID] = []
+	if body is CollisionObject3D:
+		exclude.append((body as CollisionObject3D).get_rid())
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(feet + Vector3.UP * GROUND_RAY_LIFT,
+			feet + Vector3.DOWN * reach, GROUND_MASK, exclude)
+	var hit: Dictionary = world.direct_space_state.intersect_ray(query)
+	return INF if hit.is_empty() else (hit["position"] as Vector3).y
 
 
 ## Re-pitches the voices from the zones (the late VoiceUpdater calls it every physics and idle tick).
@@ -239,7 +320,13 @@ func _place(center: Vector3, radius: float, time_scale: float, zone_data: TimeZo
 	zone.host_id = host_id if host_id != 0 else zone.id
 	zone.owner_peer = owner_peer
 	zone.expiry_grace = expiry_grace
+	zone.follows = zone_data.follows_owner and zone_owner is Node3D
+	zone.floor_y = center.y - zone_data.center_height
 	_zones.append(zone)
+	# A following zone starts on the ground under its owner; placed with no ground in reach (mid-fall), at the feet,
+	# and it settles to the floor when they land.
+	if zone.follows:
+		_follow(zone, 0.0)
 	zone.look = _spawn_look(zone, duration)
 	zone_added.emit(zone.id)
 	return zone.id

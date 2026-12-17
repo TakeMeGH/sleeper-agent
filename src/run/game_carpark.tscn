@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Resource" path="res://assets/data/levels/levels_carpark_test.tres" id="3_levels"]
+
+[node name="Game" instance=ExtResource("1_game")]
+data = ExtResource("3_levels")
+start_level_id = &"carpark"
+metadata/tutorial_step = "none"

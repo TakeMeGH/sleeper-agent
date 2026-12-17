@@ -1,41 +1,38 @@
-[gd_resource type="Resource" script_class="SlotCuesData" format=3 uid="uid://vf2mgeayv5p4"]
+[gd_resource type="Resource" script_class="SlotCuesData" format=3]
 
-[ext_resource type="Script" uid="uid://b5earvby05nrb" path="res://src/economy/slot_cues_data.gd" id="1_script"]
-[ext_resource type="AudioStream" uid="uid://bn4x80xkt022m" path="res://assets/audio/sfx/synth/sfx_slot_count.wav" id="a_count"]
-[ext_resource type="AudioStream" uid="uid://l1bxouxqfay5" path="res://assets/audio/sfx/synth/sfx_slot_grade_line.wav" id="a_gl"]
-[ext_resource type="AudioStream" uid="uid://dnjyw7y5d0n55" path="res://assets/audio/sfx/synth/sfx_slot_grade_plain.wav" id="a_gp"]
-[ext_resource type="AudioStream" uid="uid://dw8qkj2krujlf" path="res://assets/audio/sfx/synth/sfx_slot_grade_pair.wav" id="a_gpa"]
-[ext_resource type="AudioStream" uid="uid://ccmv3hanhpgxo" path="res://assets/audio/sfx/synth/sfx_slot_jackpot.wav" id="a_jp"]
-[ext_resource type="AudioStream" uid="uid://buxcufkpxdtsq" path="res://assets/audio/sfx/synth/sfx_slot_lever.wav" id="a_lever"]
-[ext_resource type="AudioStream" uid="uid://cmv02g7mtc4hr" path="res://assets/audio/sfx/synth/sfx_slot_line.wav" id="a_line"]
-[ext_resource type="AudioStream" uid="uid://04xnoajbwxlc" path="res://assets/audio/sfx/synth/sfx_slot_spin_loop.wav" id="a_loop"]
-[ext_resource type="AudioStream" uid="uid://0og2fvt3mdbg" path="res://assets/audio/sfx/synth/sfx_slot_release.wav" id="a_release"]
-[ext_resource type="AudioStream" uid="uid://defirxghpcmk5" path="res://assets/audio/sfx/synth/sfx_slot_reel_stop.wav" id="a_stop"]
-[ext_resource type="AudioStream" uid="uid://cukt3c8kmr021" path="res://assets/audio/sfx/synth/sfx_slot_tier_1.wav" id="a_t1"]
-[ext_resource type="AudioStream" uid="uid://cn2ogflb4wu07" path="res://assets/audio/sfx/synth/sfx_slot_tier_2.wav" id="a_t2"]
-[ext_resource type="AudioStream" uid="uid://cqj8wvnm7pth0" path="res://assets/audio/sfx/synth/sfx_slot_tier_3.wav" id="a_t3"]
-[ext_resource type="AudioStream" uid="uid://cs4efsbib8xxq" path="res://assets/audio/sfx/synth/sfx_slot_tier_4.wav" id="a_t4"]
-[ext_resource type="AudioStream" uid="uid://bclluymvfdfet" path="res://assets/audio/sfx/synth/sfx_slot_tier_5.wav" id="a_t5"]
-[ext_resource type="AudioStream" uid="uid://celr7ok3xcup6" path="res://assets/audio/sfx/synth/sfx_slot_tease.wav" id="a_tease"]
-[ext_resource type="AudioStream" uid="uid://bkgq61uxcgr48" path="res://assets/audio/sfx/synth/sfx_slot_tick.wav" id="a_tick"]
-[ext_resource type="AudioStream" uid="uid://c0cflormbokaf" path="res://assets/audio/sfx/synth/sfx_slot_upgrade.wav" id="a_upgrade"]
-[ext_resource type="Script" uid="uid://dy763bp73vyij" path="res://src/weapons/gun_feel_data.gd" id="gf_script"]
-[ext_resource type="Shader" uid="uid://con1qaa7xyx7j" path="res://src/economy/slot_tease_vignette.gdshader" id="s_vig"]
+[ext_resource type="Script" path="res://src/economy/slot_cues_data.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_upgrade.wav" id="a_upgrade"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_lever.wav" id="a_lever"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_spin_loop.wav" id="a_loop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tick.wav" id="a_tick"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_reel_stop.wav" id="a_stop"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tease.wav" id="a_tease"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_release.wav" id="a_release"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_count.wav" id="a_count"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_line.wav" id="a_line"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_grade_plain.wav" id="a_gp"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_grade_pair.wav" id="a_gpa"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_grade_line.wav" id="a_gl"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_1.wav" id="a_t1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_2.wav" id="a_t2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_3.wav" id="a_t3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_4.wav" id="a_t4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_tier_5.wav" id="a_t5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/synth/sfx_slot_jackpot.wav" id="a_jp"]
+[ext_resource type="Shader" path="res://src/economy/slot_tease_vignette.gdshader" id="s_vig"]
+[ext_resource type="Script" path="res://src/weapons/gun_feel_data.gd" id="gf_script"]
 
 [sub_resource type="Resource" id="Shake_slot"]
 script = ExtResource("gf_script")
 shake_position = 0.012
 shake_roll_degrees = 1.6
 shake_pitch_degrees = 1.4
+shake_yaw_degrees = 1.0
 shake_seconds = 0.4
 shake_frequency = 16.0
 
 [resource]
 script = ExtResource("1_script")
-grade_colors = null
-shake_strength_by_grade = null
-shake_seconds_by_grade = null
-grade_pitch_by_grade = null
 tease_vignette_shader = ExtResource("s_vig")
 shake_feel = SubResource("Shake_slot")
 lever_clip = ExtResource("a_lever")
@@ -46,9 +43,8 @@ tease_clip = ExtResource("a_tease")
 release_clip = ExtResource("a_release")
 count_clip = ExtResource("a_count")
 line_clip = ExtResource("a_line")
+jackpot_clip = ExtResource("a_jp")
 grade_clips = Array[AudioStream]([ExtResource("a_gp"), ExtResource("a_gpa"), ExtResource("a_gl"), ExtResource("a_gl")])
 tier_clips = Array[AudioStream]([ExtResource("a_t1"), ExtResource("a_t2"), ExtResource("a_t3"), ExtResource("a_t4"), ExtResource("a_t5")])
-tier_volumes = null
-jackpot_clip = ExtResource("a_jp")
 upgrade_clip = ExtResource("a_upgrade")
 marquee_energies = PackedFloat32Array(0.6, 1, 1.5, 2.2, 3, 4, 5.2, 6.5)

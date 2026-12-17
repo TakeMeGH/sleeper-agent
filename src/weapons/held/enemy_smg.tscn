@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/art/weapons/SMG.glb" id="1_glb"]
+
+[node name="EnemySMG" type="Node3D"]
+
+[node name="SMG" parent="." instance=ExtResource("1_glb")]
+position = Vector3(-0.02768, -0.03477, 0.01567)
+quaternion = Quaternion(0.51951, -0.28268, -0.28639, 0.75378)
+
+[node name="muzzle_tip" type="Node3D" parent="."]
+position = Vector3(-0.14230, -0.12370, 0.11670)
+quaternion = Quaternion(0.51951, -0.28268, -0.28639, 0.75378)

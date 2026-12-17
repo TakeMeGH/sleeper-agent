@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game_classic.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/bullets_capture.gd" id="2_cap"]
+[ext_resource type="Resource" path="res://assets/data/enemies/ranged_pistol.tres" id="3_data"]
+
+[node name="Game" instance=ExtResource("1_game")]
+start_level_id = &"canteen"
+debug_override_player_pose = true
+debug_player_position = Vector3(0.2, 0.05, 9.5)
+debug_player_yaw_degrees = 0.0
+metadata/tutorial_step = "none"
+
+[node name="BulletsCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"enemy"
+enemy_data = ExtResource("3_data")
+enemy_distance = 4.0
+enemy_angle_degrees = 0.0
+fire_after = 100
+dodge_after = 100000
+pause_after_enter = 100000

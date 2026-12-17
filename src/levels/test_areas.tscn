@@ -1,0 +1,416 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/level_base.gd" id="1_lvl"]
+[ext_resource type="Script" path="res://src/levels/level_area.gd" id="2_area"]
+[ext_resource type="Script" path="res://src/levels/spawn_door.gd" id="3_door"]
+[ext_resource type="Resource" path="res://assets/data/levels/spawn_door.tres" id="4_doordata"]
+[ext_resource type="PackedScene" path="res://src/levels/spawn_doorway.tscn" id="5_doorway"]
+[ext_resource type="PackedScene" path="res://assets/art/levels/canteen/canteen_door_enemy_a.fbx" id="6_leaf"]
+[ext_resource type="PackedScene" path="res://src/levels/buy_gate.tscn" id="7_gate"]
+[ext_resource type="PackedScene" path="res://assets/art/levels/carpark/carpark_gate_b.glb" id="8_gateb"]
+[ext_resource type="PackedScene" path="res://assets/art/levels/carpark/carpark_gate_c.glb" id="9_gatec"]
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 1
+background_color = Color(0.08, 0.1, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.58, 0.65, 1)
+ambient_light_energy = 0.8
+
+[sub_resource type="NavigationMesh" id="NavMesh_1"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 4294966783
+cell_size = 0.25
+cell_height = 0.25
+agent_height = 1.75
+agent_radius = 0.5
+agent_max_climb = 0.25
+filter_ledge_spans = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_room1"]
+albedo_color = Color(0.33, 0.55, 0.33, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_room2"]
+albedo_color = Color(0.62, 0.45, 0.25, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_room3"]
+albedo_color = Color(0.36, 0.38, 0.62, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.55, 0.55, 0.57, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_crate"]
+albedo_color = Color(0.42, 0.3, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_spawn"]
+albedo_color = Color(0.9, 0.15, 0.12, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_spot"]
+albedo_color = Color(0.2, 0.75, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_start"]
+albedo_color = Color(1, 0.85, 0.15, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(16, 0.2, 12)
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+size = Vector3(16, 0.2, 12)
+
+[sub_resource type="BoxShape3D" id="Shape_long"]
+size = Vector3(48.6, 3, 0.3)
+
+[sub_resource type="BoxMesh" id="Mesh_long"]
+size = Vector3(48.6, 3, 0.3)
+
+[sub_resource type="BoxShape3D" id="Shape_end"]
+size = Vector3(0.3, 3, 12)
+
+[sub_resource type="BoxMesh" id="Mesh_end"]
+size = Vector3(0.3, 3, 12)
+
+[sub_resource type="BoxShape3D" id="Shape_inner"]
+size = Vector3(0.3, 3, 4.5)
+
+[sub_resource type="BoxMesh" id="Mesh_inner"]
+size = Vector3(0.3, 3, 4.5)
+
+[sub_resource type="BoxShape3D" id="Shape_crate"]
+size = Vector3(3, 2.5, 3)
+
+[sub_resource type="BoxMesh" id="Mesh_crate"]
+size = Vector3(3, 2.5, 3)
+
+[sub_resource type="BoxShape3D" id="Shape_booth"]
+size = Vector3(2, 2.8, 2)
+
+[sub_resource type="CylinderMesh" id="Mesh_spawn"]
+top_radius = 0.45
+bottom_radius = 0.45
+height = 0.06
+
+[sub_resource type="BoxMesh" id="Mesh_spot"]
+size = Vector3(0.4, 0.4, 0.4)
+
+[sub_resource type="CylinderMesh" id="Mesh_start"]
+top_radius = 0.35
+bottom_radius = 0.35
+height = 0.06
+
+[node name="TestAreas" type="Node3D" node_paths=PackedStringArray("nav_region", "player_start")]
+script = ExtResource("1_lvl")
+level_id = &"test_areas"
+nav_region = NodePath("NavigationRegion3D")
+player_start = NodePath("PlayerStart")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-1.1, 0.5, 0)
+light_energy = 0.9
+shadow_enabled = true
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavMesh_1")
+
+[node name="Floor1" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="Shape0" type="CollisionShape3D" parent="NavigationRegion3D/Floor1"]
+position = Vector3(8, -0.1, 0)
+shape = SubResource("Shape_floor")
+
+[node name="Mesh0" type="MeshInstance3D" parent="NavigationRegion3D/Floor1"]
+position = Vector3(8, -0.1, 0)
+mesh = SubResource("Mesh_floor")
+surface_material_override/0 = SubResource("Mat_room1")
+
+
+[node name="Floor2" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="Shape0" type="CollisionShape3D" parent="NavigationRegion3D/Floor2"]
+position = Vector3(24, -0.1, 0)
+shape = SubResource("Shape_floor")
+
+[node name="Mesh0" type="MeshInstance3D" parent="NavigationRegion3D/Floor2"]
+position = Vector3(24, -0.1, 0)
+mesh = SubResource("Mesh_floor")
+surface_material_override/0 = SubResource("Mat_room2")
+
+
+[node name="Floor3" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="Shape0" type="CollisionShape3D" parent="NavigationRegion3D/Floor3"]
+position = Vector3(40, -0.1, 0)
+shape = SubResource("Shape_floor")
+
+[node name="Mesh0" type="MeshInstance3D" parent="NavigationRegion3D/Floor3"]
+position = Vector3(40, -0.1, 0)
+mesh = SubResource("Mesh_floor")
+surface_material_override/0 = SubResource("Mat_room3")
+
+
+[node name="Walls" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="Shape0" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(24, 1.5, -6.15)
+shape = SubResource("Shape_long")
+
+[node name="Mesh0" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(24, 1.5, -6.15)
+mesh = SubResource("Mesh_long")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape1" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(24, 1.5, 6.15)
+shape = SubResource("Shape_long")
+
+[node name="Mesh1" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(24, 1.5, 6.15)
+mesh = SubResource("Mesh_long")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape2" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(-0.15, 1.5, 0)
+shape = SubResource("Shape_end")
+
+[node name="Mesh2" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(-0.15, 1.5, 0)
+mesh = SubResource("Mesh_end")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape3" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(48.15, 1.5, 0)
+shape = SubResource("Shape_end")
+
+[node name="Mesh3" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(48.15, 1.5, 0)
+mesh = SubResource("Mesh_end")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape4" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(16, 1.5, -3.75)
+shape = SubResource("Shape_inner")
+
+[node name="Mesh4" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(16, 1.5, -3.75)
+mesh = SubResource("Mesh_inner")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape5" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(16, 1.5, 3.75)
+shape = SubResource("Shape_inner")
+
+[node name="Mesh5" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(16, 1.5, 3.75)
+mesh = SubResource("Mesh_inner")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape6" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(32, 1.5, -3.75)
+shape = SubResource("Shape_inner")
+
+[node name="Mesh6" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(32, 1.5, -3.75)
+mesh = SubResource("Mesh_inner")
+surface_material_override/0 = SubResource("Mat_wall")
+
+[node name="Shape7" type="CollisionShape3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(32, 1.5, 3.75)
+shape = SubResource("Shape_inner")
+
+[node name="Mesh7" type="MeshInstance3D" parent="NavigationRegion3D/Walls"]
+position = Vector3(32, 1.5, 3.75)
+mesh = SubResource("Mesh_inner")
+surface_material_override/0 = SubResource("Mat_wall")
+
+
+[node name="Crate" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="Shape0" type="CollisionShape3D" parent="NavigationRegion3D/Crate"]
+position = Vector3(11, 1.25, -3.5)
+shape = SubResource("Shape_crate")
+
+[node name="Mesh0" type="MeshInstance3D" parent="NavigationRegion3D/Crate"]
+position = Vector3(11, 1.25, -3.5)
+mesh = SubResource("Mesh_crate")
+surface_material_override/0 = SubResource("Mat_crate")
+
+
+[node name="Gate12" parent="NavigationRegion3D" node_paths=PackedStringArray("moving_part", "area", "light") instance=ExtResource("7_gate")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16, 0, 0)
+door_id = &"gate_room_2"
+gate_size = Vector3(3, 3, 0.3)
+moving_part = NodePath("Model/carpark_gate_b/carpark_gate_b_boom")
+open_rotation_degrees = Vector3(0, 0, -90)
+area = NodePath("../../Room2")
+light = NodePath("Light")
+
+[node name="Model" parent="NavigationRegion3D/Gate12" instance=ExtResource("8_gateb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, 1.3)
+
+[node name="Light" type="OmniLight3D" parent="NavigationRegion3D/Gate12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 2.6, 0.9)
+light_color = Color(1, 0.12, 0.05, 1)
+light_energy = 3.0
+omni_range = 4.5
+
+[node name="Gate23" parent="NavigationRegion3D" node_paths=PackedStringArray("area", "light") instance=ExtResource("7_gate")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 32, 0, 0)
+door_id = &"gate_room_3"
+gate_size = Vector3(3, 3, 0.3)
+open_animation = &"carpark_gate_c_open"
+area = NodePath("../../Room3")
+light = NodePath("Light")
+
+[node name="Model" parent="NavigationRegion3D/Gate23" instance=ExtResource("9_gatec")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
+
+[node name="Light" type="OmniLight3D" parent="NavigationRegion3D/Gate23"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 2.6, 0.9)
+light_color = Color(1, 0.12, 0.05, 1)
+light_energy = 3.0
+omni_range = 4.5
+
+[node name="GateBooths" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="Shape0" type="CollisionShape3D" parent="NavigationRegion3D/GateBooths"]
+position = Vector3(14.7, 1.4, 2.6)
+shape = SubResource("Shape_booth")
+
+[node name="PlayerStart" type="Marker3D" parent="."]
+position = Vector3(3, 0, 0)
+rotation = Vector3(0, -1.5707964, 0)
+
+[node name="Look" type="MeshInstance3D" parent="PlayerStart"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_start")
+surface_material_override/0 = SubResource("Mat_start")
+
+[node name="Room1" type="Node3D" parent="."]
+script = ExtResource("2_area")
+area_id = &"room_1"
+starts_open = true
+
+[node name="Spawn1A" type="Marker3D" parent="Room1" groups=["level_area_spawn_point"]]
+position = Vector3(12, 0, 4)
+
+[node name="Look" type="MeshInstance3D" parent="Room1/Spawn1A"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_spawn")
+surface_material_override/0 = SubResource("Mat_spawn")
+
+[node name="Spawn1B" type="Marker3D" parent="Room1" groups=["level_area_spawn_point"]]
+position = Vector3(14, 0, -4.4)
+
+[node name="Look" type="MeshInstance3D" parent="Room1/Spawn1B"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_spawn")
+surface_material_override/0 = SubResource("Mat_spawn")
+
+[node name="Spot1" type="Marker3D" parent="Room1" groups=["firing_spot"]]
+position = Vector3(5, 1, 4.5)
+
+[node name="Look" type="MeshInstance3D" parent="Room1/Spot1"]
+mesh = SubResource("Mesh_spot")
+surface_material_override/0 = SubResource("Mat_spot")
+
+[node name="Label" type="Label3D" parent="Room1"]
+position = Vector3(8, 0.06, 1.8)
+rotation = Vector3(-1.5707964, 0, 0)
+pixel_size = 0.03
+text = "ROOM 1  start area: open"
+font_size = 32
+outline_size = 8
+
+[node name="Room2" type="Node3D" parent="."]
+script = ExtResource("2_area")
+area_id = &"room_2"
+starts_open = false
+
+[node name="Spawn2A" type="Marker3D" parent="Room2" groups=["level_area_spawn_point"]]
+position = Vector3(21, 0, -4.4)
+
+[node name="Look" type="MeshInstance3D" parent="Room2/Spawn2A"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_spawn")
+surface_material_override/0 = SubResource("Mat_spawn")
+
+[node name="Spawn2B" type="Marker3D" parent="Room2" groups=["level_area_spawn_point"]]
+position = Vector3(29, 0, 4.4)
+
+[node name="Look" type="MeshInstance3D" parent="Room2/Spawn2B"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_spawn")
+surface_material_override/0 = SubResource("Mat_spawn")
+
+[node name="Spot2" type="Marker3D" parent="Room2" groups=["firing_spot"]]
+position = Vector3(17.5, 1, 0)
+
+[node name="Look" type="MeshInstance3D" parent="Room2/Spot2"]
+mesh = SubResource("Mesh_spot")
+surface_material_override/0 = SubResource("Mat_spot")
+
+[node name="Label" type="Label3D" parent="Room2"]
+position = Vector3(24, 0.06, 1.8)
+rotation = Vector3(-1.5707964, 0, 0)
+pixel_size = 0.03
+text = "ROOM 2  closed at start"
+font_size = 32
+outline_size = 8
+
+[node name="Room3" type="Node3D" parent="."]
+script = ExtResource("2_area")
+area_id = &"room_3"
+starts_open = false
+
+[node name="Spawn3A" type="Marker3D" parent="Room3" groups=["level_area_spawn_point"]]
+position = Vector3(36, 0, 4.5)
+
+[node name="Look" type="MeshInstance3D" parent="Room3/Spawn3A"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_spawn")
+surface_material_override/0 = SubResource("Mat_spawn")
+
+[node name="Spawn3B" type="Marker3D" parent="Room3" groups=["level_area_spawn_point"]]
+position = Vector3(44, 0, -4.4)
+
+[node name="Look" type="MeshInstance3D" parent="Room3/Spawn3B"]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("Mesh_spawn")
+surface_material_override/0 = SubResource("Mat_spawn")
+
+[node name="Spot3" type="Marker3D" parent="Room3" groups=["firing_spot"]]
+position = Vector3(34, 1, 0)
+
+[node name="Look" type="MeshInstance3D" parent="Room3/Spot3"]
+mesh = SubResource("Mesh_spot")
+surface_material_override/0 = SubResource("Mat_spot")
+
+[node name="Label" type="Label3D" parent="Room3"]
+position = Vector3(40, 0.06, 1.8)
+rotation = Vector3(-1.5707964, 0, 0)
+pixel_size = 0.03
+text = "ROOM 3  closed at start"
+font_size = 32
+outline_size = 8
+
+[node name="SpotOnCrate" type="Marker3D" parent="." groups=["firing_spot"]]
+position = Vector3(11, 3.5, -3.5)
+
+[node name="Look" type="MeshInstance3D" parent="SpotOnCrate"]
+mesh = SubResource("Mesh_spot")
+surface_material_override/0 = SubResource("Mat_spot")
+
+[node name="Door3A" type="Node3D" parent="." node_paths=PackedStringArray("spawn_point", "doors", "doorway")]
+script = ExtResource("3_door")
+data = ExtResource("4_doordata")
+spawn_point = NodePath("../Room3/Spawn3A")
+doors = [NodePath("Leaf")]
+doorway = NodePath("Doorway")
+
+[node name="Leaf" parent="Door3A" instance=ExtResource("6_leaf")]
+position = Vector3(36, 0, 4.25)
+
+[node name="Doorway" parent="Door3A" instance=ExtResource("5_doorway")]
+position = Vector3(36, 0, 4.1)

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="Resource" path="res://assets/data/levels/levels_carpark_test.tres" id="3_levels"]
+[ext_resource type="Script" path="res://src/run/enemy_doors_capture.gd" id="2_cap"]
+
+[node name="Game" instance=ExtResource("1_game")]
+data = ExtResource("3_levels")
+start_level_id = &"carpark"
+metadata/tutorial_step = "none"
+
+[node name="EnemyDoorsCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+mode = &"come_out"
+door_name = &"DoorNW"
+view_out = 3.5
+view_across = 1.5

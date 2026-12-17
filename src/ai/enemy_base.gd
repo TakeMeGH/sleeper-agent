@@ -171,6 +171,7 @@ func _ready() -> void:
 	_agent = NavigationAgent3D.new()
 	_agent.path_desired_distance = 0.5
 	_agent.target_desired_distance = 0.4
+	_agent.path_height_offset = data.nav_path_height_offset
 	_agent.radius = data.body_radius * data.body_scale
 	add_child(_agent)
 	_agent.link_reached.connect(_on_link_reached)

@@ -1,0 +1,31 @@
+# Story 069 regression of the story 050 online probe (p050.gd restored from story 050's evidence, Windows runner), 2026-12-16, Godot 4.7.2.stable.official.ed1daf0bf
+# Story 050's final run (2026-12-13): props 35/0, zones 42/0, time 32/0, late 17/0, solo 7/0.
+# 'on' = follows_owner true (story 069); 'off' = follows_owner false (story 037's fixed zone), the same build otherwise.
+solo   on  PASS=7 FAIL=0 script-errors=0
+zones  on  PASS=42 FAIL=0 script-errors=0
+props  on  PASS=30 FAIL=3 script-errors=0
+    PROBE FAIL props-client: client: travelled to the plaza | 
+    PROBE FAIL props-host: host: travelled to the plaza | 
+    PROBE FAIL props-host: host: a railing blasted at the balcony edge fell >= 3 m | 
+props  off PASS=30 FAIL=3 script-errors=0
+    PROBE FAIL props-client: client: travelled to the plaza | 
+    PROBE FAIL props-host: host: travelled to the plaza | 
+    PROBE FAIL props-host: host: a railing blasted at the balcony edge fell >= 3 m | 
+time   on  PASS=31 FAIL=1 script-errors=0
+    PROBE FAIL time-client: client: the walker's puppet steps as before during its superspeed | 0.0583 m before, 0.0207 m during
+time   on  PASS=31 FAIL=1 script-errors=0
+    PROBE FAIL time-client: client: the walker's puppet steps as before during its superspeed | 0.0588 m before, 0.0206 m during
+time   off PASS=31 FAIL=1 script-errors=0
+    PROBE FAIL time-client: client: the walker's puppet steps as before during its superspeed | 0.0581 m before, 0.0211 m during
+late   on  PASS=12 FAIL=5 script-errors=0
+    PROBE FAIL late-client: client: loaded the plaza (late) | 
+    PROBE FAIL late-client: client: the first drawn row after the catch-up is already at the host's rest pose (snap) | confirmed false; first row 0.00001 m, 0.000 deg off the host's rest pose; 19 rows
+    PROBE FAIL late-client: client: the host's zone up before it loaded is here (catch-up ADD) | []; { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refuse
+    PROBE FAIL late-host: host: travelled to the plaza | 
+    PROBE FAIL late-host: host: sent the late client the props and the zone (catch-ups) | props { &"state_packets": 91, &"records": 103, &"rest_records": 2, &"rider_events": 0, &"catch_ups": 1, &"tracked"
+late   off PASS=12 FAIL=5 script-errors=0
+    PROBE FAIL late-client: client: loaded the plaza (late) | 
+    PROBE FAIL late-client: client: the first drawn row after the catch-up is already at the host's rest pose (snap) | confirmed false; first row 0.00001 m, 0.000 deg off the host's rest pose; 19 rows
+    PROBE FAIL late-client: client: the host's zone up before it loaded is here (catch-up ADD) | []; { "requests": 0, "accepted": 0, "refused_rate": 0, "refused_origin": 0, "refused_malformed": 0, "refuse
+    PROBE FAIL late-host: host: travelled to the plaza | 
+    PROBE FAIL late-host: host: sent the late client the props and the zone (catch-ups) | props { &"state_packets": 91, &"records": 103, &"rest_records": 2, &"rider_events": 0, &"catch_ups": 1, &"tracked"

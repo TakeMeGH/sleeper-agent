@@ -1,6 +1,11 @@
 extends SceneTree
 ## Story 050 probe: props, slow-motion zones and time online over real ENet on localhost (the real Session autoload,
-## the real game scene), one headless Godot per role, driven by .scratch/probes/p050_run.sh.
+## the real game scene), one headless Godot per role, driven by .scratch/probes/p050_run.sh (Windows:
+## p050_run_win.sh).
+## Story 069 regression rework, 2026-12-16: the run plays one endless map, the carpark (story 062), and never travels.
+## props: the plaza railing becomes a carpark table launched up; late: a client that loads the carpark slowly replaces
+## one that loads the plaza late; time: the walker spawns only where a path reaches the players (the carpark has spots
+## that none reaches). Each change is marked "Story 069 regression" below.
 ##   godot --headless --path . -s res://.scratch/probes/p050.gd -- <role> dir=<folder>
 ## Roles: props-host props-client | zones-host zones-client | time-host time-client | late-host late-client | solo
 ## Every check prints  PROBE PASS|FAIL <role>: <check> | <detail> ; INFO lines are measurements.
@@ -25,9 +30,10 @@ extends SceneTree
 ##     1.2 m/s toward the client's teammate body 1.2 m off it (it would travel 4.8 m) stops with its footprint >= 0.2 m
 ##     from the body's centre; the teammate body is on layer 1024 only with mask 0, and an enemy's, the local player's
 ##     and the host's bullets' masks leave 1024 out.
-##   plaza: a railing blasted at the balcony edge falls >= 3 m on the host, its copy's lowest drawn y is within 0.05 m of
-##     the host's lowest and its rest pose is within the rest bounds; the client walking 2 s out through the gap stays
-##     >= 0.1 m short of the wall's centre plane and on the balcony (y within 0.5 m of where it started).
+##   long fall (was the plaza's balcony railing): a carpark table launched straight up falls >= 3 m from its peak back
+##     to the floor on the host; its copy falls >= 3 m too, its drawn peak is within 0.05 m of the host's peak (the
+##     stream's chord at the top of an arc is 1.4 mm off) and its rest y within 0.05 m of the host's. The railing's
+##     plaza-only half (the client walking out through the gap stopped by the balcony wall) is dropped: no such place.
 ##   riders: the client's rider_events == the host's, and riders_applied == rider_events.
 ##   packets: every rejected / unknown counter of PlayerRoster, EnemySync, ShotSync, ZoneSync and PropSync is 0 at the
 ##     end on both machines (and PropSync's hash_mismatches).
@@ -56,9 +62,13 @@ extends SceneTree
 ##   superspeed: the client's walking speed under superspeed / its speed just before (same path, same heart band) =
 ##     ShiftAbilityData.superspeed_multiplier within 5 %, on the client and from its RemotePlayer on the host; the
 ##     walker's median step during it within 10 % of before on both machines; the client's own bullet flies at
-##     shot.speed (per-frame travel x 60) within 1 %.
-## late: the client loads the plaza 8 s late; a prop the host blasted over while it loaded is drawn at the host's rest
-##   pose (rest bounds) at once (catch-up, snap) and the host's zone is there (centre <= 0.001 m), by catch-up.
+##     shot.speed (per-frame travel x 60) within 1 %. The walker (a melee enemy chasing the players) spawns 12-25 m away
+##     where the navigation map has a whole path to them (story 069 regression: one with none stood at its path's end
+##     flipping its velocity every frame). INFO: the walker's path and net travel per window (host) and the puppet's
+##     error against the host's walker at the same host clock (client).
+## late: the client's load of the carpark is held until the host has knocked a table over and placed its zone (a slow
+##   loader; see the late section); the table is drawn at the host's rest pose (rest bounds) at once (catch-up, snap)
+##   and the host's zone is there (centre <= 0.001 m), by catch-up.
 ## solo: no PropSync and no ZoneSync node; TimeZones authority SOLO; a blasted table tumbles and comes to rest; a zone
 ##   placed by the Shift is owned by the player; a hitstop sets Engine.time_scale to its scale (1e-6) and WorldTimeScale
 ##   writes > 0, and Engine.time_scale is 1.0 after.
@@ -88,7 +98,6 @@ const PUSH_GAP: float = 1.2
 const PUSH_KEEP: float = 0.2
 const FALL_MIN: float = 3.0
 const FALL_SAME: float = 0.05
-const WALL_SHORT: float = 0.1
 const CENTRE_SAME: float = 0.001
 const ENEMY_MEAN: float = 0.10
 const ENEMY_MAX: float = 0.35
@@ -96,14 +105,12 @@ const SPEED_TOL: float = 0.05
 const STEP_TOL: float = 0.10
 const BULLET_TOL: float = 0.01
 const WALK_SECONDS: float = 1.2
-const LATE_LOAD: float = 8.0
 ## Fix round 2: what blocks a walk or a shot: every layer but enemies (2) and the teammate body (1024), so the props too.
 ## Run 2's lines were checked on the world layer only, and props stood in them.
 const PATH_MASK: int = 0xFFFFF & ~(2 | 1024)
 ## Fix round 3: a per-frame step faster than this (m/s) is a teleport (the probe putting a player back at its start), not a
 ## walk: superspeed is about 12 m/s. Zones run 4's client window caught the host's teleport back and kept only it.
 const TELEPORT_SPEED: float = 40.0
-const RAILS: Array[String] = ["Prop26", "Prop36", "Prop24", "Prop32", "Prop37"]
 
 var _role: String = ""
 var _scn: String = ""
@@ -567,6 +574,9 @@ func _host_open() -> bool:
 	_ok(_s.start_run() == OK, "the host starts the run", "")
 	if not _ok(await _enter_game(), "host: the game is ready", ""):
 		return false
+	# Story 069 regression (late): the client is still loading; the first wave waits for it (all_players_loaded).
+	if _scn == "late":
+		return true
 	await _quiet_level()
 	var roster: PlayerRoster = _game.get_node("Players") as PlayerRoster
 	await _wait(func() -> bool: return not roster.get_remote_players().is_empty() and roster.get_remote_players()[0].has_state(), 20.0)
@@ -585,6 +595,8 @@ func _quiet_level() -> void:
 func _client_open() -> bool:
 	if not _ok(await _wait_flag("host_up", 60.0), "client: the host is up", ""):
 		return false
+	if _scn == "late":
+		node_added.connect(_late_stall)
 	_ok(_s.join(LOCAL) == OK, "client: joins", "")
 	if not _ok(await _enter_game(), "client: the game is ready", ""):
 		return false
@@ -652,6 +664,49 @@ func _spot_by(prop: PushableProp, gap: float, avoid: Array) -> Array:
 		if clear:
 			return [spot, d, ext]
 	return []
+
+
+## Story 069 regression (the carpark replaces the plaza's railings): launches the first resting table not in
+## [param used] with >= 5.5 m of room above it straight up (a strike at its centre, the impulse another tumbling prop
+## gives; below blast_speed_cap) aimed at a peak min(room - 1.6, 5.0) m up (the tumble damping takes ~17 % off), so it falls back >= FALL_MIN m. The client
+## watches it before the launch (launch_id / launch_watching). Writes "rail" (id, start y, the host's peak y and rest y
+## of the synced pose, PropSync.get_prop_pose) and returns the table, or null when none fell far enough.
+func _launch_table(props: Array[PushableProp], used: Array) -> PushableProp:
+	var space: PhysicsDirectSpaceState3D = _player().get_world_3d().direct_space_state
+	var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	for t: PushableProp in props:
+		if used.has(t) or not _is_table(t) or not t.can_tumble() or not _rested(t):
+			continue
+		var id: int = PropSync.net_id_of(t)
+		var base: Vector3 = _ps.get_prop_pose(id).origin
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(base + Vector3.UP * 1.2, base + Vector3.UP * 12.0, PATH_MASK)
+		var hit: Dictionary = space.intersect_ray(q)
+		var room: float = (hit["position"] as Vector3).y - base.y if not hit.is_empty() else 12.0
+		if room < 5.5:
+			_info("table %s: %.2f m of room above it, too little to launch" % [t.name, room])
+			continue
+		_set_watch([id])
+		_write("launch_id", str(id))
+		await _wait_flag("launch_watching", 20.0)
+		await _sleep(0.5)
+		var peak: Array[float] = [base.y]
+		var track: Callable = func() -> void: peak[0] = maxf(peak[0], _ps.get_prop_pose(id).origin.y)
+		physics_frame.connect(track)
+		var speed: float = minf(sqrt(2.0 * gravity * minf(room - 1.6, 5.0)), t.data.blast_speed_cap)
+		t.strike(t.get_drawn_transform().origin + Vector3.UP * 0.4, Vector3.UP * speed * t.data.mass)
+		await _sleep(0.5)
+		var rested: bool = await _wait_rest([t], 15.0)
+		await _sleep(1.0)
+		physics_frame.disconnect(track)
+		var rest_y: float = _ps.get_prop_pose(id).origin.y
+		_info("table %s (id %d) launched at %.2f m/s with %.2f m of room: peak %.3f m above its start, fell %.3f m, rested %s, lying %s"
+				% [t.name, id, speed, room, peak[0] - base.y, peak[0] - rest_y, rested, t.is_lying()])
+		# One launch only: the client's watch list holds this table alone.
+		if peak[0] - rest_y < FALL_MIN:
+			return null
+		_write("rail", "%d\n%.5f\n%.5f\n%.5f" % [id, base.y, peak[0], rest_y])
+		return t
+	return null
 
 
 # ---- props -----------------------------------------------------------------------------------------------------
@@ -738,46 +793,15 @@ func _props_host() -> void:
 				"client there %s; D moved %.3f m toward it, footprint %.3f m from the body's centre" % [there, moved, gap])
 	_write("d_done", "1")
 	await _wait_flag("d_seen", 20.0)
-	# Plaza: a railing off the balcony.
-	_game.debug_force_visit_cleared()
-	_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
-	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0), "host: travelled to the plaza", "")
-	_find_syncs()
-	await _quiet_level()
-	await _sleep(2.0)
-	var level: LevelBase = _game.get_level()
-	var g: GrenadeData = _launcher().projectile
-	var fell_rail: PushableProp = null
-	for name: String in RAILS:
-		var rail: PushableProp = level.find_child(name, true, false) as PushableProp
-		var wall: Node3D = level.find_child("Wall_%s" % name, true, false) as Node3D
-		if rail == null or wall == null:
-			continue
-		var out: Vector3 = _flat(wall.global_position - rail.global_position).normalized()
-		var start: Vector3 = rail.global_position
-		var id: int = PropSync.net_id_of(rail)
-		_set_watch([id])
-		await _sleep(0.3)
-		var low: Array[float] = [start.y]
-		var track: Callable = func() -> void: low[0] = minf(low[0], rail.get_drawn_transform().origin.y)
-		physics_frame.connect(track)
-		var grenade: Grenade = (load("res://src/weapons/grenade.tscn") as PackedScene).instantiate() as Grenade
-		grenade.setup(g, 0.0, 1.0, 1.0, null, null, null)
-		root.add_child(grenade)
-		grenade.explode(start - out * 0.45 + Vector3.UP * 0.4, Vector3.UP)
-		await _sleep(0.5)
-		await _wait_rest([rail], 15.0)
-		await _sleep(1.0)
-		physics_frame.disconnect(track)
-		var fell: float = start.y - low[0]
-		_info("railing %s blasted: fell %.2f m (lowest y %.3f), rest y %.3f" % [name, fell, low[0], rail.global_position.y])
-		if fell >= FALL_MIN:
-			fell_rail = rail
-			var wall_off: float = (wall.global_position - start).dot(out)
-			_write("rail", "%d\n%s\n%s\n%.5f\n%.5f\n%.5f" % [id, _vec_text(start), _vec_text(out), wall_off, low[0], _ps.get_prop_pose(id).origin.y])
-			break
-	_ok(fell_rail != null, "host: a railing blasted at the balcony edge fell >= %.0f m" % FALL_MIN, "")
-	if fell_rail == null:
+	# Story 069 regression rework (2026-12-16): the run no longer travels (story 062: the carpark is the one endless map),
+	# so the plaza's balcony railings are gone. Their check's network half stays: a prop that falls >= 3 m is drawn falling
+	# as the host's falls and lying where the host's lies. The carpark's tables all stand on its lower deck with no ledge
+	# to push one off, so a table that was not used above is launched straight up (a strike, the impulse another tumbling
+	# prop gives) and falls back >= 3 m from its peak. The plaza-only half (the client walking out through the railing's
+	# gap is stopped by the balcony wall) has no carpark equivalent and is dropped.
+	var launched: PushableProp = await _launch_table(props, [a, b, c, d])
+	_ok(launched != null, "host: a table launched up on the carpark fell >= %.0f m back to the floor" % FALL_MIN, "")
+	if launched == null:
 		_write("rail", "0")
 	await _wait_flag("rail_done", 60.0)
 	# Riders, counters, truth.
@@ -838,44 +862,37 @@ func _props_client() -> void:
 		var me: Vector3 = _player().global_position
 		_info("client: copy D's footprint is %.3f m from this player's centre after the host's push" % _flat(d.closest_footprint_point(me) - me).length())
 	_write("d_seen", "1")
-	# Plaza.
-	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 90.0), "client: travelled to the plaza", "")
-	_find_syncs()
-	await _wait(func() -> bool: return int(_ps.get_client_stats()[&"ready_visit"]) == 1 and bool(_ps.get_client_stats()[&"ready_confirmed"]), 20.0)
-	var plaza_from: int = _drawn.size()
-	_tick.on_frame = func() -> void:
-		if Engine.get_process_frames() % 10 == 0:
-			poll.call()
-		_frame_row()
-	if not _ok(await _wait_flag("rail", 120.0), "client: the host blasted the railings", ""):
+	# Story 069 regression rework (2026-12-16): no travel to the plaza (story 062); the host launches a carpark table up
+	# instead of blasting a balcony railing off (see _props_host). The walk out through the railing's gap is dropped.
+	await _wait(func() -> bool: return FileAccess.file_exists("%s/launch_id" % _dir) or FileAccess.file_exists("%s/rail" % _dir), 120.0)
+	var launch_from: int = _drawn.size()
+	if FileAccess.file_exists("%s/launch_id" % _dir):
+		_watch_from_file()
+		launch_from = _drawn.size()
+		_write("launch_watching", "1")
+	if not _ok(await _wait_flag("rail", 120.0), "client: the host launched a table", ""):
 		return
 	var rows: PackedStringArray = _read("rail").split("\n")
 	if int(rows[0]) != 0:
-		var rail: PushableProp = _ps.find_prop(int(rows[0]))
-		var start: Vector3 = _text_vec(rows[1])
-		var out: Vector3 = _text_vec(rows[2])
-		var host_low: float = float(rows[4])
-		var low: float = INF
-		for r: String in _drawn.slice(plaza_from):
+		var id: int = int(rows[0])
+		var copy: PushableProp = _ps.find_prop(id)
+		var start_y: float = float(rows[1])
+		var host_peak: float = float(rows[2])
+		var host_rest: float = float(rows[3])
+		var peak: float = -INF
+		var drawn_rows: int = 0
+		for r: String in _drawn.slice(launch_from):
 			var f: PackedStringArray = r.split(" ")
-			if int(f[1]) == 1000 + int(rows[0]):
-				low = minf(low, float(f[3]))
-		# Fix round 1: run 1 compared the lowest y, a one-physics-frame floor dip on the host (-0.058 m) that a 30 Hz stream
-		# never carries; the copy is now held to the host's rest y (same 0.05 m) after a fall of >= 3 m.
-		var rest_y: float = _ps.get_prop_pose(int(rows[0])).origin.y
-		_ok(rail != null and start.y - low >= FALL_MIN and absf(rest_y - float(rows[5])) <= FALL_SAME,
-				"client: the railing's copy fell off the balcony and lies where the host's lies",
-				"copy fell %.3f m (lowest drawn y %.3f; host lowest %.3f, started %.3f); rest y %.4f here, %.4f on the host" % [start.y - low, low, host_low, start.y, rest_y, float(rows[5])])
-		# Walk out through the gap at the wall.
-		_place_local(start - out * 0.6)
-		await _sleep(0.5)
-		var y0: float = _player().global_position.y
-		await _walk(out, 2.0)
-		var me: Vector3 = _player().global_position
-		var past: float = (me - start).dot(out)
-		var wall_off: float = float(rows[3])
-		_ok(past <= wall_off - WALL_SHORT and absf(me.y - y0) <= 0.5, "client: its player walking out through the gap is stopped by the balcony wall",
-				"%.3f m out of the railing's line (wall centre plane %.3f m), y %.3f -> %.3f" % [past, wall_off, y0, me.y])
+			if int(f[1]) == _game.get_visit_index() * 1000 + id:
+				peak = maxf(peak, float(f[3]))
+				drawn_rows += 1
+		# As fix round 1 held the railing's copy to the host's rest y (not its lowest one-frame dip), the copy's peak is held
+		# to the host's peak: at the top of the arc the 30 Hz stream's chord is off the curve by g dt^2 / 8 = 1.4 mm.
+		var rest_y: float = _ps.get_prop_pose(id).origin.y
+		_ok(copy != null and peak - rest_y >= FALL_MIN and absf(peak - host_peak) <= FALL_SAME and absf(rest_y - host_rest) <= FALL_SAME,
+				"client: the launched table's copy rose and fell as the host's and lies where the host's lies",
+				"copy peak %.3f m above its start, fell %.3f m (host: peak %.3f, fell %.3f); peak y %.4f here, %.4f on the host; rest y %.4f here, %.4f on the host; %d drawn rows"
+				% [peak - start_y, peak - rest_y, host_peak - start_y, host_peak - host_rest, peak, host_peak, rest_y, host_rest, drawn_rows])
 	_write("rail_done", "1")
 	await _wait_flag("host_done", 120.0)
 	await _sleep(0.5)
@@ -1339,14 +1356,24 @@ func _enemy_error() -> void:
 
 # ---- time ------------------------------------------------------------------------------------------------------
 
+## Story 069 regression fix: true when the navigation map has a whole path from [param from] to [param to] (its last
+## point within 1 m of [param to]). On the carpark (story 062) a spot 12-25 m away can sit where no path reaches the
+## players: the walker then stands at the end of its partial path and flips its velocity every physics frame (toward the
+## player, back to the path's end), a 30 Hz back-and-forth that a 20 Hz enemy stream draws as a small wobble.
+func _reachable(from: Vector3, to: Vector3) -> bool:
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(_nav_map(), from, to, true)
+	return path.size() > 0 and _flat(path[path.size() - 1] - to).length() < 1.0 and absf(path[path.size() - 1].y - to.y) < 1.0
+
+
 func _spawn_walker() -> EnemyBase:
 	var me: Vector3 = _player().global_position
+	var me_nav: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), me)
 	for away: float in [25.0, 20.0, 15.0, 12.0]:
 		for k: int in 16:
 			var a: float = float(k) * TAU / 16.0
 			var want: Vector3 = me + Vector3(cos(a), 0.0, sin(a)) * away
 			var at: Vector3 = NavigationServer3D.map_get_closest_point(_nav_map(), want)
-			if Vector2(at.x - want.x, at.z - want.z).length() < 0.5:
+			if Vector2(at.x - want.x, at.z - want.z).length() < 0.5 and _reachable(at, me_nav):
 				var e: EnemyBase = _spawn_still(EnemyData.Kind.MELEE, at, (me - at).normalized())
 				if e != null:
 					e.debug_freeze_ai = false
@@ -1367,6 +1394,57 @@ func _median_step(from: int, to: int, column: int) -> float:
 		if not is_nan(s):
 			v.append(s)
 	return _median(v)
+
+
+## Story 069 regression: "path X m, net Y m over N rows" of the walker (column 7) over rows [from, to). A walker that
+## flips its velocity every frame has a long path and a net near 0.
+func _walk_text(from: int, to: int) -> String:
+	var path: float = 0.0
+	var first: Vector3 = Vector3.INF
+	var last: Vector3 = Vector3.INF
+	var n: int = 0
+	for i: int in range(maxi(from, 1), mini(to, _rows.size())):
+		var s: float = _step(i, 7)
+		if is_nan(s):
+			continue
+		path += s
+		n += 1
+		if not first.is_finite():
+			first = _rows[i - 1][7]
+		last = _rows[i][7]
+	return "path %.2f m, net %.2f m over %d rows" % [path, _flat(last - first).length() if first.is_finite() else 0.0, n]
+
+
+## Story 069 regression: the client's drawn puppet rows [from, to) of _enemy_drawn against the host's walker truth in
+## [param truth_file] at the same host clock (as _enemy_error). Returns [mean, max, rows].
+func _puppet_error(truth_file: String, from: int, to: int) -> Array:
+	var truth: Array = []
+	for row: String in _read(truth_file).split("\n", false):
+		var f: PackedStringArray = row.split(" ")
+		truth.append([int(f[0]), Vector3(float(f[2]), float(f[3]), float(f[4]))])
+	var errors: Array[float] = []
+	for row: String in _enemy_drawn.slice(from, to):
+		var f: PackedStringArray = row.split(" ")
+		var stamp: int = int(f[0])
+		if truth.size() < 2 or stamp < int(truth[0][0]) or stamp > int(truth[truth.size() - 1][0]):
+			continue
+		var lo: int = 0
+		var hi: int = truth.size() - 1
+		while hi - lo > 1:
+			var mid: int = (lo + hi) / 2
+			if int(truth[mid][0]) <= stamp:
+				lo = mid
+			else:
+				hi = mid
+		var span: float = float(int(truth[hi][0]) - int(truth[lo][0]))
+		var t: float = clampf(float(stamp - int(truth[lo][0])) / span, 0.0, 1.0) if span > 0.0 else 0.0
+		errors.append(Vector3(float(f[2]), float(f[3]), float(f[4])).distance_to((truth[lo][1] as Vector3).lerp(truth[hi][1] as Vector3, t)))
+	var mean: float = 0.0
+	var mx: float = 0.0
+	for e: float in errors:
+		mean += e
+		mx = maxf(mx, e)
+	return [mean / maxf(errors.size(), 1.0), mx, errors.size()]
 
 
 func _check_world_moves(who: String) -> void:
@@ -1449,6 +1527,9 @@ func _time_host() -> void:
 	_walker = _spawn_walker()
 	await _sleep(0.5)
 	_write("walker2", str(_net_id(_walker)) if _walker != null else "0")
+	# Story 069 regression: the walker's truth at the host clock, for the client's puppet error (INFO).
+	_enemy_truth.clear()
+	_enemy_id = _net_id(_walker) if _walker != null else 0
 	_write("kill2_done", "1")
 	# Superspeed by the client: watched here.
 	await _wait_flag("ss_base_go", 60.0)
@@ -1470,6 +1551,10 @@ func _time_host() -> void:
 	var wb: float = _median_step(b0, b1, 7)
 	var ws: float = _median_step(s0, s1, 7)
 	_ok(wb >= 0.01 and absf(ws / wb - 1.0) <= STEP_TOL, "host: the walker's step is unchanged by the client's superspeed", "%.4f m before, %.4f m during" % [wb, ws])
+	_info("host: the walker before the superspeed: %s; during it: %s" % [_walk_text(b0, b1), _walk_text(s0, s1)])
+	_write("walker_truth.txt", "\n".join(_enemy_truth))
+	_write("walker_truth", "1")
+	_enemy_id = 0
 	await _wait_flag("client_done_rows", 60.0)
 	_check_scale_rows("host")
 	_check_counters()
@@ -1511,6 +1596,8 @@ func _time_client() -> void:
 	await _wait_flag("kill2_done", 60.0)
 	await _sleep(0.3)
 	_walker = _es.find_enemy(int(_read("walker2")))
+	_enemy_drawn.clear()
+	_enemy_id = int(_read("walker2"))
 	# Superspeed: the same walk at the fast heart band, before and under superspeed.
 	_pin_rate = RATE_FAST
 	var run: Array = _find_run(15.0)
@@ -1523,19 +1610,23 @@ func _time_client() -> void:
 	_place_local(space)
 	await _sleep(0.5)
 	var b0: int = _rows.size()
+	var db0: int = _enemy_drawn.size()
 	_write("ss_base_go", "1")
 	await _walk(dir, walk_s)
 	_write("ss_base_done", "1")
 	var b1: int = _rows.size()
+	var db1: int = _enemy_drawn.size()
 	_place_local(space)
 	await _sleep(0.5)
 	var on: bool = _shift.try_activate()
 	_ok(on and _shift.get_active_kind() == ShiftAbility.KIND_SUPERSPEED, "client: superspeed started", "%s" % _shift.get_active_kind())
 	var s0: int = _rows.size()
+	var ds0: int = _enemy_drawn.size()
 	_write("ss_go", "1")
 	await _walk(dir, walk_s)
 	_write("ss_done", "1")
 	var s1: int = _rows.size()
+	var ds1: int = _enemy_drawn.size()
 	var base: Array = _speed(b0, b1, 5, Vector3.ZERO, 0.0, false)
 	var fast: Array = _speed(s0, s1, 5, Vector3.ZERO, 0.0, false)
 	var want: float = _shift.data.superspeed_multiplier
@@ -1545,6 +1636,12 @@ func _time_client() -> void:
 	var wb: float = _median_step(b0, b1, 7)
 	var ws: float = _median_step(s0, s1, 7)
 	_ok(wb >= 0.01 and absf(ws / wb - 1.0) <= STEP_TOL, "client: the walker's puppet steps as before during its superspeed", "%.4f m before, %.4f m during" % [wb, ws])
+	_enemy_id = 0
+	if await _wait_flag("walker_truth", 10.0):
+		var eb: Array = _puppet_error("walker_truth.txt", db0, db1)
+		var es: Array = _puppet_error("walker_truth.txt", ds0, ds1)
+		_info("client: the walker's puppet against the host's walker at the same host clock: before the superspeed mean %.4f max %.4f m (%d frames), during it mean %.4f max %.4f m (%d frames); puppet %s"
+				% [eb[0], eb[1], eb[2], es[0], es[1], es[2], _walk_text(s0, s1)])
 	# A bullet fired under superspeed flies at its own speed.
 	_place_local(space)
 	_face(dir)
@@ -1575,59 +1672,109 @@ func _time_client() -> void:
 
 
 # ---- late ------------------------------------------------------------------------------------------------------
+# Story 069 regression rework (2026-12-16). Story 050 made the client load the plaza 8 s after the host travelled
+# there (LevelRotation.META_DEBUG_LOAD_SECONDS, honoured by a travel only). Since story 062 the run never travels, and
+# a session refuses a join once its run has started (D2), so the one late client left is a slow loader: the host is in
+# the carpark, its player acting, while a client's game is still loading it. The client's probe holds its load at the
+# moment the carpark enters its game (node_added of the LevelBase, before the level's _ready; the game's streams are
+# already listening), servicing its ENet peer (MultiplayerPeer.poll, which only queues packets) so the 5 s drop timeout
+# never fires, until the host has knocked a table over and placed its zone (late_go; at most LATE_HOLD_MAX s). Then it
+# dispatches the queued packets at once (SceneMultiplayer.poll), before the level is ready, so PropSync and ZoneSync
+# drop the table's states and the zone's ADD as stale, as the plaza's did for a client still loading it. Only the
+# catch-ups that follow the client's LEVEL_READY of visit 0 can bring the table's rest pose (snap) and the zone.
+# (Run l1 held at the game scene instead: the queued packets were dispatched after the level was ready, accepted live,
+# and the catch-up ADD counted as a duplicate; correct too, but it did not show the catch-up alone.)
+
+const LATE_HOLD_MAX: float = 30.0
+## Milliseconds the client's load was held (-1 = not yet), and whether the host's late_go ended the hold.
+var _hold_ms: int = -1
+var _hold_saw_go: bool = false
+
+
+func _late_stall(n: Node) -> void:
+	if _hold_ms >= 0 or not (n is LevelBase):
+		return
+	_hold_ms = 0
+	var peer: MultiplayerPeer = get_multiplayer().multiplayer_peer
+	var start: int = Time.get_ticks_msec()
+	_write("client_loading", "1")
+	while Time.get_ticks_msec() - start < roundi(LATE_HOLD_MAX * 1000.0):
+		if FileAccess.file_exists("%s/late_go" % _dir):
+			_hold_saw_go = true
+			break
+		if peer != null:
+			peer.poll()
+		OS.delay_msec(5)
+	_hold_ms = Time.get_ticks_msec() - start
+	(get_multiplayer() as SceneMultiplayer).poll()
+
 
 func _late_host() -> void:
-	var client_id: int = _remote.get_peer_id()
-	_game.debug_force_visit_cleared()
-	_player().global_position = _game.get_level().get_exit().global_position + Vector3(0.0, 0.1, 0.0)
-	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 60.0), "host: travelled to the plaza", "")
-	_find_syncs()
+	var client_id: int = 0
+	for p: SessionPlayer in _s.get_players():
+		if p.peer_id != SessionService.HOST_PEER_ID:
+			client_id = p.peer_id
+	_ok(await _wait_flag("client_loading", 60.0) and not _s.are_all_loaded(), "host: in the carpark while the client's game is still loading it",
+			"all loaded %s" % _s.are_all_loaded())
 	var arrived: int = Time.get_ticks_msec()
-	# A prop knocked over while the client still loads: the first non-railing (bin) prop.
+	# A table knocked over while the client still loads.
 	var pick: PushableProp = null
-	for p: PushableProp in _game.get_level().get_pushable_props():
-		if _game.get_level().find_child("Wall_%s" % p.name, true, false) == null and p.can_tumble():
+	for p: PushableProp in _props_by_id():
+		if p.can_tumble() and _rested(p):
 			pick = p
 			break
-	if not _ok(pick != null, "host: a free-standing prop in the plaza", ""):
+	if not _ok(pick != null, "host: a table in the carpark", ""):
+		_write("late_go", "1")
 		return
 	var id: int = PropSync.net_id_of(pick)
 	pick.blast_throw(pick.global_position + Vector3(0.3, 0.2, 0.0), Vector3(0.4, 1.0, 0.1).normalized(), 1.0)
-	var rested: bool = await _wait_rest([pick], 5.0)
+	var rested: bool = await _wait_rest([pick], 8.0)
 	_pin_rate = RATE_SLOW
 	await _sleep(0.3)
 	var placed: bool = _shift.try_activate()
 	_pin_rate = RATE_NORMAL
 	var zone: TimeZones.Zone = _tz.get_zone(_shift.get_zone_id())
 	var ready_then: int = int(_ps.get(&"_ready_visits").get(client_id, -1)) if _ps.get(&"_ready_visits") is Dictionary else -2
-	_ok(rested and placed and zone != null and ready_then < 1, "host: knocked %s over and placed its zone before the client was ready" % pick.name,
-			"rested %s (lying %s) %.1f s after arriving, zone %s, client's ready visit then %d" % [rested, pick.is_lying(), (Time.get_ticks_msec() - arrived) / 1000.0, zone != null, ready_then])
+	var catch_ups0: int = int(_ps.get_host_stats()[&"catch_ups"])
+	_ok(rested and placed and zone != null and ready_then < 0 and not _s.are_all_loaded() and catch_ups0 == 0,
+			"host: knocked %s over and placed its zone before the client was ready" % pick.name,
+			"rested %s (lying %s) %.1f s after the client began loading, zone %s, client's ready visit then %d, prop catch-ups so far %d"
+			% [rested, pick.is_lying(), (Time.get_ticks_msec() - arrived) / 1000.0, zone != null, ready_then, catch_ups0])
 	var pose: Transform3D = _ps.get_prop_pose(id)
 	var q: Quaternion = pose.basis.get_rotation_quaternion()
 	_write("late_prop", "%d\n%s\n%f %f %f %f\n%d" % [id, _vec_text(pose.origin), q.x, q.y, q.z, q.w, 1 if pick.is_lying() else 0])
 	if zone != null:
 		_write("late_zone", _vec_text(zone.center))
+	var zone_id: int = zone.host_id if zone != null else -1
+	_write("late_go", "1")
 	var caught: bool = await _wait(func() -> bool:
 		var cu: Dictionary = _zs.get_last_catch_up()
-		return int(_ps.get_host_stats()[&"catch_ups"]) >= 1 and int(cu.get("visit", cu.get(&"visit", -1))) == 1, 25.0)
-	_ok(caught and int(_zs.get_last_catch_up().get("peer", _zs.get_last_catch_up().get(&"peer", -1))) == client_id,
-			"host: sent the late client the props and the zone (catch-ups)", "props %s; zones %s" % [_ps.get_host_stats(), _zs.get_last_catch_up()])
+		return int(_ps.get_host_stats()[&"catch_ups"]) > catch_ups0 and int(cu.get("peer", -1)) == client_id \
+				and int(cu.get("visit", -1)) == _game.get_visit_index() and Array(cu.get("ids", [])).has(zone_id), 40.0)
+	_ok(caught, "host: sent the late client the props and the zone (catch-ups)", "props %s; zones %s" % [_ps.get_host_stats(), _zs.get_last_catch_up()])
 	_write("host_written", "1")
+	# Everyone has loaded now: the first wave starts; stop it so no enemy walks into the table.
+	await _quiet_level()
 	await _wait_flag("client_done", 60.0)
 	_check_counters()
 
 
 func _late_client() -> void:
-	_game.set_meta(LevelRotation.META_DEBUG_LOAD_SECONDS, LATE_LOAD)
-	_ok(await _wait(func() -> bool: return _game.get_visit_index() == 1 and _game.is_level_ready(), 120.0), "client: loaded the plaza (late)", "")
-	_find_syncs()
+	_ok(_hold_ms >= 0 and _hold_saw_go and _game.get_visit_index() == 0 and _game.is_level_ready(),
+			"client: loaded the carpark late, after the host knocked a table over and placed its zone",
+			"load held %.1f s, ended by the host's go %s, visit %d" % [_hold_ms / 1000.0, _hold_saw_go, _game.get_visit_index()])
 	await _wait_flag("late_prop", 30.0)
 	var rows: PackedStringArray = _read("late_prop").split("\n")
 	var id: int = int(rows[0])
-	# Fix round 2: drawn rows start once the host has confirmed this machine's plaza (its catch-up comes before the ack).
+	# Fix round 2: drawn rows start once the host has confirmed this machine's level (its catch-up comes before the ack).
 	var confirmed: bool = await _wait(func() -> bool:
 		var cs: Dictionary = _ps.get_client_stats()
-		return int(cs[&"ready_visit"]) == 1 and bool(cs[&"ready_confirmed"]), 20.0)
+		return int(cs[&"ready_visit"]) == _game.get_visit_index() and bool(cs[&"ready_confirmed"]), 20.0)
+	# The zone lasts 7 s from the host's press: look for its catch-up now, check it below.
+	var has_zone: bool = await _wait(func() -> bool: return _tz.get_zone_count() >= 1, 10.0)
+	var zone_center: Vector3 = _tz.get_zones()[0].center if has_zone else Vector3.INF
+	var zone_owner: int = _tz.get_zones()[0].owner_peer if has_zone else -1
+	var zone_text: String = _zone_text()
 	_drawn.clear()
 	_watch = PackedInt32Array([id])
 	await _wait(func() -> bool: return not _drawn.is_empty(), 5.0)
@@ -1640,7 +1787,8 @@ func _late_client() -> void:
 	var hq: Quaternion = Quaternion(float(f[0]), float(f[1]), float(f[2]), float(f[3])).normalized()
 	var rot: float = rad_to_deg(t.basis.get_rotation_quaternion().angle_to(hq))
 	var copy: PushableProp = _ps.find_prop(id)
-	_ok(shown and t.origin.distance_to(_text_vec(rows[1])) <= REST_POS and rot <= REST_ROT and copy != null and copy.is_lying() == (rows[3] == "1"),
+	_ok(shown and t.origin.distance_to(_text_vec(rows[1])) <= REST_POS and rot <= REST_ROT and copy != null and copy.is_lying() == (rows[3] == "1")
+			and int(_ps.get_client_stats()[&"stale"]) >= 1,
 			"client: the prop knocked over before it loaded is drawn lying where the host's lies (catch-up)",
 			"%.5f m, %.3f deg, lying %s (host %s); stats %s" % [t.origin.distance_to(_text_vec(rows[1])), rot, copy.is_lying() if copy else false, rows[3], _ps.get_client_stats()])
 	# Fix round 2: run 1 failed any jump over 0.01 m, but a snap is one such jump. The first drawn row after the catch-up
@@ -1653,12 +1801,12 @@ func _late_client() -> void:
 	_ok(confirmed and float(first_err[0]) <= REST_POS and float(first_err[1]) <= REST_ROT,
 			"client: the first drawn row after the catch-up is already at the host's rest pose (snap)",
 			"confirmed %s; first row %.5f m, %.3f deg off the host's rest pose; %d rows" % [confirmed, first_err[0], first_err[1], _drawn.size()])
-	var has_zone: bool = await _wait(func() -> bool: return _tz.get_zone_count() >= 1, 10.0)
 	await _wait_flag("late_zone", 5.0)
 	var hc: Vector3 = _text_vec(_read("late_zone")) if FileAccess.file_exists("%s/late_zone" % _dir) else Vector3.INF
-	var zone: TimeZones.Zone = _tz.get_zones()[0] if has_zone else null
-	_ok(zone != null and zone.center.distance_to(hc) <= CENTRE_SAME and zone.owner_peer == SessionService.HOST_PEER_ID,
-			"client: the host's zone up before it loaded is here (catch-up ADD)", "%s; %s" % [_zone_text(), _zs.get_stats()])
+	# The live ADD came while this machine was loading and was dropped (stale): the zone here is the catch-up's.
+	_ok(has_zone and zone_center.distance_to(hc) <= CENTRE_SAME and zone_owner == SessionService.HOST_PEER_ID
+			and int(_zs.get_stats()["stale"]) >= 1 and int(_zs.get_stats()["adds"]) == 1,
+			"client: the host's zone up before it loaded is here (catch-up ADD)", "%s; %s" % [zone_text, _zs.get_stats()])
 	await _wait_flag("host_written", 30.0)
 	_check_counters()
 	_write("client_done", "1")

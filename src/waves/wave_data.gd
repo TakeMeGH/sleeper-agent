@@ -15,6 +15,24 @@ extends Resource
 @export var boss_interval: int = 4
 @export var escort_enemies: Array[EnemyData] = []
 @export var escort_counts: PackedInt32Array = PackedInt32Array()
+## Story 064: the fastest any enemy in this table moves, in m/s (the boss and escorts included): get_scaling caps
+## the speed multiplier so move_speed x multiplier never exceeds it. Keep it below the player's normal run speed
+## (PlayerController.move_speed, 5.0 m/s), so no enemy outruns the player at any wave.
+@export var max_enemy_speed: float = 4.8
+## Story 064: the most enemies alive at once. At the cap the spawner holds the wave's next spawn (and the door
+## opening of its next group) until one dies; the wave still counts every enemy.
+@export_range(1, 64, 1, "or_greater") var max_alive: int = 22
+## Story 065, levels with areas: open spawn points nearer to the player than this walking distance (metres along the
+## navigation path) are skipped, so enemies do not appear beside the player. When every reachable open point is nearer,
+## the farthest reachable one is used.
+@export var spawn_min_distance: float = 8.0
+## Story 065, levels with areas: groups take turns through this many of the nearest points left after the skip (a
+## wave's first group the nearest, the second the next one, ... wrapping round within this many).
+@export_range(1, 16, 1, "or_greater") var spawn_nearest_count: int = 3
+## Story 065, levels with areas: a spawn point whose navigation path from the player ends further than this (metres)
+## from the point's place on the navigation mesh has no path to the player: it is never chosen while any point has a
+## path (with none, the points are taken in tree order).
+@export var spawn_reach_tolerance: float = 0.5
 
 
 ## True when this wave is a boss wave.
@@ -38,15 +56,20 @@ func get_wave_mix(wave: int) -> Dictionary:
 	return mix
 
 
-## Returns {health, speed, damage} multipliers for an enemy id at a wave: 1 + per_wave * (wave - 1).
+## Returns {health, speed, damage} multipliers for an enemy id at a wave: 1 + per_wave * (wave - 1). The speed
+## multiplier stops where the enemy's move_speed x multiplier reaches max_enemy_speed (story 064).
 func get_scaling(wave: int, id: StringName) -> Dictionary:
 	var entry: WaveEnemyEntry = _find_entry(id)
 	var steps: float = float(maxi(wave - 1, 0))
+	var speed: float = 1.0 + entry.speed_scale_per_wave * steps if entry != null else 1.0
+	var enemy_data: EnemyData = get_enemy_data(id)
+	if enemy_data != null:
+		speed = minf(speed, max_enemy_speed / enemy_data.move_speed)
 	if entry == null:
-		return {"health": 1.0, "speed": 1.0, "damage": 1.0}
+		return {"health": 1.0, "speed": speed, "damage": 1.0}
 	return {
 		"health": 1.0 + entry.health_scale_per_wave * steps,
-		"speed": 1.0 + entry.speed_scale_per_wave * steps,
+		"speed": speed,
 		"damage": 1.0 + entry.damage_scale_per_wave * steps,
 	}
 

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/run/game_test_areas.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/run/gate_capture.gd" id="2_cap"]
+[ext_resource type="Resource" path="res://assets/data/enemies/melee.tres" id="3_melee"]
+
+[node name="Game" instance=ExtResource("1_game")]
+metadata/tutorial_step = "none"
+
+[node name="GateCapture" type="Node" parent="."]
+script = ExtResource("2_cap")
+stand_distance = 6.0
+stand_side = 0.5
+aim_height = 1.2
+buy_after_frames = 30
+quit_after_frames = 0
+enemy = ExtResource("3_melee")
+enemy_at = Vector3(24, 0, 0)
+enemy_quit_distance = 0.6

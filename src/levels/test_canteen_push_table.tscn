@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="PackedScene" path="res://src/run/game_classic.tscn" id="1_game"]
 [ext_resource type="Script" path="res://src/ai/enemy_data.gd" id="5_ed"]
 [ext_resource type="Resource" path="res://assets/data/enemies/melee.tres" id="2_melee"]
 

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://src/run/game.tscn" id="1_game"]
+[ext_resource type="PackedScene" path="res://src/run/game_classic.tscn" id="1_game"]
 [ext_resource type="Script" path="res://src/run/upgrade_cards_capture.gd" id="2_cap"]
 [ext_resource type="Script" path="res://src/upgrades/upgrade_card_data.gd" id="3_card"]
 [ext_resource type="Resource" path="res://assets/data/upgrades/slow_burn.tres" id="4_burn"]

@@ -5,6 +5,8 @@ extends Node3D
 ## Opened on its own (for example from the editor) it wraps itself in the game scene at this level.
 
 const GAME_SCENE_PATH: String = "res://src/run/game.tscn"
+## Game scene with the canteen/plaza rotation (story 062): used when GAME_SCENE_PATH's data does not list this level.
+const CLASSIC_GAME_SCENE_PATH: String = "res://src/run/game_classic.tscn"
 const GROUP_COLLISION: StringName = &"generated_collision"
 ## Push data per prop kind (matched by PushablePropData.scene_token against the prop scene path).
 const PUSH_DATA_PATHS: Array[String] = [
@@ -29,6 +31,12 @@ const LAYER_PLAYER_BARRIER: int = 512
 const LAYER_TEAMMATE_BODY: int = 1024
 ## Group of the level loaded in the game (story 043). EnemyBase finds its level, and the level's lowest floor, through it.
 const GROUP: StringName = &"level"
+## Distances of the load check (story 067, LevelCheck).
+const CHECK_DATA_PATH: String = "res://assets/data/levels/level_check.tres"
+
+## Emitted once the load check has run (story 067), with its warnings (empty = none).
+signal checked(warnings: PackedStringArray)
+
 ## Start markers of colour slots 2-4 (story 047): Marker3D children of the level root named PlayerStart2 ... PlayerStart4.
 ## Slot 1 is `player_start`.
 const START_NAME_FORMAT: String = "PlayerStart%d"
@@ -61,12 +69,21 @@ var _baking: bool = false
 var _rebake_pending: bool = false
 ## World y of the lowest navigation mesh vertex, read once after the load bake (story 043). -INF = no polygons.
 var _lowest_floor_y: float = -INF
+## Story 067: the load check's warnings, whether it has run, and the microseconds _ready took (for its timing line).
+var _check_warnings: PackedStringArray = PackedStringArray()
+var _checked: bool = false
+var _load_usec: int = 0
+## The load check's data and the physics frames it has waited for the navigation so far.
+var _check_data: LevelCheckData
+var _check_waited: int = 0
 
 
 func _ready() -> void:
 	if get_tree().get_first_node_in_group(&"game") == null:
 		_launch_in_game.call_deferred()
 		return
+	var load_start: int = Time.get_ticks_usec()
+	MachineSpot.fill_all(self)
 	_convert_pushables()
 	_attach_table_decor()
 	if double_sided_shadows:
@@ -74,9 +91,11 @@ func _ready() -> void:
 			var instance: MeshInstance3D = mesh as MeshInstance3D
 			if instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	# Owned nodes only (story 068): the level's and its models' meshes have an owner; a level-kit piece's look (KitLook,
+	# internal meshes with no owner) and other runtime-built nodes do not, so they never get a collider, wherever they sit.
 	for node: Node in nav_region.get_children():
 		if node.is_in_group(GROUP_COLLISION):
-			for mesh: Node in node.find_children("*", "MeshInstance3D", true, false):
+			for mesh: Node in node.find_children("*", "MeshInstance3D", true, true):
 				if (mesh as MeshInstance3D).mesh == null:
 					continue
 				if not _is_under_pushable(mesh):
@@ -93,6 +112,50 @@ func _ready() -> void:
 	print("LEVEL %s nav polygons=%d" % [level_id, polygons])
 	if polygons == 0:
 		push_error("LevelBase %s: navigation bake produced no polygons" % level_id)
+	_load_usec = Time.get_ticks_usec() - load_start
+	_start_check()
+
+
+## Story 067: starts the load check's wait. Each physics frame _on_check_frame looks whether the navigation map answers
+## with this level's own region; a level freed meanwhile (a restart) drops its one-shot connection by itself.
+func _start_check() -> void:
+	_check_data = load(CHECK_DATA_PATH) as LevelCheckData
+	_check_waited = 0
+	get_tree().physics_frame.connect(_on_check_frame, CONNECT_ONE_SHOT)
+
+
+## Runs the load check (LevelCheck) once the navigation map's closest point to the player start belongs to this level's
+## region (not a previous level's still on the map), or after the data's nav_wait_frames physics frames. Pushes one
+## warning per problem and prints a timing line. Reports, never fixes.
+func _on_check_frame() -> void:
+	if not is_inside_tree():
+		return
+	var map: RID = nav_region.get_navigation_map()
+	var answers: bool = NavigationServer3D.map_get_iteration_id(map) > 0 \
+			and NavigationServer3D.map_get_closest_point_owner(map, player_start.global_position) == nav_region.get_rid()
+	if not answers and _check_waited < _check_data.nav_wait_frames:
+		_check_waited += 1
+		get_tree().physics_frame.connect(_on_check_frame, CONNECT_ONE_SHOT)
+		return
+	var start: int = Time.get_ticks_usec()
+	_check_warnings = LevelCheck.run(self, _check_data)
+	var usec: int = Time.get_ticks_usec() - start
+	for warning: String in _check_warnings:
+		push_warning("LEVEL CHECK %s: %s" % [level_id, warning])
+	print("LEVEL CHECK %s: %d warnings; check %.2f ms (level load %.1f ms; waited %d physics frames for the navigation)" % [
+			level_id, _check_warnings.size(), usec / 1000.0, _load_usec / 1000.0, _check_waited + 1])
+	_checked = true
+	checked.emit(_check_warnings)
+
+
+## True once the load check has run (story 067).
+func is_checked() -> bool:
+	return _checked
+
+
+## The load check's warnings (story 067), empty before it ran or when it found nothing.
+func get_check_warnings() -> PackedStringArray:
+	return _check_warnings
 
 
 func _physics_process(delta: float) -> void:
@@ -105,7 +168,7 @@ func _physics_process(delta: float) -> void:
 		return
 	set_physics_process(false)
 	if _props_moved_since_bake():
-		_request_rebake()
+		request_navigation_rebake()
 
 
 ## Rebuilds the navigation mesh from the current colliders and carving props (synchronous, as at load).
@@ -227,8 +290,10 @@ func _on_prop_pushed() -> void:
 	set_physics_process(true)
 
 
-## Starts a background bake with the props where they are now, or queues one if a bake is already running.
-func _request_rebake() -> void:
+## Starts a background bake of the navigation mesh from the current colliders, with the props where they are now, or
+## queues one if a bake is already running (a pushed prop, story 039; a bought gate, story 066). is_nav_rebaking() stays
+## true until the last queued bake is in.
+func request_navigation_rebake() -> void:
 	if _baking:
 		_rebake_pending = true
 		return
@@ -242,7 +307,7 @@ func _on_bake_finished() -> void:
 	_baking = false
 	if _rebake_pending:
 		_rebake_pending = false
-		_request_rebake()
+		request_navigation_rebake()
 
 
 ## The level's buyable doors (story 029), sorted by door id.
@@ -252,6 +317,15 @@ func get_doors() -> Array[BuyDoor]:
 		doors.append(node as BuyDoor)
 	doors.sort_custom(func(a: BuyDoor, b: BuyDoor) -> bool: return String(a.door_id) < String(b.door_id))
 	return doors
+
+
+## The level's areas (story 065), in tree order. Empty for a level built without areas (canteen, plaza): the spawner
+## then keeps story 019's fixed rotation.
+func get_areas() -> Array[LevelArea]:
+	var areas: Array[LevelArea] = []
+	for node: Node in find_children("*", "LevelArea", true, false):
+		areas.append(node as LevelArea)
+	return areas
 
 
 ## World transform the player of colour [param slot] (1-4) is placed at when the level loads (position + yaw). Slot 1
@@ -346,8 +420,25 @@ func _wrap_pushable(source: Node3D, spec: PushablePropData) -> void:
 	prop.configure(spec, AABB(Vector3(-box.size.x * 0.5, box.position.y, -box.size.z * 0.5), box.size))
 
 
+## Wraps this level in the game scene whose data lists its id, or in the classic one when its data does. A level neither
+## lists (a new map opened with F6, story 067) plays as a one-level endless run in the game scene: a runtime copy of its
+## data holding only this level.
 func _launch_in_game() -> void:
 	var game: Node = (load(GAME_SCENE_PATH) as PackedScene).instantiate()
+	var data: LevelRotationData = game.get(&"data") as LevelRotationData
+	if data.index_of(level_id) < 0:
+		var classic: Node = (load(CLASSIC_GAME_SCENE_PATH) as PackedScene).instantiate()
+		if (classic.get(&"data") as LevelRotationData).index_of(level_id) >= 0:
+			game.free()
+			game = classic
+		else:
+			classic.free()
+			var own: LevelRotationData = data.duplicate() as LevelRotationData
+			var scenes: Array[PackedScene] = [load(scene_file_path) as PackedScene]
+			own.level_ids = PackedStringArray([level_id])
+			own.level_scenes = scenes
+			own.endless = true
+			game.set(&"data", own)
 	game.set(&"start_level_id", level_id)
 	var tree: SceneTree = get_tree()
 	tree.root.add_child(game)

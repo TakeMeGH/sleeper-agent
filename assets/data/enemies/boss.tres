@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://fpjbrfhnos0q"]
-
-[ext_resource type="Script" uid="uid://bgc3fea8dhsy2" path="res://src/ai/enemy_data.gd" id="1_ed"]
-[ext_resource type="Script" uid="uid://bhrhywm26wumr" path="res://src/ai/ranged_gun_data.gd" id="2_gd"]
-[ext_resource type="AudioStream" uid="uid://cnvovbm1qltgy" path="res://assets/audio/sfx/smg.wav" id="4_snd"]
-[ext_resource type="Resource" path="res://assets/data/enemies/armour_break.tres" id="5_brk"]
+[gd_resource type="Resource" script_class="EnemyData" format=3]
 [ext_resource type="Resource" path="res://assets/data/enemies/visual_boss.tres" id="9_vis"]
+
+[ext_resource type="Script" path="res://src/ai/enemy_data.gd" id="1_ed"]
+[ext_resource type="Script" path="res://src/ai/ranged_gun_data.gd" id="2_gd"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/smg.wav" id="4_snd"]
+[ext_resource type="Resource" path="res://assets/data/enemies/armour_break.tres" id="5_brk"]
 
 [sub_resource type="Resource" id="Gun_boss"]
 script = ExtResource("2_gd")
@@ -14,9 +14,12 @@ shot_sound = ExtResource("4_snd")
 shot_volume_db = 3.0
 shot_pitch = 0.95
 shot_pitch_variation = 0.08
+shot_polyphony = 4
 sound_max_distance = 50.0
 sound_unit_size = 8.0
-shot_polyphony = 4
+bullet_speed = 60.0
+bullet_color = Color(1, 0.5, 0.3, 1)
+bullet_width = 0.035
 
 [resource]
 script = ExtResource("1_ed")
@@ -28,26 +31,33 @@ move_speed = 1.7
 damage = 6.0
 body_scale = 1.3
 body_color = Color(0.55, 0.5, 0.5, 1)
-visual = ExtResource("9_vis")
+repath_interval = 0.25
 band_min = 9.0
 band_max = 16.0
 spot_arrive_distance = 0.5
+no_line_wait_seconds = 0.8
 spot_check_height = 1.7
 aim_seconds = 0.7
 spread_degrees = 4.0
 shot_range = 40.0
-gun = SubResource("Gun_boss")
-armour_break = ExtResource("5_brk")
+blast_launch_scale = 0.0
 armour_points = 300.0
 armour_absorb_fraction = 0.7
+orbit_step_degrees = 22.0
+orbit_flip_seconds = 4.5
+burst_size = 6
+shot_interval_seconds = 0.1
+burst_pause_seconds = 1.5
+plate_color = Color(0.2, 0.21, 0.23, 1)
 plate_offsets = PackedVector3Array(0, 1.2, -0.41, 0, 1.2, 0.41, 0, 0.8, -0.41, 0.4, 1.5, 0, -0.4, 1.5, 0)
 plate_sizes = PackedVector3Array(0.5, 0.5, 0.1, 0.5, 0.5, 0.1, 0.45, 0.3, 0.1, 0.3, 0.12, 0.4, 0.3, 0.12, 0.4)
 knockback_scale = 0.15
-blast_launch_scale = 0.0
+ammo_drop_chance = 0.0
 max_ammo_drop_chance = 0.0
 guaranteed_max_ammo = true
-ammo_weights = null
 dose_drop_chance = 0.0
-dose_weights = null
 guaranteed_ammo = PackedInt32Array()
 guaranteed_doses = PackedInt32Array(2, 2)
+gun = SubResource("Gun_boss")
+armour_break = ExtResource("5_brk")
+visual = ExtResource("9_vis")

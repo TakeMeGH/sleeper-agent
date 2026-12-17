@@ -40,6 +40,9 @@ static var _session_best: Dictionary = {}
 var _kills: int = 0
 ## "<level id>/<door id>" -> true for every door bought this run (story 029); a restart reloads the scene and clears it.
 var _open_doors: Dictionary = {}
+## "<level id>/<area id>" -> true for every LevelArea opened this run (story 065; the start areas are open without an
+## entry). One place the co-op host can own later. A restart reloads the scene and clears it.
+var _open_areas: Dictionary = {}
 ## upgrade id -> level of the slot machine upgrades bought this run (story 033); a restart reloads the scene and clears it.
 var _slot_levels: Dictionary[StringName, int] = {}
 var _wallet: PointsWallet
@@ -151,6 +154,16 @@ func mark_door_open(level_id: StringName, door_id: StringName) -> void:
 		return
 	_open_doors[key] = true
 	door_opened.emit(level_id, door_id)
+
+
+## True when the area was opened this run (kept across level visits, cleared by a restart). Story 065.
+func is_area_open(level_id: StringName, area_id: StringName) -> bool:
+	return _open_areas.has("%s/%s" % [level_id, area_id])
+
+
+## Records an opened area (story 065). An area already recorded changes nothing.
+func mark_area_open(level_id: StringName, area_id: StringName) -> void:
+	_open_areas["%s/%s" % [level_id, area_id]] = true
 
 
 ## Level of a slot machine upgrade this run (0 = not bought). Every level's machine reads it at each pull.

@@ -24,6 +24,9 @@ extends Node
 ## - Catch-up: when a client reports a level loaded (EnemySync's LEVEL_READY, read here as it passes; this stream sends
 ##   no ready of its own), the host sends it every zone up as ADD (flag catch-up), once per visit per peer (LEVEL_READY
 ##   resends are not caught up again). A client ignores an id it holds.
+## - Story 069: a zone that follows its placer moves on every machine from that machine's copy of the placer (the
+##   mirror's owner node above); no packet carries the movement. An ADD's centre is where the zone is when it is sent
+##   (a catch-up sends where it has moved to), and a mirror whose owner this machine cannot find stays there.
 ## - D6: online no player is slowed (no player system asks the zones, and TimeZones answers 1.0 for a player owner, so
 ##   no player's voice is pitched). D7 lives in WorldTimeScale and ShotSync (the local hitstop).
 ##

@@ -1,11 +1,14 @@
 class_name BuyDoor
 extends BuyStation
-## A barred gate the player buys to open a new area (story 029). Closed it blocks the player, enemies and shots with
-## a collider, reads as buyable (bars, padlock, pulsing marker lamp) and shows its price. Bought, it rises over
-## open_seconds with a rattle, dust and debris, a heavy positional sound, a camera shake for a player nearby and a
-## sting; the collider goes at data.passable_after. The state lives in the run (RunState, keyed by level id +
+## A door the player buys to open a new area (story 029; story 066 split its look from its logic). This class is the buy
+## and the opening: closed, a collider of gate_size blocks the player, enemies and shots and the door shows its price;
+## bought, it opens over open_seconds with dust and debris, a heavy positional sound, a camera shake for a player nearby
+## and a sting, and the collider goes at data.passable_after. The state lives in the run (RunState, keyed by level id +
 ## door id), so the door stays open when its level comes back and closes again on a restart.
-## Built by its DoorArea, which sets gate_size and door_data before adding it.
+## The look is a set of hooks (_build_look, _show_closed, _show_unlocked, _show_opening, _show_open). Their bodies here
+## are story 029's look: a barred gate with a pulsing marker lamp that rises out of the opening, built by its DoorArea
+## (which sets gate_size and door_data before adding it). BuyGate (story 066) overrides them to drive an artist's model.
+## Local origin: bottom centre of the opening; the buyer stands on local +Z.
 ## Story 052 (D5): online a door is shared. One player pays (the host checks the buy); the host opens it on every machine
 ## (show_teammate_buy: animated, the same sound, marked in that machine's RunState) and refuses a second buy while it is
 ## not closed (check_shared). A machine that loads the level late restores it with no feel (restore_from_host).
@@ -46,30 +49,25 @@ func _ready() -> void:
 	_shape.shape = box
 	_shape.position = Vector3(0.0, gate_size.y * 0.5, 0.0)
 	add_child(_shape)
-	_build_gate()
-	_build_lamp()
+	_build_look()
 
 
 func _process(delta: float) -> void:
 	if door_data == null:
 		return
 	if _state == State.CLOSED:
-		_pulse += delta * door_data.marker_pulse_hz * TAU
-		var k: float = lerpf(door_data.marker_pulse_min, 1.0, 0.5 + 0.5 * sin(_pulse))
-		_lamp.light_energy = door_data.marker_energy * k
-		_lamp_material.emission_energy_multiplier = 2.0 * k
+		_show_closed(delta)
 	elif _state == State.OPENING:
 		_age += delta
 		var t: float = clampf(_age / maxf(door_data.open_seconds, 0.01), 0.0, 1.0)
-		var eased: float = t * t * (3.0 - 2.0 * t)
-		_gate.position = Vector3(sin(_age * door_data.rattle_frequency * TAU) * door_data.rattle_amplitude * (1.0 - t),
-				gate_size.y * eased, 0.0)
+		var rattle: float = sin(_age * door_data.rattle_frequency * TAU) * door_data.rattle_amplitude * (1.0 - t)
+		_show_opening(t * t * (3.0 - 2.0 * t), rattle)
 		if _shape != null and t >= door_data.passable_after:
-			_release_collider()
+			_make_passable(true)
 			passable.emit(self)
 		if t >= 1.0:
 			_state = State.OPEN
-			_gate.visible = false
+			_show_open()
 			set_process(false)
 
 
@@ -103,9 +101,9 @@ func restore_open() -> void:
 	if _state != State.CLOSED:
 		return
 	_state = State.OPEN
-	_gate.visible = false
-	_release_collider()
-	_hide_lamp()
+	_show_open()
+	_make_passable(false)
+	_show_unlocked()
 	set_process(false)
 	opened.emit(self, false)
 
@@ -117,7 +115,7 @@ func _check_goods(_context: BuyContext) -> Refusal:
 func _deliver(_context: BuyContext) -> void:
 	_state = State.OPENING
 	_age = 0.0
-	_hide_lamp()
+	_show_unlocked()
 	if _run_state != null:
 		_run_state.mark_door_open(_level_id, door_id)
 	_emit_debris()
@@ -164,7 +162,8 @@ func restore_from_host() -> void:
 	restore_open()
 
 
-func _release_collider() -> void:
+## The door stops blocking: its collider goes (animated = false when restored from the run). BuyGate adds to it.
+func _make_passable(_animated: bool) -> void:
 	if _shape != null:
 		remove_child(_shape)
 		_shape.queue_free()
@@ -172,9 +171,35 @@ func _release_collider() -> void:
 	collision_layer = 0
 
 
-func _hide_lamp() -> void:
+## Look hook, once in _ready: builds the look (here the bars and the marker lamp).
+func _build_look() -> void:
+	_build_gate()
+	_build_lamp()
+
+
+## Look hook, every frame while closed (here the marker lamp pulses).
+func _show_closed(delta: float) -> void:
+	_pulse += delta * door_data.marker_pulse_hz * TAU
+	var k: float = lerpf(door_data.marker_pulse_min, 1.0, 0.5 + 0.5 * sin(_pulse))
+	_lamp.light_energy = door_data.marker_energy * k
+	_lamp_material.emission_energy_multiplier = 2.0 * k
+
+
+## Look hook, at the buy and on a restore: the closed marker changes (here the marker lamp goes off).
+func _show_unlocked() -> void:
 	_lamp.visible = false
 	_lamp_mesh.visible = false
+
+
+## Look hook, every frame of the opening: eased is 0..1 (smoothstep of the opening's time), rattle the sideways
+## shake in metres (it dies out as the opening ends). Here the bars rise by their height.
+func _show_opening(eased: float, rattle: float) -> void:
+	_gate.position = Vector3(rattle, gate_size.y * eased, 0.0)
+
+
+## Look hook, once the opening ends or on a restore (here the risen bars are hidden).
+func _show_open() -> void:
+	_gate.visible = false
 
 
 func _shake_player() -> void:

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/buy_gate.gd" id="1_gate"]
+[ext_resource type="Resource" path="res://assets/data/levels/buy_gate.tres" id="2_data"]
+
+[node name="BuyGate" type="StaticBody3D"]
+script = ExtResource("1_gate")
+door_data = ExtResource("2_data")

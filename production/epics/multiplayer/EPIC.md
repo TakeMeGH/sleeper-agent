@@ -135,6 +135,6 @@ Proposed with a recommendation each, and confirmed by Abdul on 2026-12-13 ("keep
 | 052 | The economy online: points, buy stations, slot machine, doors and cards | Integration | Complete | N/A |
 | 053 | Down, revive, spectate, run end and level travel | Integration | Complete | N/A |
 | 054 | Co-op screens: teammate panel, no pause online, messages | UI | Complete | N/A |
-| 055 | Windows build with Steam and a 4-player playtest | Integration | Blocked | N/A |
+| 055 | Windows build with Steam and a 4-player playtest | Integration | In Progress | N/A |
 
 Blocked = waiting on story 044's Steam check (046, 055). Each story names the decisions it uses.

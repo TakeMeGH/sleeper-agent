@@ -1,0 +1,5 @@
+Reviewed-Content-Hash: assets/data/viewmodel/viewmodel.tres 1c0c43f2fd5bbd3ef5e947d45817ec68a986598c
+Reviewed-Content-Hash: src/player/test_range_pistol_fire.tscn 072ba5f204eabf790a4794511584877917379054
+Reviewed-Content-Hash: src/player/test_range_pistol_dive.tscn 34493c45e97c4cba5050e707f21a86cdec4f7999
+Reviewed-Content-Hash: src/player/test_range_pistol_reload.tscn c2e34c78f9f8aed7e79cefae5b4e9c330b9f9cc5
+Reviewed-Content-Hash: src/player/game_pistol_bullets.tscn b6b0e21def730a7484147a6fb33cf312d6b3351f

@@ -4,6 +4,10 @@ extends Node
 ## (group `spawn_point`). Feeds the HUD's RunState with wave and enemies left. A spawn point with a SpawnDoor
 ## (canteen) has its door started burst_time seconds before each group's first member and, after the last, closed once
 ## its doorway is empty (SpawnDoor.close_when_clear, story 040).
+## Story 065: on a level with areas (LevelBase.get_areas) the points are the open areas' (added through
+## add_spawn_points) and each group's point is chosen when the group starts: the nearest to the player by walking
+## distance, skipping points nearer than data.spawn_min_distance, taking turns through the nearest
+## data.spawn_nearest_count (see rank_spawn_points). A level without areas keeps story 019's fixed rotation.
 
 signal wave_started(wave: int)
 signal wave_cleared(wave: int)
@@ -127,7 +131,7 @@ func stop() -> void:
 			(node as SpawnDoor).close_when_clear(0.0)
 
 
-## Adds the spawn points of an opened area (story 029) to the rotation: appended after the level's own points
+## Adds the spawn points of an opened area (story 029 DoorArea, story 065 LevelArea) to the rotation: appended after the level's own points
 ## and after earlier additions, in the given order. A point already added is skipped.
 func add_spawn_points(points: Array[Node3D]) -> void:
 	for point: Node3D in points:
@@ -381,10 +385,16 @@ func _run_wave(id: int) -> void:
 	if _wave_players > 1 and log_events:
 		print("WaveSpawner: wave %d sized for %d players: %d enemies (solo %d)" % [_wave, _wave_players, _queue.size(),
 				data.get_wave_total(_wave)])
+	# Story 065: with areas the plan only times the spawns; each group's point is chosen as the group starts, and the
+	# chosen point's door opens then, its first member coming through door.get_open_lead() seconds later.
+	var level: LevelBase = LevelBase.find_current(get_tree())
+	var by_distance: bool = level != null and not level.get_areas().is_empty()
 	var first_group: int = _group_counter
 	var plan: Array[Dictionary] = get_spawn_plan(_wave, -1, _group_counter, _wave_players)
 	_group_counter += split_groups(plan.size(), data.group_size).size()
-	var doors: Array[SpawnDoor] = _get_doors()
+	var doors: Array[SpawnDoor] = []
+	if not by_distance:
+		doors = _get_doors()
 	var leads: Array[float] = []
 	for door: SpawnDoor in doors:
 		leads.append(door.get_open_lead() if door != null else 0.0)
@@ -393,6 +403,9 @@ func _run_wave(id: int) -> void:
 	_publish()
 	var previous_time: float = 0.0
 	var index: int = 0
+	var turn: int = 0
+	var point: Node3D = null
+	var door: SpawnDoor = null
 	_replan_pending = false
 	while index < schedule.size():
 		var event: Dictionary = schedule[index]
@@ -400,6 +413,12 @@ func _run_wave(id: int) -> void:
 		previous_time = float(event[&"time"])
 		if wait > 0.0:
 			await get_tree().create_timer(wait, false).timeout
+		# Story 064: at data.max_alive the next event (a spawn, or the door opening of the next group) waits for a
+		# death; the events after it keep their spacing, so the rest of the wave comes in later groups.
+		_prune()
+		while _is_current(id) and _alive.size() >= data.max_alive:
+			await get_tree().process_frame
+			_prune()
 		if not _is_current(id) or _queue.is_empty():
 			return
 		if _replan_pending and _starts_group(event, leads):
@@ -407,7 +426,8 @@ func _run_wave(id: int) -> void:
 			# remaining queue, the next group's round-robin index, the doors' leads read now).
 			_replan_pending = false
 			first_group += int(event[&"group"])
-			doors = _get_doors()
+			if not by_distance:
+				doors = _get_doors()
 			leads.clear()
 			for fresh: SpawnDoor in doors:
 				leads.append(fresh.get_open_lead() if fresh != null else 0.0)
@@ -420,14 +440,43 @@ func _run_wave(id: int) -> void:
 			event = schedule[0]
 			previous_time = float(event[&"time"])
 		index += 1
-		var point_index: int = int(event[&"point_index"])
-		if _starts_group(event, leads):
-			_announce_group(schedule, event)
-		var door: SpawnDoor = doors[point_index] if point_index < doors.size() else null
-		if event[&"kind"] == &"open":
-			door.open()
-			continue
-		_spawn_next(point_index, int(event[&"member"]))
+		if not by_distance:
+			var points: Array[Node3D] = _get_points()
+			var point_index: int = int(event[&"point_index"])
+			point = points[point_index % points.size()] if not points.is_empty() else null
+			door = doors[point_index] if point_index < doors.size() else null
+			if _starts_group(event, leads):
+				_announce_group(schedule, event, point)
+			if event[&"kind"] == &"open":
+				door.open()
+				continue
+		elif int(event[&"member"]) == 0:
+			var ranked: Array[Dictionary] = rank_spawn_points(
+					(get_tree().get_first_node_in_group(&"player") as Node3D).global_position)
+			# Reachable points at or past the minimum; when every reachable point is nearer, the farthest reachable one;
+			# when no point has a path (an unsynced map), all of them in tree order.
+			var reachable: Array[Dictionary] = []
+			var usable: Array[Dictionary] = []
+			for entry: Dictionary in ranked:
+				if float(entry[&"length"]) < INF:
+					reachable.append(entry)
+					if float(entry[&"length"]) >= data.spawn_min_distance:
+						usable.append(entry)
+			if usable.is_empty():
+				if reachable.is_empty():
+					usable = ranked
+				else:
+					usable.append(reachable[-1])
+			point = usable[turn % mini(data.spawn_nearest_count, usable.size())][&"point"] if not usable.is_empty() else null
+			turn += 1
+			door = SpawnDoor.find_for_point(get_tree(), point) if point != null else null
+			_announce_group(schedule, event, point)
+			if door != null and door.get_open_lead() > 0.0:
+				door.open()
+				await get_tree().create_timer(door.get_open_lead(), false).timeout
+				if not _is_current(id) or _queue.is_empty():
+					return
+		_spawn_next(point, int(event[&"member"]))
 		if door != null and bool(event[&"last_member"]):
 			door.close_when_clear()
 	while true:
@@ -441,6 +490,31 @@ func _run_wave(id: int) -> void:
 		# Before any wave_cleared listener runs, so gate.is_holding() is already true for all of them.
 		gate.start_offer()
 	wave_cleared.emit(_wave)
+
+
+## Story 065: the spawn points now in use ranked by walking distance from `from` (the player), nearest first:
+## [{&"point": Node3D, &"length": float}]. length is the navigation path length on the current level's map from `from`
+## to the point's place on the map; a point the path does not reach (it ends further than data.spawn_reach_tolerance
+## from that place) gets INF and ranks after every reachable point. Equal lengths keep tree order.
+func rank_spawn_points(from: Vector3) -> Array[Dictionary]:
+	var map: RID = LevelBase.find_current(get_tree()).nav_region.get_navigation_map()
+	var ranked: Array[Dictionary] = []
+	for point: Node3D in _get_points():
+		var goal: Vector3 = NavigationServer3D.map_get_closest_point(map, point.global_position)
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, from, goal, true)
+		var length: float = INF
+		if not path.is_empty() and path[path.size() - 1].distance_to(goal) <= data.spawn_reach_tolerance:
+			length = 0.0
+			for i: int in range(1, path.size()):
+				length += path[i - 1].distance_to(path[i])
+		ranked.append({&"point": point, &"length": length})
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var la: float = float(a[&"length"])
+		var lb: float = float(b[&"length"])
+		if la != lb and not is_equal_approx(la, lb):
+			return la < lb
+		return (b[&"point"] as Node).is_greater_than(a[&"point"] as Node))
+	return ranked
 
 
 ## Turns a spawn plan (see build_spawn_plan) into timed events: [{kind, time, point_index, member, last_member}],
@@ -472,16 +546,14 @@ static func build_door_schedule(plan: Array[Dictionary], leads: Array[float]) ->
 	return events
 
 
-## Emits group_spawning for the event's group at its spawn point.
-func _announce_group(schedule: Array[Dictionary], event: Dictionary) -> void:
+## Emits group_spawning for the event's group at its spawn point (nothing when there is no point).
+func _announce_group(schedule: Array[Dictionary], event: Dictionary, point: Node3D) -> void:
 	var size: int = 0
 	for other: Dictionary in schedule:
 		if other[&"kind"] == &"spawn" and int(other[&"group"]) == int(event[&"group"]):
 			size += 1
-	var points: Array[Node3D] = _get_points()
-	var point_index: int = int(event[&"point_index"])
-	if not points.is_empty():
-		group_spawning.emit(points[point_index % points.size()], size)
+	if point != null:
+		group_spawning.emit(point, size)
 
 
 static func _starts_group(event: Dictionary, leads: Array[float]) -> bool:
@@ -502,9 +574,15 @@ func _get_doors() -> Array[SpawnDoor]:
 	return doors
 
 
-func _spawn_next(point_index: int, member: int) -> void:
+## Spawns the next queued enemy as group member `member` on the ring around point (at the origin when there is none).
+func _spawn_next(point: Node3D, member: int) -> void:
 	var enemy_data: EnemyData = _queue.pop_front()
-	spawn_enemy(enemy_data, _spawn_position(point_index, member), _queue_wave)
+	var at: Vector3 = Vector3.ZERO
+	if point == null:
+		push_warning("WaveSpawner: no spawn points (group 'spawn_point' or an open area's); spawning at the origin")
+	else:
+		at = point.global_position + jitter_offset(member, spawn_jitter)
+	spawn_enemy(enemy_data, at, _queue_wave)
 	_publish()
 
 
@@ -519,14 +597,6 @@ func _get_points() -> Array[Node3D]:
 		if is_instance_valid(extra) and extra.is_inside_tree() and not points.has(extra):
 			points.append(extra)
 	return points
-
-
-func _spawn_position(point_index: int, member: int) -> Vector3:
-	var points: Array[Node3D] = _get_points()
-	if points.is_empty():
-		push_warning("WaveSpawner: no nodes in group 'spawn_point'; spawning at the origin")
-		return Vector3.ZERO
-	return points[point_index % points.size()].global_position + jitter_offset(member, spawn_jitter)
 
 
 func _exit_tree() -> void:

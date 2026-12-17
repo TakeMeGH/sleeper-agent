@@ -1,6 +1,6 @@
 class_name BuyDoorData
 extends BuyStationData
-## Data of one buyable door (story 029): its price and prompt (inherited), how it opens, how the barred gate and its
+## Data of one buyable door (story 029) or gate (story 066): its price and prompt (inherited), how it opens, how the barred gate and its
 ## marker lamp look, how the area behind it lights up, the camera shake, the debris and the sounds. The first and
 ## second door of a level use separate data files (the price differs).
 
@@ -32,6 +32,10 @@ extends BuyStationData
 @export var marker_pulse_hz: float = 0.6
 ## Lowest fraction of the energy during a pulse.
 @export_range(0.0, 1.0, 0.05) var marker_pulse_min: float = 0.45
+
+@export_group("Gate light")
+## BuyGate (story 066): colour its light takes from the buy on (it keeps its own colour, red, while closed).
+@export var open_light_color: Color = Color(0.2, 1.0, 0.3, 1.0)
 
 @export_group("Area lights")
 @export var area_light_color: Color = Color(1.0, 0.88, 0.62, 1.0)

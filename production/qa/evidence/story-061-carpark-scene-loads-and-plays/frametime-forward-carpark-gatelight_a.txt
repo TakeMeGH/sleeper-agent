@@ -1,0 +1,10 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3050 Laptop GPU
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+LEVEL carpark nav polygons=582
+LEVEL loaded carpark visit=0 first_wave=1
+S061 level carpark ready at physics frame 1 (movie frame 0)
+S061 view (player eye, physics off) at (12.27639, 2.983752, 6.319382) looking at (3.281655, 1.083752, 6.011564)
+S061 gate light gatelight_a at (6.2799, 2.383752, 6.11417) shines (-0.999415, 0.0, -0.034202); nearest gate carpark_gate_a_truck2 at (3.834612, 0.0, 6.454579) (3.4 m)
+S061 FRAMETIME level carpark view gatelight_a frames 300 avg_delta 2.10 ms (477 fps) max_delta 2.78 ms avg_process 23.05 ms avg_render_cpu 0.18 ms avg_render_gpu 0.30 ms | adapter NVIDIA GeForce RTX 3050 Laptop GPU | args res://.scratch/s061.tscn
