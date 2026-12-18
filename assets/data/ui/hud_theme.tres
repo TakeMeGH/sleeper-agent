@@ -1,6 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://bxyy7xiosbw0d"]
 
 [ext_resource type="FontFile" uid="uid://ry58k4ltdfvh" path="res://assets/fonts/liberation_sans.ttf" id="1_dbc7a"]
+[ext_resource type="FontFile" uid="uid://ox3bkf5vx22a" path="res://assets/art/fonts/Jersey_10/Jersey10-Regular.ttf" id="1_uuq7j"]
 
 [sub_resource type="FontVariation" id="FontVariation_uuq7j"]
 base_font = ExtResource("1_dbc7a")
@@ -15,6 +16,7 @@ HudBanner/colors/font_color = Color(1, 0.84, 0.4, 1)
 HudBanner/colors/font_outline_color = Color(0, 0, 0, 1)
 HudBanner/constants/outline_size = 5
 HudBanner/font_sizes/font_size = 52
+HudBanner/fonts/font = ExtResource("1_uuq7j")
 HudCaption/base_type = &"Label"
 HudCaption/colors/font_color = Color(0.85, 0.85, 0.82, 1)
 HudCaption/font_sizes/font_size = 20
@@ -40,6 +42,7 @@ HudZone/colors/font_color = Color(0.92, 0.92, 0.9, 1)
 HudZone/font_sizes/font_size = 21
 Label/colors/font_color = Color(0.92, 0.92, 0.9, 1)
 Label/font_sizes/font_size = 20
+Label/fonts/font = ExtResource("1_uuq7j")
 NetMessage/base_type = &"Label"
 NetMessage/colors/font_color = Color(1, 1, 1, 1)
 NetMessage/colors/font_outline_color = Color(0, 0, 0, 1)

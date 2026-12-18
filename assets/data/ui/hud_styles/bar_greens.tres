@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HudFrameStyle" format=3 uid="uid://cp0b28p3psbvc"]
+
+[ext_resource type="Texture2D" uid="uid://blpfs1dymgsha" path="res://assets/art/ui/hud/hud_bevel_white.png" id="1_jnk33"]
+[ext_resource type="Script" uid="uid://bp1nhlryxijnq" path="res://src/ui/hud/hud_frame_style.gd" id="2_iyqbg"]
+
+[resource]
+script = ExtResource("2_iyqbg")
+fill_color = Color(0, 0.16862746, 0, 1)
+overlay_texture = ExtResource("1_jnk33")
+overlay_tint = Color(1, 1, 1, 0.18)
+overlay_scale = 2.0
+bevel_texture = ExtResource("1_jnk33")
+bevel_width = 2.6666666666666665
+bevel_tint = Color(0, 1, 0, 1)
