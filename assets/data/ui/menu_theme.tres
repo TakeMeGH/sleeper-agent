@@ -1,6 +1,7 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/liberation_sans.ttf" id="1_font"]
+[ext_resource type="FontFile" path="res://assets/art/fonts/Jersey_10/Jersey10-Regular.ttf" id="2_title_font"]
 
 [sub_resource type="FontVariation" id="FontVariation_menu"]
 base_font = ExtResource("1_font")
@@ -147,6 +148,30 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_item"]
+content_margin_left = 22.0
+content_margin_top = 0.0
+content_margin_right = 22.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_item_mark"]
+content_margin_left = 22.0
+content_margin_top = 0.0
+content_margin_right = 22.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 4
+border_color = Color(0.85, 0.18, 0.18, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.02, 0.025, 0.04, 0.88)
+border_width_left = 4
+border_color = Color(0.85, 0.18, 0.18, 1)
+
 [resource]
 default_font = SubResource("FontVariation_menu")
 default_font_size = 22
@@ -168,6 +193,34 @@ LineEdit/font_sizes/font_size = 22
 LineEdit/styles/focus = SubResource("StyleBoxFlat_edit_focus")
 LineEdit/styles/normal = SubResource("StyleBoxFlat_edit")
 LineEdit/styles/read_only = SubResource("StyleBoxFlat_edit")
+MenuCard/base_type = &"PanelContainer"
+MenuCard/styles/panel = SubResource("StyleBoxFlat_card")
+MenuFooter/base_type = &"Label"
+MenuFooter/colors/font_color = Color(0.55, 0.57, 0.62, 1)
+MenuFooter/font_sizes/font_size = 17
+MenuIndent/base_type = &"MarginContainer"
+MenuIndent/constants/margin_bottom = 10
+MenuIndent/constants/margin_left = 26
+MenuIndent/constants/margin_top = 4
+MenuItem/base_type = &"Button"
+MenuItem/colors/font_color = Color(0.74, 0.75, 0.78, 1)
+MenuItem/colors/font_disabled_color = Color(0.38, 0.39, 0.42, 1)
+MenuItem/colors/font_focus_color = Color(1, 1, 1, 1)
+MenuItem/colors/font_hover_color = Color(1, 1, 1, 1)
+MenuItem/colors/font_hover_pressed_color = Color(1, 0.42, 0.38, 1)
+MenuItem/colors/font_pressed_color = Color(1, 0.42, 0.38, 1)
+MenuItem/font_sizes/font_size = 48
+MenuItem/fonts/font = ExtResource("2_title_font")
+MenuItem/styles/disabled = SubResource("StyleBoxEmpty_item")
+MenuItem/styles/focus = SubResource("StyleBoxFlat_item_mark")
+MenuItem/styles/hover = SubResource("StyleBoxFlat_item_mark")
+MenuItem/styles/hover_pressed = SubResource("StyleBoxFlat_item_mark")
+MenuItem/styles/normal = SubResource("StyleBoxEmpty_item")
+MenuItem/styles/pressed = SubResource("StyleBoxFlat_item_mark")
+MenuItemSmall/base_type = &"MenuItem"
+MenuItemSmall/font_sizes/font_size = 34
+MenuList/base_type = &"VBoxContainer"
+MenuList/constants/separation = 0
 MenuHeading/base_type = &"Label"
 MenuHeading/colors/font_color = Color(0.95, 0.75, 0.3, 1)
 MenuHeading/font_sizes/font_size = 28
@@ -192,4 +245,9 @@ MenuStack/constants/separation = 14
 MenuTitle/base_type = &"Label"
 MenuTitle/colors/font_color = Color(0.85, 0.18, 0.18, 1)
 MenuTitle/font_sizes/font_size = 64
+MenuTitleBig/base_type = &"Label"
+MenuTitleBig/colors/font_color = Color(0.94, 0.93, 0.9, 1)
+MenuTitleBig/constants/line_spacing = -14
+MenuTitleBig/font_sizes/font_size = 112
+MenuTitleBig/fonts/font = ExtResource("2_title_font")
 PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")

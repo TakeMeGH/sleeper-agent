@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/messages/net_messages.tscn" id="4_messages"]
 
 [node name="MainMenu" type="Control"]
+editor_description = "Title screen. Backdrop: a plain dark navy fill. Bottom-left column: the title, the menu (MainPage) or, after a host or join, the lobby (LobbyPanel), then the message line and the Steam note. The join and leave messages (NetMessages) stack at the top-left, clear of the column."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,117 +24,177 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.02, 0.02, 1)
+color = Color(0.012, 0.024, 0.067, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 84
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 84
+theme_override_constants/margin_bottom = 36
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(640, 0)
+[node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 2
 
-[node name="Column" type="VBoxContainer" parent="Center/Panel"]
+[node name="TitleBlock" type="VBoxContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+editor_description = "Hidden while the lobby card shows (the card has its own heading), so the column stays clear of the join and leave messages at the top-left."
 layout_mode = 2
-theme_type_variation = &"MenuStack"
+mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="Title" type="Label" parent="Center/Panel/Column"]
+[node name="Title" type="Label" parent="Margin/Column/TitleBlock"]
 layout_mode = 2
-theme_type_variation = &"MenuTitle"
+theme_type_variation = &"MenuTitleBig"
 text = "SLEEPER AGENT"
-horizontal_alignment = 1
 
-[node name="MainPage" type="VBoxContainer" parent="Center/Panel/Column"]
+[node name="Accent" type="ColorRect" parent="Margin/Column/TitleBlock"]
+custom_minimum_size = Vector2(84, 5)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+color = Color(0.85, 0.18, 0.18, 1)
+
+[node name="TitleGap" type="Control" parent="Margin/Column/TitleBlock"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MainPage" type="VBoxContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"MenuList"
+
+[node name="SoloButton" type="Button" parent="Margin/Column/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MenuStack"
-
-[node name="SoloButton" type="Button" parent="Center/Panel/Column/MainPage"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
+theme_type_variation = &"MenuItem"
 text = "Solo"
+alignment = 0
 
-[node name="SteamSection" type="VBoxContainer" parent="Center/Panel/Column/MainPage"]
+[node name="SteamSection" type="VBoxContainer" parent="Margin/Column/MainPage"]
 unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuList"
+
+[node name="SteamHostButton" type="Button" parent="Margin/Column/MainPage/SteamSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Host on Steam"
+alignment = 0
+
+[node name="LanToggle" type="Button" parent="Margin/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItemSmall"
+toggle_mode = true
+text = "LAN / direct"
+alignment = 0
+
+[node name="LanBox" type="MarginContainer" parent="Margin/Column/MainPage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MenuIndent"
+
+[node name="LanColumn" type="VBoxContainer" parent="Margin/Column/MainPage/LanBox"]
 layout_mode = 2
 theme_type_variation = &"MenuStack"
 
-[node name="SteamHostButton" type="Button" parent="Center/Panel/Column/MainPage/SteamSection"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-text = "Host on Steam (invite friends)"
-
-[node name="SteamOffLabel" type="Label" parent="Center/Panel/Column/MainPage"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MenuHint"
-text = "Steam is not running: Steam lobbies and invites are off."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="LanLabel" type="Label" parent="Center/Panel/Column/MainPage"]
+[node name="LanLabel" type="Label" parent="Margin/Column/MainPage/LanBox/LanColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuHint"
 text = "LAN / direct (development)"
-horizontal_alignment = 1
 
-[node name="HostButton" type="Button" parent="Center/Panel/Column/MainPage"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-text = "Host (LAN / direct)"
-
-[node name="JoinRow" type="HBoxContainer" parent="Center/Panel/Column/MainPage"]
+[node name="JoinRow" type="HBoxContainer" parent="Margin/Column/MainPage/LanBox/LanColumn"]
 layout_mode = 2
 theme_type_variation = &"MenuRow"
 
-[node name="AddressField" type="LineEdit" parent="Center/Panel/Column/MainPage/JoinRow"]
+[node name="AddressField" type="LineEdit" parent="Margin/Column/MainPage/LanBox/LanColumn/JoinRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Host address"
 
-[node name="PortField" type="SpinBox" parent="Center/Panel/Column/MainPage/JoinRow"]
+[node name="PortField" type="SpinBox" parent="Margin/Column/MainPage/LanBox/LanColumn/JoinRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 min_value = 1024.0
 max_value = 65535.0
 value = 24565.0
 
-[node name="JoinButton" type="Button" parent="Center/Panel/Column/MainPage"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
+[node name="LanButtons" type="HBoxContainer" parent="Margin/Column/MainPage/LanBox/LanColumn"]
 layout_mode = 2
-text = "Join (LAN / direct)"
+theme_type_variation = &"MenuRow"
 
-[node name="QuitButton" type="Button" parent="Center/Panel/Column/MainPage"]
+[node name="HostButton" type="Button" parent="Margin/Column/MainPage/LanBox/LanColumn/LanButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
+theme_type_variation = &"MenuItemSmall"
+text = "Host"
+alignment = 0
+
+[node name="JoinButton" type="Button" parent="Margin/Column/MainPage/LanBox/LanColumn/LanButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItemSmall"
+text = "Join"
+alignment = 0
+
+[node name="QuitButton" type="Button" parent="Margin/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
 text = "Quit"
+alignment = 0
 
-[node name="LobbyScreen" parent="Center/Panel/Column" instance=ExtResource("3_lobby")]
+[node name="LobbyPanel" type="PanelContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"MenuCard"
+
+[node name="LobbyScreen" parent="Margin/Column/LobbyPanel" instance=ExtResource("3_lobby")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="MessageLabel" type="Label" parent="Center/Panel/Column"]
+[node name="MessageLabel" type="Label" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(560, 40)
 layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"MenuMessage"
-horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
+[node name="SteamOffLabel" type="Label" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"MenuFooter"
+text = "Steam is not running: Steam lobbies and invites are off."
+autowrap_mode = 3
+
 [node name="NetMessages" parent="." instance=ExtResource("4_messages")]
-editor_description = "Joins and leaves in the lobby (story 054). line_width 288: the lines end at x 304, 16 px clear of the lobby panel's left edge (x 320 at 1280x720; the 640 px panel is centred, so wider windows give more room). A long name is cut with an ellipsis. The run's stack keeps 440."
+editor_description = "Joins and leaves in the lobby (story 054), stacked at the top-left (x 16-304 at 1280x720), above the bottom-left column. A long name is cut with an ellipsis. The run's stack keeps 440."
 line_width = 288.0

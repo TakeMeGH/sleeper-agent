@@ -1,0 +1,6 @@
+PROBE INFO window (1280, 720), visible rect (1280.0, 720.0)
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/main-menu-title-screen/before-1280-main.png ok
+PROBE PASS main page: every label and button inside the window | 
+PROBE PASS main page: no two buttons overlap | 
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/main-menu-title-screen/before-1280-hover-solo.png ok
+PROBE TOTAL checks=2 fails=0

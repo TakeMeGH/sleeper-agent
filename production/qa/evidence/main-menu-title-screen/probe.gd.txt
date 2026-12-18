@@ -1,0 +1,123 @@
+extends SceneTree
+## The main menu, WINDOWED (real renderer):
+##   G --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p_menu.gd -- dir=<folder> tag=<name> [size=WxH]
+## Loads main_menu.tscn as the current scene, waits, shoots it; then (if the nodes exist) hovers Solo, opens the LAN
+## block, and checks every visible Control of the main page sits inside the window and no two buttons overlap.
+## Lines: PROBE PASS|FAIL|INFO, SHOT <file>, PROBE TOTAL.
+
+var _dir: String = ""
+var _tag: String = "shot"
+var _want: Vector2i = Vector2i.ZERO
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("tag="):
+			_tag = arg.substr(4)
+		elif arg.begins_with("size="):
+			var parts: PackedStringArray = arg.substr(5).split("x")
+			_want = Vector2i(int(parts[0]), int(parts[1]))
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	if _want != Vector2i.ZERO and root.size != _want:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(Vector2i.ZERO)
+		DisplayServer.window_set_size(_want)
+		await _sleep(0.6)
+	print("PROBE INFO window %s, visible rect %s" % [root.size, root.get_visible_rect().size])
+	change_scene_to_file("res://src/ui/main_menu/main_menu.tscn")
+	await _sleep(2.5)
+	var menu: Control = current_scene as Control
+	await _shot("%s-main" % _tag)
+
+	var visible_rect: Rect2 = root.get_visible_rect()
+	var main_page: Control = menu.get_node_or_null("%MainPage") as Control
+	if main_page != null:
+		_check_inside(menu, visible_rect, "main page")
+	var solo: Button = menu.get_node_or_null("%SoloButton") as Button
+	if solo != null:
+		solo.grab_focus()
+		var ev := InputEventMouseMotion.new()
+		ev.position = solo.get_global_rect().get_center() * (float(root.size.x) / visible_rect.size.x)
+		Input.parse_input_event(ev)
+		await _sleep(0.4)
+		await _shot("%s-hover-solo" % _tag)
+	var toggle: Button = menu.get_node_or_null("%LanToggle") as Button
+	if toggle != null:
+		toggle.button_pressed = true
+		await _sleep(0.4)
+		_ok((menu.get_node("%HostButton") as Control).is_visible_in_tree(), "LAN toggle opens the LAN block", "")
+		_check_inside(menu, root.get_visible_rect(), "main page with LAN open")
+		await _shot("%s-lan-open" % _tag)
+		toggle.button_pressed = false
+		await _sleep(0.2)
+		_ok(not (menu.get_node("%HostButton") as Control).is_visible_in_tree(), "LAN toggle closes the LAN block", "")
+	var lobby_panel: Control = menu.get_node_or_null("%LobbyPanel") as Control
+	if lobby_panel != null and "lobby" in _tag:
+		(menu.get_node("%HostButton") as Button).pressed.emit()
+		await _sleep(1.2)
+		_ok(lobby_panel.is_visible_in_tree() and not main_page.is_visible_in_tree(), "LAN host shows the lobby card", "")
+		_check_inside(menu, root.get_visible_rect(), "lobby")
+		var top: float = lobby_panel.get_global_rect().position.y
+		_ok(top >= 128.0, "lobby card stays below the join/leave message stack (y 16-124)", "card top y %.0f" % top)
+		var tb: Control = menu.get_node_or_null("%TitleBlock") as Control
+		_ok(tb == null or not tb.is_visible_in_tree(), "title hidden while the lobby shows", "")
+		await _shot("%s-lobby" % _tag)
+	var cam: Camera3D = root.get_viewport().get_camera_3d()
+	if cam != null:
+		var a: Vector3 = cam.global_position
+		await _sleep(1.0)
+		print("PROBE INFO backdrop camera moved %.3f m in 1 s (from %s)" % [cam.global_position.distance_to(a), a])
+	print("PROBE TOTAL checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check_inside(menu: Control, rect: Rect2, what: String) -> void:
+	var outside: Array[String] = []
+	var buttons: Array[Control] = []
+	for node: Node in menu.find_children("*", "Control", true, false):
+		var c: Control = node as Control
+		if not c.is_visible_in_tree() or c.size == Vector2.ZERO:
+			continue
+		var r: Rect2 = c.get_global_rect()
+		if c is Label or c is Button or c is LineEdit or c is SpinBox:
+			if not rect.grow(0.5).encloses(r):
+				outside.append("%s %s" % [c.name, r])
+		if c is Button:
+			buttons.append(c)
+	var overlaps: Array[String] = []
+	for i: int in buttons.size():
+		for j: int in range(i + 1, buttons.size()):
+			if buttons[i].get_global_rect().intersects(buttons[j].get_global_rect()) \
+					and not buttons[i].is_ancestor_of(buttons[j]) and not buttons[j].is_ancestor_of(buttons[i]):
+				overlaps.append("%s/%s" % [buttons[i].name, buttons[j].name])
+	_ok(outside.is_empty(), "%s: every label and button inside the window" % what, ", ".join(outside))
+	_ok(overlaps.is_empty(), "%s: no two buttons overlap" % what, ", ".join(overlaps))
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path: String = "%s/%s.png" % [_dir, name]
+	var err: Error = root.get_texture().get_image().save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _sleep(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+
+
+func _ok(cond: bool, what: String, detail: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s | %s" % ["PASS" if cond else "FAIL", what, detail])

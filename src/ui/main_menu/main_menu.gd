@@ -2,25 +2,30 @@ class_name MainMenu
 extends Control
 ## The main scene (stories 045 and 046): Solo; with Steam running, "Host on Steam" (a friends-only lobby that friends
 ## join by invite or "Join game"); always the LAN / direct block for development (Host, an address and a port, Join);
-## Quit. Without Steam the Steam block is hidden and a line says why. After a host or join the lobby screen
-## (src/ui/lobby/lobby_screen.tscn, the same for Steam and LAN) takes the main page's place. Messages (a failure, the
-## host left, the connection was lost) show on the line under the panel.
+## Quit. Without Steam the Steam block is hidden and a line says why. The LAN / direct block stays folded behind its
+## toggle until opened. After a host or join the lobby screen (src/ui/lobby/lobby_screen.tscn, the same for Steam and
+## LAN) takes the main page's place, on its own card. Messages (a failure, the host left, the connection was lost) show
+## on the line under the menu.
 ##
 ## The layout is in main_menu.tscn; this script finds the nodes by their unique names and fills in values. It never
 ## touches a network peer: it asks the Session autoload and listens to its signals.
 
+@onready var _title_block: Control = %TitleBlock
 @onready var _main_page: Control = %MainPage
 @onready var _solo_button: Button = %SoloButton
 @onready var _steam_section: Control = %SteamSection
 @onready var _steam_host_button: Button = %SteamHostButton
 @onready var _steam_off_label: Label = %SteamOffLabel
 @onready var _lan_label: Label = %LanLabel
+@onready var _lan_toggle: Button = %LanToggle
+@onready var _lan_box: Control = %LanBox
 @onready var _host_button: Button = %HostButton
 @onready var _address_field: LineEdit = %AddressField
 @onready var _port_field: SpinBox = %PortField
 @onready var _join_button: Button = %JoinButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _lobby: LobbyScreen = %LobbyScreen
+@onready var _lobby_panel: Control = %LobbyPanel
 @onready var _message_label: Label = %MessageLabel
 
 
@@ -40,6 +45,8 @@ func _ready() -> void:
 	_host_button.pressed.connect(_on_host_pressed)
 	_join_button.pressed.connect(_on_join_pressed)
 	_quit_button.pressed.connect(_on_quit_pressed)
+	_lan_toggle.toggled.connect(_on_lan_toggled)
+	_lan_box.visible = _lan_toggle.button_pressed
 	_address_field.text_submitted.connect(_on_address_submitted)
 	_lobby.message_requested.connect(_on_lobby_message)
 	Session.session_opening.connect(_on_session_opening)
@@ -99,6 +106,13 @@ func _on_quit_pressed() -> void:
 	get_tree().quit()
 
 
+## Opens or folds the LAN / direct block; opening it puts the focus on its Host button.
+func _on_lan_toggled(on: bool) -> void:
+	_lan_box.visible = on
+	if on:
+		_host_button.grab_focus()
+
+
 func _on_session_opening(message: String) -> void:
 	_message_label.text = message
 	_show_lobby(true)
@@ -118,9 +132,12 @@ func _on_lobby_message(text: String) -> void:
 	_message_label.text = text
 
 
-## Switches between the main page and the lobby screen and puts the keyboard / gamepad focus on the first button.
+## Switches between the title and main page and the lobby card, and puts the keyboard / gamepad focus on the first
+## button. The title hides with the lobby up so the column stays clear of the join and leave messages (top-left).
 func _show_lobby(lobby: bool) -> void:
+	_title_block.visible = not lobby
 	_main_page.visible = not lobby
+	_lobby_panel.visible = lobby
 	_lobby.visible = lobby
 	if lobby:
 		_lobby.reset_buttons()
