@@ -41,6 +41,8 @@ var _zone_color: Color = Color.WHITE
 
 var _name_labels: Dictionary = {}
 var _count_rows: Dictionary = {}
+## Per substance: the count row's cell count as authored in substance_row.tscn, the narrowest it ever gets.
+var _count_min_cells: Dictionary[StringName, int] = {}
 var _held_icon_kind: StringName = &""
 ## Gun slot row (story 025): one frame and label per slot, flash time left per slot, and the live "+N" pops.
 var _slot_cells: Array[GunSlot] = []
@@ -251,6 +253,7 @@ func _spawn_substance_rows() -> void:
 		row.display_name = substance.display_name if substance != null else String(kind).capitalize()
 		_name_labels[kind] = row.name_label
 		_count_rows[kind] = row.count_row
+		_count_min_cells[kind] = row.count_row.get_cell_count()
 		_target_controls[StringName(String(kind) + "_row")] = row
 
 
@@ -398,18 +401,21 @@ func _refresh_held() -> void:
 	_held_percent.add_theme_color_override(&"font_color", data.dim_color if empty else data.label_color)
 
 
-## A substance row: "count/max", dimmed when empty; the held substance's name highlighted.
+## A substance row: "count/max", dimmed when empty; the held substance's name highlighted. The row is as wide as
+## "max/max" (never narrower than authored), so when Deep Pockets takes the max to two digits it widens once and the
+## name gives way, rather than the numbers being cut to one digit; it never changes width with the count itself.
 func _refresh_slot(kind: StringName) -> void:
 	var count_row: GlyphRow = _count_rows.get(kind) as GlyphRow
 	var name_label: Label = _name_labels.get(kind) as Label
 	if count_row == null or name_label == null:
 		return
-	var count: int = substances.get_count(kind)
+	var count: int = maxi(substances.get_count(kind), 0)
 	var substance: SubstanceData = substances.get_substance_data(kind)
-	var digits: int = maxi(1, (count_row.get_cell_count() - 1) / 2)
-	var cap: int = int(pow(10.0, digits)) - 1
-	var max_count: int = substances.get_max_count(kind) if substance != null else count
-	count_row.set_text("%d/%d" % [clampi(count, 0, cap), clampi(max_count, 0, cap)])
+	var max_count: int = maxi(substances.get_max_count(kind) if substance != null else count, 0)
+	var cells: int = maxi(int(_count_min_cells.get(kind, 1)), 2 * str(maxi(max_count, count)).length() + 1)
+	if count_row.get_cell_count() != cells:
+		count_row.cell_count = cells
+	count_row.set_text("%d/%d" % [count, max_count])
 	var empty: bool = count <= 0
 	count_row.set_tint(data.dim_color if empty else data.number_color)
 	var color: Color = data.dim_color if empty else (data.highlight_color if kind == _held_kind else data.label_color)
