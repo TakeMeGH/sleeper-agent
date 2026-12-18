@@ -1,0 +1,26 @@
+PROBE INFO window (1280, 720), scale 1.000
+PROBE INFO cards with an icon: 14
+PROBE PASS bandolier icon crisp | texture 25x27 drawn at 3.56x (3.56x on screen), filter 1, 3 colours in its rect
+PROBE PASS bounty icon crisp | texture 22x25 drawn at 3.84x (3.84x on screen), filter 1, 3 colours in its rect
+PROBE PASS deep_drag icon crisp | texture 26x28 drawn at 3.43x (3.43x on screen), filter 1, 3 colours in its rect
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/upgrade-icons-pixel-art/upgrade-cards-1-1280.png ok
+PROBE PASS deep_pockets icon crisp | texture 23x28 drawn at 3.43x (3.43x on screen), filter 1, 3 colours in its rect
+PROBE PASS fast_hands icon crisp | texture 29x28 drawn at 3.31x (3.31x on screen), filter 1, 3 colours in its rect
+PROBE PASS hollow_points icon crisp | texture 17x23 drawn at 4.17x (4.17x on screen), filter 1, 3 colours in its rect
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/upgrade-icons-pixel-art/upgrade-cards-2-1280.png ok
+PROBE PASS iron_heart icon crisp | texture 22x23 drawn at 4.17x (4.17x on screen), filter 1, 3 colours in its rect
+PROBE PASS light_feet icon crisp | texture 28x28 drawn at 3.43x (3.43x on screen), filter 1, 3 colours in its rect
+PROBE PASS long_shift icon crisp | texture 26x30 drawn at 3.20x (3.20x on screen), filter 1, 3 colours in its rect
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/upgrade-icons-pixel-art/upgrade-cards-3-1280.png ok
+PROBE PASS quick_recovery icon crisp | texture 29x26 drawn at 3.31x (3.31x on screen), filter 1, 3 colours in its rect
+PROBE PASS rolling_dive icon crisp | texture 24x26 drawn at 3.69x (3.69x on screen), filter 1, 3 colours in its rect
+PROBE PASS slow_burn icon crisp | texture 21x23 drawn at 4.17x (4.17x on screen), filter 1, 3 colours in its rect
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/upgrade-icons-pixel-art/upgrade-cards-4-1280.png ok
+PROBE PASS strong_brew icon crisp | texture 24x27 drawn at 3.56x (3.56x on screen), filter 1, 3 colours in its rect
+PROBE PASS thick_skin icon crisp | texture 21x24 drawn at 4.00x (4.00x on screen), filter 1, 3 colours in its rect
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/upgrade-icons-pixel-art/upgrade-cards-5-1280.png ok
+PROBE INFO linear (old) bandolier: 381 colours in its rect
+PROBE INFO linear (old) bounty: 384 colours in its rect
+PROBE INFO linear (old) deep_drag: 371 colours in its rect
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/upgrade-icons-pixel-art/compare-linear-old-1-1280.png ok
+PROBE TOTAL checks=14 fails=0

@@ -1,0 +1,137 @@
+extends SceneTree
+## The artist's pixel-art upgrade icons (d85dda9) on the real upgrade cards, WINDOWED (real renderer):
+##   G --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p_icons.gd -- dir=<evidence folder>
+##   G --path . --windowed --resolution 1920x1080 -s res://.scratch/probes/p_icons.gd -- dir=<evidence folder> size=1920x1080
+## Shows every card (3 a batch, the real upgrade_offer.tscn and upgrade_card.tscn) and checks each icon: the new art is
+## loaded (not the old 128 px), the Icon node draws with nearest filtering, and its drawn rect has only a few colours
+## (hard pixel edges; linear filtering makes many in-between shades). For comparison it then redraws the first batch
+## with the icons forced to linear filtering (the old behaviour) and shoots that too.
+## Lines: PROBE PASS|FAIL|INFO, SHOT <file>, PROBE TOTAL.
+
+const UPGRADE_DIR: String = "res://assets/data/upgrades/"
+## Fixed before the first run: most distinct colours a crisp icon's rect may hold (icon white, card fill, a few shades
+## from the card's own frame or tint). Linear filtering of a scaled 3-colour icon gives dozens.
+const MAX_CRISP_COLOURS: int = 8
+
+var _dir: String = ""
+var _tag: String = ""
+var _scale: float = 1.0
+var _want: Vector2i = Vector2i.ZERO
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("size="):
+			var parts: PackedStringArray = arg.substr(5).split("x")
+			_want = Vector2i(int(parts[0]), int(parts[1]))
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	if _want != Vector2i.ZERO and root.size != _want:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(Vector2i.ZERO)
+		DisplayServer.window_set_size(_want)
+		await _sleep(0.6)
+	_scale = float(root.size.x) / root.get_visible_rect().size.x
+	_tag = str(root.size.x)
+	print("PROBE INFO window %s, scale %.3f" % [root.size, _scale])
+
+	var offer: UpgradeOffer = (load("res://src/ui/upgrade_cards/upgrade_offer.tscn") as PackedScene).instantiate() as UpgradeOffer
+	root.add_child(offer)
+	await process_frame
+	var row: Container = offer.get_node("%CardRow") as Container
+	var cards: Array[UpgradeCardData] = []
+	for file: String in DirAccess.get_files_at(UPGRADE_DIR):
+		if file.ends_with(".tres"):
+			var card: UpgradeCardData = load(UPGRADE_DIR + file) as UpgradeCardData
+			if card != null and card.icon != null:
+				cards.append(card)
+	print("PROBE INFO cards with an icon: %d" % cards.size())
+
+	var batch: int = 0
+	var i: int = 0
+	while i < cards.size():
+		var shown: Array[UpgradeCard] = await _deal(offer, row, cards.slice(i, i + 3))
+		await RenderingServer.frame_post_draw
+		var img: Image = root.get_texture().get_image()
+		for node: UpgradeCard in shown:
+			var icon: TextureRect = node.icon
+			var t: Vector2 = icon.texture.get_size()
+			var s: float = minf(icon.size.x / t.x, icon.size.y / t.y)
+			var colours: int = _colours(img, icon.get_global_rect())
+			_ok(t.x <= 32.0 and t.y <= 32.0 and icon.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and colours <= MAX_CRISP_COLOURS,
+					"%s icon crisp" % node.get_meta(&"id"),
+					"texture %dx%d drawn at %.2fx (%.2fx on screen), filter %d, %d colours in its rect" % [t.x, t.y, s, s * _scale,
+					icon.texture_filter, colours])
+		_save(img, "upgrade-cards-%d" % (batch + 1))
+		batch += 1
+		i += 3
+
+	# The old behaviour for comparison: the first batch with linear filtering.
+	var shown_linear: Array[UpgradeCard] = await _deal(offer, row, cards.slice(0, 3))
+	for node: UpgradeCard in shown_linear:
+		node.icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	await _sleep(0.2)
+	await RenderingServer.frame_post_draw
+	var img_linear: Image = root.get_texture().get_image()
+	for node: UpgradeCard in shown_linear:
+		print("PROBE INFO linear (old) %s: %d colours in its rect" % [node.get_meta(&"id"), _colours(img_linear, node.icon.get_global_rect())])
+	_save(img_linear, "compare-linear-old-1")
+
+	print("PROBE TOTAL checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _deal(offer: UpgradeOffer, row: Container, batch: Array[UpgradeCardData]) -> Array[UpgradeCard]:
+	for child: Node in row.get_children():
+		row.remove_child(child)
+		child.queue_free()
+	var out: Array[UpgradeCard] = []
+	for k: int in batch.size():
+		var node: UpgradeCard = offer.card_scene.instantiate() as UpgradeCard
+		row.add_child(node)
+		node.setup(batch[k], 1, str(k + 1), offer.data)
+		node.set_dealt(true)
+		node.set_meta(&"id", batch[k].resource_path.get_file().get_basename())
+		out.append(node)
+	(offer.get_node("%Root") as Control).visible = true
+	await _sleep(0.4)
+	return out
+
+
+func _colours(img: Image, rect: Rect2) -> int:
+	var seen: Dictionary = {}
+	var x0: int = maxi(0, floori(rect.position.x * _scale))
+	var y0: int = maxi(0, floori(rect.position.y * _scale))
+	var x1: int = mini(img.get_width(), ceili(rect.end.x * _scale))
+	var y1: int = mini(img.get_height(), ceili(rect.end.y * _scale))
+	for y: int in range(y0, y1):
+		for x: int in range(x0, x1):
+			seen[img.get_pixel(x, y).to_rgba32()] = true
+	return seen.size()
+
+
+func _save(img: Image, name: String) -> void:
+	var path: String = "%s/%s-%s.png" % [_dir, name, _tag]
+	var err: Error = img.save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _sleep(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+
+
+func _ok(cond: bool, what: String, detail: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s | %s" % ["PASS" if cond else "FAIL", what, detail])
