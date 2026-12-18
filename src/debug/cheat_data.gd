@@ -4,6 +4,9 @@ extends Resource
 
 ## True keeps the cheats on in release exports too (the itch.io build). False limits them to debug builds.
 @export var enabled_in_release: bool = true
+## True keeps the cheats (and the F1 debug panel) on in shipping exports: the presets with the "shipping" custom
+## feature (Web, Windows Shipping). False turns them off there, whatever enabled_in_release says.
+@export var enabled_in_shipping: bool = false
 
 @export_group("Amounts")
 ## Points added by the add-points cheat.

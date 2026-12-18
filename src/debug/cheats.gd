@@ -8,14 +8,18 @@ extends Node
 ## Story 070: the same three cheats are rows on the debug panel (F1, DebugPanel), registered in _ready through the
 ## panel's code way, with the live heart rate and zone as a read-out. The buttons call the same methods as the keys.
 
+## The custom feature the shipping export presets (Web, Windows Shipping) set; cheats follow
+## CheatData.enabled_in_shipping there.
+const SHIPPING_FEATURE: String = "shipping"
+
 @export var data: CheatData
 ## The game root (owns level travel).
 @export var rotation: LevelRotation
 @export var run_state: RunState
 @export var heart: HeartRate
 
-## False turns every cheat off and hides the feedback. Set in _ready: on in debug builds, and in release builds
-## while data.enabled_in_release is true.
+## False turns every cheat off and hides the feedback. Set in _ready from is_allowed(): on in debug builds, in
+## release builds while data.enabled_in_release is true, and in shipping builds only while data.enabled_in_shipping.
 var enabled: bool = false
 
 var _layer: CanvasLayer
@@ -25,9 +29,19 @@ var _tween: Tween
 
 
 ## True where the cheats (and the debug panel with them) exist: debug builds, and release builds while
-## [param cheat_data].enabled_in_release is true.
+## [param cheat_data].enabled_in_release is true. Shipping builds (custom feature SHIPPING_FEATURE) only while
+## [param cheat_data].enabled_in_shipping is true.
 static func is_allowed(cheat_data: CheatData) -> bool:
-	return OS.is_debug_build() or (cheat_data != null and cheat_data.enabled_in_release)
+	return is_allowed_in(cheat_data, OS.is_debug_build(), OS.has_feature(SHIPPING_FEATURE))
+
+
+## [method is_allowed] with the build's flags passed in, so tests can try every kind of build.
+static func is_allowed_in(cheat_data: CheatData, debug_build: bool, shipping: bool) -> bool:
+	if cheat_data == null:
+		return debug_build and not shipping
+	if shipping:
+		return cheat_data.enabled_in_shipping
+	return debug_build or cheat_data.enabled_in_release
 
 
 func _ready() -> void:
