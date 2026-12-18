@@ -14,7 +14,6 @@ config/name="Sleeper Agent"
 run/main_scene="res://src/ui/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
-run/main_scene.shipping="res://src/run/game.tscn"
 
 [autoload]
 

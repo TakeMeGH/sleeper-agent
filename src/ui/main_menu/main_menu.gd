@@ -7,8 +7,14 @@ extends Control
 ## LAN) takes the main page's place, on its own card. Messages (a failure, the host left, the connection was lost) show
 ## on the line under the menu.
 ##
+## Solo-only builds (the export presets with the SOLO_ONLY_FEATURE custom feature: Web, Windows Shipping) show Host on
+## Steam and LAN / direct grayed out and unreachable by keyboard or gamepad, and no Steam-off line: Solo and Quit only.
+##
 ## The layout is in main_menu.tscn; this script finds the nodes by their unique names and fills in values. It never
 ## touches a network peer: it asks the Session autoload and listens to its signals.
+
+## The custom feature of the export presets without online play (no GodotSteam, no LAN).
+const SOLO_ONLY_FEATURE: String = "solo_only"
 
 @onready var _title_block: Control = %TitleBlock
 @onready var _main_page: Control = %MainPage
@@ -40,6 +46,7 @@ func _ready() -> void:
 	var steam: bool = Session.has_steam()
 	_steam_section.visible = steam
 	_steam_off_label.visible = not steam
+	set_solo_only(OS.has_feature(SOLO_ONLY_FEATURE))
 	_solo_button.pressed.connect(_on_solo_pressed)
 	_steam_host_button.pressed.connect(_on_steam_host_pressed)
 	_host_button.pressed.connect(_on_host_pressed)
@@ -54,6 +61,20 @@ func _ready() -> void:
 	Session.session_ended.connect(_on_session_ended)
 	_message_label.text = Session.take_pending_message()
 	_show_lobby(Session.is_online() or Session.is_opening())
+
+
+## Solo-only (true): Host on Steam and the LAN / direct toggle stay on the menu, grayed out (disabled, no focus), the
+## LAN block is folded, and the Steam-off line is hidden. Called from _ready with the build's SOLO_ONLY_FEATURE.
+func set_solo_only(on: bool) -> void:
+	if not on:
+		return
+	_steam_section.visible = true
+	_steam_off_label.visible = false
+	_lan_toggle.button_pressed = false
+	_lan_box.visible = false
+	for button: Button in [_steam_host_button, _lan_toggle]:
+		button.disabled = true
+		button.focus_mode = Control.FOCUS_NONE
 
 
 func _on_solo_pressed() -> void:
