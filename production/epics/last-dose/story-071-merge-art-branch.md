@@ -1,7 +1,7 @@
 # Story 071: Merge the art branch: the green HUD, two pixel fonts and the textured slot machine
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: M
@@ -178,7 +178,7 @@ What came in by accident:
 
 ## Files
 
-Staged merge of `origin/art` up to d0cd76b (88 files, uncommitted; the artist's work only; `.git/MERGE_HEAD` = d0cd76b):
+Merge of `origin/art` up to d0cd76b, committed as `a994076` (88 files; the artist's work only):
 
 - `assets/art/fonts/Jersey_10/` and `assets/art/fonts/Tiny5/` (fonts, imports, OFL.txt)
 - `assets/art/props/slot_main.glb`, `slot_lever.glb`, `slot_button_left.glb`, `slot_button_right.glb` (with imports and the `economy` textures; slot_main and the buttons as of d0cd76b)
@@ -186,7 +186,7 @@ Staged merge of `origin/art` up to d0cd76b (88 files, uncommitted; the artist's 
 - `assets/art/ui/hud/hud_bevel_white.png`, `hud_icon_heart.png`, `hud_pulse_strip.png` (with imports)
 - `assets/data/ui/hud_styles/bar_greens.tres`, `assets/data/ui/hud_theme.tres`, `src/ui/hud/hud.tscn`
 
-Follow-up edits (unstaged, on top of the merge):
+Follow-up edits, committed as `e27d583` on top of the merge:
 
 - `src/ui/hud/hud.tscn` — stale hud.tres uid dropped, empty theme and three duplicate style overrides removed
 - `src/ui/hud/gun_slot.tscn`, `src/ui/hud/teammate_item.tscn` — the green frame (`bar_greens.tres`)
@@ -202,7 +202,8 @@ Follow-up edits (unstaged, on top of the merge):
 - `src/economy/ammo_crate.tscn` — the artist's box and lid
 - `assets/art/props/vending_main.glb.import` — the empty external-material setting cleared (`_subresources={}`)
 - `assets/credits.md`, `docs/art/artist-commit-guide.md`, `.gitignore`
-- `export_presets.cfg` (one line, the font licences; the rest of that file's diff is Abdul's), `.claude/skills/steam-deploy/windows-preset.cfg`
+- `.claude/skills/steam-deploy/windows-preset.cfg` — the font licences ship with the build (`include_filter`)
+- Not committed: the same one-line `include_filter` edit in `export_presets.cfg`. That file's whole "Windows Steam" preset block is Abdul's uncommitted work, so the line stays in the working tree with it.
 
 ## QA Test Cases
 
@@ -240,3 +241,21 @@ Plus a probe (`probe.txt`):
 
 - Depends on: story 005 (the status-bar HUD); story 030 (the slot machine); story 033 (the luck buttons); `../multiplayer/story-054-coop-screens.md` (the teammate panel)
 - Also touches: stories 056–063 (the earlier art merge), story 038 (the upgrade cards), `../multiplayer/story-052-economy-online.md` (the online slot machine)
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-18
+**Criteria**: 28/29 passing (1 deferred: main merged back into `art`, which waits on Abdul's merge and push)
+**Deviations**:
+- ADVISORY: Abdul's lighting and texture work was neither committed nor stashed before the merge, as the first criterion asked. The merge commit `a994076` holds only the artist's 88 files.
+- ADVISORY: the one-line `export_presets.cfg` edit is not committed (it sits in Abdul's uncommitted "Windows Steam" preset block); `windows-preset.cfg` carries the same line and is committed.
+- ADVISORY: some regression probes have failing checks that are not from this story. Each fails the same in a plain copy of `6796e4e`: p030 105/5, p032 19/8, p061 38/2, p026 71/1, p049 9/2, p053 44/4 and 30/4, p054 95/5 and 37/15.
+**Test Evidence**: waived at `qa.level` minimal; retained screenshots, probe logs and `stamp.txt` (31 files, all UNCHANGED) in `production/qa/evidence/story-071-merge-art-branch/`
+**Reviewed by**: self, no independent review
+**Commits**: `a994076` (the merge), `e27d583` (the follow-up edits); neither is pushed
+
+## Calls beyond the design
+- HUD: an idle gun slot has a clear fill (`assets/data/weapons/gun_slots.tres`); HudBanner 52 and Label 20 keep their sizes in Jersey 10 (`assets/data/ui/hud_theme.tres`); the name tag over a teammate stays in Liberation Sans · kept 2026-12-18
+- Slot machine: reels leaned 7.42 degrees, cells 0.28 x 0.23 m; the won gun floats 2.7 m up (`assets/data/economy/weapon_box.tres`); buttons half sunk at z -0.4286 and the lever turning about its foot (`src/economy/weapon_box.tscn`); button flash energy 2.5, on the unlit material colour times 3.5; pips 0.062 x 0.042 m, 0.078 m apart (`slot_tier_luck.tres`, `slot_line_luck.tres`); the band keeps its additive glow; the pull word and counter at the band's middle, y 1.745, OVERDOSE at its 1.8 times size (`slot_cues.tres`) · kept 2026-12-18
+- Vending machine and crate: the panels are the buttons (coffee upper-left as faced, a 3 cm zone, a buy pushes the panel in 3 cm); tray items are the drop models at 0.75 scale, side-on, coffee on the player's left, with the drops' unlit material; the LitFront glow and the crate's Stripe dropped; the lid hinged at the top back edge, 70 degrees; both nav carves unchanged (`src/economy/vending_machine.tscn`, `src/economy/ammo_crate.tscn`) · kept 2026-12-18

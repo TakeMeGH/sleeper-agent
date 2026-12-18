@@ -85,4 +85,4 @@ This is a Godot port of a game already built in Unity. The Unity version is a re
 | 068 | The carpark as the endless map: areas, gates and placements | Integration | In Progress | N/A |
 | 069 | The slow-motion zone follows the player | Integration | Complete | N/A |
 | 070 | The debug panel: F1 opens pages of cheats and tunable values | UI | Complete | N/A |
-| 071 | Merge the art branch: the green HUD, two pixel fonts and the textured slot machine | Integration | Ready | N/A |
+| 071 | Merge the art branch: the green HUD, two pixel fonts and the textured slot machine | Integration | Complete | N/A |
