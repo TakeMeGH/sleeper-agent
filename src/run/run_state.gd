@@ -19,8 +19,13 @@ enum Life { PLAYING, DOWN, OUT }
 ## Story 053: the end reason of the shared online run end (every player down or out at once).
 const REASON_TEAM_DOWN: StringName = &"team_down"
 
-## Wave number shown by the HUD (the spawner writes it).
-@export var wave: int = 1
+## Wave number shown by the HUD (the spawner writes it). Frozen once the run has ended: the spawner stops at the run
+## end and publishes its own counter, which is still 0 while the first wave waits to begin, and the results must show
+## the wave the run ended on, as the session best records it.
+@export var wave: int = 1:
+	set(value):
+		if not _ended:
+			wave = value
 ## Enemies left in the wave (the spawner writes it).
 @export var enemies_left: int = 8
 ## Seconds survived so far. Advances while `counting` is true.
@@ -89,10 +94,10 @@ func end_run(reason: StringName) -> void:
 func end_shared_run(seconds: float, wave_reached: int, rows: Array[Dictionary]) -> void:
 	if _ended:
 		return
+	wave = wave_reached
 	_ended = true
 	counting = false
 	time_survived = seconds
-	wave = wave_reached
 	_team_results = rows.duplicate(true)
 	_end_reason = REASON_TEAM_DOWN
 	_was_new_best = false
