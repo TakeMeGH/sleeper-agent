@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/messages/net_messages.tscn" id="4_messages"]
 
 [node name="MainMenu" type="Control"]
-editor_description = "Title screen. Backdrop: a plain dark navy fill. Bottom-left column: the title, the menu (MainPage) or, after a host or join, the lobby (LobbyPanel), then the message line and the Steam note. The join and leave messages (NetMessages) stack at the top-left, clear of the column."
+editor_description = "Title screen. Backdrop: a plain dark navy fill. Bottom-left column: the title, the menu (MainPage) or, after a host or join, the lobby (LobbyPanel), then the message line and the Steam note. VersionLabel at the bottom-right. The join and leave messages (NetMessages) stack at the top-left, clear of the column."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -194,6 +194,26 @@ size_flags_horizontal = 0
 theme_type_variation = &"MenuFooter"
 text = "Steam is not running: Steam lobbies and invites are off."
 autowrap_mode = 3
+
+[node name="VersionLabel" type="Label" parent="."]
+unique_name_in_owner = true
+editor_description = "The project version (Project Settings > Application > Config > Version) at the bottom-right, inside the same 84 / 36 px margins as the column. main_menu.gd writes it at runtime through SessionData.text_menu_version; the {version} text here is only the editor placeholder, so the version lives in Project Settings alone."
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -284.0
+offset_top = -64.0
+offset_right = -84.0
+offset_bottom = -36.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"MenuFooter"
+text = "v{version}"
+horizontal_alignment = 2
+vertical_alignment = 2
 
 [node name="NetMessages" parent="." instance=ExtResource("4_messages")]
 editor_description = "Joins and leaves in the lobby (story 054), stacked at the top-left (x 16-304 at 1280x720), above the bottom-left column. A long name is cut with an ellipsis. The run's stack keeps 440."

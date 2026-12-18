@@ -116,6 +116,8 @@ extends Resource
 @export var text_opening_join: String = "Joining the Steam lobby ..."
 ## On the menu when Steam is not running (only LAN / direct is offered).
 @export var text_menu_steam_off: String = "Steam is not running: Steam lobbies and invites are off."
+## The version line at the menu's bottom-right. {version} is application/config/version; an empty version hides it.
+@export var text_menu_version: String = "v{version}"
 ## Failures. Placeholders: {code} is Steam's own result number, for a bug report.
 @export var text_steam_not_running: String = "Steam is not running. Start Steam to play with friends."
 @export var text_invite_needs_steam: String = "You were invited to a Steam lobby, but Steam is not running. Start Steam and accept the invite again."

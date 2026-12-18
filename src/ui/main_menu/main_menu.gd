@@ -7,6 +7,8 @@ extends Control
 ## LAN) takes the main page's place, on its own card. Messages (a failure, the host left, the connection was lost) show
 ## on the line under the menu.
 ##
+## The project version (application/config/version) shows at the bottom-right, through SessionData.text_menu_version.
+##
 ## Solo-only builds (the export presets with the SOLO_ONLY_FEATURE custom feature: Web, Windows Shipping) show Host on
 ## Steam and LAN / direct grayed out and unreachable by keyboard or gamepad, and no Steam-off line: Solo and Quit only.
 ##
@@ -33,6 +35,7 @@ const SOLO_ONLY_FEATURE: String = "solo_only"
 @onready var _lobby: LobbyScreen = %LobbyScreen
 @onready var _lobby_panel: Control = %LobbyPanel
 @onready var _message_label: Label = %MessageLabel
+@onready var _version_label: Label = %VersionLabel
 
 
 func _ready() -> void:
@@ -43,6 +46,9 @@ func _ready() -> void:
 	_port_field.value = data.port
 	_lan_label.text = data.text_transport_lan
 	_steam_off_label.text = data.text_menu_steam_off
+	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	_version_label.text = data.text_menu_version.format({"version": version})
+	_version_label.visible = not version.is_empty()
 	var steam: bool = Session.has_steam()
 	_steam_section.visible = steam
 	_steam_off_label.visible = not steam
