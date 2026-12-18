@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="PauseMenuData" format=3]
+
+[ext_resource type="Script" path="res://src/ui/pause_menu/pause_menu_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")

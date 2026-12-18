@@ -49,6 +49,7 @@
 [ext_resource type="Script" path="res://src/run/player_roster.gd" id="80_roster"]
 [ext_resource type="Resource" path="res://assets/data/net/player_sync.tres" id="81_sync"]
 [ext_resource type="PackedScene" path="res://src/player/remote_player.tscn" id="82_remote"]
+[ext_resource type="PackedScene" path="res://src/ui/pause_menu/pause_menu.tscn" id="83_pause"]
 
 [node name="Game" type="Node3D" node_paths=PackedStringArray("spawner", "player", "run_state", "heart", "level_holder", "screen_fade", "gate") groups=["game"]]
 script = ExtResource("1_rot")
@@ -169,6 +170,10 @@ hud = NodePath("../../StatusBar")
 ; Tip skip vs restart: RunEndScreen ignores restart input in the frame show_results() ran, so the
 ; Enter or click that skips the tip never restarts, whatever the node order below.
 [node name="RunEndScreen" parent="." node_paths=PackedStringArray("run_state", "screen_fade") instance=ExtResource("10_runend")]
+run_state = NodePath("../RunState")
+screen_fade = NodePath("../ScreenFade")
+
+[node name="PauseMenu" parent="." node_paths=PackedStringArray("run_state", "screen_fade") instance=ExtResource("83_pause")]
 run_state = NodePath("../RunState")
 screen_fade = NodePath("../ScreenFade")
 

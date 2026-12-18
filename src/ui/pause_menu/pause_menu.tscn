@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/pause_menu/pause_menu.gd" id="1_menu"]
+[ext_resource type="Resource" path="res://assets/data/ui/pause_menu.tres" id="2_data"]
+[ext_resource type="Theme" path="res://assets/data/ui/menu_theme.tres" id="3_theme"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 28
+visible = false
+script = ExtResource("1_menu")
+data = ExtResource("2_data")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+editor_description = "Solo pause menu in the title screen's look (menu_theme.tres): the run dimmed behind a navy Dim, PAUSED with the red accent bar, then the run so far (RunLine), then the menu items at the title's left margin, centred vertically so the HUD below stays clear. The script fills the texts from pause_menu.tres, hides QuitButton on the web build and moves the focus. Root stops the mouse so no click reaches the game while paused."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.012, 0.024, 0.067, 0.9)
+
+[node name="Margin" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 84
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 84
+theme_override_constants/margin_bottom = 36
+
+[node name="Column" type="VBoxContainer" parent="Root/Margin"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Title" type="Label" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuTitleBig"
+text = "PAUSED"
+
+[node name="Accent" type="ColorRect" parent="Root/Margin/Column"]
+custom_minimum_size = Vector2(84, 5)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+color = Color(0.85, 0.18, 0.18, 1)
+
+[node name="LineGap" type="Control" parent="Root/Margin/Column"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RunLine" type="Label" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuFooter"
+text = "Wave 3  ·  2:41  ·  12 kills"
+
+[node name="TitleGap" type="Control" parent="Root/Margin/Column"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Items" type="VBoxContainer" parent="Root/Margin/Column"]
+layout_mode = 2
+theme_type_variation = &"MenuList"
+
+[node name="ResumeButton" type="Button" parent="Root/Margin/Column/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Resume"
+alignment = 0
+
+[node name="RestartButton" type="Button" parent="Root/Margin/Column/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Restart"
+alignment = 0
+
+[node name="MenuButton" type="Button" parent="Root/Margin/Column/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Main menu"
+alignment = 0
+
+[node name="QuitButton" type="Button" parent="Root/Margin/Column/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Quit to desktop"
+alignment = 0
+

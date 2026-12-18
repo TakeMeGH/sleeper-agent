@@ -95,6 +95,8 @@ var _pending_message: String = ""
 var _last_error: String = ""
 var _last_anomaly_msec: int = -1000000
 var _suppressed_anomalies: int = 0
+## The loading screen covering the current load of the game scene, or null.
+var _loading_screen: LoadingScreen = null
 
 
 func _init() -> void:
@@ -387,6 +389,9 @@ func leave() -> void:
 ## Goes back to the menu: unpauses, restores the time scale, and (when no session is open) forgets that a run
 ## started. Called by the session itself when it ends during a run; a run's own "back to menu" can call it too.
 func return_to_menu() -> void:
+	if is_instance_valid(_loading_screen):
+		_loading_screen.cancel()
+	_loading_screen = null
 	get_tree().paused = false
 	WorldTimeScale.set_scale(1.0, &"session")
 	if _peer == null:
@@ -1076,7 +1081,18 @@ func _steam_name() -> String:
 	return ""
 
 
+## Loads the game scene under the loading screen (data.loading_screen_scene), which lives on the root so it outlives
+## the scene change. A load already under way is left to finish: it loads the same scene. Without a loading screen the
+## scene changes directly.
 func _change_to_game() -> void:
+	if is_instance_valid(_loading_screen) and _loading_screen.is_loading():
+		return
+	var packed: PackedScene = load(data.loading_screen_scene) as PackedScene if data.loading_screen_scene != "" else null
+	_loading_screen = packed.instantiate() as LoadingScreen if packed != null else null
+	if _loading_screen != null:
+		get_tree().root.add_child(_loading_screen)
+		_loading_screen.load_scene(data.game_scene)
+		return
 	var err: Error = get_tree().change_scene_to_file(data.game_scene)
 	if err != OK:
 		push_error("Session: cannot load the game %s (%s)" % [data.game_scene, error_string(err)])

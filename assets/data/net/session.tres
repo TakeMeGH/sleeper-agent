@@ -25,4 +25,5 @@ max_name_length = 24
 slot_colors = PackedColorArray(0.9, 0.62, 0, 1, 0.34, 0.71, 0.91, 1, 0, 0.62, 0.45, 1, 0.8, 0.47, 0.65, 1)
 menu_scene = "res://src/ui/main_menu/main_menu.tscn"
 game_scene = "res://src/run/game.tscn"
+loading_screen_scene = "res://src/ui/loading/loading_screen.tscn"
 text_connection_lost = "Connection to the host lost."

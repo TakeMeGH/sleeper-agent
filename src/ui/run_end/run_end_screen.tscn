@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/ui/run_end/run_end_screen.gd" id="1_screen"]
 [ext_resource type="Resource" path="res://assets/data/ui/run_end.tres" id="2_data"]
 [ext_resource type="PackedScene" path="res://src/ui/run_end/run_end_team_panel.tscn" id="3_team"]
+[ext_resource type="Theme" path="res://assets/data/ui/menu_theme.tres" id="4_theme"]
 
 [node name="RunEndScreen" type="CanvasLayer"]
 process_mode = 3
@@ -11,3 +12,198 @@ visible = false
 script = ExtResource("1_screen")
 data = ExtResource("2_data")
 team_panel_scene = ExtResource("3_team")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+editor_description = "Run results in the title screen's look (menu_theme.tres), at the title's margins, bottom left: the reason (red), the title, the red accent bar, the four stats in one row, the session best with NEW BEST, then Play again and Main menu. The script fills the texts and values from run_end.tres and RunState. Online (story 053) the title becomes run_end.tres's online_title, ReasonLabel, KillsStat, PointsStat, BestRow, ChoicesGap and Choices hide, and RunEndTeamPanel is instanced into TeamSlot."
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.012, 0.024, 0.067, 0.92)
+
+[node name="Margin" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 84
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 84
+theme_override_constants/margin_bottom = 36
+
+[node name="Column" type="VBoxContainer" parent="Root/Margin"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 2
+
+[node name="ReasonLabel" type="Label" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ScreenKicker"
+text = "YOU PASSED OUT"
+
+[node name="TitleLabel" type="Label" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ScreenTitle"
+text = "YOUR BODY GAVE OUT"
+
+[node name="Accent" type="ColorRect" parent="Root/Margin/Column"]
+custom_minimum_size = Vector2(84, 5)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+color = Color(0.85, 0.18, 0.18, 1)
+
+[node name="StatsGap" type="Control" parent="Root/Margin/Column"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Stats" type="HBoxContainer" parent="Root/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 64
+
+[node name="TimeStat" type="VBoxContainer" parent="Root/Margin/Column/Stats"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="TimeCaption" type="Label" parent="Root/Margin/Column/Stats/TimeStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatCaption"
+text = "TIME"
+
+[node name="TimeValue" type="Label" parent="Root/Margin/Column/Stats/TimeStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatValue"
+text = "3:42"
+
+[node name="WaveStat" type="VBoxContainer" parent="Root/Margin/Column/Stats"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="WaveCaption" type="Label" parent="Root/Margin/Column/Stats/WaveStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatCaption"
+text = "WAVE"
+
+[node name="WaveValue" type="Label" parent="Root/Margin/Column/Stats/WaveStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatValue"
+text = "5"
+
+[node name="KillsStat" type="VBoxContainer" parent="Root/Margin/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="KillsCaption" type="Label" parent="Root/Margin/Column/Stats/KillsStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatCaption"
+text = "KILLS"
+
+[node name="KillsValue" type="Label" parent="Root/Margin/Column/Stats/KillsStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatValue"
+text = "37"
+
+[node name="PointsStat" type="VBoxContainer" parent="Root/Margin/Column/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="PointsCaption" type="Label" parent="Root/Margin/Column/Stats/PointsStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatCaption"
+text = "POINTS"
+
+[node name="PointsValue" type="Label" parent="Root/Margin/Column/Stats/PointsStat"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatValue"
+text = "1250"
+
+[node name="BestRow" type="HBoxContainer" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="BestLabel" type="Label" parent="Root/Margin/Column/BestRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuFooter"
+text = "Session best   3:42  ·  wave 5  ·  37 kills"
+
+[node name="NewBestLabel" type="Label" parent="Root/Margin/Column/BestRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ScreenTag"
+text = "NEW BEST"
+
+[node name="TeamSlot" type="VBoxContainer" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TeamGap" type="Control" parent="Root/Margin/Column/TeamSlot"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ChoicesGap" type="Control" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Choices" type="VBoxContainer" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuList"
+
+[node name="PlayAgainButton" type="Button" parent="Root/Margin/Column/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Play again"
+alignment = 0
+
+[node name="MenuButton" type="Button" parent="Root/Margin/Column/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Main menu"
+alignment = 0

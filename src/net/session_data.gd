@@ -82,6 +82,8 @@ extends Resource
 @export_file("*.tscn") var menu_scene: String = "res://src/ui/main_menu/main_menu.tscn"
 ## The run every player loads when the host starts.
 @export_file("*.tscn") var game_scene: String = "res://src/run/game.tscn"
+## Covers the load of game_scene (LoadingScreen). Empty: the game scene loads with no loading screen.
+@export_file("*.tscn") var loading_screen_scene: String = "res://src/ui/loading/loading_screen.tscn"
 
 @export_group("Texts: messages")
 ## A refused or failed join, the host leaving, a lost connection. Placeholders: {max}, {reason}, {address}, {port}.
