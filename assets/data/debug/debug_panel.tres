@@ -3,10 +3,12 @@
 [ext_resource type="Script" path="res://src/debug/debug_panel_data.gd" id="1_data"]
 [ext_resource type="Script" path="res://src/debug/debug_value_entry.gd" id="2_entry"]
 [ext_resource type="Resource" path="res://assets/data/heart/heart_rate.tres" id="3_heart"]
+[ext_resource type="Resource" path="res://assets/data/waves/default_waves.tres" id="4_waves"]
+[ext_resource type="Resource" path="res://assets/data/weapons/gun_slots.tres" id="5_slots"]
 
 [sub_resource type="Resource" id="Resource_fall"]
 script = ExtResource("2_entry")
-page = &"Heart"
+page = &"Balance"
 label = "Fall per second"
 resource = ExtResource("3_heart")
 property = &"drop_per_second"
@@ -17,7 +19,7 @@ upgrade_stat = &"heart.drop_per_second"
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("2_entry")
-page = &"Heart"
+page = &"Balance"
 label = "Drop per damage"
 resource = ExtResource("3_heart")
 property = &"bpm_per_damage"
@@ -26,9 +28,29 @@ max_value = 5.0
 step = 0.05
 upgrade_stat = &"heart.bpm_per_damage"
 
+[sub_resource type="Resource" id="Resource_enemy_health"]
+script = ExtResource("2_entry")
+page = &"Balance"
+label = "Enemy health x"
+resource = ExtResource("4_waves")
+property = &"health_multiplier"
+min_value = 0.25
+max_value = 5.0
+step = 0.05
+
+[sub_resource type="Resource" id="Resource_max_ammo"]
+script = ExtResource("2_entry")
+page = &"Balance"
+label = "Max ammo %"
+resource = ExtResource("5_slots")
+property = &"max_spare_percent"
+min_value = 10.0
+max_value = 200.0
+step = 5.0
+
 [resource]
 script = ExtResource("1_data")
-page_order = Array[StringName]([&"Cheats", &"Heart"])
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_fall"), SubResource("Resource_damage")])
+page_order = Array[StringName]([&"Cheats", &"Balance"])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_fall"), SubResource("Resource_damage"), SubResource("Resource_enemy_health"), SubResource("Resource_max_ammo")])
 poll_seconds = 0.1
 blocked_actions = Array[StringName]([&"shift_ability", &"dose_cigarette", &"dose_coffee", &"fire"])

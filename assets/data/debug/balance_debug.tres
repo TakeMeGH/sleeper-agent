@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BalanceDebugData" format=3]
+
+[ext_resource type="Script" path="res://src/debug/balance_debug_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+page = &"Balance"
+free_slots_label = "Free slots"
+min_free_slots = 1
+max_free_slots = 2
+pistol_fixed_label = "Pistol fixed"
+next_run_label = "Next run"
+fixed_format = "pistol + %d free"
+loose_format = "%d free, starts with pistol"
+restart_hint = "  (restart to apply)"
+restart_label = "Restart run"
+restart_online_reason = "Restart is solo only."
+restart_ended_reason = "The run has ended."
+restart_busy_reason = "A restart is under way."

@@ -1,0 +1,22 @@
+godot --path . --windowed --resolution 1280x720 -s res://.scratch/probes/pbal_shot.gd -- dir=production/qa/evidence/balance-debug-page
+PROBE PASS pistol + 1 free: a new gun replaces slot 2, never the pistol ([&"pistol", &"smg"])
+PROBE PASS pistol + 2 free: as shipped
+PROBE PASS 2 free: the first new gun takes the empty slot (1)
+PROBE PASS 2 free: with both full and the pistol in hand, the pistol is replaced ([&"shotgun", &"smg"])
+PROBE PASS 2 free: the pistol is gone for the run
+PROBE PASS 1 free: one slot holding the pistol
+PROBE PASS 1 free: a new gun replaces the pistol
+PROBE PASS the Balance page exists ([&"Cheats", &"Heart", &"Balance"])
+PROBE PASS Max ammo 50% halves the SMG's max spare (180 -> 90)
+PROBE PASS a full SMG drops to the new max at once (spare 90)
+PROBE PASS the crate fill finds the gun full at the new max
+PROBE PASS Max Ammo fills to the scaled max (spare 90)
+PROBE PASS Enemy health x2 doubles a fresh melee's health (100.0 (base 50.0))
+PROBE PASS the read-out shows the next run's loadout and asks for a restart (1 free, starts with pistol  (restart to apply))
+PROBE PASS the running run keeps its 3 slots (3)
+PROBE PASS Restart run is on in solo
+PROBE PASS the new run: 1 slot, the pistol in hand (1 slots)
+PROBE PASS Max ammo % lasts across the restart
+PROBE PASS a won SMG replaces the pistol ([&"smg"])
+PROBE PASS Reset and the rows put the shipped values back
+PROBE DONE checks=20 fails=0

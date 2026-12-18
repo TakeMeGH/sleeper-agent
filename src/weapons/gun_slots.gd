@@ -1,17 +1,27 @@
 class_name GunSlots
 extends RefCounted
-## The slot rule of the three gun slots (story 025), with no scene or node: slot 0 always holds the pistol and
-## is never replaced; a new gun takes the first empty free slot, else replaces the gun in hand, or slot 1 when
-## the pistol is in hand. Slots are numbered from 0 here (the player's keys 1, 2, 3 are slots 0, 1, 2).
+## The slot rule of the gun slots (story 025), with no scene or node. Every run starts with the pistol in slot 0 and
+## every other slot empty. A new gun takes the first empty free slot, else replaces the gun in hand, or the first free
+## slot when nothing free is in hand. Slots are numbered from 0 here (the player's keys 1, 2, 3 are slots 0, 1, 2).
+##
+## Pistol fixed (the default, GunSlotsData.pistol_fixed): slot 0 is the pistol's own and is never replaced, so the free
+## slots are 1.. and the pistol in hand sends a new gun to slot 1. Pistol loose (a balance test from the debug panel):
+## every slot is free, slot 0 included, so the pistol is replaced like any other gun and can be lost for the run.
 
 const PISTOL_SLOT: int = 0
 
 var _ids: Array[StringName] = []
+var _pistol_id: StringName = &""
+var _pistol_fixed: bool = true
 
 
-## Creates the slots with the pistol in slot 0 and every other slot empty. slot_count is at least 2.
-func _init(slot_count: int, pistol_id: StringName) -> void:
-	_ids.resize(maxi(2, slot_count))
+## Creates the slots with the pistol in slot 0 and every other slot empty. With [param pistol_fixed] true slot 0 is
+## the pistol's own and slot_count is at least 2 (the pistol and one free slot); false makes slot 0 a free slot too,
+## and slot_count is at least 1.
+func _init(slot_count: int, pistol_id: StringName, pistol_fixed: bool = true) -> void:
+	_pistol_id = pistol_id
+	_pistol_fixed = pistol_fixed
+	_ids.resize(maxi(2 if pistol_fixed else 1, slot_count))
 	for i: int in _ids.size():
 		_ids[i] = &""
 	_ids[PISTOL_SLOT] = pistol_id
@@ -20,6 +30,16 @@ func _init(slot_count: int, pistol_id: StringName) -> void:
 ## Number of slots.
 func get_slot_count() -> int:
 	return _ids.size()
+
+
+## True when slot 0 is the pistol's own and is never replaced.
+func is_pistol_fixed() -> bool:
+	return _pistol_fixed
+
+
+## The first slot a new gun may go into: 1 with the pistol fixed, 0 with it loose.
+func get_first_free_slot() -> int:
+	return PISTOL_SLOT + 1 if _pistol_fixed else PISTOL_SLOT
 
 
 ## Gun id in a slot, or &"" when the slot is empty or out of range.
@@ -44,7 +64,7 @@ func carries(gun_id: StringName) -> bool:
 	return slot_of(gun_id) >= 0
 
 
-## Ids of the carried guns in slot order (pistol first).
+## Ids of the carried guns in slot order (pistol first while it is carried).
 func get_carried_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id: StringName in _ids:
@@ -55,27 +75,28 @@ func get_carried_ids() -> Array[StringName]:
 
 ## True while any gun besides the pistol is carried.
 func has_non_pistol() -> bool:
-	for i: int in range(1, _ids.size()):
-		if _ids[i] != &"":
+	for id: StringName in _ids:
+		if id != &"" and id != _pistol_id:
 			return true
 	return false
 
 
-## The slot a new gun goes into, given the slot in hand: the first empty slot of 1.., else the slot in hand,
-## or slot 1 when the pistol (or nothing) is in hand. Never slot 0.
+## The slot a new gun goes into, given the slot in hand: the first empty free slot, else the slot in hand when it is a
+## free slot, else the first free slot. With the pistol fixed that is never slot 0.
 func choose_slot(current_slot: int) -> int:
-	for i: int in range(1, _ids.size()):
+	var first: int = get_first_free_slot()
+	for i: int in range(first, _ids.size()):
 		if _ids[i] == &"":
 			return i
-	if current_slot >= 1 and current_slot < _ids.size():
+	if current_slot >= first and current_slot < _ids.size():
 		return current_slot
-	return 1
+	return first
 
 
-## Puts a gun in a slot and returns the id it replaced (&"" when empty). Slot 0 and bad slots are refused:
-## nothing changes and &"" is returned.
+## Puts a gun in a slot and returns the id it replaced (&"" when empty). Bad slots, and slot 0 while the pistol is
+## fixed, are refused: nothing changes and &"" is returned.
 func assign(slot: int, gun_id: StringName) -> StringName:
-	if slot <= PISTOL_SLOT or slot >= _ids.size():
+	if slot < get_first_free_slot() or slot >= _ids.size():
 		return &""
 	var previous: StringName = _ids[slot]
 	_ids[slot] = gun_id

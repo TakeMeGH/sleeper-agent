@@ -1,0 +1,187 @@
+extends SceneTree
+## Balance debug page: probe and screenshots, windowed (real renderer), 1280x720, res://src/run/game.tscn.
+##   godot --path . --windowed --resolution 1280x720 -s res://.scratch/probes/pbal_shot.gd -- dir=<evidence folder>
+## Checks the slot rule of the four loadouts (pure GunSlots), Max ammo % on a carried gun, Enemy health x on a fresh
+## spawn, and the loadout rows plus Restart run end to end (the next run is built with the tuned loadout).
+## Lines: PROBE PASS|FAIL|INFO, SHOT <file>.
+
+const GAME: String = "res://src/run/game.tscn"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const SHOTGUN: String = "res://assets/data/weapons/shotgun.tres"
+const MELEE: String = "res://assets/data/enemies/melee.tres"
+const HOLDER_PATH: String = "Player/Head/Camera3D/WeaponHolder"
+
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_check_slot_rule()
+
+	var g: LevelRotation = await _start_game(null)
+	var panel: DebugPanel = DebugPanel.find_for(g)
+	var holder: WeaponHolder = g.get_node(HOLDER_PATH) as WeaponHolder
+	var smg: GunData = load(SMG) as GunData
+	var shotgun: GunData = load(SHOTGUN) as GunData
+
+	# --- the page as it opens ---
+	panel.open()
+	_ok(panel.show_page(&"Balance"), "the Balance page exists", str(panel.get_page_names()))
+	await _sleep(0.4)
+	await _shot("01-balance-page-defaults")
+
+	# --- 3. Max ammo % ---
+	var smg_slot: int = holder.give_gun(smg, false)
+	var gun: Gun = holder.guns[smg_slot]
+	holder.switch_to(smg_slot)
+	gun.refill()
+	var full_max: int = gun.get_max_spare()
+	(panel.find_row(&"Balance", "Max ammo %") as DebugRowNumber).set_value(50.0)
+	_ok(gun.get_max_spare() == ceili(full_max * 0.5 - 0.0001), "Max ammo 50% halves the SMG's max spare",
+			"%d -> %d" % [full_max, gun.get_max_spare()])
+	_ok(gun.spare == gun.get_max_spare(), "a full SMG drops to the new max at once", "spare %d" % gun.spare)
+	_ok(holder.fill_spare_in_hand() == 0, "the crate fill finds the gun full at the new max", "")
+	gun.spare = 0
+	holder.fill_all_spare()
+	_ok(gun.spare == gun.get_max_spare(), "Max Ammo fills to the scaled max", "spare %d" % gun.spare)
+	await _sleep(0.5)
+	await _shot("02-max-ammo-50-smg-in-hand")
+
+	# --- 2. Enemy health x ---
+	var melee: EnemyData = load(MELEE) as EnemyData
+	var base_scaling: float = float(g.spawner.data.get_scaling(1, melee.id)["health"])
+	(panel.find_row(&"Balance", "Enemy health x") as DebugRowNumber).set_value(2.0)
+	var enemy: EnemyBase = g.spawner.spawn_enemy(melee, holder.global_position + Vector3(0, 0, -6), 1)
+	await physics_frame
+	await physics_frame
+	_ok(is_equal_approx(enemy.get_max_health(), melee.health * base_scaling * 2.0),
+			"Enemy health x2 doubles a fresh melee's health", "%.1f (base %.1f)" % [enemy.get_max_health(), melee.health])
+	g.debug_kill_enemies()
+
+	# --- 1. loadout rows: 1 free, pistol loose; the read-out says restart ---
+	(panel.find_row(&"Balance", "Pistol fixed") as DebugRowToggle).set_value(false)
+	(panel.find_row(&"Balance", "Free slots") as DebugRowNumber).set_value(1.0)
+	panel.refresh()
+	var readout: String = (panel.find_row(&"Balance", "Next run") as DebugRowReadout).get_value_text()
+	_ok(readout.begins_with("1 free, starts with pistol") and readout.contains("restart"),
+			"the read-out shows the next run's loadout and asks for a restart", readout)
+	_ok(holder.get_slot_count() == 3, "the running run keeps its 3 slots", str(holder.get_slot_count()))
+	await _sleep(0.3)
+	await _shot("03-balance-page-tuned")
+
+	# --- Restart run builds the next run with 1 free slot ---
+	var restart: DebugRowButton = panel.find_row(&"Balance", "Restart run") as DebugRowButton
+	_ok(not restart.is_disabled(), "Restart run is on in solo", restart.get_disabled_reason())
+	restart.press()
+	g = await _start_game(g)
+	holder = g.get_node(HOLDER_PATH) as WeaponHolder
+	panel = DebugPanel.find_for(g)
+	_ok(holder.get_slot_count() == 1 and holder.is_pistol_in_hand(), "the new run: 1 slot, the pistol in hand",
+			"%d slots" % holder.get_slot_count())
+	_ok(is_equal_approx((load("res://assets/data/weapons/gun_slots.tres") as GunSlotsData).max_spare_percent, 50.0),
+			"Max ammo % lasts across the restart", "")
+	await _sleep(0.3)
+	await _shot("04-one-free-start-pistol")
+	holder.give_gun(smg, true)
+	await _sleep(1.2)
+	var carried: Array[StringName] = holder.get_carried_ids()
+	_ok(carried.size() == 1 and carried[0] == &"smg" and not holder.is_pistol_in_hand() and holder.has_non_pistol(),
+			"a won SMG replaces the pistol", str(holder.get_carried_ids()))
+	await _shot("05-one-free-smg-replaced-pistol")
+
+	# --- back to the defaults (they would last until the game is closed) ---
+	panel.open()
+	panel.show_page(&"Balance")
+	(panel.find_row(&"Balance", "Pistol fixed") as DebugRowToggle).set_value(true)
+	(panel.find_row(&"Balance", "Free slots") as DebugRowNumber).set_value(2.0)
+	(panel.find_row(&"Balance", "Max ammo %") as DebugRowNumber).reset()
+	(panel.find_row(&"Balance", "Enemy health x") as DebugRowNumber).reset()
+	var slots: GunSlotsData = load("res://assets/data/weapons/gun_slots.tres") as GunSlotsData
+	_ok(slots.slot_count == 3 and slots.pistol_fixed and is_equal_approx(slots.max_spare_percent, 100.0),
+			"Reset and the rows put the shipped values back", "")
+	panel.close()
+	print("PROBE DONE checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+## The slot rule of the four loadouts the debug page offers.
+func _check_slot_rule() -> void:
+	# pistol + 1 free
+	var s: GunSlots = GunSlots.new(2, &"pistol", true)
+	s.assign(s.choose_slot(0), &"smg")
+	_ok(s.choose_slot(0) == 1 and s.assign(0, &"x") == &"" and s.get_id(0) == &"pistol",
+			"pistol + 1 free: a new gun replaces slot 2, never the pistol", str(s.get_carried_ids()))
+	# pistol + 2 free (shipped)
+	s = GunSlots.new(3, &"pistol", true)
+	_ok(s.choose_slot(0) == 1 and s.get_slot_count() == 3, "pistol + 2 free: as shipped", "")
+	# 2 free, starts with pistol
+	s = GunSlots.new(2, &"pistol", false)
+	_ok(s.choose_slot(0) == 1, "2 free: the first new gun takes the empty slot", str(s.choose_slot(0)))
+	s.assign(1, &"smg")
+	_ok(s.choose_slot(0) == 0 and s.assign(0, &"shotgun") == &"pistol",
+			"2 free: with both full and the pistol in hand, the pistol is replaced", str(s.get_carried_ids()))
+	_ok(s.has_non_pistol() and not s.carries(&"pistol"), "2 free: the pistol is gone for the run", "")
+	# 1 free, starts with pistol
+	s = GunSlots.new(1, &"pistol", false)
+	_ok(s.get_slot_count() == 1 and not s.has_non_pistol(), "1 free: one slot holding the pistol", "")
+	_ok(s.choose_slot(0) == 0 and s.assign(0, &"smg") == &"pistol", "1 free: a new gun replaces the pistol", "")
+
+
+func _start_game(previous: Node) -> LevelRotation:
+	var g: LevelRotation = null
+	if previous == null:
+		g = (load(GAME) as PackedScene).instantiate() as LevelRotation
+		g.set_meta(&"tutorial_step", "none")
+		root.add_child(g)
+		current_scene = g
+	else:
+		var waited_scene: int = 0
+		while (current_scene == previous or current_scene == null or not is_instance_valid(current_scene)) \
+				and waited_scene < 1200:
+			waited_scene += 1
+			await process_frame
+		g = current_scene as LevelRotation
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.clear_rate_limits()
+	g.heart.change_rate(120.0 - g.heart.get_rate())
+	g.heart.set_frozen(true)
+	await _sleep(1.5)
+	return g
+
+
+func _ok(cond: bool, what: String, detail: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s %s" % ["PASS" if cond else "FAIL", what, ("(" + detail + ")") if detail != "" else ""])
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path: String = "%s/%s.png" % [_dir, name]
+	var err: Error = root.get_texture().get_image().save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _sleep(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame

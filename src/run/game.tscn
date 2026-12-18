@@ -38,6 +38,9 @@
 [ext_resource type="Script" path="res://src/debug/cheats.gd" id="50_cheats"]
 [ext_resource type="Resource" path="res://assets/data/debug/cheats.tres" id="51_cheatdata"]
 [ext_resource type="PackedScene" path="res://src/debug/debug_panel.tscn" id="54_debugpanel"]
+[ext_resource type="Script" path="res://src/debug/balance_debug.gd" id="55_balance"]
+[ext_resource type="Resource" path="res://assets/data/debug/balance_debug.tres" id="56_balancedata"]
+[ext_resource type="Resource" path="res://assets/data/weapons/gun_slots.tres" id="57_gunslots"]
 [ext_resource type="Script" path="res://src/audio/enemy_audio.gd" id="52_enemyaudio"]
 [ext_resource type="Resource" path="res://assets/data/audio/audio_config.tres" id="53_audiocfg"]
 [ext_resource type="Script" path="res://src/upgrades/run_upgrades.gd" id="60_runup"]
@@ -255,4 +258,14 @@ remote_player_scene = ExtResource("82_remote")
 ; so the capture scenes' node indexes hold.
 [node name="DebugPanel" parent="." node_paths=PackedStringArray("player", "run_state") instance=ExtResource("54_debugpanel")]
 player = NodePath("../Player")
+run_state = NodePath("../RunState")
+
+; The Balance page of the debug panel: loadout (free slots, pistol fixed), the next run's loadout and Restart run.
+; Its Enemy health x and Max ammo % rows are data entries of debug_panel.tres. Appended last so the capture scenes'
+; node indexes hold.
+[node name="BalanceDebug" type="Node" parent="." node_paths=PackedStringArray("run_end_screen", "run_state")]
+script = ExtResource("55_balance")
+data = ExtResource("56_balancedata")
+slots_data = ExtResource("57_gunslots")
+run_end_screen = NodePath("../RunEndScreen")
 run_state = NodePath("../RunState")

@@ -46,6 +46,10 @@ var pierce_count: int = 0
 var pierce_damage_multiplier: float = 1.0
 var round_epsilon: float = 0.0001
 
+## Multiplier on this gun's max spare on top of its grade and the upgrade cards (GunSlotsData.max_spare_percent / 100,
+## set by the WeaponHolder before setup and through set_max_spare_scale). 1 = unchanged.
+var max_spare_scale: float = 1.0
+
 ## Multiplier on the data's spread (set each frame by the player from heart rate).
 var spread_multiplier: float = 1.0
 ## Aim tremor offset (yaw, pitch) in degrees added to every shot direction.
@@ -112,12 +116,24 @@ func get_blast_radius_scale() -> float:
 	return data.projectile.overdose_radius_multiplier
 
 
-## Max spare ammo of this gun: the data's max spare times this gun's spare multiplier, rounded up.
+## Max spare ammo of this gun: the data's max spare times this gun's spare multiplier, after the upgrade cards, times
+## max_spare_scale, rounded up.
 func get_max_spare() -> int:
 	var boosted: float = data.max_spare * spare_multiplier
 	if not data.infinite_spare:
-		boosted = RunUpgrades.apply_to(self, STAT_MAX_SPARE, boosted)
+		boosted = RunUpgrades.apply_to(self, STAT_MAX_SPARE, boosted) * max_spare_scale
 	return _round_up(boosted)
+
+
+## Sets max_spare_scale while the gun is carried: a spare above the new max drops to it (ammo_changed is emitted
+## then), and the new max counts as seen, so a later Bandolier pick pays out no ammo for this change.
+func set_max_spare_scale(scale: float) -> void:
+	max_spare_scale = maxf(scale, 0.0)
+	_max_spare_seen = get_max_spare()
+	if data.infinite_spare or spare <= _max_spare_seen:
+		return
+	spare = _max_spare_seen
+	ammo_changed.emit(magazine, get_spare_display())
 
 
 ## Spare the max has grown by since it was last read here (a grade boost or an upgrade), at least 0, and

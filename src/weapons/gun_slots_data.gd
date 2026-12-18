@@ -1,17 +1,30 @@
 class_name GunSlotsData
 extends Resource
-## Tuning of the three gun slots (story 025): how many slots, the starting guns, the ammo share, the heavier raise
-## of a new gun, the toss of a replaced gun, and the look and sound of getting a gun and an ammo pickup.
+## Tuning of the gun slots (story 025): how many slots, whether the pistol keeps one of its own, the starting guns,
+## the ammo share and the max spare scale, the heavier raise of a new gun, the toss of a replaced gun, and the look and
+## sound of getting a gun and an ammo pickup.
 
 @export_group("Slots")
-## Number of gun slots; slot 1 is the pistol and is never replaced.
+## Number of gun slots, the pistol's included. Read when a run starts (WeaponHolder._ready).
 @export var slot_count: int = 3
-## Guns that fill slots 2, 3 at the start of a run (empty in the real game; capture and test scenes may fill it).
+## True: slot 1 is the pistol's own and is never replaced (pistol + slot_count - 1 free slots). False: every slot is
+## free and the run only starts with the pistol in slot 1, so a new gun can replace it (slot_count free slots). Read
+## when a run starts. The debug panel's Balance page sets this and slot_count (set_loadout).
+@export var pistol_fixed: bool = true
+## Guns that fill the free slots at the start of a run (empty in the real game; capture and test scenes may fill it).
 @export var starting_guns: Array[GunData] = []
 
 @export_group("Ammo")
 ## Share of a gun's max spare that one general ammo pickup adds to every carried non-pistol gun.
 @export_range(0.0, 1.0, 0.01) var ammo_share: float = 0.25
+## Every gun's max spare is this percent of what it would be (after its grade and the upgrade cards; 100 = unchanged).
+## The crate, the general ammo pickup, Max Ammo and a new gun's starting spare all stop at the scaled max. Emits
+## changed when set, so carried guns follow at once (a gun holding more spare than its new max drops to it); the debug
+## panel's Balance page tunes it.
+@export_range(1.0, 400.0, 1.0, "or_greater") var max_spare_percent: float = 100.0:
+	set(value):
+		max_spare_percent = value
+		emit_changed()
 
 @export_group("Slot machine grades")
 ## Damage multiplier of a gun won with each grade (index = Gun.Grade: plain, pair, line, jackpot = Overdose, story 032).
@@ -114,6 +127,23 @@ extends Resource
 @export var pip_step_seconds: float = 0.3
 
 
+## Free slots of the loadout: every slot with the pistol loose, all but the pistol's with it fixed.
+func get_free_slot_count() -> int:
+	return slot_count - (1 if pistol_fixed else 0)
+
+
+## Sets the loadout from its free slots and whether the pistol keeps a slot of its own (at least one free slot):
+## pistol + 2 free is (2, true), 2 free starting with the pistol is (2, false). Takes effect at the next run.
+func set_loadout(free_slots: int, fixed: bool) -> void:
+	pistol_fixed = fixed
+	slot_count = maxi(free_slots, 1) + (1 if fixed else 0)
+
+
+## The factor every gun's max spare is multiplied by (max_spare_percent / 100, never below 0).
+func get_max_spare_scale() -> float:
+	return maxf(max_spare_percent, 0.0) / 100.0
+
+
 ## Damage multiplier of a grade (1.0 when the list has no entry for it).
 func get_damage_multiplier(grade: Gun.Grade) -> float:
 	return grade_damage_multipliers[grade] if grade < grade_damage_multipliers.size() else 1.0
@@ -190,12 +220,14 @@ func validate() -> PackedStringArray:
 		out.append("grade multipliers need one value per grade")
 	if grade_pip_counts.size() != Gun.Grade.size():
 		out.append("grade_pip_counts needs one value per grade")
-	if slot_count < 2:
-		out.append("slot_count must be at least 2")
+	if slot_count < (2 if pistol_fixed else 1):
+		out.append("slot_count must be at least 2 with the pistol fixed, 1 with it loose")
 	if starting_guns.size() > slot_count - 1:
 		out.append("more starting guns than free slots")
 	if ammo_share < 0.0 or ammo_share > 1.0:
 		out.append("ammo_share outside 0-1")
+	if max_spare_percent <= 0.0:
+		out.append("max_spare_percent must be above 0")
 	if toss_max_props < 0:
 		out.append("toss_max_props negative")
 	return out

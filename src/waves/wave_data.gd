@@ -33,6 +33,10 @@ extends Resource
 ## from the point's place on the navigation mesh has no path to the player: it is never chosen while any point has a
 ## path (with none, the points are taken in tree order).
 @export var spawn_reach_tolerance: float = 0.5
+## Every enemy's health (the boss and escorts included) is multiplied by this, on top of its per-wave scaling: 1 keeps
+## each EnemyData.health as it is. Read at each spawn, so enemies already alive keep theirs. The debug panel's Balance
+## page tunes it.
+@export_range(0.01, 100.0, 0.01, "or_greater") var health_multiplier: float = 1.0
 
 
 ## True when this wave is a boss wave.
@@ -56,8 +60,9 @@ func get_wave_mix(wave: int) -> Dictionary:
 	return mix
 
 
-## Returns {health, speed, damage} multipliers for an enemy id at a wave: 1 + per_wave * (wave - 1). The speed
-## multiplier stops where the enemy's move_speed x multiplier reaches max_enemy_speed (story 064).
+## Returns {health, speed, damage} multipliers for an enemy id at a wave: 1 + per_wave * (wave - 1), the health one
+## times health_multiplier. The speed multiplier stops where the enemy's move_speed x multiplier reaches
+## max_enemy_speed (story 064).
 func get_scaling(wave: int, id: StringName) -> Dictionary:
 	var entry: WaveEnemyEntry = _find_entry(id)
 	var steps: float = float(maxi(wave - 1, 0))
@@ -66,9 +71,9 @@ func get_scaling(wave: int, id: StringName) -> Dictionary:
 	if enemy_data != null:
 		speed = minf(speed, max_enemy_speed / enemy_data.move_speed)
 	if entry == null:
-		return {"health": 1.0, "speed": speed, "damage": 1.0}
+		return {"health": health_multiplier, "speed": speed, "damage": 1.0}
 	return {
-		"health": 1.0 + entry.health_scale_per_wave * steps,
+		"health": (1.0 + entry.health_scale_per_wave * steps) * health_multiplier,
 		"speed": speed,
 		"damage": 1.0 + entry.damage_scale_per_wave * steps,
 	}

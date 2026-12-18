@@ -1,0 +1,61 @@
+extends SceneTree
+## Balance page with the heart rows moved onto it: no Heart tab, every row there, one screenshot.
+##   godot --path . --windowed --resolution 1280x720 -s res://.scratch/probes/pbal2_shot.gd -- dir=<evidence folder>
+
+const GAME: String = "res://src/run/game.tscn"
+var _dir: String = ""
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set_meta(&"tutorial_step", "none")
+	root.add_child(g)
+	current_scene = g
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1200:
+		waited += 1
+		await physics_frame
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	await _sleep(1.5)
+	var panel: DebugPanel = DebugPanel.find_for(g)
+	panel.open()
+	var names: Array[StringName] = panel.get_page_names()
+	_ok(names.size() == 2 and names[0] == &"Cheats" and names[1] == &"Balance", "tabs are Cheats and Balance only",
+			str(panel.get_page_names()))
+	panel.show_page(&"Balance")
+	for label: String in ["Heart rate", "Fall per second", "Drop per damage", "Enemy health x", "Max ammo %",
+			"Free slots", "Pistol fixed", "Next run", "Restart run"]:
+		_ok(panel.find_row(&"Balance", label) != null, "Balance has '%s'" % label, "")
+	await _sleep(0.5)
+	await RenderingServer.frame_post_draw
+	var path: String = "%s/06-balance-page-with-heart.png" % _dir
+	print("SHOT %s %s" % [path, root.get_texture().get_image().save_png(path)])
+	print("PROBE DONE checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _ok(cond: bool, what: String, detail: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s %s" % ["PASS" if cond else "FAIL", what, ("(" + detail + ")") if detail != "" else ""])
+
+
+func _sleep(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
