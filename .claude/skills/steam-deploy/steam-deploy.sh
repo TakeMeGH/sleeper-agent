@@ -31,7 +31,7 @@ USER_FILE="$SDK/build_user.txt"
 GODOT="${GODOT_CONSOLE:-E:/GodotEngine/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe}"
 
 PRESET="Windows Steam"
-EXE="LastDose"
+EXE="SleeperAgent"
 OUT="build/steam"
 UPLOAD="build/steam-upload"
 CHECK="build/steam-check"

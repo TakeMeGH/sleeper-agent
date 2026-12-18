@@ -29,7 +29,7 @@ const ENTER_FULL: int = 4
 const AVATAR_MEDIUM: int = 2
 ## Lobby data key and value the host sets when the run starts, so a late joiner is turned away before it connects
 ## (D2). Part of the network protocol, not a tuning value.
-const KEY_RUN: String = "last_dose_run"
+const KEY_RUN: String = "sleeper_agent_run"
 const VALUE_RUN_STARTED: String = "started"
 const SINGLETON_PEER_CLASS: StringName = &"SteamMultiplayerPeer"
 

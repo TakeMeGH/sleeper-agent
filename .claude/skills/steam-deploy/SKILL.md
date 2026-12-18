@@ -22,7 +22,7 @@ Steamworks site.
 |---|---|
 | Script | `.claude/skills/steam-deploy/steam-deploy.sh` (below: `$S`) |
 | App ID | read from `assets/data/net/steam.tres`; the depot is App ID + 1 |
-| Output | `build/steam`: `LastDose.exe`, `LastDose.pck`, two DLLs (gitignored) |
+| Output | `build/steam`: `SleeperAgent.exe`, `SleeperAgent.pck`, two DLLs (gitignored) |
 | SDK | `E:/steamworks_sdk_165` |
 | Login name | one line in `E:/steamworks_sdk_165/build_user.txt`, outside the repo |
 | Upload branch | `sleeper-agent-multiplayer` (chosen by Abdul 2026-12-13) |
@@ -113,8 +113,13 @@ publishes the changes there. Uploading works without 2, but starting does not.
 1. *SteamPipe > Builds*: check that a beta branch named `sleeper-agent-multiplayer`
    exists, or create it. Do this before the upload, or Steam has no branch to put
    it on.
-2. *Installation > General Installation*: add a launch option for `LastDose.exe`,
+2. *Installation > General Installation*: add a launch option for `SleeperAgent.exe`,
    limited to that branch, and keep the one for `exploration-project.exe`: the
    Karda build on the default branch starts with it. The `info` command of the
    script prints the options Steam has.
 3. Testers pick the branch in Steam: the game's *Properties > Betas*.
+
+**Renamed 2026-12-19**: the exe was `LastDose.exe` until then, and the branch's
+launch option may still point at it. A build uploaded since then has only
+`SleeperAgent.exe`, so the person changes that launch option to
+`SleeperAgent.exe` on the Steamworks site and publishes, or the branch will not start.
