@@ -1,12 +1,12 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://vukrirr8f022"]
 
-[ext_resource type="Script" path="res://src/ui/hud/teammate_item.gd" id="1_item"]
-[ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cx4q1vc6uh3s8" path="res://src/ui/hud/teammate_item.gd" id="1_item"]
+[ext_resource type="Theme" uid="uid://bxyy7xiosbw0d" path="res://assets/data/ui/hud_theme.tres" id="2_theme"]
 [ext_resource type="Resource" path="res://assets/data/ui/teammate_panel.tres" id="3_data"]
-[ext_resource type="Script" path="res://src/ui/hud/hud_frame.gd" id="4_frame"]
+[ext_resource type="Script" uid="uid://dy42okhrryeql" path="res://src/ui/hud/hud_frame.gd" id="4_frame"]
 [ext_resource type="Resource" uid="uid://cp0b28p3psbvc" path="res://assets/data/ui/hud_styles/bar_greens.tres" id="5_box"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_icon_heart.png" id="6_heart"]
-[ext_resource type="Script" path="res://src/ui/hud/glyph_row.gd" id="7_glyph"]
+[ext_resource type="Texture2D" uid="uid://dws45dlq1uf61" path="res://assets/art/ui/hud/hud_icon_heart.png" id="6_heart"]
+[ext_resource type="Script" uid="uid://dlugapu7lavn3" path="res://src/ui/hud/glyph_row.gd" id="7_glyph"]
 [ext_resource type="Resource" path="res://assets/data/ui/hud_glyphs.tres" id="8_glyphs"]
 
 [sub_resource type="Animation" id="Animation_reset"]
@@ -70,7 +70,7 @@ _data = {
 &"danger": SubResource("Animation_danger")
 }
 
-[node name="TeammateItem" type="Control"]
+[node name="TeammateItem" type="Control" unique_id=632468402]
 custom_minimum_size = Vector2(412, 38)
 layout_mode = 3
 anchors_preset = 0
@@ -81,7 +81,7 @@ theme = ExtResource("2_theme")
 script = ExtResource("1_item")
 data = ExtResource("3_data")
 
-[node name="Frame" type="Control" parent="."]
+[node name="Frame" type="Control" parent="." unique_id=1037927803]
 editor_description = "The box look of the status bar (bar_greens.tres, the artist's green frame). A child rather than the root's script: HudFrame is @tool and draws only as its own node."
 texture_filter = 1
 texture_repeat = 2
@@ -95,7 +95,7 @@ mouse_filter = 2
 script = ExtResource("4_frame")
 style = ExtResource("5_box")
 
-[node name="Content" type="HBoxContainer" parent="."]
+[node name="Content" type="HBoxContainer" parent="." unique_id=359397514]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -109,7 +109,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Swatch" type="ColorRect" parent="Content"]
+[node name="Swatch" type="ColorRect" parent="Content" unique_id=378805626]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(6, 24)
 layout_mode = 2
@@ -117,7 +117,7 @@ size_flags_vertical = 4
 mouse_filter = 2
 color = Color(0.36, 0.62, 1, 1)
 
-[node name="NameLabel" type="Label" parent="Content"]
+[node name="NameLabel" type="Label" parent="Content" unique_id=777062344]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -127,21 +127,22 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="HeartBox" type="HBoxContainer" parent="Content"]
+[node name="HeartBox" type="HBoxContainer" parent="Content" unique_id=1382830587]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="IconSlot" type="Control" parent="Content/HeartBox"]
+[node name="IconSlot" type="Control" parent="Content/HeartBox" unique_id=1567624948]
 editor_description = "Holds the heart icon outside the container: an HBox resets a direct child's scale when it sorts, and the danger pulse scales the icon."
 custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="HeartIcon" type="TextureRect" parent="Content/HeartBox/IconSlot"]
+[node name="HeartIcon" type="TextureRect" parent="Content/HeartBox/IconSlot" unique_id=1250276835]
 unique_name_in_owner = true
+self_modulate = Color(0.45, 0.92, 0.5, 1)
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -155,7 +156,7 @@ texture = ExtResource("6_heart")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RateRow" type="Control" parent="Content/HeartBox"]
+[node name="RateRow" type="Control" parent="Content/HeartBox" unique_id=1893753115]
 unique_name_in_owner = true
 texture_filter = 1
 layout_mode = 2
@@ -167,14 +168,14 @@ cell_size = Vector2(14, 20)
 tint = Color(0.45, 0.92, 0.5, 1)
 preview_text = "76"
 
-[node name="UnitLabel" type="Label" parent="Content/HeartBox"]
+[node name="UnitLabel" type="Label" parent="Content/HeartBox" unique_id=1932484926]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TeamCaption"
 text = "BPM"
 vertical_alignment = 1
 
-[node name="StateLabel" type="Label" parent="Content"]
+[node name="StateLabel" type="Label" parent="Content" unique_id=1448982574]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -184,8 +185,6 @@ text = "DOWN 0:24"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Pulse" type="AnimationPlayer" parent="."]
+[node name="Pulse" type="AnimationPlayer" parent="." unique_id=695717301]
 unique_name_in_owner = true
-libraries = {
-&"": SubResource("AnimationLibrary_pulse")
-}
+libraries/ = SubResource("AnimationLibrary_pulse")

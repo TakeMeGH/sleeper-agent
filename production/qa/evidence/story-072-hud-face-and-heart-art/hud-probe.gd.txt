@@ -1,0 +1,242 @@
+extends SceneTree
+## Story 072 HUD probe, WINDOWED (real renderer):
+##   godot --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p072_hud.gd -- dir=<evidence folder>
+##   godot --path . --windowed --resolution 1920x1080 -s res://.scratch/probes/p072_hud.gd -- dir=<evidence folder> size=1920x1080
+## Checks: the face picked per heart-rate band (HudData.face_from_bpm), the 2 bpm lag on a falling rate, the face drawn
+## at a whole 2x scale inside a box that did not grow, the heart icon tinted with the bpm number's zone colour (property
+## and pixels), and a teammate row's heart in their number's colour (dimmed when stale). Lines: PROBE PASS|FAIL|INFO,
+## SHOT <file>.
+
+const GAME: String = "res://src/run/game.tscn"
+## Rising sweep (rate, expected face), from the artist's bands: 0-40, 40-60, 60-120, 120-160, 160 up.
+const SWEEP: Array = [[5.0, 0], [39.0, 0], [40.0, 1], [59.0, 1], [60.0, 2], [119.0, 2], [120.0, 3], [159.0, 3],
+		[160.0, 4], [210.0, 4]]
+## Falling after 60 (face 2): the face holds until the rate is 2 bpm under the bound, then rises again at the bound.
+const HYSTERESIS: Array = [[60.0, 2], [59.0, 2], [58.1, 2], [57.9, 1], [59.0, 1], [60.0, 2], [161.0, 4], [158.5, 4],
+		[157.5, 3], [30.0, 0], [41.0, 1]]
+## Fixed before the first run: colour tolerance (sum of RGB differences) and the fewest pixels that count as drawn.
+const TOLERANCE: float = 0.12
+const MIN_PIXELS: int = 15
+
+var _dir: String = ""
+var _tag: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _scale: float = 1.0
+var _want: Vector2i = Vector2i.ZERO
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("size="):
+			var parts: PackedStringArray = arg.substr(5).split("x")
+			_want = Vector2i(int(parts[0]), int(parts[1]))
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	if _want != Vector2i.ZERO and root.size != _want:
+		_info("screen %s, window %s, forcing %s" % [DisplayServer.screen_get_size(), root.size, _want])
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(Vector2i.ZERO)
+		DisplayServer.window_set_size(_want)
+		await _sleep(0.6)
+	_scale = float(root.size.x) / root.get_visible_rect().size.x
+	_tag = str(root.size.x)
+	_info("window %s, base %s, scale %.3f" % [root.size, root.get_visible_rect().size, _scale])
+
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set_meta(&"tutorial_step", "none")
+	root.add_child(g)
+	current_scene = g
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1800:
+		waited += 1
+		await physics_frame
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	var hud: Hud = g.find_children("*", "Hud", true, false)[0] as Hud
+	var heart: HeartRate = g.heart
+	heart.clear_rate_limits()
+	var face: TextureRect = hud.get_node("%Face") as TextureRect
+	var icon: TextureRect = hud.get_node("%HeartIcon") as TextureRect
+	var rate_row: GlyphRow = hud.get_node("%RateRow") as GlyphRow
+	var faces: Array[Texture2D] = []
+	for level: int in hud.data.face_from_bpm.size() + 1:
+		faces.append(load(hud.data.face_path_format % level) as Texture2D)
+	_ok(faces.size() == 5, "five faces load from face_from_bpm", "%d" % faces.size())
+
+	# Start below every band so the sweep only rises.
+	_set_rate(heart, 0.0)
+	await _sleep(1.0)
+
+	# 1. the face box: 2x scale, whole pixels, the panel no taller than the bar allows.
+	var face_panel: Control = hud.get_node("%FacePanel") as Control
+	var bar: Control = hud.get_node("%Bar") as Control
+	_ok(face.size == Vector2(66, 76), "Face rect is 66x76", "%s" % face.size)
+	for level: int in faces.size():
+		var t: Vector2 = faces[level].get_size()
+		var s: float = minf(face.size.x / t.x, face.size.y / t.y)
+		_ok(is_equal_approx(s, 2.0), "face %d draws at 2x" % level, "texture %s, scale %.3f, on screen %.2fx" % [t, s, s * _scale])
+	_ok(face_panel.get_global_rect().end.y <= bar.get_global_rect().end.y + 0.5, "face panel stays inside the bar",
+			"panel %s, bar %s" % [face_panel.get_global_rect(), bar.get_global_rect()])
+	_ok(is_equal_approx(bar.get_global_rect().size.y, root.get_visible_rect().size.y * hud.data.bar_height_ratio),
+			"bar keeps its height", "%.2f" % bar.get_global_rect().size.y)
+
+	# 2. rising sweep: face by band, heart in the number's colour.
+	var crops: Array[Image] = []
+	for step: Array in SWEEP:
+		var rate: float = step[0]
+		var want: int = step[1]
+		_set_rate(heart, rate)
+		await _sleep(0.35)
+		var zone: int = heart.get_zone()
+		var zone_color: Color = hud.data.zone_colors[zone]
+		_ok(face.texture == faces[want], "rate %.0f shows face %d" % [rate, want], _face_name(face, faces))
+		_ok(icon.self_modulate == zone_color and rate_row.tint == zone_color, "rate %.0f heart = number colour" % rate,
+				"zone %d, icon %s, number %s" % [zone, icon.self_modulate, rate_row.tint])
+		await RenderingServer.frame_post_draw
+		var img: Image = root.get_texture().get_image()
+		var r: Rect2 = icon.get_global_rect()
+		var tinted: int = _count_near(img, r, zone_color, TOLERANCE)
+		var white: int = _count_near(img, r, Color.WHITE, TOLERANCE)
+		_ok(tinted >= MIN_PIXELS and white == 0, "rate %.0f heart drawn in zone colour" % rate,
+				"%d px zone colour, %d px white" % [tinted, white])
+		var heart_panel: Rect2i = _px(hud.get_node("%HeartPanel") as Control)
+		var face_rect: Rect2i = _px(face_panel)
+		crops.append(img.get_region(heart_panel.merge(face_rect)))
+	_save_stack(crops, "face-bands")
+
+	# 3. falling: the face waits face_hysteresis_bpm under a bound.
+	for step: Array in HYSTERESIS:
+		var rate: float = step[0]
+		var want: int = step[1]
+		_set_rate(heart, rate)
+		await _sleep(0.15)
+		_ok(face.texture == faces[want], "hysteresis: rate %.1f shows face %d" % [rate, want], _face_name(face, faces))
+
+	_set_rate(heart, 80.0)
+	await _sleep(0.6)
+	await _shot("solo-full")
+	await _shot_bar(hud, "solo-bar")
+
+	# 4. online: teammate rows staged with the real panel and item scene.
+	var panel: TeammatePanel = hud.get_node("%TeamPanel") as TeammatePanel
+	bar.anchor_top = 1.0 - hud.data.team_bar_height_ratio
+	(hud.get_node("%WorldContainer") as Control).anchor_bottom = bar.anchor_top
+	panel.visible = true
+	var items: Container = panel.get_node("%Items") as Container
+	var specs: Array[Dictionary] = [
+		{"name": "Player 2", "color": Color(0.36, 0.62, 1.0), "rate": 35.0, "zone": 1, "danger": false, "stale": false},
+		{"name": "Player 3", "color": Color(1.0, 0.55, 0.3), "rate": 150.0, "zone": 3, "danger": false, "stale": true},
+		{"name": "Player 4", "color": Color(0.5, 0.9, 0.4), "rate": 205.0, "zone": 4, "danger": true, "stale": false},
+	]
+	var team: Array[TeammateItem] = []
+	for k: int in specs.size():
+		var item: TeammateItem = panel.item_scene.instantiate() as TeammateItem
+		item.data = panel.data
+		items.add_child(item)
+		var spec: Dictionary = specs[k]
+		item.setup(2 + k, String(spec["name"]), spec["color"] as Color)
+		item.show_heart(float(spec["rate"]), hud.data.zone_colors[int(spec["zone"])], bool(spec["danger"]), bool(spec["stale"]))
+		team.append(item)
+	await _sleep(0.8)
+	for k: int in team.size():
+		var item_icon: TextureRect = team[k].get_node("%HeartIcon") as TextureRect
+		var item_row: GlyphRow = team[k].get_node("%RateRow") as GlyphRow
+		var stale_ok: bool = (team[k].get_node("%HeartBox") as Control).modulate == \
+				(panel.data.stale_modulate if bool(specs[k]["stale"]) else Color.WHITE)
+		_ok(item_icon.self_modulate == item_row.tint and item_row.tint == hud.data.zone_colors[int(specs[k]["zone"])]
+				and stale_ok, "teammate %d heart = their number colour" % (k + 2),
+				"icon %s, number %s, stale dim %s" % [item_icon.self_modulate, item_row.tint, stale_ok])
+	_ok((team[2].get_node("%Pulse") as AnimationPlayer).is_playing(), "teammate in danger still pulses", "")
+	await _shot("online-full")
+	await _shot_bar(hud, "online-bar")
+
+	print("PROBE DONE checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _face_name(face: TextureRect, faces: Array[Texture2D]) -> String:
+	var i: int = faces.find(face.texture)
+	return "shows face %d (%s)" % [i, face.texture.resource_path if face.texture != null else "none"]
+
+
+func _set_rate(heart: HeartRate, rate: float) -> void:
+	heart.set_frozen(false)
+	heart.change_rate(rate - heart.get_rate())
+	heart.set_frozen(true)
+
+
+func _px(c: Control) -> Rect2i:
+	var r: Rect2 = c.get_global_rect()
+	return Rect2i(floori(r.position.x * _scale), floori(r.position.y * _scale), ceili(r.size.x * _scale), ceili(r.size.y * _scale))
+
+
+func _count_near(img: Image, rect: Rect2, colour: Color, tolerance: float) -> int:
+	var x0: int = maxi(0, floori(rect.position.x * _scale))
+	var y0: int = maxi(0, floori(rect.position.y * _scale))
+	var x1: int = mini(img.get_width(), ceili(rect.end.x * _scale))
+	var y1: int = mini(img.get_height(), ceili(rect.end.y * _scale))
+	var n: int = 0
+	for y: int in range(y0, y1):
+		for x: int in range(x0, x1):
+			var c: Color = img.get_pixel(x, y)
+			if absf(c.r - colour.r) + absf(c.g - colour.g) + absf(c.b - colour.b) <= tolerance:
+				n += 1
+	return n
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path: String = "%s/hud-%s-%s.png" % [_dir, name, _tag]
+	var err: Error = root.get_texture().get_image().save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _shot_bar(hud: Hud, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var bar: Control = hud.get_node("%Bar") as Control
+	var path: String = "%s/hud-%s-%s.png" % [_dir, name, _tag]
+	var err: Error = root.get_texture().get_image().get_region(_px(bar)).save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _save_stack(crops: Array[Image], name: String) -> void:
+	if crops.is_empty():
+		return
+	var w: int = crops[0].get_width()
+	var h: int = crops[0].get_height()
+	var out: Image = Image.create(w, h * crops.size(), false, Image.FORMAT_RGBA8)
+	for i: int in crops.size():
+		var c: Image = crops[i]
+		c.convert(Image.FORMAT_RGBA8)
+		out.blit_rect(c, Rect2i(0, 0, w, h), Vector2i(0, i * h))
+	var path: String = "%s/hud-%s-%s.png" % [_dir, name, _tag]
+	var err: Error = out.save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _sleep(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _ok(cond: bool, what: String, detail: String) -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s | %s" % ["PASS" if cond else "FAIL", what, detail])
+	return cond

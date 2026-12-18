@@ -1,0 +1,61 @@
+PROBE INFO window (1280, 720), base (1280.0, 720.0), scale 1.000
+PROBE PASS five faces load from face_from_bpm | 5
+PROBE PASS Face rect is 66x76 | (66.0, 76.0)
+PROBE PASS face 0 draws at 2x | texture (32.0, 38.0), scale 2.000, on screen 2.00x
+PROBE PASS face 1 draws at 2x | texture (32.0, 38.0), scale 2.000, on screen 2.00x
+PROBE PASS face 2 draws at 2x | texture (33.0, 37.0), scale 2.000, on screen 2.00x
+PROBE PASS face 3 draws at 2x | texture (32.0, 38.0), scale 2.000, on screen 2.00x
+PROBE PASS face 4 draws at 2x | texture (32.0, 38.0), scale 2.000, on screen 2.00x
+PROBE PASS face panel stays inside the bar | panel [P: (480.333, 585.333), S: (117.0, 125.0)], bar [P: (0.0, 576.0), S: (1280.0, 144.0)]
+PROBE PASS bar keeps its height | 144.00
+PROBE PASS rate 5 shows face 0 | shows face 0 (res://assets/art/ui/hud/hud_face_0.png)
+PROBE PASS rate 5 heart = number colour | zone 0, icon (0.4, 0.55, 1.0, 1.0), number (0.4, 0.55, 1.0, 1.0)
+PROBE PASS rate 5 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 39 shows face 0 | shows face 0 (res://assets/art/ui/hud/hud_face_0.png)
+PROBE PASS rate 39 heart = number colour | zone 1, icon (0.4, 0.85, 0.95, 1.0), number (0.4, 0.85, 0.95, 1.0)
+PROBE PASS rate 39 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 40 shows face 1 | shows face 1 (res://assets/art/ui/hud/hud_face_1.png)
+PROBE PASS rate 40 heart = number colour | zone 1, icon (0.4, 0.85, 0.95, 1.0), number (0.4, 0.85, 0.95, 1.0)
+PROBE PASS rate 40 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 59 shows face 1 | shows face 1 (res://assets/art/ui/hud/hud_face_1.png)
+PROBE PASS rate 59 heart = number colour | zone 1, icon (0.4, 0.85, 0.95, 1.0), number (0.4, 0.85, 0.95, 1.0)
+PROBE PASS rate 59 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 60 shows face 2 | shows face 2 (res://assets/art/ui/hud/hud_face_2.png)
+PROBE PASS rate 60 heart = number colour | zone 2, icon (0.45, 0.92, 0.5, 1.0), number (0.45, 0.92, 0.5, 1.0)
+PROBE PASS rate 60 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 119 shows face 2 | shows face 2 (res://assets/art/ui/hud/hud_face_2.png)
+PROBE PASS rate 119 heart = number colour | zone 3, icon (1.0, 0.75, 0.25, 1.0), number (1.0, 0.75, 0.25, 1.0)
+PROBE PASS rate 119 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 120 shows face 3 | shows face 3 (res://assets/art/ui/hud/hud_face_3.png)
+PROBE PASS rate 120 heart = number colour | zone 3, icon (1.0, 0.75, 0.25, 1.0), number (1.0, 0.75, 0.25, 1.0)
+PROBE PASS rate 120 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 159 shows face 3 | shows face 3 (res://assets/art/ui/hud/hud_face_3.png)
+PROBE PASS rate 159 heart = number colour | zone 3, icon (1.0, 0.75, 0.25, 1.0), number (1.0, 0.75, 0.25, 1.0)
+PROBE PASS rate 159 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 160 shows face 4 | shows face 4 (res://assets/art/ui/hud/hud_face_4.png)
+PROBE PASS rate 160 heart = number colour | zone 3, icon (1.0, 0.75, 0.25, 1.0), number (1.0, 0.75, 0.25, 1.0)
+PROBE PASS rate 160 heart drawn in zone colour | 488 px zone colour, 0 px white
+PROBE PASS rate 210 shows face 4 | shows face 4 (res://assets/art/ui/hud/hud_face_4.png)
+PROBE PASS rate 210 heart = number colour | zone 4, icon (1.0, 0.25, 0.2, 1.0), number (1.0, 0.25, 0.2, 1.0)
+PROBE PASS rate 210 heart drawn in zone colour | 488 px zone colour, 0 px white
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-072-hud-face-and-heart-art/hud-face-bands-1280.png ok
+PROBE PASS hysteresis: rate 60.0 shows face 2 | shows face 2 (res://assets/art/ui/hud/hud_face_2.png)
+PROBE PASS hysteresis: rate 59.0 shows face 2 | shows face 2 (res://assets/art/ui/hud/hud_face_2.png)
+PROBE PASS hysteresis: rate 58.1 shows face 2 | shows face 2 (res://assets/art/ui/hud/hud_face_2.png)
+PROBE PASS hysteresis: rate 57.9 shows face 1 | shows face 1 (res://assets/art/ui/hud/hud_face_1.png)
+PROBE PASS hysteresis: rate 59.0 shows face 1 | shows face 1 (res://assets/art/ui/hud/hud_face_1.png)
+PROBE PASS hysteresis: rate 60.0 shows face 2 | shows face 2 (res://assets/art/ui/hud/hud_face_2.png)
+PROBE PASS hysteresis: rate 161.0 shows face 4 | shows face 4 (res://assets/art/ui/hud/hud_face_4.png)
+PROBE PASS hysteresis: rate 158.5 shows face 4 | shows face 4 (res://assets/art/ui/hud/hud_face_4.png)
+PROBE PASS hysteresis: rate 157.5 shows face 3 | shows face 3 (res://assets/art/ui/hud/hud_face_3.png)
+PROBE PASS hysteresis: rate 30.0 shows face 0 | shows face 0 (res://assets/art/ui/hud/hud_face_0.png)
+PROBE PASS hysteresis: rate 41.0 shows face 1 | shows face 1 (res://assets/art/ui/hud/hud_face_1.png)
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-072-hud-face-and-heart-art/hud-solo-full-1280.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-072-hud-face-and-heart-art/hud-solo-bar-1280.png ok
+PROBE PASS teammate 2 heart = their number colour | icon (0.4, 0.85, 0.95, 1.0), number (0.4, 0.85, 0.95, 1.0), stale dim true
+PROBE PASS teammate 3 heart = their number colour | icon (1.0, 0.75, 0.25, 1.0), number (1.0, 0.75, 0.25, 1.0), stale dim true
+PROBE PASS teammate 4 heart = their number colour | icon (1.0, 0.25, 0.2, 1.0), number (1.0, 0.25, 0.2, 1.0), stale dim true
+PROBE PASS teammate in danger still pulses | 
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-072-hud-face-and-heart-art/hud-online-full-1280.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-072-hud-face-and-heart-art/hud-online-bar-1280.png ok
+PROBE DONE checks=54 fails=0

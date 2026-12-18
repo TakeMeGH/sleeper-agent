@@ -274,6 +274,8 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="HeartIcon" type="TextureRect" parent="BarLayer/Root/Bar/Rows/Boxes/HeartPanel/Content/HeartRow" unique_id=185874419]
+unique_name_in_owner = true
+self_modulate = Color(0.45, 0.92, 0.5, 1)
 texture_filter = 1
 custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
@@ -365,7 +367,7 @@ mouse_filter = 2
 [node name="Face" type="TextureRect" parent="BarLayer/Root/Bar/Rows/Boxes/FacePanel/Content" unique_id=1768733015]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(66, 76)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2

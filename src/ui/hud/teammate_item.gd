@@ -1,7 +1,7 @@
 class_name TeammateItem
 extends Control
 ## One teammate in the status bar's teammate row (story 054, online only): a swatch and the name in their slot colour,
-## then either their heart rate (glyphs tinted by its zone, the heart icon pulsing while they are in danger) or a
+## then either their heart rate (glyphs and heart icon tinted by its zone, the icon pulsing while they are in danger) or a
 ## state line (DOWN with the bleed-out timer, OUT, or "-" before their first state arrived).
 ## Display only: TeammatePanel spawns one per teammate and calls the show_ methods with values it read through getters;
 ## this node reads no game state. The layout is in teammate_item.tscn, the pulse is its %Pulse AnimationPlayer, and
@@ -23,6 +23,7 @@ var _shown: String = ""
 @onready var _name_label: Label = %NameLabel
 @onready var _heart_box: Control = %HeartBox
 @onready var _rate_row: GlyphRow = %RateRow
+@onready var _heart_icon: TextureRect = %HeartIcon
 @onready var _unit_label: Label = %UnitLabel
 @onready var _state_label: Label = %StateLabel
 @onready var _pulse: AnimationPlayer = %Pulse
@@ -42,13 +43,15 @@ func setup(peer_id: int, display_name: String, color: Color) -> void:
 	_name_label.add_theme_color_override(&"font_color", color)
 
 
-## Shows the heart rate: [param rate] in bpm (rounded, 0-999) tinted [param zone_color]. [param danger] plays the
-## pulse; [param stale] dims the rate (their newest state is old).
+## Shows the heart rate: [param rate] in bpm (rounded, 0-999), it and the heart icon tinted [param zone_color].
+## [param danger] plays the pulse; [param stale] dims the rate (their newest state is old).
 func show_heart(rate: float, zone_color: Color, danger: bool, stale: bool) -> void:
 	var text: String = str(clampi(roundi(rate), 0, 999))
 	_rate_row.set_text(text)
 	if _rate_row.tint != zone_color:
 		_rate_row.set_tint(zone_color)
+	# The white heart takes the number's colour (story 072); the stale dim rides on _heart_box.modulate.
+	_heart_icon.self_modulate = zone_color
 	_heart_box.modulate = data.stale_modulate if stale and data != null else Color.WHITE
 	_heart_box.visible = true
 	_state_label.visible = false

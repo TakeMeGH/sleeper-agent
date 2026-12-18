@@ -13,13 +13,15 @@ extends Resource
 @export_range(0.1, 0.5, 0.01) var team_bar_height_ratio: float = 0.26
 
 @export_group("Art")
-## Face picture per level (0 calm to face_danger_steps.size() + 1) and substance icon per kind.
+## Face picture per level (0 sleepy to face_from_bpm.size(), panicked) and substance icon per kind.
 @export var face_path_format: String = "res://assets/art/ui/hud/hud_face_%d.png"
 @export var icon_path_format: String = "res://assets/art/ui/hud/hud_icon_%s.png"
 
 @export_group("Face")
-## Share of the way from resting rate to a danger limit at which the face worsens one step.
-@export var face_danger_steps: PackedFloat32Array = PackedFloat32Array([0.25, 0.5, 0.75])
+## Heart rate (bpm) at which each face from 1 up starts, rising. Below the first bound the HUD shows face 0; from the
+## last bound up, the last face. The artist's bands (story 072): 0-40, 40-60, 60-120, 120-160, 160 and up.
+@export var face_from_bpm: PackedFloat32Array = PackedFloat32Array([40.0, 60.0, 120.0, 160.0])
+## A falling rate changes the face only this many bpm below the band's bound, so a rate on a bound does not flicker.
 @export var face_hysteresis_bpm: float = 2.0
 @export var flinch_seconds: float = 0.45
 

@@ -85,6 +85,7 @@ var _points_counter: PointsCounter
 @onready var _held_fill: ColorRect = %HeldFill
 @onready var _held_percent: Label = %HeldPercent
 @onready var _rate_row: GlyphRow = %RateRow
+@onready var _heart_icon: TextureRect = %HeartIcon
 @onready var _heart_unit: Label = %HeartUnit
 @onready var _pulse: HudPulse = %Pulse
 @onready var _zone_label: Label = %ZoneLabel
@@ -117,7 +118,7 @@ func _ready() -> void:
 	_apply_bar_height()
 	_setup_team_panel()
 	_held_kind = SubstanceInventory.KINDS[0]
-	for level: int in data.face_danger_steps.size() + 2:
+	for level: int in data.face_from_bpm.size() + 1:
 		_face_textures.append(load(data.face_path_format % level) as Texture2D)
 	_target_controls = {
 		&"status_bar": _bar,
@@ -454,6 +455,8 @@ func _on_zone_changed(zone: HeartRate.Zone, _previous: HeartRate.Zone) -> void:
 	_zone_label.text = data.zone_names[zone]
 	_zone_label.add_theme_color_override(&"font_color", _zone_color)
 	_rate_row.set_tint(_zone_color)
+	# The white heart takes the number's colour (story 072).
+	_heart_icon.self_modulate = _zone_color
 	_pulse.tint = _zone_color
 
 
@@ -675,11 +678,11 @@ func _tick_gun_effects(delta: float) -> void:
 		_render_ammo(roundi(lerpf(float(_roll_from), float(_ammo_spare), smoothstep(0.0, 1.0, u))))
 
 
-## Face level 0 (calm) to steps+1 (past a danger limit), with a bpm hysteresis when improving.
+## Face level 0 (sleepy) to face_from_bpm.size() (panicked) by heart-rate band (story 072). A rising rate changes the
+## face at the band's bound; a falling one only face_hysteresis_bpm below it.
 func _update_face(rate: float) -> void:
-	var resting: float = heart.data.resting_rate
 	var rising: int = _face_level_for(rate)
-	var falling: int = _face_level_for(move_toward(rate, resting, data.face_hysteresis_bpm))
+	var falling: int = _face_level_for(rate + data.face_hysteresis_bpm)
 	if rising > _face_level:
 		_face_level = rising
 	elif falling < _face_level:
@@ -687,17 +690,10 @@ func _update_face(rate: float) -> void:
 	_face.texture = _face_textures[_face_level]
 
 
+## How many of the face_from_bpm bounds [param rate] has reached.
 func _face_level_for(rate: float) -> int:
-	var resting: float = heart.data.resting_rate
-	var ratio: float
-	if rate <= resting:
-		ratio = (resting - rate) / (resting - heart.data.slow_from)
-	else:
-		ratio = (rate - resting) / (heart.data.heart_attack_above - resting)
-	if ratio >= 1.0:
-		return data.face_danger_steps.size() + 1
 	var level: int = 0
-	for step: float in data.face_danger_steps:
-		if ratio >= step:
+	for from_bpm: float in data.face_from_bpm:
+		if rate >= from_bpm:
 			level += 1
 	return level
