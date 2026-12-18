@@ -291,7 +291,7 @@ door_data = ExtResource("25_gatea")
 door_id = &"gate_a"
 gate_size = Vector3(4, 2.6, 3.1)
 open_animation = &"carpark_gate_a_open"
-area = NodePath("../../UpperEast")
+area = NodePath("../../UpperWest")
 
 [node name="carpark_gate_a_truck2" parent="NavigationRegion3D/GateA" unique_id=1597008081 instance=ExtResource("8_k7dix")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.599667, 0, -0.249889)
@@ -464,12 +464,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, -6.65, 3.6)
 kind = 3
 
 [node name="PlayerStart" type="Marker3D" parent="." unique_id=1151223045]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -8.16)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, -1.5)
 
 [node name="UpperWest" parent="." instance=ExtResource("20_karea")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -1.5)
 area_id = &"upper_west"
-starts_open = true
 
 [node name="SpawnD" parent="UpperWest" node_paths=PackedStringArray("doors") instance=ExtResource("22_kspawn")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.652039, 0, 11.594974)
@@ -498,6 +497,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, -3.9)
 [node name="UpperEast" parent="." instance=ExtResource("20_karea")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -1.5)
 area_id = &"upper_east"
+starts_open = true
 
 [node name="SpawnA" parent="UpperEast" node_paths=PackedStringArray("doors") instance=ExtResource("22_kspawn")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.001936, 0.41, -8.501163)

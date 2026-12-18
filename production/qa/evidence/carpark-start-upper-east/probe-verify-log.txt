@@ -1,0 +1,12 @@
+PROBE INFO booted at level carpark after 7 frames; load check 0 warnings []
+PROBE PASS 1 player starts at PlayerStart, on the navmesh, clear of props | player (15.00, 0.00, -1.50), marker (15.00, 0.00, -1.50), navmesh 0.00 m away, box hits []
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/carpark-start-upper-east/start-view.png ok
+PROBE PASS 2 only upper_east is open and the spawner holds exactly its spawn points | open ["upper_east"]; spawner 3 points, upper_east 3
+PROBE PASS 2 gate A opens upper_west | gate A area upper_west
+PROBE PASS 3 gate A shut: every upper_east spawn reaches the player, no upper_west spawn does | path end gaps: upper_east [0.00, 0.00, 0.00], upper_west [15.22, 15.22, 15.22]
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/carpark-start-upper-east/gate-a-from-east.png ok
+PROBE PASS 4 gate A bought from the east side (hold F): charged, upper_west opens, its points join | look target GateA; price 1000, balance 250; upper_west open true; spawner 3 -> 6; waited 95 frames
+PROBE PASS 4 after the rebake every upper_west spawn reaches the start | path end gaps [0.00, 0.00, 0.00]
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/carpark-start-upper-east/gate-a-open.png ok
+PROBE PASS 5 load check has no warnings | []
+PROBE TOTAL checks=7 fails=0

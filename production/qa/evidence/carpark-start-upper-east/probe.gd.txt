@@ -1,0 +1,248 @@
+extends SceneTree
+## Carpark: the player starts in upper_east (Abdul, 2026-12-18). Real game (res://src/run/game.tscn, levels.tres).
+##   G --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p_east.gd -- spots
+##   G --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p_east.gd -- verify dir=<evidence folder>
+## spots (before the edit, read-only): each candidate start on the east deck: distance to the navmesh, a free 0.8 x 1.8 m
+##   box, and nav paths with gate A shut (reaches every upper_east spawn, cut off from every upper_west spawn).
+## verify (after the edit):
+##   (1) the player stands at PlayerStart, on the navmesh, with nothing around them;
+##   (2) only upper_east is open and the spawner holds exactly its spawn points; gate A opens upper_west;
+##   (3) with gate A shut, every upper_east spawn point reaches the player by navmesh and no upper_west one does;
+##   (4) gate A bought from the east side through the real Interactor (hold F): charged, upper_west opens, its points
+##       join, and after the rebake its spawn points reach the player;
+##   (5) the load check (LevelCheck) has no warnings.
+## Lines: PROBE PASS|FAIL|INFO, SHOT <file>, PROBE TOTAL.
+
+const GAME: String = "res://src/run/game.tscn"
+const LEVEL_ID: StringName = &"carpark"
+const CANDIDATES: Array[Vector3] = [Vector3(15.0, 0.0, -1.5), Vector3(15.0, 0.0, -3.0), Vector3(15.0, 0.0, -4.5), Vector3(15.0, 0.0, -6.0),
+		Vector3(15.0, 0.0, -8.16)]
+## Fixed before the first run: a path "reaches" when it ends within PATH_OK m of the target's nearest navmesh point; a
+## start is "on the navmesh" within ON_NAV m.
+const PATH_OK: float = 1.0
+const ON_NAV: float = 0.3
+
+var _checks: int = 0
+var _fails: int = 0
+var _game: LevelRotation
+var _level: LevelBase
+var _interactor: Interactor
+var _dir: String = ""
+
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var mode: String = "spots"
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg in ["spots", "verify"]:
+			mode = arg
+	await _boot()
+	if mode == "spots":
+		_spots()
+	else:
+		await _verify()
+	print("PROBE TOTAL checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _boot() -> void:
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set_meta(&"tutorial_step", "none")
+	g.set(&"start_level_id", LEVEL_ID)
+	root.add_child(g)
+	current_scene = g
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	_game = g
+	var waited: int = 0
+	while (not g.is_level_ready() or not g.get_level().is_checked()) and waited < 1200:
+		waited += 1
+		await physics_frame
+	_level = g.get_level()
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	g.heart.set_frozen(true)
+	_interactor = g.get_node("Player/Head/Camera3D/Interactor") as Interactor
+	_interactor.set_process(false)
+	_info("booted at level %s after %d frames; load check %d warnings %s" % [g.get_current_level_id(), waited,
+			_level.get_check_warnings().size(), str(_level.get_check_warnings())])
+
+
+# ---- spots ----------------------------------------------------------------------------------------------------------
+
+func _spots() -> void:
+	var east: LevelArea = _area("UpperEast")
+	var west: LevelArea = _area("UpperWest")
+	for c: Vector3 in CANDIDATES:
+		var nav: Vector3 = NavigationServer3D.map_get_closest_point(_map(), c)
+		var hits: PackedStringArray = _box_hits(c)
+		var east_reach: Array = east.get_spawn_points().map(func(p: Node3D) -> float: return float(_path(p.global_position, c)[0]))
+		var west_reach: Array = west.get_spawn_points().map(func(p: Node3D) -> float: return float(_path(p.global_position, c)[0]))
+		_info("spot %s: navmesh %.2f m away (y %.2f); box hits %s; path end gaps from upper_east points %s, from upper_west points %s" % [
+				_v(c), Vector2(nav.x - c.x, nav.z - c.z).length(), nav.y, str(hits), _fmt(east_reach), _fmt(west_reach)])
+
+
+# ---- verify ---------------------------------------------------------------------------------------------------------
+
+func _verify() -> void:
+	var player: CharacterBody3D = _game.player
+	var marker: Marker3D = _level.player_start
+	var east: LevelArea = _area("UpperEast")
+	var west: LevelArea = _area("UpperWest")
+	var gate: BuyGate = _gate(&"gate_a")
+	var pos: Vector3 = player.global_position
+	var nav: Vector3 = NavigationServer3D.map_get_closest_point(_map(), pos)
+
+	# (1) where the player stands.
+	_ok(Vector2(pos.x - marker.global_position.x, pos.z - marker.global_position.z).length() < 0.5
+			and Vector2(nav.x - pos.x, nav.z - pos.z).length() < ON_NAV and _box_hits(pos).is_empty(),
+			"1 player starts at PlayerStart, on the navmesh, clear of props",
+			"player %s, marker %s, navmesh %.2f m away, box hits %s" % [_v(pos), _v(marker.global_position),
+			Vector2(nav.x - pos.x, nav.z - pos.z).length(), str(_box_hits(pos))])
+	await _shot("start-view")
+
+	# (2) areas and spawner.
+	var open: Array = _level.get_areas().filter(func(a: LevelArea) -> bool: return a.is_open()).map(func(a: LevelArea) -> String: return String(a.area_id))
+	_ok(open == ["upper_east"] and _game.spawner.get_spawn_point_count() == east.get_spawn_points().size()
+			and east.starts_open and not west.starts_open,
+			"2 only upper_east is open and the spawner holds exactly its spawn points",
+			"open %s; spawner %d points, upper_east %d" % [str(open), _game.spawner.get_spawn_point_count(), east.get_spawn_points().size()])
+	_ok(gate != null and gate.area == west, "2 gate A opens upper_west", "gate A area %s" % (String(gate.area.area_id) if gate != null and gate.area != null else "none"))
+
+	# (3) who can reach the player with gate A shut.
+	var east_gaps: Array = east.get_spawn_points().map(func(p: Node3D) -> float: return float(_path(p.global_position, pos)[0]))
+	var west_gaps: Array = west.get_spawn_points().map(func(p: Node3D) -> float: return float(_path(p.global_position, pos)[0]))
+	_ok(east_gaps.all(func(d: float) -> bool: return d <= PATH_OK) and west_gaps.all(func(d: float) -> bool: return d > PATH_OK),
+			"3 gate A shut: every upper_east spawn reaches the player, no upper_west spawn does",
+			"path end gaps: upper_east %s, upper_west %s" % [_fmt(east_gaps), _fmt(west_gaps)])
+
+	# (4) buy gate A from the east (its local -Z side).
+	var stand: Vector3 = gate.global_position - gate.global_basis.z.normalized() * (gate.gate_size.z * 0.5 + 1.5)
+	await _put(stand, gate.global_position, 1.2)
+	await _shot("gate-a-from-east")
+	var wallet: PointsWallet = _game.run_state.get_wallet()
+	var price: int = gate.get_price()
+	wallet.reset(price + 250)
+	_interactor.update(1.0 / 60.0, false)
+	await _step(2)
+	var target: Object = _interactor.get_target()
+	var before: int = _game.spawner.get_spawn_point_count()
+	for i: int in int(ceil(_interactor.data.hold_seconds * 60.0)) + 3:
+		_interactor.update(1.0 / 60.0, true)
+		await _step(1)
+	_interactor.update(1.0 / 60.0, false)
+	var waited: int = 0
+	while (gate.get_state() != BuyDoor.State.OPEN or _level.is_nav_rebaking() or not west.is_open()) and waited < 900:
+		waited += 1
+		await _step(1)
+	await _step(30)
+	var after: int = _game.spawner.get_spawn_point_count()
+	_ok(target == gate and wallet.get_balance() == 250 and west.is_open() and after == before + west.get_spawn_points().size(),
+			"4 gate A bought from the east side (hold F): charged, upper_west opens, its points join",
+			"look target %s; price %d, balance %d; upper_west open %s; spawner %d -> %d; waited %d frames" % [
+			target.get("name") if target != null else "none", price, wallet.get_balance(), west.is_open(), before, after, waited])
+	var west_after: Array = west.get_spawn_points().map(func(p: Node3D) -> float: return float(_path(p.global_position, pos)[0]))
+	_ok(west_after.all(func(d: float) -> bool: return d <= PATH_OK), "4 after the rebake every upper_west spawn reaches the start",
+			"path end gaps %s" % _fmt(west_after))
+	await _shot("gate-a-open")
+
+	# (5) the level's own load check.
+	_ok(_level.get_check_warnings().is_empty(), "5 load check has no warnings", str(_level.get_check_warnings()))
+
+
+# ---- helpers --------------------------------------------------------------------------------------------------------
+
+func _map() -> RID:
+	return _level.nav_region.get_navigation_map()
+
+
+func _area(node: String) -> LevelArea:
+	return _level.get_node(node) as LevelArea
+
+
+func _gate(id: StringName) -> BuyGate:
+	for door: BuyDoor in _level.get_doors():
+		if door.door_id == id:
+			return door as BuyGate
+	return null
+
+
+## [path end distance to `to`'s nearest navmesh point, path length].
+func _path(from: Vector3, to: Vector3) -> Array:
+	var a: Vector3 = NavigationServer3D.map_get_closest_point(_map(), from)
+	var b: Vector3 = NavigationServer3D.map_get_closest_point(_map(), to)
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(_map(), a, b, true)
+	if path.is_empty():
+		return [INF, 0.0]
+	var length: float = 0.0
+	for i: int in range(1, path.size()):
+		length += path[i - 1].distance_to(path[i])
+	return [path[path.size() - 1].distance_to(b), length]
+
+
+## World-layer colliders in a 0.8 x 1.8 x 0.8 m box standing at p (the player excluded).
+func _box_hits(p: Vector3) -> PackedStringArray:
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.8, 1.8, 0.8)
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0.0, 1.0, 0.0))
+	q.collision_mask = 1
+	q.exclude = [_game.player.get_rid()]
+	var out: PackedStringArray = PackedStringArray()
+	for hit: Dictionary in _game.player.get_world_3d().direct_space_state.intersect_shape(q, 16):
+		var n: Node = hit["collider"] as Node
+		out.append(String(_level.get_path_to(n)) if n != null else "?")
+	return out
+
+
+func _put(pos: Vector3, look: Vector3, aim_height: float) -> void:
+	var player: CharacterBody3D = _game.player
+	player.global_position = pos + Vector3(0.0, 0.05, 0.0)
+	player.velocity = Vector3.ZERO
+	var dir: Vector3 = look + Vector3(0.0, aim_height, 0.0) - (pos + Vector3(0.0, 1.6, 0.0))
+	player.rotation.y = atan2(-dir.x, -dir.z)
+	(player.get_node("Head") as Node3D).rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	await _step(3)
+
+
+func _step(n: int) -> void:
+	for i: int in n:
+		await physics_frame
+
+
+func _shot(name: String) -> void:
+	if _dir == "":
+		return
+	await _step(10)
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var path: String = "%s/%s.png" % [_dir, name]
+	var err: Error = root.get_texture().get_image().save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _fmt(values: Array) -> String:
+	return "[%s]" % ", ".join(values.map(func(d: float) -> String: return "inf" if is_inf(d) else "%.2f" % d))
+
+
+func _v(v: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [v.x, v.y, v.z]
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)
+
+
+func _ok(cond: bool, what: String, detail: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s | %s" % ["PASS" if cond else "FAIL", what, detail])
