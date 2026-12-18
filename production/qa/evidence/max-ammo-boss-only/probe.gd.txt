@@ -1,0 +1,56 @@
+extends SceneTree
+## Max Ammo is boss-only (2026-12-19). Rolls DropRoller.roll_drops_rng N times on every EnemyData .tres in
+## assets/data/enemies/ with a fixed seed, and counts the Max Ammo kinds per kill.
+##   G --headless --path . -s res://.scratch/probes/p_maxammo_boss.gd
+## Lines: PROBE PASS|FAIL|INFO, PROBE TOTAL.
+
+const ROLLS: int = 20000
+const DIR: String = "res://assets/data/enemies/"
+
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	var default_data: EnemyData = EnemyData.new()
+	_check("EnemyData default max_ammo_drop_chance is 0", is_zero_approx(default_data.max_ammo_drop_chance),
+			str(default_data.max_ammo_drop_chance))
+	for file: String in DirAccess.get_files_at(DIR):
+		if not file.ends_with(".tres"):
+			continue
+		var data: EnemyData = load(DIR + file) as EnemyData
+		if data == null:
+			continue
+		var counts: Array[int] = _roll(data, true, true)
+		var counts_slot_used: Array[int] = _roll(data, true, false)
+		var counts_pistol_only: Array[int] = _roll(data, false, true)
+		print("PROBE INFO %s chance=%s guaranteed=%s | kills with 0/1/2 Max Ammo: %s | wave slot used: %s | pistol only: %s"
+				% [file, data.max_ammo_drop_chance, data.guaranteed_max_ammo, counts, counts_slot_used, counts_pistol_only])
+		if data.guaranteed_max_ammo:
+			_check("%s drops exactly one Max Ammo on every kill" % file, counts[1] == ROLLS, str(counts))
+			_check("%s drops exactly one even after the wave's chance drop" % file, counts_slot_used[1] == ROLLS,
+					str(counts_slot_used))
+			_check("%s drops none while only the pistol is carried" % file, counts_pistol_only[0] == ROLLS,
+					str(counts_pistol_only))
+		else:
+			_check("%s never drops Max Ammo" % file, counts[0] == ROLLS, str(counts))
+	print("PROBE TOTAL checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+## Index n = how many kills dropped n Max Ammo kinds (0, 1, 2+).
+func _roll(data: EnemyData, ammo_allowed: bool, slot_free: bool) -> Array[int]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 34
+	var counts: Array[int] = [0, 0, 0]
+	for i: int in ROLLS:
+		var kinds: Array[StringName] = DropRoller.roll_drops_rng(data, rng, ammo_allowed, slot_free)
+		counts[mini(kinds.count(DropRoller.MAX_AMMO_KIND), 2)] += 1
+	return counts
+
+
+func _check(label: String, ok: bool, detail: String) -> void:
+	_checks += 1
+	if not ok:
+		_fails += 1
+	print("PROBE %s %s | %s" % ["PASS" if ok else "FAIL", label, detail])
