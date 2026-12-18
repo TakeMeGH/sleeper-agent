@@ -1,12 +1,12 @@
 # Story 070: The debug panel: F1 opens pages of cheats and tunable values
 
 > **Epic**: Last Dose
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: N/A (minimal)
 > **Type**: UI
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-12-17
+> **Last Updated**: 2026-12-18
 
 ## Context
 
@@ -157,7 +157,7 @@ Plus a probe (`probe.txt`) for the rules:
 - a data entry added in the probe appears as a row and edits its resource; a code row whose owner is freed disappears;
 - online (host and client), a client's tuning changes only the client's heart.
 
-**Status**: [ ] Probe log and screenshots retained
+**Status**: [x] Probe log and screenshots retained
 
 ---
 
@@ -165,3 +165,23 @@ Plus a probe (`probe.txt`) for the rules:
 
 - Depends on: story 002 (heart rate), story 038 (upgrade cards and `RunUpgrades`), `../multiplayer/story-051-own-heart-kit-and-pickups.md` (each heart on its own machine), `../multiplayer/story-054-coop-screens.md` (the menu hold)
 - Also touches: story 062 (skip level in the endless run)
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-18 (built 2026-12-17, committed as 4251ce9)
+**Criteria**: 23/24 passing (1 deferred: the cheats-off half of "the panel is there exactly when the cheats are": needs a release build with `CheatData.enabled_in_release` off, to be checked in a playtest)
+**Deviations**: Advisory: the Implementation Note's "the default is the value read when the panel first loads the entry" is superseded. The default shown and Reset's value are read from the file on disk (`ResourceLoader.load` with `CACHE_MODE_IGNORE`), so Reset still gives the file's value after the tuned resource was already changed. Kept by Abdul.
+**Test Evidence**: waived at `qa.level: minimal`; retained screenshots 01–05, probe logs (carpark 50/50, classic 6/6, online 16/16, windowed 2/2) and the evidence stamp in `production/qa/evidence/story-070-debug-panel/`
+**Reviewed by**: self, no independent review (solo mode)
+
+## Calls beyond the design
+- The panel is 400 px wide on the right edge, full height, on layer 50 (above every other screen); its width is set in `src/debug/debug_panel.tscn`, not in data · kept 2026-12-18
+- A small dark blue-grey theme with an amber title, inside `debug_panel.tscn`; the words "DEBUG", "F1 closes", "Reset", "default:" and "in effect:" · kept 2026-12-18
+- Skip level's greyed-out reasons ("The endless map has no next level.", "A level change is under way.", "The run has ended.") and the heart read-out format "%.1f bpm  %s", in `assets/data/debug/cheats.tres` · kept 2026-12-18
+- Opening the panel releases Shift, both doses and fire (`blocked_actions` in `assets/data/debug/debug_panel.tres`) · kept 2026-12-18
+- Closing the panel does not re-capture the mouse when the game is paused or another screen holds the player (`src/debug/debug_panel.gd`) · kept 2026-12-18
+- The panel closes itself when the run ends (`src/debug/debug_panel.gd`) · kept 2026-12-18
+- The default and Reset come from the file on disk, not the value in memory at first load (`src/debug/debug_panel.gd`, `_file_value`) · kept 2026-12-18
+- Tuned resources are kept in memory through a trip to the main menu (`DebugPanel._held_resources`) · kept 2026-12-18
+- On an online client, Skip level is not greyed out and acts as the 8 key does (`src/debug/cheats.gd`) · kept 2026-12-18
