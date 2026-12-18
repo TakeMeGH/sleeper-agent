@@ -32,3 +32,13 @@ render_target_update_mode = 4
 
 [node name="ViewCamera" type="Camera3D" parent="ViewLayer/ViewContainer/ViewViewport"]
 unique_name_in_owner = true
+
+[node name="ViewLight" type="DirectionalLight3D" parent="ViewLayer/ViewContainer/ViewViewport/ViewCamera"]
+unique_name_in_owner = true
+transform = Transform3D(0.906308, 0.242404, -0.346188, 0, 0.819152, 0.573576, 0.422618, -0.519837, 0.742404, 0, 0, 0)
+layers = 524288
+light_energy = 0.6
+light_bake_mode = 0
+light_cull_mask = 524288
+light_volumetric_fog_energy = 0.0
+sky_mode = 1

@@ -175,6 +175,9 @@ var _was_reloading: bool = false
 var _reload_gun: Gun
 
 @onready var _view_camera: Camera3D = %ViewCamera
+## Lights the viewmodel. A camera only uses lights whose own layers intersect its cull mask, so this
+## light sits on the viewmodel render layer (set in _ready from data.render_layer); level lights do not reach it.
+@onready var _view_light: DirectionalLight3D = %ViewLight
 @onready var _gun_pivot: Node3D = %GunPivot
 @onready var _hand_pivot: Node3D = %HandPivot
 
@@ -283,6 +286,8 @@ func _ready() -> void:
 	process_priority = 100
 	_camera_base_fov = camera.fov
 	_view_camera.cull_mask = 1 << (data.render_layer - 1)
+	_view_light.layers = 1 << (data.render_layer - 1)
+	_view_light.light_cull_mask = 1 << (data.render_layer - 1)
 	_view_camera.near = data.view_near
 	_view_camera.far = data.view_far
 	camera.set_cull_mask_value(data.render_layer, false)
