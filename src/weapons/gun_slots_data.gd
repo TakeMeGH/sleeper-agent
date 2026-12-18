@@ -81,8 +81,9 @@ extends Resource
 ## The slot cell flashes to this colour and back over this time.
 @export var slot_flash_seconds: float = 0.6
 @export var slot_flash_color: Color = Color(1.0, 0.95, 0.7, 1.0)
-## Fills of the active and other slots, and the dash shown in an empty slot. The slot's size and font are
-## src/ui/hud/gun_slot.tscn and the HudSlot theme variation.
+## Fills of the active and other slots, and the dash shown in an empty slot. A fill with alpha 0 keeps the frame
+## style's own fill (HudFrame.fill_color). The slot's size, frame and font are src/ui/hud/gun_slot.tscn and the HudSlot
+## theme variation.
 @export var slot_active_fill: Color = Color(0.36, 0.28, 0.08, 1.0)
 @export var slot_idle_fill: Color = Color(0.1, 0.1, 0.11, 1.0)
 @export var empty_slot_text: String = "-"

@@ -709,9 +709,9 @@ func _build_upgrade_label() -> void:
 
 ## Copies the marquee's material so its glow belongs to this machine, and sets the level-0 glow.
 func _build_marquee() -> void:
-	if _box.marquee_label == null or _d.marquee_energies.is_empty():
+	if _box.marquee_glow == null or _d.marquee_energies.is_empty():
 		return
-	var mesh: MeshInstance3D = _box.marquee_label.get_parent() as MeshInstance3D
+	var mesh: MeshInstance3D = _box.marquee_glow
 	var source: StandardMaterial3D = mesh.get_surface_override_material(0) as StandardMaterial3D if mesh != null else null
 	if source == null:
 		return
@@ -878,7 +878,9 @@ func _find_lever() -> void:
 	if _rod == null:
 		return
 	_rod_rest = _rod.transform
-	var half: float = 0.2
+	# A plain cylinder rod has its origin in the middle, so it swings from half its height below; a lever model (story
+	# 071, slot_lever.glb) has its origin at the foot of the rod and swings from there.
+	var half: float = 0.0
 	if _rod is MeshInstance3D and (_rod as MeshInstance3D).mesh is CylinderMesh:
 		half = ((_rod as MeshInstance3D).mesh as CylinderMesh).height * 0.5
 	_rod_base = _rod_rest.origin - _rod_rest.basis.y.normalized() * half
@@ -970,6 +972,7 @@ func _build_bulbs() -> void:
 	var hx: float = _d.bulb_ring_half_size.x
 	var hy: float = _d.bulb_ring_half_size.y
 	var perimeter: float = 4.0 * (hx + hy)
+	var lean: float = deg_to_rad(_bd.reel_window_lean_degrees)
 	var mesh: SphereMesh = SphereMesh.new()
 	mesh.radius = _d.bulb_radius
 	mesh.height = _d.bulb_radius * 2.0
@@ -995,7 +998,8 @@ func _build_bulbs() -> void:
 		mi.mesh = mesh
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = _d.bulb_ring_center + Vector3(p.x, p.y, 0.0) - position
+		# The ring lies in the window's plane: up the plane the window leans back (+Z) by its lean (story 071).
+		mi.position = _d.bulb_ring_center + Vector3(p.x, p.y * cos(lean), p.y * sin(lean)) - position
 		add_child(mi)
 		_bulbs.append(mi)
 		_bulb_mats.append(mat)

@@ -1,0 +1,91 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FILE assets/data/audio/audio_config.tres differences 0
+FILE assets/data/economy/ammo_crate.tres differences 0
+FILE assets/data/economy/slot_cues.tres differences 0
+FILE assets/data/economy/vending_machine.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/economy/weapon_box.tres:21 - ext_resource, invalid UID: uid://pnv5nivnj6kk - using text path instead: res://assets/data/economy/slot_cues.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/economy/weapon_box.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/enemies/boss.tres:7 - ext_resource, invalid UID: uid://bsclvkemkovel - using text path instead: res://assets/data/enemies/visual_boss.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/enemies/boss.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/enemies/ranged_pistol.tres:6 - ext_resource, invalid UID: uid://dvsoqi1m5aa7t - using text path instead: res://assets/data/enemies/visual_ranged.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/enemies/ranged_pistol.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/enemies/ranged_shotgun.tres:6 - ext_resource, invalid UID: uid://dvsoqi1m5aa7t - using text path instead: res://assets/data/enemies/visual_ranged.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/enemies/ranged_shotgun.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/enemies/ranged_smg.tres:6 - ext_resource, invalid UID: uid://dvsoqi1m5aa7t - using text path instead: res://assets/data/enemies/visual_ranged.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/enemies/ranged_smg.tres differences 0
+FILE assets/data/enemies/visual_boss.tres differences 0
+FILE assets/data/enemies/visual_ranged.tres differences 0
+FILE assets/data/levels/buy_door.tres differences 0
+FILE assets/data/levels/buy_gate.tres differences 0
+FILE assets/data/levels/carpark_gate_a.tres differences 0
+FILE assets/data/levels/carpark_gate_b.tres differences 0
+FILE assets/data/levels/carpark_gate_c.tres differences 0
+FILE assets/data/levels/levels.tres differences 0
+FILE assets/data/net/player_body.tres differences 0
+FILE assets/data/player/ability_look.tres differences 0
+FILE assets/data/player/time_zone.tres differences 0
+DIFF assets/data/ui/hud.tres.zone_names | base ["PASS OUT", "SLOW", "NORMAL", "FAST", "HEART ATTACK"] | art []
+FILE assets/data/ui/hud.tres differences 1
+FILE assets/data/ui/hud_styles/bar.tres differences 0
+FILE assets/data/ui/menu_theme.tres differences 0
+FILE assets/data/ui/run_end.tres differences 0
+FILE assets/data/upgrades/bandolier.tres differences 0
+FILE assets/data/upgrades/bounty.tres differences 0
+FILE assets/data/upgrades/deep_drag.tres differences 0
+FILE assets/data/upgrades/deep_pockets.tres differences 0
+FILE assets/data/upgrades/fast_hands.tres differences 0
+FILE assets/data/upgrades/hollow_points.tres differences 0
+FILE assets/data/upgrades/iron_heart.tres differences 0
+FILE assets/data/upgrades/light_feet.tres differences 0
+FILE assets/data/upgrades/long_shift.tres differences 0
+FILE assets/data/upgrades/quick_recovery.tres differences 0
+FILE assets/data/upgrades/rolling_dive.tres differences 0
+FILE assets/data/upgrades/slow_burn.tres differences 0
+FILE assets/data/upgrades/strong_brew.tres differences 0
+FILE assets/data/upgrades/thick_skin.tres differences 0
+FILE assets/data/viewmodel/viewmodel.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/waves/default_waves.tres:7 - ext_resource, invalid UID: uid://dgu3nqggebwd3 - using text path instead: res://assets/data/enemies/ranged_pistol.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+WARNING: res://.scratch/art071/art/assets/data/waves/default_waves.tres:8 - ext_resource, invalid UID: uid://bp0mjyx7vmsy0 - using text path instead: res://assets/data/enemies/boss.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+WARNING: res://.scratch/art071/art/assets/data/waves/default_waves.tres:9 - ext_resource, invalid UID: uid://d2lsc03nme5xk - using text path instead: res://assets/data/enemies/ranged_shotgun.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+WARNING: res://.scratch/art071/art/assets/data/waves/default_waves.tres:10 - ext_resource, invalid UID: uid://co1w1bp27o3xj - using text path instead: res://assets/data/enemies/ranged_smg.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/waves/default_waves.tres differences 0
+FILE assets/data/weapons/grenade_launcher_grenade.tres differences 0
+FILE assets/data/weapons/gun_feel.tres differences 0
+WARNING: res://.scratch/art071/art/assets/data/weapons/gun_slots.tres:6 - ext_resource, invalid UID: uid://ddhsb1siuitgl - using text path instead: res://assets/data/economy/weapon_box.tres
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://.scratch/probes/p071_resave.gd:12)
+FILE assets/data/weapons/gun_slots.tres differences 0
+FILE src/economy/weapon_box.tscn differences 0
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Setting breakpad minidump AppID = 4948960
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561198264674388 [API loaded no]
+Steam available: user "TakeMe", Steam ID 76561198264674388, App ID 4948960, subscribed to this App ID: true

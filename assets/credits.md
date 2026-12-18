@@ -8,8 +8,8 @@ download date, trim and conversion, is kept at `docs/port/unity-reference/CREDIT
 
 | Folder | Made by | Notes |
 |---|---|---|
-| `art/enemies/`, `art/levels/`, `art/props/`, `art/weapons/`, `art/textures/` | gankdroid | Enemy model and skins with their animations, the canteen, plaza and carpark, pickups and the held coffee and cigarette, the eight guns and the launcher's grenade (in the hands, in the slot machine and held by enemies), their textures |
-| `art/ui/hud/` | TakeMeGH | HUD faces, digit glyphs, icons, pulse strip and bevel tile |
+| `art/enemies/`, `art/levels/`, `art/props/`, `art/weapons/`, `art/textures/` | gankdroid | Enemy model and skins with their animations, the canteen, plaza and carpark, pickups and the held coffee and cigarette, the eight guns and the launcher's grenade (in the hands, in the slot machine and held by enemies), the slot machine's body, lever and two luck buttons, the vending machine with its coffee and cigarette panels, the ammo box and its lid, their textures |
+| `art/ui/hud/` | TakeMeGH, gankdroid | HUD faces, digit glyphs, icons, pulse strip and bevel tile (TakeMeGH); the green frame's white bevel and the redrawn heart icon and pulse strip (gankdroid) |
 | `audio/music/`, `audio/sfx/` | navisraditya (with TakeMeGH) | Combat and boss music; gunshots, consume, heart-rate, footstep, landing, enemy death and substance sounds |
 | `audio/sfx/synth/`, `audio/sfx/placeholder/` | synthesised for this project by script | No recorded audio; no licence needed |
 
@@ -20,6 +20,8 @@ These are the team's own work. They are not CC0 unless the team says so.
 | File | Font and author | Licence |
 |---|---|---|
 | `fonts/liberation_sans.ttf` | Liberation Sans (Red Hat), shipped with Unity TextMesh Pro | SIL Open Font License 1.1: the licence text `fonts/liberation_sans_ofl.txt` must ship with the game |
+| `art/fonts/Jersey_10/Jersey10-Regular.ttf` | Jersey 10, The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey); the HUD's font through `data/ui/hud_theme.tres` | SIL Open Font License 1.1: the licence text `art/fonts/Jersey_10/OFL.txt` must ship with the game |
+| `art/fonts/Tiny5/` (16 static weights and 2 variable fonts) | Tiny5, The Tiny5 Project Authors (https://github.com/Gissio/font_tiny5); in the project, not used by the game yet | SIL Open Font License 1.1: the licence text `art/fonts/Tiny5/OFL.txt` must ship with the game |
 
 ## Third-party (all CC0 1.0, public domain)
 

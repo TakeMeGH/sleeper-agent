@@ -1,0 +1,613 @@
+extends SceneTree
+## Story 071 HUD probe, WINDOWED (real renderer):
+##   godot --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p071_hud.gd -- dir=<evidence folder>
+##   godot --path . --windowed --resolution 1920x1080 -s res://.scratch/probes/p071_hud.gd -- dir=<evidence folder>
+## Checks every Label under hud_theme.tres in each screen: the upgrade cards, the co-op overlay, the net messages, the
+## HUD solo (every heart zone, the gun slots with every gun's name) and the HUD online (the teammate rows, staged: the
+## real teammate_item.tscn in the real panel, with no session). A label FAILS when its text is wider than its rect while
+## the label trims it, when the text (with its outline) leaves its frame (the frame's bevel taken off), when it leaves
+## the screen, when it overlaps a sibling label, or when it wraps over more lines than the old font did and leaves
+## its frame. Also: the zone word in every zone, the heart icon and the pulse strip against the green fill, and the name
+## tag's font. Writes hud-*.png next to the log. Lines: PROBE PASS|FAIL|INFO, FIT <screen> ..., SHOT <file>.
+
+const OLD_FONT_PATH: String = "res://assets/fonts/liberation_sans.ttf"
+const GAME: String = "res://src/run/game.tscn"
+const UPGRADE_DIR: String = "res://assets/data/upgrades/"
+const WEAPON_DIR: String = "res://assets/data/weapons/"
+const SHOTGUN: String = "res://assets/data/weapons/shotgun.tres"
+const SMG: String = "res://assets/data/weapons/smg.tres"
+const JERSEY: String = "Jersey10-Regular.ttf"
+## Rates (bpm) inside each HeartRate.Zone, by heart_rate.tres: LOW < 10, SLOW < 60, NORMAL < 100, FAST <= 190, HIGH > 190.
+const ZONE_RATES: Array[float] = [5.0, 40.0, 80.0, 150.0, 210.0]
+const ZONE_FILE: Array[String] = ["low", "slow", "normal", "fast", "high"]
+## Worst texts the HUD can show, by node name (the HUD overwrites them every frame, so they are measured by font).
+const WORST: Dictionary = {"WaveLabel": "WAVE 99", "TimeLabel": "TIME 99:59", "HeldPercent": "100%", "PointsDelta": "-9999",
+		"PointsMultiplier": "x10.0", "HeartUnit": "BPM"}
+## Fixed before the first run: pixel slack in a fit test, the lowest contrast (WCAG ratio, non-text) of a zone colour
+## on the green fill, and the fewest pixels that count as "drawn".
+const SLACK: float = 0.5
+const MIN_CONTRAST: float = 3.0
+const MIN_PIXELS: int = 15
+
+var _dir: String = ""
+var _tag: String = ""
+var _checks: int = 0
+var _fails: int = 0
+var _old_font: Font
+var _scale: float = 1.0
+var _base: Vector2 = Vector2(1280.0, 720.0)
+## size=WxH: the window is forced to this size (borderless at 0,0) when the OS gave the client area less.
+var _want: Vector2i = Vector2i.ZERO
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+		elif arg.begins_with("size="):
+			var parts: PackedStringArray = arg.substr(5).split("x")
+			_want = Vector2i(int(parts[0]), int(parts[1]))
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	if _want != Vector2i.ZERO and root.size != _want:
+		_info("screen %s, window %s, forcing %s" % [DisplayServer.screen_get_size(), root.size, _want])
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(Vector2i.ZERO)
+		DisplayServer.window_set_size(_want)
+		await _sleep(0.6)
+	_base = root.get_visible_rect().size
+	_scale = float(root.size.x) / _base.x
+	_tag = str(root.size.x)
+	var old: FontVariation = FontVariation.new()
+	old.base_font = load(OLD_FONT_PATH) as Font
+	old.variation_embolden = 0.9
+	old.spacing_glyph = 1
+	_old_font = old
+	_info("window %s, base %s, scale %.3f" % [root.size, _base, _scale])
+	await _stage_name_tag()
+	await _stage_upgrade_cards()
+	await _stage_coop()
+	await _stage_messages()
+	await _stage_sizes()
+	await _stage_hud()
+	print("PROBE DONE checks=%d fails=%d" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+# ---- screens --------------------------------------------------------------------------------------------------------
+
+func _stage_name_tag() -> void:
+	var holder: Node3D = Node3D.new()
+	root.add_child(holder)
+	var cam: Camera3D = Camera3D.new()
+	holder.add_child(cam)
+	cam.current = true
+	var tag: PlayerNameTag = PlayerNameTag.new()
+	holder.add_child(tag)
+	tag.position = Vector3(0.0, 0.0, -2.2)
+	tag.text = "Player 2"
+	tag.modulate = Color(0.36, 0.62, 1.0, 1.0)
+	await _sleep(0.5)
+	var font: Font = tag.font
+	var base_path: String = ""
+	if font is FontVariation:
+		base_path = (font as FontVariation).base_font.resource_path
+	else:
+		base_path = font.resource_path if font != null else "(none)"
+	_ok(not base_path.ends_with(JERSEY), "name tag: its font is the theme's default_font, not Jersey 10 (Label type only)", "font base %s" % base_path)
+	await _shot("name-tag")
+	holder.queue_free()
+	await process_frame
+
+
+func _stage_upgrade_cards() -> void:
+	var offer: UpgradeOffer = (load("res://src/ui/upgrade_cards/upgrade_offer.tscn") as PackedScene).instantiate() as UpgradeOffer
+	root.add_child(offer)
+	await process_frame
+	var row: Container = offer.get_node("%CardRow") as Container
+	var cards: Array[UpgradeCardData] = []
+	for file: String in DirAccess.get_files_at(UPGRADE_DIR):
+		if file.ends_with(".tres"):
+			var card: UpgradeCardData = load(UPGRADE_DIR + file) as UpgradeCardData
+			if card != null:
+				cards.append(card)
+	_info("upgrade cards found: %d" % cards.size())
+	var batch: int = 0
+	var i: int = 0
+	while i < cards.size():
+		for child: Node in row.get_children():
+			row.remove_child(child)
+			child.queue_free()
+		for k: int in mini(3, cards.size() - i):
+			var node: UpgradeCard = offer.card_scene.instantiate() as UpgradeCard
+			row.add_child(node)
+			var level: int = cards[i + k].max_level
+			node.setup(cards[i + k], level, str(k + 1), offer.data)
+			node.set_dealt(true)
+		(offer.get_node("%Root") as Control).visible = true
+		await _sleep(0.35)
+		_scan("upgrade cards batch %d (every card at its top level)" % batch, offer)
+		if batch == 0:
+			await _shot("upgrade-cards")
+		batch += 1
+		i += 3
+	offer.queue_free()
+	await process_frame
+
+
+func _stage_coop() -> void:
+	var overlay: CoopOverlay = (load("res://src/ui/coop/coop_overlay.tscn") as PackedScene).instantiate() as CoopOverlay
+	root.add_child(overlay)
+	await process_frame
+	overlay.show_down(24.0, true, "Dr Xavier the Fourth", 0.4)
+	overlay.show_exit_count(1, 2)
+	await _sleep(0.4)
+	_scan("co-op overlay (down with a reviver, exit count)", overlay)
+	await _shot("coop-overlay")
+	overlay.hide_own_state()
+	overlay.show_revive_prompt("Dr Xavier the Fourth", 0.5, false)
+	await _sleep(0.3)
+	_scan("co-op overlay (revive prompt)", overlay)
+	await _shot("coop-revive-prompt")
+	overlay.hide_revive_prompt()
+	overlay.show_out("Dr Xavier the Fourth")
+	await _sleep(0.3)
+	_scan("co-op overlay (out)", overlay)
+	overlay.queue_free()
+	await process_frame
+
+
+func _stage_messages() -> void:
+	var messages: NetMessages = (load(NetMessages.SCENE_PATH) as PackedScene).instantiate() as NetMessages
+	root.add_child(messages)
+	await process_frame
+	var who: String = "Dr Xavier the Fourth"
+	messages.post("%s joined" % who, NetMessages.KIND_JOINED)
+	messages.post("%s left" % who, NetMessages.KIND_LEFT)
+	messages.post("%s is down" % who, NetMessages.KIND_DOWN)
+	messages.post("%s was revived" % who, NetMessages.KIND_REVIVED)
+	messages.post("%s is out" % who, NetMessages.KIND_LOST)
+	await _sleep(0.45)
+	_scan("net messages (five kinds, a 20-letter name)", messages)
+	await _shot("net-messages")
+	messages.queue_free()
+	await process_frame
+
+
+## The same words at the sizes the story asks about: HudBanner 52 against 56 (3 pixel cells), Label 20 against 19 (1 cell).
+func _stage_sizes() -> void:
+	var back: ColorRect = ColorRect.new()
+	back.color = Color(0.0, 0.17, 0.0)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.theme = load("res://assets/data/ui/hud_theme.tres") as Theme
+	root.add_child(back)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.position = Vector2(20.0, 10.0)
+	back.add_child(box)
+	var rows: Array[Array] = [[&"HudBanner", 52], [&"HudBanner", 56], [&"Label", 20], [&"Label", 19], [&"Label", 37], [&"HudCaption", 20],
+			[&"HudCaption", 19], [&"HudZone", 21], [&"HudZone", 19], [&"HudSlot", 11], [&"HudSlot", 19], [&"TeamName", 18], [&"TeamName", 19]]
+	for r: Array in rows:
+		var l: Label = Label.new()
+		l.text = "%s %d  ASSAULT RIFLE 0123 NORMAL" % [r[0], r[1]]
+		l.theme_type_variation = r[0] as StringName
+		l.add_theme_font_size_override(&"font_size", int(r[1]))
+		box.add_child(l)
+	await _sleep(0.4)
+	await _shot("size-compare")
+	back.queue_free()
+	await process_frame
+
+
+func _stage_hud() -> void:
+	var g: LevelRotation = (load(GAME) as PackedScene).instantiate() as LevelRotation
+	g.set_meta(&"tutorial_step", "none")
+	root.add_child(g)
+	current_scene = g
+	var host: Node = root.get_node_or_null("TutorialHost")
+	if host != null:
+		host.call("skip")
+	var waited: int = 0
+	while not g.is_level_ready() and waited < 1800:
+		waited += 1
+		await physics_frame
+	g.spawner.stop()
+	g.debug_kill_enemies()
+	var hud: Hud = g.find_children("*", "Hud", true, false)[0] as Hud
+	var heart: HeartRate = g.heart
+	heart.clear_rate_limits()
+	_set_rate(heart, 80.0)
+	var holder: WeaponHolder = hud.holder
+	await _sleep(1.5)
+
+	# 1. one gun in hand and one idle, the third slot empty: the three states.
+	holder.give_gun(load(SHOTGUN) as GunData, false)
+	holder.switch_to(1)
+	await _sleep(1.2)
+	_check_hud_rules(hud, "solo")
+	_scan("HUD solo, slots idle / active / empty", hud)
+	await _shot("solo-states")
+	await _shot_bar(hud, "solo-states-bar")
+
+	# 2. every heart zone: the zone word under the BPM, the heart icon, the pulse strip.
+	var zone_crops: Array[Image] = []
+	for z: int in ZONE_RATES.size():
+		_set_rate(heart, ZONE_RATES[z])
+		await _sleep(0.5)
+		_check_zone(hud, z)
+		_scan("HUD solo, zone %s" % ZONE_FILE[z], hud.get_node("%HeartPanel"))
+		await RenderingServer.frame_post_draw
+		var img: Image = root.get_texture().get_image()
+		zone_crops.append(img.get_region(_px(hud.get_node("%HeartPanel") as Control)))
+	_save_stack(zone_crops, "zones")
+	_set_rate(heart, 80.0)
+
+	# 3. all three slots filled, one of them Overdosed (its own fill).
+	holder.give_gun(load(SMG) as GunData, false, Gun.Grade.JACKPOT)
+	await _sleep(1.0)
+	_scan("HUD solo, slots idle / active / Overdose", hud)
+	await _shot("solo-full")
+	await _shot_bar(hud, "solo-full-bar")
+
+	# 4. online: the teammate row above the boxes, staged with the real panel and item scene.
+	var panel: TeammatePanel = hud.get_node("%TeamPanel") as TeammatePanel
+	var bar: Control = hud.get_node("%Bar") as Control
+	bar.anchor_top = 1.0 - hud.data.team_bar_height_ratio
+	(hud.get_node("%WorldContainer") as Control).anchor_bottom = bar.anchor_top
+	panel.visible = true
+	var items: Container = panel.get_node("%Items") as Container
+	var specs: Array[Dictionary] = [
+		{"name": "Player 2", "color": Color(0.36, 0.62, 1.0), "mode": "heart", "rate": 76.0, "zone": 2},
+		{"name": "Dr Xavier the Fourth", "color": Color(1.0, 0.55, 0.3), "mode": "down"},
+		{"name": "Player 4", "color": Color(0.5, 0.9, 0.4), "mode": "heart", "rate": 188.0, "zone": 3},
+	]
+	for k: int in specs.size():
+		var item: TeammateItem = panel.item_scene.instantiate() as TeammateItem
+		item.data = panel.data
+		items.add_child(item)
+		var spec: Dictionary = specs[k]
+		item.setup(2 + k, String(spec["name"]), spec["color"] as Color)
+		if spec["mode"] == "heart":
+			item.show_heart(float(spec["rate"]), hud.data.zone_colors[int(spec["zone"])], k == 2, false)
+		else:
+			item.show_down(panel.data.down_format.format({"time": "0:24"}), false)
+	await _sleep(0.8)
+	_scan("HUD online, bar with the teammate row", hud)
+	await _shot("online-teammates")
+	await _shot_bar(hud, "online-teammates-bar")
+	(items.get_child(1) as TeammateItem).show_out(panel.data.out_text)
+	await _sleep(0.4)
+	_scan("HUD online, a row showing OUT", panel)
+	panel.visible = false
+	bar.anchor_top = 1.0 - hud.data.bar_height_ratio
+	(hud.get_node("%WorldContainer") as Control).anchor_bottom = bar.anchor_top
+
+	# 5. every gun's name at Overdose in a slot (the longest text a slot shows), at the size the HUD fits it to.
+	var long_label: Label = null
+	for file: String in DirAccess.get_files_at(WEAPON_DIR):
+		if not file.ends_with(".tres"):
+			continue
+		var gun: GunData = load(WEAPON_DIR + file) as GunData
+		if gun == null:
+			continue
+		holder.give_gun(gun, false, Gun.Grade.JACKPOT)
+		await _sleep(0.15)
+		for cell_node: Node in hud.get_node("%SlotRow").get_children():
+			var cell: GunSlot = cell_node as GunSlot
+			if cell != null and cell.label.text.contains(gun.short_name if gun.short_name != "" else gun.display_name.to_upper()):
+				_scan_one("gun slot %s" % file, cell.label)
+				_info("slot text '%s' font size %d (theme %d)" % [cell.label.text, cell.label.get_theme_font_size(&"font_size"),
+						hud.get_node("%SlotRow").get_theme_font_size(&"font_size", &"HudSlot")])
+				long_label = cell.label
+	# 6. the big banner with each gun's longest name (Overdose) at 52.
+	var banner: Label = hud.get_node("%Banner") as Label
+	var slots: GunSlotsData = holder.slots_data
+	var widest: float = 0.0
+	for file: String in DirAccess.get_files_at(WEAPON_DIR):
+		var gun2: GunData = load(WEAPON_DIR + file) as GunData if file.ends_with(".tres") else null
+		if gun2 == null:
+			continue
+		banner.text = slots.get_gun_name(gun2, Gun.Grade.JACKPOT)
+		banner.visible = true
+		banner.modulate = Color.WHITE
+		await process_frame
+		var res: Dictionary = _measure(banner)
+		widest = maxf(widest, (res["text_rect"] as Rect2).size.x)
+		_ok((res["flags"] as PackedStringArray).is_empty(), "banner '%s' fits the screen" % banner.text, str(res["line"]))
+		if gun2.gun_id == &"grenade_launcher":
+			await _shot("banner")
+	_info("widest banner text %.0f of %.0f" % [widest, _base.x])
+	g.queue_free()
+	await process_frame
+
+
+# ---- checks ---------------------------------------------------------------------------------------------------------
+
+## The zone word shows the zone's name in the zone colour, the heart icon and the pulse strip draw on the green fill.
+func _check_zone(hud: Hud, zone: int) -> void:
+	var label: Label = hud.get_node("%ZoneLabel") as Label
+	var want: String = hud.data.zone_names[zone]
+	var colour: Color = hud.data.zone_colors[zone]
+	var fill: Color = (hud.get_node("%HeartPanel") as HudFrame).style.fill_color
+	_ok(label.is_visible_in_tree() and label.text == want, "zone %s: the word '%s' shows under the BPM" % [ZONE_FILE[zone], want],
+			"text '%s' visible %s" % [label.text, label.is_visible_in_tree()])
+	var ratio: float = _contrast(colour, fill)
+	_ok(ratio >= MIN_CONTRAST, "zone %s: its colour reads on the green fill (contrast >= %.1f)" % [ZONE_FILE[zone], MIN_CONTRAST],
+			"%.2f" % ratio)
+	var img: Image = root.get_texture().get_image()
+	var word_px: int = _count_near(img, label.get_global_rect(), colour, 0.2)
+	_ok(word_px >= MIN_PIXELS, "zone %s: the word is drawn in the zone colour" % ZONE_FILE[zone], "%d px" % word_px)
+	var pulse: Control = hud.get_node("%Pulse") as Control
+	var pulse_px: int = _count_near(img, pulse.get_global_rect(), colour, 0.3)
+	_ok(pulse_px >= MIN_PIXELS and pulse.get("strip") != null, "zone %s: the pulse strip draws on the green (transparent back)" % ZONE_FILE[zone],
+			"%d px near the zone colour" % pulse_px)
+	var icon: TextureRect = hud.get_node("%HeartPanel/Content/HeartRow/HeartIcon") as TextureRect
+	var icon_px: int = _count_far(img, icon.get_global_rect(), fill, 0.5)
+	_ok(icon.texture != null and icon_px >= MIN_PIXELS * 2, "zone %s: the heart icon draws on the green" % ZONE_FILE[zone], "%d px off the fill" % icon_px)
+
+
+## The runtime slots use the green frame; the three states differ in fill and text colour.
+func _check_hud_rules(hud: Hud, what: String) -> void:
+	var cells: Array[GunSlot] = []
+	for n: Node in hud.get_node("%SlotRow").get_children():
+		if n is GunSlot:
+			cells.append(n as GunSlot)
+	_ok(cells.size() == 3, "%s: three runtime gun slots" % what, "%d" % cells.size())
+	var green: String = "bar_greens.tres"
+	var styled: bool = cells.size() > 0
+	for c: GunSlot in cells:
+		styled = styled and c.style != null and c.style.resource_path.ends_with(green)
+	_ok(styled, "%s: every runtime gun slot uses bar_greens.tres" % what, "")
+	if cells.size() == 3:
+		var shown: Array[Color] = []
+		for c: GunSlot in cells:
+			shown.append(c.fill_color if c.fill_color.a > 0.0 else c.style.fill_color)
+		var texts: Array[Color] = []
+		for c: GunSlot in cells:
+			texts.append(c.label.get_theme_color(&"font_color"))
+		_info("slot fills idle %s active %s empty %s" % [shown[0], shown[1], shown[2]])
+		_info("slot text idle %s active %s empty %s" % [texts[0], texts[1], texts[2]])
+		_ok(_dist(shown[0], shown[1]) > 0.15, "%s: the active slot's fill differs from the idle one's" % what, "%.2f" % _dist(shown[0], shown[1]))
+		_ok(_dist(texts[0], texts[2]) > 0.2 and _dist(texts[1], texts[2]) > 0.2, "%s: the empty slot's text is dimmed against the others'" % what,
+				"%.2f / %.2f" % [_dist(texts[0], texts[2]), _dist(texts[1], texts[2])])
+		var fill: Color = cells[0].style.fill_color
+		_ok(_contrast(texts[1], shown[1]) >= 4.5 and _contrast(texts[0], shown[0]) >= 4.5, "%s: slot text reads on its fill (contrast >= 4.5)" % what,
+				"active %.2f idle %.2f, empty %.2f (dimmed on purpose)" % [_contrast(texts[1], shown[1]), _contrast(texts[0], shown[0]), _contrast(texts[2], shown[2])])
+		_info("style fill %s" % fill)
+	var worst_pair: float = 0.0
+	for key: String in ["WaveLabel", "TimeLabel"]:
+		var l: Label = hud.get_node("%" + key) as Label
+		worst_pair += _text_size(l, WORST[key] as String, false).x
+	var row: Control = hud.get_node("%WaveLabel").get_parent() as Control
+	_ok(worst_pair <= row.size.x + SLACK, "%s: WAVE 99 and TIME 99:59 fit side by side" % what, "%.1f of %.1f" % [worst_pair, row.size.x])
+	for key: String in ["HeldPercent", "PointsDelta", "PointsMultiplier", "HeartUnit"]:
+		var l2: Label = hud.get_node("%" + key) as Label
+		var w: float = _text_size(l2, WORST[key] as String, false).x
+		var room: float = l2.get_global_rect().size.x
+		if key == "PointsDelta":
+			room = (l2.get_parent() as Control).size.x * 0.5
+		_ok(w <= room + SLACK, "%s: %s worst text '%s' fits" % [what, key, WORST[key]], "%.1f of %.1f" % [w, room])
+
+
+## Scans every visible label under scope.
+func _scan(screen: String, scope: Node) -> void:
+	var labels: Array[Label] = []
+	for n: Node in scope.find_children("*", "Label", true, false):
+		var l: Label = n as Label
+		if l != null and l.is_visible_in_tree() and l.text != "":
+			labels.append(l)
+	if scope is Label and (scope as Label).is_visible_in_tree():
+		labels.append(scope as Label)
+	var flagged: int = 0
+	var rects: Dictionary = {}
+	for l: Label in labels:
+		var res: Dictionary = _measure(l)
+		rects[l] = res["text_rect"]
+		if not (res["flags"] as PackedStringArray).is_empty():
+			flagged += 1
+			print("FIT %s | %s | %s" % [screen, _path(l), res["line"]])
+	# siblings in one row must not overlap.
+	for a: Label in labels:
+		for b: Label in labels:
+			if a.get_instance_id() < b.get_instance_id() and a.get_parent() == b.get_parent():
+				var inter: Rect2 = (rects[a] as Rect2).intersection(rects[b] as Rect2)
+				if inter.size.x > 1.0 and inter.size.y > 1.0:
+					flagged += 1
+					print("FIT %s | %s overlaps %s by %.1f x %.1f" % [screen, a.name, b.name, inter.size.x, inter.size.y])
+	var jersey: int = 0
+	for l: Label in labels:
+		if l.get_theme_font(&"font").resource_path.ends_with(JERSEY):
+			jersey += 1
+	_ok(flagged == 0, "%s: no label clipped, overflowing, wrapped out of its box or overlapping" % screen,
+			"%d labels (%d in Jersey 10), %d flagged" % [labels.size(), jersey, flagged])
+
+
+func _scan_one(screen: String, l: Label) -> void:
+	var res: Dictionary = _measure(l)
+	_ok((res["flags"] as PackedStringArray).is_empty(), "%s fits" % screen, str(res["line"]))
+
+
+## Measures one label; returns {flags, line, text_rect}.
+func _measure(l: Label) -> Dictionary:
+	var font: Font = l.get_theme_font(&"font")
+	var size: int = l.get_theme_font_size(&"font_size")
+	var outline: float = float(l.get_theme_constant(&"outline_size"))
+	var rect: Rect2 = l.get_global_rect()
+	var ts: Vector2 = _text_size(l, l.text, true)
+	var old: Vector2 = _text_size(l, l.text, true, true)
+	var x0: float = rect.position.x
+	match l.horizontal_alignment:
+		HORIZONTAL_ALIGNMENT_CENTER:
+			x0 = rect.position.x + (rect.size.x - ts.x) * 0.5
+		HORIZONTAL_ALIGNMENT_RIGHT:
+			x0 = rect.end.x - ts.x
+	var y0: float = rect.position.y
+	match l.vertical_alignment:
+		VERTICAL_ALIGNMENT_CENTER:
+			y0 = rect.position.y + (rect.size.y - ts.y) * 0.5
+		VERTICAL_ALIGNMENT_BOTTOM:
+			y0 = rect.end.y - ts.y
+	var text_rect: Rect2 = Rect2(x0, y0, ts.x, ts.y)
+	var ink_rect: Rect2 = text_rect.grow(outline)
+	var box: Rect2 = _box_of(l)
+	var flags: PackedStringArray = PackedStringArray()
+	var trims: bool = l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING
+	if trims and ts.x > rect.size.x + SLACK and l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		flags.append("trimmed (text %.1f > rect %.1f)" % [ts.x, rect.size.x])
+	if not box.grow(SLACK).encloses(ink_rect):
+		flags.append("leaves its frame by L%.1f R%.1f T%.1f B%.1f" % [box.position.x - ink_rect.position.x, ink_rect.end.x - box.end.x,
+				box.position.y - ink_rect.position.y, ink_rect.end.y - box.end.y])
+	if not Rect2(Vector2.ZERO, _base).grow(SLACK).encloses(ink_rect):
+		flags.append("leaves the screen")
+	var wraps: String = ""
+	if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		var lines_now: int = roundi(ts.y / font.get_height(size))
+		var lines_old: int = roundi(old.y / _old_font.get_height(size))
+		wraps = " lines %d (old font %d)" % [lines_now, lines_old]
+	var cell: float = float(size) * 75.0 / 1400.0
+	var line: String = "text '%s' size %d (pixel cell %.2f px) text %.1fx%.1f old font %.1fx%.1f rect %.1fx%.1f box %.1fx%.1f%s -> %s" % [
+			l.text.replace("\n", "/"), size, cell, ts.x, ts.y, old.x, old.y, rect.size.x, rect.size.y, box.size.x, box.size.y, wraps,
+			"; ".join(flags) if not flags.is_empty() else "ok"]
+	return {"flags": flags, "line": line, "text_rect": text_rect}
+
+
+## Size of text in the label's font and size (or the old font's), wrapped at the label's width when it wraps.
+func _text_size(l: Label, text: String, own_wrap: bool, old: bool = false) -> Vector2:
+	var font: Font = _old_font if old else l.get_theme_font(&"font")
+	var size: int = l.get_theme_font_size(&"font_size")
+	var wrap: bool = own_wrap and l.autowrap_mode != TextServer.AUTOWRAP_OFF
+	var flags: int = TextServer.BREAK_MANDATORY | (TextServer.BREAK_WORD_BOUND if wrap else 0)
+	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, l.size.x if wrap else -1.0, size, -1, flags)
+
+
+## The frame a label must stay in: the nearest HudFrame above it (or beside an ancestor's content) that holds the label's
+## centre, less its bevel; labels outside any frame (the co-op overlay, the net messages, the card header) must stay on screen.
+func _box_of(l: Label) -> Rect2:
+	var centre: Vector2 = l.get_global_rect().get_center()
+	var node: Node = l.get_parent()
+	while node != null and node is Control:
+		var frame: HudFrame = node as HudFrame
+		if frame == null:
+			for child: Node in node.get_children():
+				if child is HudFrame and (child as HudFrame).is_visible_in_tree() and (child as HudFrame).get_global_rect().has_point(centre):
+					frame = child as HudFrame
+					break
+		if frame != null and frame.get_global_rect().has_point(centre):
+			var r: Rect2 = frame.get_global_rect()
+			if frame.style != null:
+				r = r.grow(-frame.style.bevel_width)
+			return r
+		node = node.get_parent()
+	return Rect2(Vector2.ZERO, _base)
+
+
+# ---- helpers --------------------------------------------------------------------------------------------------------
+
+func _set_rate(heart: HeartRate, rate: float) -> void:
+	heart.set_frozen(false)
+	heart.change_rate(rate - heart.get_rate())
+	heart.set_frozen(true)
+
+
+func _px(c: Control) -> Rect2i:
+	var r: Rect2 = c.get_global_rect()
+	return Rect2i(floori(r.position.x * _scale), floori(r.position.y * _scale), ceili(r.size.x * _scale), ceili(r.size.y * _scale))
+
+
+func _count_near(img: Image, rect: Rect2, colour: Color, tolerance: float) -> int:
+	return _count(img, rect, colour, tolerance, true)
+
+
+func _count_far(img: Image, rect: Rect2, colour: Color, tolerance: float) -> int:
+	return _count(img, rect, colour, tolerance, false)
+
+
+func _count(img: Image, rect: Rect2, colour: Color, tolerance: float, near: bool) -> int:
+	var x0: int = maxi(0, floori(rect.position.x * _scale))
+	var y0: int = maxi(0, floori(rect.position.y * _scale))
+	var x1: int = mini(img.get_width(), ceili(rect.end.x * _scale))
+	var y1: int = mini(img.get_height(), ceili(rect.end.y * _scale))
+	var n: int = 0
+	for y: int in range(y0, y1):
+		for x: int in range(x0, x1):
+			var c: Color = img.get_pixel(x, y)
+			var d: float = absf(c.r - colour.r) + absf(c.g - colour.g) + absf(c.b - colour.b)
+			if (d <= tolerance) == near:
+				n += 1
+	return n
+
+
+func _dist(a: Color, b: Color) -> float:
+	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+
+
+func _luminance(c: Color) -> float:
+	var f: Callable = func(v: float) -> float: return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
+	return 0.2126 * float(f.call(c.r)) + 0.7152 * float(f.call(c.g)) + 0.0722 * float(f.call(c.b))
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var la: float = _luminance(a)
+	var lb: float = _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _path(n: Node) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	var cur: Node = n
+	while cur != null and parts.size() < 4:
+		parts.append(String(cur.name))
+		cur = cur.get_parent()
+	parts.reverse()
+	return "/".join(parts)
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var path: String = "%s/hud-%s-%s.png" % [_dir, name, _tag]
+	var err: Error = root.get_texture().get_image().save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _shot_bar(hud: Hud, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var bar: Control = hud.get_node("%Bar") as Control
+	var path: String = "%s/hud-%s-%s.png" % [_dir, name, _tag]
+	var err: Error = root.get_texture().get_image().get_region(_px(bar)).save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _save_stack(crops: Array[Image], name: String) -> void:
+	if crops.is_empty():
+		return
+	var w: int = crops[0].get_width()
+	var h: int = crops[0].get_height()
+	var out: Image = Image.create(w, h * crops.size(), false, Image.FORMAT_RGBA8)
+	for i: int in crops.size():
+		var c: Image = crops[i]
+		c.convert(Image.FORMAT_RGBA8)
+		out.blit_rect(c, Rect2i(0, 0, w, h), Vector2i(0, i * h))
+	var path: String = "%s/hud-%s-%s.png" % [_dir, name, _tag]
+	var err: Error = out.save_png(path)
+	print("SHOT %s %s" % [path, "ok" if err == OK else "error %d" % err])
+
+
+func _sleep(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+
+
+func _ok(cond: bool, what: String, detail: String) -> bool:
+	_checks += 1
+	if not cond:
+		_fails += 1
+	print("PROBE %s %s | %s" % ["PASS" if cond else "FAIL", what, detail])
+	return cond
+
+
+func _info(text: String) -> void:
+	print("PROBE INFO %s" % text)

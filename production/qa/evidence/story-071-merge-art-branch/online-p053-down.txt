@@ -1,0 +1,53 @@
+PROBE DONE down-client checks=27 fails=2
+PROBE PASS down-client: client: the host is up | 
+PROBE PASS down-client: client: joins | 
+PROBE PASS down-client: client: the game is ready | scene Game:<Node3D#171765139303>
+PROBE PASS down-client: client: (precondition) the crate is the Interactor's target before the down | target AmmoCrate:<StaticBody3D#210705060682>
+PROBE PASS down-client: client: the heart passes out | [&"passed_out", 1797557628.631, (-6.3, 0.001562, 3.0)]
+PROBE PASS down-client: client: down here at once: DownState down, input locked, not targetable, crosshair hidden | down true locked true targetable false crosshair false life 1
+PROBE PASS down-client: client: the collapse plays and stays on the floor | REST 1.13 s after the failure, stayed 3.0 s: true; phase rest
+PROBE PASS down-client: client: a downed player cannot move | 0.0000 m in 0.5 s of move_forward
+PROBE INCONCLUSIVE down-client: client: a downed player cannot shoot | { "shots": 0, "mode": 0, "path": "Input.action_press, then WeaponHolder.buffer_fire_press" }; headless: the mouse mode reads back 0, and WeaponHolder fires only while it is captured
+PROBE PASS down-client: client: a downed player cannot consume | coffee 7 -> 7 over 3.5 s held; consuming seen false
+PROBE PASS down-client: client: a downed player cannot buy | events [] wallet 1500 -> 1500 max hold 0.00 suppressed true target <null>
+PROBE PASS down-client: client: its screen shows DOWN and the bleed-out timer | lines ["DOWN", "0:20"]; bleed 19.06
+PROBE PASS down-client: client: the timer on its screen runs | bleed 19.060 -> 17.043 in 2 s; '0:20' -> '0:18'
+PROBE PASS down-client: client: revived by the host | row [898041220, 0, 4, 1, 1797557645.058]
+PROBE PASS down-client: client: revived (pass-out): the heart beats again at 80 bpm | revived [80.0, 1797557645.056]
+PROBE PASS down-client: client: revived (pass-out): the collapse stood up and input unlocked <= 2.5 s | 1.02 s; collapse active false phase idle; input locked false; crosshair true
+PROBE PASS down-client: client: revived (pass-out): guns, points and substances kept | before { "guns": "[&\"pistol\"]", "balance": 1500, "earned": 1000, "coffee": 7, "cigarette": 3 } after { "guns": "[&\"pistol\"]", "balance": 1500, "earned": 1000, "coffee": 7, "cigarette": 3 }
+PROBE FAIL down-client: client: revived (pass-out): "TakeMe revived TakeMe" on this screen | lines []
+PROBE PASS down-client: client: revived (pass-out): the player moves again | 2.246 m in 0.5 s
+PROBE PASS down-client: client: the heart attack | [&"heart_attack", 1797557653.247, (-4.054228, 0.001562, 3.0)]
+PROBE PASS down-client: client: down again: the collapse plays and DOWN shows | phase fall lines ["DOWN", "0:30"]
+PROBE PASS down-client: client: revived by the host after the heart attack | row [898041220, 0, 4, 1, 1797557657.29]
+PROBE PASS down-client: client: revived (heart attack): the heart beats again at 80 bpm | revived [80.0, 1797557657.289]
+PROBE PASS down-client: client: revived (heart attack): the collapse stood up and input unlocked <= 2.5 s | 1.02 s; collapse active false phase idle; input locked false; crosshair true
+PROBE PASS down-client: client: revived (heart attack): guns, points and substances kept | before { "guns": "[&\"pistol\"]", "balance": 1500, "earned": 1000, "coffee": 7, "cigarette": 3 } after { "guns": "[&\"pistol\"]", "balance": 1500, "earned": 1000, "coffee": 7, "cigarette": 3 }
+PROBE FAIL down-client: client: revived (heart attack): "TakeMe revived TakeMe" on this screen | lines []
+PROBE PASS down-client: client: revived (heart attack): the player moves again | 2.497 m in 0.5 s
+PROBE PASS down-client: client: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO down-client: life stats { "downs": 0, "revive_holds": 0, "revives": 0, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 0, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 0, "stats_received": 0, "lives": 6, "exits": 0, "gos": 0, "results": 0, "stats_sent": 1, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 17, "received_bytes": 168 }
+PROBE DONE down-host checks=21 fails=2
+PROBE PASS down-host: host opens a session | 
+PROBE PASS down-host: 2 players join | 
+PROBE PASS down-host: the host starts the run | 
+PROBE PASS down-host: host: the game is ready | scene Game:<Node3D#171731584870>
+PROBE PASS down-host: host: a melee enemy near the client targets the client's body before the down | enemy at 4.9 m from the client, host 22.0 m away
+PROBE PASS down-host: host: the client is DOWN here | 
+PROBE PASS down-host: host: the enemy drops the downed client as a target <= 0.5 s | 0.015 s; now targets <null>; candidates [Player:<CharacterBody3D#171832248172>]
+PROBE PASS down-host: host: the client's pass-out sets it DOWN here <= 0.5 s | 0.008 s; cause PASSED_OUT
+PROBE PASS down-host: host: the client's body lies down where it fell | pose down 1.00; 0.000 m from where it failed; visible true
+PROBE PASS down-host: host: the client's name tag shows its name and the DOWN timer | text 'TakeMe|DOWN 0:30' status 'DOWN 0:30' want 'DOWN 0:30' (bleed 29.40)
+PROBE PASS down-host: host: the name tag's timer runs | bleed 29.40 -> 27.38 in 2 s; status 'DOWN 0:30' -> 'DOWN 0:28'
+PROBE PASS down-host: host: the client's own bleed timer and the host's agree <= 0.3 s | client 17.043 host 17.029 at the same time
+PROBE PASS down-host: host: its 3 s hold revives the client (pass-out) | 3.016 s after the hold started; row [898041220, 0, 4, 1, 1797557645.056]; hold { "target": true, "mid": 0.50555555555555, "mid_el": 1.51300001144409, "completed": true, "how": "finish", "t_start": 1797557642.04, "t_press": 1797557642.037, "t_end": 1797557645.07, "events": ["started 898041220 0.003", "completed 898041220 3.001"] }
+PROBE FAIL down-host: host: "TakeMe revived TakeMe" on the host's screen (pass-out) | lines []
+PROBE PASS down-host: host: 0.5 s after the revive the revive prompt is gone (pass-out) | target 0; lines []
+PROBE PASS down-host: host: the client's heart attack sets it DOWN here (cause HEART_ATTACK) | row [898041220, 1, 2, 0, 1797557653.254]
+PROBE PASS down-host: host: the body is down again with the DOWN tag | status 'DOWN 0:30'
+PROBE PASS down-host: host: its 3 s hold revives the client (heart attack) | 3.015 s after the hold started; row [898041220, 0, 4, 1, 1797557657.288]; hold { "target": true, "mid": 0.50555555555555, "mid_el": 1.51399993896484, "completed": true, "how": "finish", "t_start": 1797557654.273, "t_press": 1797557654.27, "t_end": 1797557657.303, "events": ["started 898041220 0.003", "completed 898041220 3.000"] }
+PROBE FAIL down-host: host: "TakeMe revived TakeMe" on the host's screen (heart attack) | lines []
+PROBE PASS down-host: host: 0.5 s after the revive the revive prompt is gone (heart attack) | target 0; lines []
+PROBE PASS down-host: host: no stream rejected, failed to read or hash-mismatched a packet (11 streams) | { "roster_rejected": 0, "enemy_rejected": 0, "enemy_unknown": 0, "shot_rejected": 0, "zone_rejected": 0, "prop_rejected": 0, "prop_unknown": 0, "pss_rejected": 0, "pss_unknown_origin": 0, "pks_rejected": 0, "pks_removes_unknown": 0, "econ_rejected": 0, "econ_unknown": 0, "econ_hash_mismatches": 0, "slot_rejected": 0, "slot_unknown": 0, "slot_hash_mismatches": 0, "card_rejected": 0, "card_unknown": 0, "life_rejected": 0, "life_unknown": 0 }
+PROBE INFO down-host: life stats { "downs": 2, "revive_holds": 2, "revives": 2, "revives_refused": 0, "revives_stopped": 0, "bled_out": 0, "returned": 0, "travel_stand_ups": 0, "failures_in_travel": 0, "unanswered_failures": 0, "lives_sent": 6, "exits_sent": 0, "gos_sent": 0, "results_sent": 0, "catch_ups_sent": 1, "stats_received": 1, "lives": 0, "exits": 0, "gos": 0, "results": 0, "stats_sent": 0, "revive_holds_sent": 0, "stale": 0, "rejected": 0, "unknown": 0, "kills": 0, "sent_bytes": 168, "received_bytes": 17 }

@@ -4,7 +4,7 @@
 [ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="2_theme"]
 [ext_resource type="Resource" path="res://assets/data/ui/teammate_panel.tres" id="3_data"]
 [ext_resource type="Script" path="res://src/ui/hud/hud_frame.gd" id="4_frame"]
-[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/box.tres" id="5_box"]
+[ext_resource type="Resource" uid="uid://cp0b28p3psbvc" path="res://assets/data/ui/hud_styles/bar_greens.tres" id="5_box"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/hud/hud_icon_heart.png" id="6_heart"]
 [ext_resource type="Script" path="res://src/ui/hud/glyph_row.gd" id="7_glyph"]
 [ext_resource type="Resource" path="res://assets/data/ui/hud_glyphs.tres" id="8_glyphs"]
@@ -82,7 +82,7 @@ script = ExtResource("1_item")
 data = ExtResource("3_data")
 
 [node name="Frame" type="Control" parent="."]
-editor_description = "The box look of the status bar (box.tres). A child rather than the root's script: HudFrame is @tool and draws only as its own node."
+editor_description = "The box look of the status bar (bar_greens.tres, the artist's green frame). A child rather than the root's script: HudFrame is @tool and draws only as its own node."
 texture_filter = 1
 texture_repeat = 2
 layout_mode = 1

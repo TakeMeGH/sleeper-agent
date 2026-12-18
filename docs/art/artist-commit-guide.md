@@ -14,6 +14,8 @@ Building a map? Use the level kit: `docs/art/level-kit-guide.md`.
 ## Do not commit these
 
 - **`assets/data/` files you did not mean to change.** Opening a scene makes the editor re-save data files. In the `art` merge, 16 of them came back re-saved, and some lists were written as `null`. That would have emptied them in the game. Put them back before you commit (see below).
+- **Files whose name starts with `~`**, such as `~libgodotsteam.windows.template_debug.x86_64.dll`. Godot makes this locked copy of a GDExtension library while the editor is open. It is 4 MB and is not needed. `.gitignore` now skips it, but if one shows in `git status`, leave it out.
+- **`.import` files you did not add.** Godot's "detect 3D" can rewrite the import settings of a texture it finds used in 3D (for example `arms_01.png.import`, which went from lossless to compressed), and that changes how the texture looks in the game. Put them back with `git restore`.
 - **`project.godot`, `src/run/game.tscn` and other game scenes**, unless we agreed on the change first.
 - **Working files**, such as UV layout sheets (`Grenade Launcher.png`) or `.blend` files. Keep them outside the project folder. Anything inside it is imported and goes into the build.
 

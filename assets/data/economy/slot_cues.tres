@@ -48,3 +48,6 @@ grade_clips = Array[AudioStream]([ExtResource("a_gp"), ExtResource("a_gpa"), Ext
 tier_clips = Array[AudioStream]([ExtResource("a_t1"), ExtResource("a_t2"), ExtResource("a_t3"), ExtResource("a_t4"), ExtResource("a_t5")])
 upgrade_clip = ExtResource("a_upgrade")
 marquee_energies = PackedFloat32Array(0.6, 1, 1.5, 2.2, 3, 4, 5.2, 6.5)
+bulb_ring_center = Vector3(0, 1.0591, -0.3803)
+bulb_ring_half_size = Vector2(0.458, 0.386)
+label_position = Vector3(0, 1.745, -0.33)

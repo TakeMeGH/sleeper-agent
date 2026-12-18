@@ -1,0 +1,14 @@
+#!/bin/bash
+# Generic online probe driver, Windows (Git Bash), story 071's regressions. usage: pnet_run_win.sh <probe> <run> <role>...
+# Starts one headless Godot per role (real ENet on localhost), waits for all. Never run two at once (port).
+G="E:/GodotEngine/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+cd /e/GodotProject/sleeper-agent || exit 2
+P=$1; N=$2; shift 2
+D=.scratch/$P/$N; rm -rf "$D"; mkdir -p "$D"
+CEIL=${CEIL:-420}
+pids=()
+for r in "$@"; do timeout $CEIL "$G" --headless --path . -s res://.scratch/probes/$P.gd -- "$r" dir=$(pwd -W)/$D > "$D/$r.log" 2>&1 & pids+=($!); done
+for p in "${pids[@]}"; do wait $p; done
+cat "$D"/*.log | grep -h "^PROBE" | sort -s -k3,3 > "$D/probe.txt"
+cat "$D"/*.log | grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" | grep -v "resources still in use\|Unreferenced static string" > "$D/errors.txt"
+echo "== $P $N ($*): PASS=$(grep -c '^PROBE PASS' $D/probe.txt) FAIL=$(grep -c '^PROBE FAIL' $D/probe.txt) INCONCLUSIVE=$(grep -c '^PROBE INCONCLUSIVE' $D/probe.txt) script-errors=$(wc -l < $D/errors.txt)"

@@ -1,0 +1,58 @@
+extends SceneTree
+## Story 071 merge probe: after merging the art branch, the values the artist's editor re-saves put at risk are still
+## main's, and what the artist meant to bring is there. Run: GODOT --headless --path . -s res://.scratch/probes/p071.gd
+
+var passed := 0
+var failed := 0
+
+func check(name: String, ok: bool, detail: String = "") -> void:
+	if ok:
+		passed += 1
+		print("PROBE PASS ", name, " | ", detail)
+	else:
+		failed += 1
+		print("PROBE FAIL ", name, " | ", detail)
+
+func _init() -> void:
+	# The zone words under the BPM: art's copy of hud.tres had emptied them.
+	var hud: Resource = load("res://assets/data/ui/hud.tres")
+	check("M1 hud.tres keeps its five zone names", hud.get("zone_names") == PackedStringArray(["PASS OUT", "SLOW", "NORMAL", "FAST", "HEART ATTACK"]), str(hud.get("zone_names")))
+	# The teammate body: art's copy writes four lists as null; main's value must hold.
+	var body: Resource = load("res://assets/data/net/player_body.tres")
+	var rig: Resource = body.get("rig")
+	check("M2 player_body.tres: jolt_bones are spine_b, spine_c", rig.get("jolt_bones") == PackedStringArray(["spine_b", "spine_c"]), str(rig.get("jolt_bones")))
+	check("M3 player_body.tres: the plate lists are empty as on main", rig.get("plate_bones").is_empty() and rig.get("plate_offsets").is_empty() and rig.get("plate_sizes").is_empty(), "")
+	# The 14 upgrade cards: art's copies drop max_level and weight (equal to the defaults).
+	var dir := DirAccess.open("res://assets/data/upgrades")
+	var cards := 0
+	var bad: Array[String] = []
+	for f in dir.get_files():
+		if f.ends_with(".tres"):
+			var card: Resource = load("res://assets/data/upgrades/" + f)
+			if card.get("max_level") == null:
+				continue
+			cards += 1
+			if card.get("max_level") != 3 or not is_equal_approx(card.get("weight"), 1.0):
+				bad.append("%s max_level %s weight %s" % [f, card.get("max_level"), card.get("weight")])
+	check("M4 the 14 upgrade cards keep max_level 3 and weight 1.0", cards == 14 and bad.is_empty(), "%d cards %s" % [cards, bad])
+	# Values art's re-saves dropped because they equal the script default.
+	var levels: Resource = load("res://assets/data/levels/levels.tres")
+	check("M5 levels.tres first_wave_delay is 1.5", is_equal_approx(levels.get("first_wave_delay"), 1.5), str(levels.get("first_wave_delay")))
+	var zone: Resource = load("res://assets/data/player/time_zone.tres")
+	check("M6 time_zone.tres keeps radius 8, time scale 0.3, follows owner", is_equal_approx(zone.get("radius"), 8.0) and is_equal_approx(zone.get("time_scale_inside"), 0.3) and zone.get("follows_owner") == true, "r %s s %s f %s" % [zone.get("radius"), zone.get("time_scale_inside"), zone.get("follows_owner")])
+	# What the artist meant to bring.
+	var theme: Theme = load("res://assets/data/ui/hud_theme.tres")
+	var f_label: Font = theme.get_font("font", "Label")
+	var f_banner: Font = theme.get_font("font", "HudBanner")
+	check("M7 hud_theme.tres: Label and HudBanner use Jersey 10", f_label != null and f_banner != null and f_label.resource_path.contains("Jersey10") and f_banner.resource_path.contains("Jersey10"), "%s / %s" % [f_label.resource_path if f_label else "null", f_banner.resource_path if f_banner else "null"])
+	var green: Resource = load("res://assets/data/ui/hud_styles/bar_greens.tres")
+	check("M8 bar_greens.tres loads with its white bevel texture", green != null and green.get("bevel_texture") != null and green.get("overlay_texture") != null, "")
+	for p in ["slot_main", "slot_lever", "slot_button_left", "slot_button_right"]:
+		var scene: PackedScene = load("res://assets/art/props/%s.glb" % p)
+		var inst: Node = scene.instantiate() if scene != null else null
+		var meshes: Array = inst.find_children("*", "MeshInstance3D", true, false) if inst != null else []
+		var mat: Material = (meshes[0] as MeshInstance3D).mesh.surface_get_material(0) if not meshes.is_empty() else null
+		check("M9 %s.glb imports with its textured material" % p, mat is BaseMaterial3D and (mat as BaseMaterial3D).albedo_texture != null, str(mat))
+		if inst != null:
+			inst.free()
+	quit(1 if failed > 0 else 0)

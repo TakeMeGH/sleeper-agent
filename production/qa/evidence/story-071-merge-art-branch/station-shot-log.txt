@@ -1,0 +1,44 @@
+PROBE PASS canteen: the vending body is the artist's vending_main 
+PROBE PASS canteen: the two panels are the artist's coffee and cigarette halves 
+PROBE PASS canteen: no item shows before a buy 
+PROBE PASS canteen: the crate is the artist's box and lid 
+PROBE PASS canteen: the lid is shut at rest -0.0
+SHOT vend-canteen
+SHOT crate-canteen
+PROBE PASS plaza: the vending body is the artist's vending_main 
+PROBE PASS plaza: the two panels are the artist's coffee and cigarette halves 
+PROBE PASS plaza: no item shows before a buy 
+PROBE PASS plaza: the crate is the artist's box and lid 
+PROBE PASS plaza: the lid is shut at rest -0.0
+SHOT vend-plaza
+SHOT crate-plaza
+PROBE PASS carpark: the vending body is the artist's vending_main 
+PROBE PASS carpark: the two panels are the artist's coffee and cigarette halves 
+PROBE PASS carpark: no item shows before a buy 
+PROBE PASS carpark: the crate is the artist's box and lid 
+PROBE PASS carpark: the lid is shut at rest -0.0
+SHOT vend-carpark
+SHOT crate-carpark
+PROBE PASS coffee panel presses in on a buy (press_depth 0.030) 0.020 m in
+SHOT vend-press-coffee
+PROBE PASS the coffee item shows in the tray 
+PROBE PASS the coffee item rests inside the tray opening (machine space x -0.31..0.31, y 0.138..0.367, z -0.413..-0.161) item (0.03, 0.139, -0.357)..(0.27, 0.25, -0.243)
+PROBE PASS the coffee panel is back at rest 
+SHOT vend-tray-coffee
+PROBE PASS cigarette panel presses in on a buy (press_depth 0.030) 0.020 m in
+SHOT vend-press-cigarette
+PROBE PASS the cigarette item shows in the tray 
+PROBE PASS the cigarette item rests inside the tray opening (machine space x -0.31..0.31, y 0.138..0.367, z -0.413..-0.161) item (-0.28, 0.138, -0.388)..(-0.02, 0.208, -0.212)
+PROBE PASS the cigarette panel is back at rest 
+SHOT vend-tray-cigarette
+PROBE PASS the crate's lid opens on a buy 70.0 deg
+SHOT crate-lid-open
+PROBE PASS and shuts again 0.0 deg
+PROBE PASS aiming at the coffee panel targets the coffee button 
+SHOT vend-prompt-coffee
+PROBE PASS aiming at the cigarette panel targets the cigarette button 
+SHOT vend-prompt-cigarette
+PROBE PASS aiming at the box targets the crate 
+SHOT crate-prompt
+PROBE RESULT pass=28 fail=0
+PROBE DONE

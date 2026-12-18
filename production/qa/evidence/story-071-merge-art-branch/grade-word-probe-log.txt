@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3050 Laptop GPU
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Setting breakpad minidump AppID = 4948960
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561198264674388 [API loaded no]
+Steam available: user "TakeMe", Steam ID 76561198264674388, App ID 4948960, subscribed to this App ID: true
+LEVEL carpark nav polygons=591
+LEVEL loaded carpark visit=0 first_wave=1
+LEVEL CHECK carpark: 0 warnings; check 2.99 ms (level load 60.6 ms; waited 7 physics frames for the navigation)
+WAVE started 1
+CHECK ok   no MarqueeLabel node 
+CHECK ok   no Label3D shows the machine's name []
+CHECK ok   marquee_glow is the MarqueeGlow panel 
+CHECK ok   the cue layer still copies the glow material 
+CHECK ok   the grade word is centred on the band (x) x 0.000, band 0.000
+CHECK ok   the grade word is centred on the band (y) y 1.745, band centre 1.745
+CHECK ok   the grade word is just behind the additive glow, in front of the body z -0.330, glow -0.340
+CHECK ok   the pull's grade word shows 'PAIR'
+SHOT slot-grade-word-landed
+CHECK ok   PLAIN fits the band 0.278 x 0.133 m on a 1.00 x 0.33 band
+SHOT slot-grade-word-plain
+CHECK ok   PAIR fits the band 0.213 x 0.133 m on a 1.00 x 0.33 band
+SHOT slot-grade-word-pair
+CHECK ok   LINE fits the band 0.210 x 0.133 m on a 1.00 x 0.33 band
+SHOT slot-grade-word-line
+CHECK ok   OVERDOSE fits the band 0.904 x 0.239 m on a 1.00 x 0.33 band
+SHOT slot-grade-word-overdose
+SHOT slot-grade-word-player-view
+PROBE DONE pass=12 fail=0

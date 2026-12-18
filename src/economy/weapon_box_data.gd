@@ -73,8 +73,11 @@ const POOL_MIN_GUNS: int = 3
 @export var reel_stop_times: PackedFloat32Array = PackedFloat32Array([2.0, 2.9, 3.7])
 ## Seconds a spinning cell shows one icon before it shows the next (the spin speed).
 @export var reel_swap_interval: float = 0.07
-## Centre of the 3 x 3 window in the box's local space (on the front, -Z, face).
+## Centre of the 3 x 3 window in the box's local space (on the front, -Z, face; the glass of the window).
 @export var reel_window_center: Vector3 = Vector3(0.0, 1.05, -0.352)
+## Degrees the window leans back at its top (0 = a vertical window). The reels and the bulb ring lie in that plane
+## (story 071: the artist's cabinet has a window that leans back about 7.4 degrees).
+@export_range(0.0, 45.0, 0.1) var reel_window_lean_degrees: float = 0.0
 ## Size of one cell (m) and the gap between cells (m).
 @export var reel_cell_size: Vector2 = Vector2(0.29, 0.24)
 @export var reel_cell_gap: Vector2 = Vector2(0.015, 0.015)
@@ -102,7 +105,8 @@ const POOL_MIN_GUNS: int = 3
 @export var cues: SlotCuesData
 
 @export_group("Landed gun")
-## Heights (box-local m) of the won gun above the cabinet top (1.92) and sunk inside the cabinet.
+## Heights (box-local m) of the won gun above the cabinet (the slot_main model's dome tops out at 2.25; keep about half
+## a metre over it) and sunk inside the cabinet.
 @export var float_height: float = 2.4
 @export var sunk_height: float = 1.2
 @export var turn_degrees_per_second: float = 60.0

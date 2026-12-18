@@ -1,0 +1,180 @@
+extends SceneTree
+## Story 071, art push 2: the artist's vending machine and ammo box in the game. Windowed (real renderer), 1280x720.
+##   GODOT --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p071_station_shot.gd -- dir=<evidence folder>
+## Each level: the vending machine and the crate at rest (a three-quarter view each). In the carpark also: a coffee and a
+## cigarette buy (the panel pressed in, the item dropping, the item resting in the tray), the crate's lid open, and the
+## player's own view with the HUD aiming at each panel (the buy prompt). Checks the structure and prints PROBE lines.
+## Files: vend-<level>.png, crate-<level>.png, vend-press-coffee.png, vend-tray-coffee.png, vend-press-cigarette.png,
+## vend-tray-cigarette.png, crate-lid-open.png, vend-prompt-coffee.png, vend-prompt-cigarette.png, crate-prompt.png.
+
+const LEVELS: Array = [["res://src/run/game_classic.tscn", &"canteen"], ["res://src/run/game_classic.tscn", &"plaza"], ["res://src/run/game_carpark.tscn", &"carpark"]]
+
+var _dir: String = ""
+var _cam: Camera3D
+var _world_cam: Camera3D
+var _pass: int = 0
+var _fail: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_main.call_deferred()
+
+
+func _ok(cond: bool, what: String, detail: String = "") -> void:
+	if cond:
+		_pass += 1
+	else:
+		_fail += 1
+	print("PROBE %s %s %s" % ["PASS" if cond else "FAIL", what, detail])
+
+
+func _frames(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+
+## Waits `sec` seconds of real time (a windowed run is not 60 frames a second).
+func _wait(sec: float) -> void:
+	await create_timer(sec, true, false, true).timeout
+
+
+func _shot(file: String) -> void:
+	await _frames(4)
+	var img: Image = root.get_texture().get_image()
+	img.save_png(_dir + "/" + file + ".png")
+	print("SHOT ", file)
+
+
+## Puts my camera at a node-local position looking at a node-local point.
+func _view(node: Node3D, from: Vector3, at: Vector3, fov: float = 55.0) -> void:
+	_cam.fov = fov
+	_cam.global_position = node.to_global(from)
+	_cam.look_at(node.to_global(at), Vector3.UP)
+	_cam.make_current()
+
+
+## Stands the player 1.2 m in front of `station` (its -Z) and aims the head at `target`; the HUD's camera draws.
+func _aim(player: PlayerController, station: Node3D, target: Vector3) -> void:
+	var front: Vector3 = -station.global_basis.z
+	var feet: Vector3 = Vector3(target.x, station.global_position.y, target.z) + front * 1.2
+	player.global_position = feet
+	var head: Node3D = player.get_node("Head")
+	var dir: Vector3 = target - (feet + Vector3(0.0, 1.6, 0.0))
+	player.rotation.y = atan2(-dir.x, -dir.z)
+	head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	_world_cam.make_current()
+	await _frames(8)
+
+
+func _set_hud(game: Node, on: bool) -> void:
+	for layer: Node in game.get_node("Hud").get_children():
+		if layer is CanvasLayer and layer.name != &"WorldLayer":
+			(layer as CanvasLayer).visible = on
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	for entry: Array in LEVELS:
+		var id: StringName = entry[1]
+		var game: LevelRotation = (load(entry[0]) as PackedScene).instantiate() as LevelRotation
+		if str(entry[0]).ends_with("game_classic.tscn"):
+			game.start_level_id = id
+		game.set_meta(&"tutorial_step", "none")
+		root.add_child(game)
+		current_scene = game
+		var waited: int = 0
+		while not game.is_level_ready() and waited < 900:
+			waited += 1
+			await physics_frame
+		await _frames(240)
+		game.spawner.stop()
+		_set_hud(game, false)
+		_world_cam = game.find_child("WorldCamera", true, false) as Camera3D
+		var machine: VendingMachine = game.get_level().find_children("*", "VendingMachine", true, false)[0] as VendingMachine
+		var crate: AmmoCrate = game.get_level().find_children("*", "AmmoCrate", true, false)[0] as AmmoCrate
+		var player: PlayerController = game.player as PlayerController
+		player.global_position = machine.to_global(Vector3(0.0, 0.0, -6.0))
+		_cam = Camera3D.new()
+		_world_cam.get_parent().add_child(_cam)
+		await _frames(30)
+		# Structure: the artist's models are in, the placeholders are gone, the items hide until a buy.
+		_ok(machine.get_node("Body/Model").scene_file_path.ends_with("vending_main.glb"), "%s: the vending body is the artist's vending_main" % id)
+		_ok(machine.coffee_button.get_node("Model").scene_file_path.ends_with("vending_coffee.glb") and machine.cigarette_button.get_node("Model").scene_file_path.ends_with("vending_cigarette.glb"), "%s: the two panels are the artist's coffee and cigarette halves" % id)
+		_ok(not machine.coffee_item_mesh.visible and not machine.cigarette_item_mesh.visible, "%s: no item shows before a buy" % id)
+		_ok(crate.get_node("Body").scene_file_path.ends_with("ammobox_main.glb") and crate.get_node("LidPivot/Lid").scene_file_path.ends_with("ammobox_top.glb"), "%s: the crate is the artist's box and lid" % id)
+		_ok(is_zero_approx(crate.get_lid_degrees()), "%s: the lid is shut at rest" % id, "%.1f" % crate.get_lid_degrees())
+		_view(machine, Vector3(-1.4, 1.6, -2.6), Vector3(0.0, 1.0, 0.0))
+		await _shot("vend-%s" % id)
+		_view(crate, Vector3(-1.1, 1.3, -1.9), Vector3(0.0, 0.3, 0.0))
+		await _shot("crate-%s" % id)
+		if id != &"carpark":
+			game.queue_free()
+			await _frames(6)
+			continue
+		# ---- the carpark: buys, the lid, the player's view
+		for pair: Array in [[machine.coffee_button, machine.coffee_item_mesh, "coffee"], [machine.cigarette_button, machine.cigarette_item_mesh, "cigarette"]]:
+			var button: VendingButton = pair[0]
+			var item: Node3D = pair[1]
+			var rest_z: float = button.position.z
+			machine._on_button_bought(button, item)
+			_view(machine, Vector3(-0.9, 1.1, -1.7), Vector3(0.0, 0.8, -0.3), 50.0)
+			var deepest: float = 0.0
+			var t0: int = Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < 300 and button.position.z < rest_z + 0.02:
+				await process_frame
+				deepest = maxf(deepest, button.position.z - rest_z)
+			_ok(deepest > 0.02, "%s panel presses in on a buy (press_depth %.3f)" % [pair[2], machine.machine_data.press_depth], "%.3f m in" % deepest)
+			var img: Image = root.get_texture().get_image()
+			img.save_png(_dir + "/vend-press-%s.png" % pair[2])
+			print("SHOT vend-press-%s" % pair[2])
+			await _wait(0.45)
+			_ok(item.visible, "the %s item shows in the tray" % pair[2])
+			var a: AABB = machine.global_transform.affine_inverse() * _world_aabb(item)
+			var tray: AABB = AABB(Vector3(-0.31, 0.13, -0.42), Vector3(0.62, 0.25, 0.27))
+			_ok(tray.grow(0.01).encloses(a), "the %s item rests inside the tray opening (machine space x -0.31..0.31, y 0.138..0.367, z -0.413..-0.161)" % pair[2], "item %s..%s" % [a.position.snapped(Vector3.ONE * 0.001), a.end.snapped(Vector3.ONE * 0.001)])
+			_ok(is_equal_approx(button.position.z, rest_z), "the %s panel is back at rest" % pair[2])
+			_view(machine, Vector3(-0.45, 0.75, -1.25), Vector3(0.0, 0.25, -0.3), 50.0)
+			await _shot("vend-tray-%s" % pair[2])
+			await _wait(1.5)
+		crate._on_bought(null)
+		await _wait(0.25)
+		_ok(crate.get_lid_degrees() > 30.0, "the crate's lid opens on a buy", "%.1f deg" % crate.get_lid_degrees())
+		_view(crate, Vector3(-1.1, 1.3, -1.9), Vector3(0.0, 0.4, 0.0))
+		await _shot("crate-lid-open")
+		await _wait(1.2)
+		_ok(crate.get_lid_degrees() < 1.0, "and shuts again", "%.1f deg" % crate.get_lid_degrees())
+		# The player's own view with the HUD: aiming at each panel and at the crate shows its buy prompt.
+		_set_hud(game, true)
+		var itr: Interactor = player.get_node("Head/Camera3D/Interactor") as Interactor
+		await _aim(player, machine, machine.coffee_button.global_position)
+		_ok(itr.get_target() == machine.coffee_button, "aiming at the coffee panel targets the coffee button")
+		await _shot("vend-prompt-coffee")
+		await _aim(player, machine, machine.cigarette_button.global_position)
+		_ok(itr.get_target() == machine.cigarette_button, "aiming at the cigarette panel targets the cigarette button")
+		await _shot("vend-prompt-cigarette")
+		await _aim(player, crate, crate.to_global(Vector3(0.0, 0.3, -0.3)))
+		_ok(itr.get_target() == crate, "aiming at the box targets the crate")
+		await _shot("crate-prompt")
+		print("PROBE RESULT pass=%d fail=%d" % [_pass, _fail])
+		print("PROBE DONE")
+		quit()
+		return
+	quit()
+
+
+func _world_aabb(node: Node3D) -> AABB:
+	var out: Array = [null]
+	_acc(node, out)
+	return out[0] if out[0] != null else AABB()
+
+
+func _acc(n: Node, out: Array) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var a: AABB = (n as MeshInstance3D).global_transform * (n as MeshInstance3D).mesh.get_aabb()
+		out[0] = a if out[0] == null else (out[0] as AABB).merge(a)
+	for c: Node in n.get_children():
+		_acc(c, out)

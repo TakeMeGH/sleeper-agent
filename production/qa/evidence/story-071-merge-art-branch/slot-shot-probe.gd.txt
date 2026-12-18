@@ -1,0 +1,135 @@
+extends SceneTree
+## Story 071, the slot machine half: retained screenshots, windowed (real renderer), 1280x720.
+##   GODOT --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p071_slot_shot.gd -- dir=<evidence folder>
+## Each of the three levels: the machine at rest from the front and from both sides. In the carpark also: a luck button
+## mid-flash after a level is bought, the reels turning, the won gun raised (a wide shot and the player's own view).
+## Files: slot-<level>-front.png, slot-<level>-side-lever.png, slot-<level>-side-left.png, slot-button-flash*.png,
+## slot-reels-turning*.png, slot-gun-raised*.png. Lines: SHOT <file>, PROBE INFO ...
+
+const LEVELS: Array = [["res://src/run/game_classic.tscn", &"canteen"], ["res://src/run/game_classic.tscn", &"plaza"], ["res://src/run/game_carpark.tscn", &"carpark"]]
+
+var _dir: String = ""
+var _cam: Camera3D
+var _world_cam: Camera3D
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_main.call_deferred()
+
+
+func _frames(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+
+func _shot(file: String) -> void:
+	await _frames(4)
+	var img: Image = root.get_texture().get_image()
+	img.save_png(_dir + "/" + file + ".png")
+	print("SHOT ", file)
+
+
+## Puts my camera at a box-local position looking at a box-local point.
+func _view(box: WeaponBox, from: Vector3, at: Vector3, fov: float = 60.0) -> void:
+	_cam.fov = fov
+	_cam.global_position = box.to_global(from)
+	_cam.look_at(box.to_global(at), Vector3.UP)
+	_cam.make_current()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	for entry: Array in LEVELS:
+		var id: StringName = entry[1]
+		var game: LevelRotation = (load(entry[0]) as PackedScene).instantiate() as LevelRotation
+		if str(entry[0]).ends_with("game_classic.tscn"):
+			game.start_level_id = id
+		game.set_meta(&"tutorial_step", "none")
+		root.add_child(game)
+		current_scene = game
+		var waited: int = 0
+		while not game.is_level_ready() and waited < 900:
+			waited += 1
+			await physics_frame
+		await _frames(240)
+		game.spawner.stop()
+		# The world is drawn by the HUD's WorldCamera in its WorldViewport: keep that layer, hide the HUD's bars and popups.
+		var hud_node: Node = game.get_node("Hud")
+		for layer: Node in hud_node.get_children():
+			if layer is CanvasLayer and layer.name != &"WorldLayer":
+				(layer as CanvasLayer).visible = false
+		_world_cam = game.find_child("WorldCamera", true, false) as Camera3D
+		var box: WeaponBox = game.get_level().find_children("*", "WeaponBox", true, false)[0] as WeaponBox
+		var player: PlayerController = game.player as PlayerController
+		player.global_position = box.to_global(Vector3(0.0, 0.0, -5.0))
+		_cam = Camera3D.new()
+		_world_cam.get_parent().add_child(_cam)
+		await _frames(30)
+		_view(box, Vector3(0.0, 1.5, -3.3), Vector3(0.0, 1.15, 0.0), 55.0)
+		await _shot("slot-%s-front" % id)
+		_view(box, Vector3(3.4, 1.5, -0.7), Vector3(0.0, 1.1, -0.25), 55.0)
+		await _shot("slot-%s-side-lever" % id)
+		_view(box, Vector3(-3.4, 1.5, -0.7), Vector3(0.0, 1.1, -0.25), 55.0)
+		await _shot("slot-%s-side-left" % id)
+		if id != &"carpark":
+			game.queue_free()
+			await _frames(6)
+			continue
+		# ---- the carpark: close views, the buttons, the reels, the won gun
+		_view(box, Vector3(0.0, 1.15, -1.9), Vector3(0.0, 1.05, 0.0), 50.0)
+		await _shot("slot-window-rest-closeup")
+		_view(box, Vector3(0.0, 0.85, -1.5), Vector3(0.0, 0.5, 0.0), 50.0)
+		await _shot("slot-buttons-rest-closeup")
+		var run: RunState = game.run_state
+		run.raise_slot_upgrade(&"tier_luck", 4)
+		_view(box, Vector3(0.0, 0.85, -1.5), Vector3(0.0, 0.5, 0.0), 50.0)
+		await _frames(2)
+		await _shot("slot-button-flash-tier")
+		await _frames(60)
+		run.raise_slot_upgrade(&"line_luck", 3)
+		await _frames(1)
+		await _shot("slot-button-flash-line")
+		await _frames(90)
+		await _shot("slot-buttons-after-buy")
+		# Reels turning: a decided pull, advanced by hand to 0.9 s (every reel still spinning).
+		var holder: WeaponHolder = player.weapon_holder
+		var wallet: PointsWallet = run.get_wallet()
+		wallet.reset(20000)
+		box.buy(BuyContext.new(wallet, holder, null))
+		box.set_process(false)
+		box._process(0.9)
+		_view(box, Vector3(0.0, 1.2, -2.0), Vector3(0.0, 1.05, 0.0), 50.0)
+		await _shot("slot-reels-turning")
+		_view(box, Vector3(0.0, 1.5, -3.3), Vector3(0.0, 1.15, 0.0), 55.0)
+		await _shot("slot-reels-turning-wide")
+		# The pull lands: the gun rises above the dome with the column.
+		var guard2: int = 0
+		while box.get_state() != WeaponBox.State.OFFERING and guard2 < 200:
+			box._process(0.1)
+			guard2 += 1
+		box._process(1.2)
+		print("PROBE INFO landed after %d steps, cycle slot y %.2f" % [guard2, box.cycle_slot.position.y])
+		_view(box, Vector3(0.0, 1.5, -2.2), Vector3(0.0, 1.0, 0.0), 50.0)
+		await _shot("slot-reels-landed")
+		_view(box, Vector3(0.0, 1.7, -4.2), Vector3(0.0, 2.1, 0.0), 60.0)
+		await _shot("slot-gun-raised-wide")
+		_view(box, Vector3(3.6, 2.0, -0.7), Vector3(0.0, 2.0, -0.1), 55.0)
+		await _shot("slot-gun-raised-side")
+		# The player's own view at the place a player uses the machine from.
+		player.global_position = box.to_global(Vector3(0.0, 0.0, -2.0))
+		var head: Node3D = player.get_node("Head")
+		var from: Vector3 = box.to_global(Vector3(0.0, 1.6, -2.0))
+		var dir: Vector3 = box.to_global(Vector3(0.0, 1.9, 0.0)) - from
+		player.rotation.y = atan2(-dir.x, -dir.z)
+		head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+		_world_cam.make_current()
+		await _frames(3)
+		await _shot("slot-gun-raised-player-view")
+		print("PROBE DONE")
+		quit()
+		return
+	quit()

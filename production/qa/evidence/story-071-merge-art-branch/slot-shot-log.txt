@@ -1,0 +1,38 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3050 Laptop GPU
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Setting breakpad minidump AppID = 4948960
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561198264674388 [API loaded no]
+Steam available: user "TakeMe", Steam ID 76561198264674388, App ID 4948960, subscribed to this App ID: true
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+LEVEL CHECK canteen: 0 warnings; check 1.68 ms (level load 30.0 ms; waited 5 physics frames for the navigation)
+SHOT slot-canteen-front
+SHOT slot-canteen-side-lever
+SHOT slot-canteen-side-left
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=0 first_wave=1
+LEVEL CHECK plaza: 0 warnings; check 1.91 ms (level load 104.9 ms; waited 6 physics frames for the navigation)
+SHOT slot-plaza-front
+SHOT slot-plaza-side-lever
+SHOT slot-plaza-side-left
+LEVEL carpark nav polygons=591
+LEVEL loaded carpark visit=0 first_wave=1
+LEVEL CHECK carpark: 0 warnings; check 3.86 ms (level load 60.4 ms; waited 7 physics frames for the navigation)
+SHOT slot-carpark-front
+SHOT slot-carpark-side-lever
+SHOT slot-carpark-side-left
+SHOT slot-window-rest-closeup
+SHOT slot-buttons-rest-closeup
+SHOT slot-button-flash-tier
+SHOT slot-button-flash-line
+SHOT slot-buttons-after-buy
+SHOT slot-reels-turning
+SHOT slot-reels-turning-wide
+PROBE INFO landed after 48 steps, cycle slot y 2.58
+SHOT slot-reels-landed
+SHOT slot-gun-raised-wide
+SHOT slot-gun-raised-side
+SHOT slot-gun-raised-player-view
+PROBE DONE

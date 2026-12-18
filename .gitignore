@@ -54,6 +54,9 @@ dist/
 # loads them from the project, so they are committed with it.
 !/addons/godotsteam/**/*.dll
 !/addons/godotsteam/**/*.so
+# ...but not the editor's locked copy of one (a name that starts with ~, and git's ~...~RF*.TMP leftovers): story 071.
+# This comes after the two lines above, which would otherwise let it back in.
+/addons/godotsteam/**/~*
 
 # === Engine: Godot ===
 # Two subtleties:

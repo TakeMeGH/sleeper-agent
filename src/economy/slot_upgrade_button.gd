@@ -16,6 +16,10 @@ var _pip_mats: Array[StandardMaterial3D] = []
 var _shown_level: int = 0
 var _button_mat: StandardMaterial3D
 var _rest_energy: float = 1.0
+## True when the artist's button material is unlit: the flash then brightens its colour, as emission does not draw.
+var _flash_by_albedo: bool = false
+var _rest_albedo: Color = Color.WHITE
+var _flash_energy: float = 0.0
 var _flash_t: float = -1.0
 var _pop_index: int = -1
 var _pop_t: float = -1.0
@@ -121,7 +125,7 @@ func _process(delta: float) -> void:
 	if _flash_t >= 0.0 and _button_mat != null:
 		_flash_t += delta
 		var u: float = clampf(_flash_t / maxf(_upgrade.button_flash_seconds, 0.001), 0.0, 1.0)
-		_button_mat.emission_energy_multiplier = lerpf(_upgrade.button_flash_energy, _rest_energy, u)
+		_set_flash_energy(lerpf(_upgrade.button_flash_energy, _rest_energy, u))
 		if u >= 1.0:
 			_flash_t = -1.0
 	if _pop_t >= 0.0:
@@ -161,21 +165,67 @@ func _show_level(level: int, animate: bool) -> void:
 		_pips[_pop_index].scale = Vector3.ONE * _upgrade.pip_pop_scale
 		_pip_mats[_pop_index].emission_energy_multiplier = _upgrade.pip_pop_energy
 		if _button_mat != null:
-			_button_mat.emission_energy_multiplier = _upgrade.button_flash_energy
+			_set_flash_energy(_upgrade.button_flash_energy)
 		set_process(true)
 	_shown_level = level
 
 
-## Copies the button's material so the flash stays on this machine.
+## Copies the button's material so the flash stays on this machine. The button is a model instance (story 071: the
+## artist's slot_button_*.glb): its mesh sits somewhere under this node and carries its own textured material, with no
+## emission. A lit copy turns emission on with the texture as the emission colour, at 0 energy at rest; an unlit copy
+## (the artist's economy_unlit) draws no emission, so its flash scales the colour instead. Either way the flash
+## brightens the artist's own colours instead of painting a flat one over them.
 func _build_button_material() -> void:
-	for child: Node in get_children():
-		if child is MeshInstance3D:
-			var source: StandardMaterial3D = (child as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
-			if source != null:
-				_button_mat = source.duplicate() as StandardMaterial3D
-				(child as MeshInstance3D).set_surface_override_material(0, _button_mat)
-				_rest_energy = _button_mat.emission_energy_multiplier
-			return
+	var mesh: MeshInstance3D = _find_button_mesh(self)
+	if mesh == null or mesh.mesh == null:
+		return
+	var source: StandardMaterial3D = mesh.get_surface_override_material(0) as StandardMaterial3D
+	if source == null:
+		source = mesh.mesh.surface_get_material(0) as StandardMaterial3D
+	if source == null:
+		return
+	_button_mat = source.duplicate() as StandardMaterial3D
+	_flash_by_albedo = _button_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+	_rest_albedo = _button_mat.albedo_color
+	if _flash_by_albedo:
+		_rest_energy = 0.0
+	elif not _button_mat.emission_enabled:
+		_button_mat.emission_enabled = true
+		_button_mat.emission = Color.WHITE
+		_button_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		_button_mat.emission_texture = _button_mat.albedo_texture
+		_button_mat.emission_energy_multiplier = 0.0
+	mesh.set_surface_override_material(0, _button_mat)
+	if not _flash_by_albedo:
+		_rest_energy = _button_mat.emission_energy_multiplier
+	_flash_energy = _rest_energy
+
+
+## Sets the button's glow: for a lit material its emission energy, for an unlit one its colour times (1 + energy), so
+## the same data value adds that many times the texture's own colour either way.
+func _set_flash_energy(energy: float) -> void:
+	_flash_energy = energy
+	if _flash_by_albedo:
+		var k: float = 1.0 + energy
+		_button_mat.albedo_color = Color(_rest_albedo.r * k, _rest_albedo.g * k, _rest_albedo.b * k, _rest_albedo.a)
+	else:
+		_button_mat.emission_energy_multiplier = energy
+
+
+## The button's current glow, in the data's flash-energy units (0 at rest; probes and captures).
+func get_flash_energy() -> float:
+	return _flash_energy
+
+
+## The first mesh under `node` (depth first) that is not one of this button's pips.
+func _find_button_mesh(node: Node) -> MeshInstance3D:
+	for child: Node in node.get_children():
+		if child is MeshInstance3D and not _pips.has(child):
+			return child as MeshInstance3D
+		var found: MeshInstance3D = _find_button_mesh(child)
+		if found != null:
+			return found
+	return null
 
 
 ## One pip per level in a row above the button, built once; the viewer's left (+X on the front face) is level 1.

@@ -1,0 +1,202 @@
+== 1280x720
+PROBE INFO window (1280, 720), base (1280.0, 720.0), scale 1.000
+PROBE PASS name tag: its font is the theme's default_font, not Jersey 10 (Label type only) | font base res://assets/fonts/liberation_sans.ttf
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-name-tag-1280.png ok
+PROBE INFO upgrade cards found: 14
+PROBE PASS upgrade cards batch 0 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-upgrade-cards-1280.png ok
+PROBE PASS upgrade cards batch 1 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+PROBE PASS upgrade cards batch 2 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+PROBE PASS upgrade cards batch 3 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+PROBE PASS upgrade cards batch 4 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 7 labels (7 in Jersey 10), 0 flagged
+PROBE PASS co-op overlay (down with a reviver, exit count): no label clipped, overflowing, wrapped out of its box or overlapping | 4 labels (4 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-coop-overlay-1280.png ok
+PROBE PASS co-op overlay (revive prompt): no label clipped, overflowing, wrapped out of its box or overlapping | 3 labels (3 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-coop-revive-prompt-1280.png ok
+PROBE PASS co-op overlay (out): no label clipped, overflowing, wrapped out of its box or overlapping | 4 labels (4 in Jersey 10), 0 flagged
+PROBE PASS net messages (five kinds, a 20-letter name): no label clipped, overflowing, wrapped out of its box or overlapping | 4 labels (4 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-net-messages-1280.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-size-compare-1280.png ok
+PROBE PASS solo: three runtime gun slots | 3
+PROBE PASS solo: every runtime gun slot uses bar_greens.tres | 
+PROBE INFO slot fills idle (0.0, 0.1686, 0.0, 1.0) active (0.36, 0.28, 0.08, 1.0) empty (0.0, 0.1686, 0.0, 1.0)
+PROBE INFO slot text idle (0.92, 0.92, 0.9, 1.0) active (0.25, 0.85, 0.35, 1.0) empty (0.4, 0.4, 0.42, 1.0)
+PROBE PASS solo: the active slot's fill differs from the idle one's | 0.55
+PROBE PASS solo: the empty slot's text is dimmed against the others' | 1.52 / 0.67
+PROBE PASS solo: slot text reads on its fill (contrast >= 4.5) | active 4.74 idle 13.00, empty 2.73 (dimmed on purpose)
+PROBE INFO style fill (0.0, 0.1686, 0.0, 1.0)
+PROBE PASS solo: WAVE 99 and TIME 99:59 fit side by side | 127.0 of 234.0
+PROBE PASS solo: HeldPercent worst text '100%' fits | 32.0 of 80.0
+PROBE PASS solo: PointsDelta worst text '-9999' fits | 36.0 of 78.0
+PROBE PASS solo: PointsMultiplier worst text 'x10.0' fits | 36.0 of 156.0
+PROBE PASS solo: HeartUnit worst text 'BPM' fits | 28.0 of 54.0
+PROBE PASS HUD solo, slots idle / active / empty: no label clipped, overflowing, wrapped out of its box or overlapping | 13 labels (13 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-states-1280.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-states-bar-1280.png ok
+PROBE PASS zone low: the word 'PASS OUT' shows under the BPM | text 'PASS OUT' visible true
+PROBE PASS zone low: its colour reads on the green fill (contrast >= 3.0) | 5.03
+PROBE PASS zone low: the word is drawn in the zone colour | 261 px
+PROBE PASS zone low: the pulse strip draws on the green (transparent back) | 1672 px near the zone colour
+PROBE PASS zone low: the heart icon draws on the green | 488 px off the fill
+PROBE PASS HUD solo, zone low: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone slow: the word 'SLOW' shows under the BPM | text 'SLOW' visible true
+PROBE PASS zone slow: its colour reads on the green fill (contrast >= 3.0) | 9.48
+PROBE PASS zone slow: the word is drawn in the zone colour | 163 px
+PROBE PASS zone slow: the pulse strip draws on the green (transparent back) | 1712 px near the zone colour
+PROBE PASS zone slow: the heart icon draws on the green | 488 px off the fill
+PROBE PASS HUD solo, zone slow: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone normal: the word 'NORMAL' shows under the BPM | text 'NORMAL' visible true
+PROBE PASS zone normal: its colour reads on the green fill (contrast >= 3.0) | 10.31
+PROBE PASS zone normal: the word is drawn in the zone colour | 300 px
+PROBE PASS zone normal: the pulse strip draws on the green (transparent back) | 1672 px near the zone colour
+PROBE PASS zone normal: the heart icon draws on the green | 488 px off the fill
+PROBE PASS HUD solo, zone normal: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone fast: the word 'FAST' shows under the BPM | text 'FAST' visible true
+PROBE PASS zone fast: its colour reads on the green fill (contrast >= 3.0) | 9.51
+PROBE PASS zone fast: the word is drawn in the zone colour | 129 px
+PROBE PASS zone fast: the pulse strip draws on the green (transparent back) | 1712 px near the zone colour
+PROBE PASS zone fast: the heart icon draws on the green | 488 px off the fill
+PROBE PASS HUD solo, zone fast: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone high: the word 'HEART ATTACK' shows under the BPM | text 'HEART ATTACK' visible true
+PROBE PASS zone high: its colour reads on the green fill (contrast >= 3.0) | 4.48
+PROBE PASS zone high: the word is drawn in the zone colour | 419 px
+PROBE PASS zone high: the pulse strip draws on the green (transparent back) | 1704 px near the zone colour
+PROBE PASS zone high: the heart icon draws on the green | 488 px off the fill
+PROBE PASS HUD solo, zone high: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-zones-1280.png ok
+PROBE PASS HUD solo, slots idle / active / Overdose: no label clipped, overflowing, wrapped out of its box or overlapping | 13 labels (13 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-full-1280.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-full-bar-1280.png ok
+PROBE PASS HUD online, bar with the teammate row: no label clipped, overflowing, wrapped out of its box or overlapping | 19 labels (19 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-online-teammates-1280.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-online-teammates-bar-1280.png ok
+PROBE PASS HUD online, a row showing OUT: no label clipped, overflowing, wrapped out of its box or overlapping | 6 labels (6 in Jersey 10), 0 flagged
+PROBE PASS gun slot assault_rifle.tres fits | text '2 RIFLE OD **' size 11 (pixel cell 0.59 px) text 47.0x12.0 old font 86.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 RIFLE OD **' font size 11 (theme 11)
+PROBE PASS gun slot grenade_launcher.tres fits | text '2 LAUNCHER OD **' size 11 (pixel cell 0.59 px) text 65.0x12.0 old font 119.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 LAUNCHER OD **' font size 11 (theme 11)
+PROBE PASS gun slot lmg.tres fits | text '2 LMG OD **' size 11 (pixel cell 0.59 px) text 43.0x12.0 old font 76.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 LMG OD **' font size 11 (theme 11)
+PROBE PASS gun slot marksman_rifle.tres fits | text '2 MARKSMAN OD **' size 11 (pixel cell 0.59 px) text 68.0x12.0 old font 122.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 MARKSMAN OD **' font size 11 (theme 11)
+PROBE PASS gun slot pistol.tres fits | text '1 PISTOL' size 11 (pixel cell 0.59 px) text 28.0x12.0 old font 57.0x13.0 rect 70.3x30.0 box 67.7x24.7 -> ok
+PROBE INFO slot text '1 PISTOL' font size 11 (theme 11)
+PROBE PASS gun slot revolver.tres fits | text '2 REVOLVER OD **' size 11 (pixel cell 0.59 px) text 64.0x12.0 old font 117.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 REVOLVER OD **' font size 11 (theme 11)
+PROBE PASS gun slot shotgun.tres fits | text '2 SHOTGUN OD **' size 11 (pixel cell 0.59 px) text 61.0x12.0 old font 112.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 SHOTGUN OD **' font size 11 (theme 11)
+PROBE PASS gun slot smg.tres fits | text '3 SMG OD **' size 11 (pixel cell 0.59 px) text 44.0x12.0 old font 78.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '3 SMG OD **' font size 11 (theme 11)
+PROBE PASS banner 'OVERDOSED RIFLE' fits the screen | text 'OVERDOSED RIFLE' size 52 (pixel cell 2.79 px) text 293.0x56.0 old font 519.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED LAUNCHER' fits the screen | text 'OVERDOSED LAUNCHER' size 52 (pixel cell 2.79 px) text 379.0x56.0 old font 663.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-banner-1280.png ok
+PROBE PASS banner 'OVERDOSED LMG' fits the screen | text 'OVERDOSED LMG' size 52 (pixel cell 2.79 px) text 273.0x56.0 old font 481.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED MARKSMAN' fits the screen | text 'OVERDOSED MARKSMAN' size 52 (pixel cell 2.79 px) text 396.0x56.0 old font 678.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED PISTOL' fits the screen | text 'OVERDOSED PISTOL' size 52 (pixel cell 2.79 px) text 318.0x56.0 old font 558.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED REVOLVER' fits the screen | text 'OVERDOSED REVOLVER' size 52 (pixel cell 2.79 px) text 373.0x56.0 old font 656.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED SHOTGUN' fits the screen | text 'OVERDOSED SHOTGUN' size 52 (pixel cell 2.79 px) text 362.0x56.0 old font 635.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED SMG' fits the screen | text 'OVERDOSED SMG' size 52 (pixel cell 2.79 px) text 279.0x56.0 old font 487.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE INFO widest banner text 396 of 1280
+PROBE DONE checks=70 fails=0
+
+== 1920x1080
+PROBE INFO screen (1536, 864), window (1920, 1061), forcing (1920, 1080)
+PROBE INFO window (1920, 1080), base (1280.0, 720.0), scale 1.500
+PROBE PASS name tag: its font is the theme's default_font, not Jersey 10 (Label type only) | font base res://assets/fonts/liberation_sans.ttf
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-name-tag-1920.png ok
+PROBE INFO upgrade cards found: 14
+PROBE PASS upgrade cards batch 0 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-upgrade-cards-1920.png ok
+PROBE PASS upgrade cards batch 1 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+PROBE PASS upgrade cards batch 2 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+PROBE PASS upgrade cards batch 3 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 10 labels (10 in Jersey 10), 0 flagged
+PROBE PASS upgrade cards batch 4 (every card at its top level): no label clipped, overflowing, wrapped out of its box or overlapping | 7 labels (7 in Jersey 10), 0 flagged
+PROBE PASS co-op overlay (down with a reviver, exit count): no label clipped, overflowing, wrapped out of its box or overlapping | 4 labels (4 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-coop-overlay-1920.png ok
+PROBE PASS co-op overlay (revive prompt): no label clipped, overflowing, wrapped out of its box or overlapping | 3 labels (3 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-coop-revive-prompt-1920.png ok
+PROBE PASS co-op overlay (out): no label clipped, overflowing, wrapped out of its box or overlapping | 4 labels (4 in Jersey 10), 0 flagged
+PROBE PASS net messages (five kinds, a 20-letter name): no label clipped, overflowing, wrapped out of its box or overlapping | 4 labels (4 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-net-messages-1920.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-size-compare-1920.png ok
+PROBE PASS solo: three runtime gun slots | 3
+PROBE PASS solo: every runtime gun slot uses bar_greens.tres | 
+PROBE INFO slot fills idle (0.0, 0.1686, 0.0, 1.0) active (0.36, 0.28, 0.08, 1.0) empty (0.0, 0.1686, 0.0, 1.0)
+PROBE INFO slot text idle (0.92, 0.92, 0.9, 1.0) active (0.25, 0.85, 0.35, 1.0) empty (0.4, 0.4, 0.42, 1.0)
+PROBE PASS solo: the active slot's fill differs from the idle one's | 0.55
+PROBE PASS solo: the empty slot's text is dimmed against the others' | 1.52 / 0.67
+PROBE PASS solo: slot text reads on its fill (contrast >= 4.5) | active 4.74 idle 13.00, empty 2.73 (dimmed on purpose)
+PROBE INFO style fill (0.0, 0.1686, 0.0, 1.0)
+PROBE PASS solo: WAVE 99 and TIME 99:59 fit side by side | 127.0 of 234.0
+PROBE PASS solo: HeldPercent worst text '100%' fits | 32.0 of 80.0
+PROBE PASS solo: PointsDelta worst text '-9999' fits | 36.0 of 78.0
+PROBE PASS solo: PointsMultiplier worst text 'x10.0' fits | 36.0 of 156.0
+PROBE PASS solo: HeartUnit worst text 'BPM' fits | 28.0 of 54.0
+PROBE PASS HUD solo, slots idle / active / empty: no label clipped, overflowing, wrapped out of its box or overlapping | 13 labels (13 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-states-1920.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-states-bar-1920.png ok
+PROBE PASS zone low: the word 'PASS OUT' shows under the BPM | text 'PASS OUT' visible true
+PROBE PASS zone low: its colour reads on the green fill (contrast >= 3.0) | 5.03
+PROBE PASS zone low: the word is drawn in the zone colour | 621 px
+PROBE PASS zone low: the pulse strip draws on the green (transparent back) | 3816 px near the zone colour
+PROBE PASS zone low: the heart icon draws on the green | 1110 px off the fill
+PROBE PASS HUD solo, zone low: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone slow: the word 'SLOW' shows under the BPM | text 'SLOW' visible true
+PROBE PASS zone slow: its colour reads on the green fill (contrast >= 3.0) | 9.48
+PROBE PASS zone slow: the word is drawn in the zone colour | 387 px
+PROBE PASS zone slow: the pulse strip draws on the green (transparent back) | 3798 px near the zone colour
+PROBE PASS zone slow: the heart icon draws on the green | 1110 px off the fill
+PROBE PASS HUD solo, zone slow: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone normal: the word 'NORMAL' shows under the BPM | text 'NORMAL' visible true
+PROBE PASS zone normal: its colour reads on the green fill (contrast >= 3.0) | 10.31
+PROBE PASS zone normal: the word is drawn in the zone colour | 662 px
+PROBE PASS zone normal: the pulse strip draws on the green (transparent back) | 3834 px near the zone colour
+PROBE PASS zone normal: the heart icon draws on the green | 1110 px off the fill
+PROBE PASS HUD solo, zone normal: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone fast: the word 'FAST' shows under the BPM | text 'FAST' visible true
+PROBE PASS zone fast: its colour reads on the green fill (contrast >= 3.0) | 9.51
+PROBE PASS zone fast: the word is drawn in the zone colour | 292 px
+PROBE PASS zone fast: the pulse strip draws on the green (transparent back) | 3798 px near the zone colour
+PROBE PASS zone fast: the heart icon draws on the green | 1110 px off the fill
+PROBE PASS HUD solo, zone fast: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+PROBE PASS zone high: the word 'HEART ATTACK' shows under the BPM | text 'HEART ATTACK' visible true
+PROBE PASS zone high: its colour reads on the green fill (contrast >= 3.0) | 4.48
+PROBE PASS zone high: the word is drawn in the zone colour | 943 px
+PROBE PASS zone high: the pulse strip draws on the green (transparent back) | 3798 px near the zone colour
+PROBE PASS zone high: the heart icon draws on the green | 1110 px off the fill
+PROBE PASS HUD solo, zone high: no label clipped, overflowing, wrapped out of its box or overlapping | 2 labels (2 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-zones-1920.png ok
+PROBE PASS HUD solo, slots idle / active / Overdose: no label clipped, overflowing, wrapped out of its box or overlapping | 13 labels (13 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-full-1920.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-solo-full-bar-1920.png ok
+PROBE PASS HUD online, bar with the teammate row: no label clipped, overflowing, wrapped out of its box or overlapping | 19 labels (19 in Jersey 10), 0 flagged
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-online-teammates-1920.png ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-online-teammates-bar-1920.png ok
+PROBE PASS HUD online, a row showing OUT: no label clipped, overflowing, wrapped out of its box or overlapping | 6 labels (6 in Jersey 10), 0 flagged
+PROBE PASS gun slot assault_rifle.tres fits | text '2 RIFLE OD **' size 11 (pixel cell 0.59 px) text 47.0x12.0 old font 86.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 RIFLE OD **' font size 11 (theme 11)
+PROBE PASS gun slot grenade_launcher.tres fits | text '2 LAUNCHER OD **' size 11 (pixel cell 0.59 px) text 65.0x12.0 old font 119.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 LAUNCHER OD **' font size 11 (theme 11)
+PROBE PASS gun slot lmg.tres fits | text '2 LMG OD **' size 11 (pixel cell 0.59 px) text 43.0x12.0 old font 76.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 LMG OD **' font size 11 (theme 11)
+PROBE PASS gun slot marksman_rifle.tres fits | text '2 MARKSMAN OD **' size 11 (pixel cell 0.59 px) text 68.0x12.0 old font 122.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 MARKSMAN OD **' font size 11 (theme 11)
+PROBE PASS gun slot pistol.tres fits | text '1 PISTOL' size 11 (pixel cell 0.59 px) text 28.0x12.0 old font 57.0x13.0 rect 70.3x30.0 box 67.7x24.7 -> ok
+PROBE INFO slot text '1 PISTOL' font size 11 (theme 11)
+PROBE PASS gun slot revolver.tres fits | text '2 REVOLVER OD **' size 11 (pixel cell 0.59 px) text 64.0x12.0 old font 117.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 REVOLVER OD **' font size 11 (theme 11)
+PROBE PASS gun slot shotgun.tres fits | text '2 SHOTGUN OD **' size 11 (pixel cell 0.59 px) text 61.0x12.0 old font 112.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '2 SHOTGUN OD **' font size 11 (theme 11)
+PROBE PASS gun slot smg.tres fits | text '3 SMG OD **' size 11 (pixel cell 0.59 px) text 44.0x12.0 old font 78.0x13.0 rect 71.3x30.0 box 68.7x24.7 -> ok
+PROBE INFO slot text '3 SMG OD **' font size 11 (theme 11)
+PROBE PASS banner 'OVERDOSED RIFLE' fits the screen | text 'OVERDOSED RIFLE' size 52 (pixel cell 2.79 px) text 293.0x56.0 old font 519.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED LAUNCHER' fits the screen | text 'OVERDOSED LAUNCHER' size 52 (pixel cell 2.79 px) text 379.0x56.0 old font 663.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+SHOT E:/GodotProject/sleeper-agent/production/qa/evidence/story-071-merge-art-branch/hud-banner-1920.png ok
+PROBE PASS banner 'OVERDOSED LMG' fits the screen | text 'OVERDOSED LMG' size 52 (pixel cell 2.79 px) text 273.0x56.0 old font 481.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED MARKSMAN' fits the screen | text 'OVERDOSED MARKSMAN' size 52 (pixel cell 2.79 px) text 396.0x56.0 old font 678.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED PISTOL' fits the screen | text 'OVERDOSED PISTOL' size 52 (pixel cell 2.79 px) text 318.0x56.0 old font 558.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED REVOLVER' fits the screen | text 'OVERDOSED REVOLVER' size 52 (pixel cell 2.79 px) text 373.0x56.0 old font 656.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED SHOTGUN' fits the screen | text 'OVERDOSED SHOTGUN' size 52 (pixel cell 2.79 px) text 362.0x56.0 old font 635.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE PASS banner 'OVERDOSED SMG' fits the screen | text 'OVERDOSED SMG' size 52 (pixel cell 2.79 px) text 279.0x56.0 old font 487.0x60.0 rect 1280.0x56.0 box 1280.0x720.0 -> ok
+PROBE INFO widest banner text 396 of 1280
+PROBE DONE checks=70 fails=0

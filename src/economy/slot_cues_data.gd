@@ -153,7 +153,8 @@ extends Resource
 @export var burst_seconds: float = 0.9
 
 @export_group("Counter label")
-@export var label_position: Vector3 = Vector3(0.0, 1.585, -0.372)
+## Where the counter ("{gun} ×{n}") and the grade word sit, in machine space: the middle of the header band.
+@export var label_position: Vector3 = Vector3(0.0, 1.745, -0.33)
 @export var label_pixel_size: float = 0.0016
 @export var label_font_size: int = 60
 @export var label_outline_size: int = 12

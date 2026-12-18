@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" path="res://assets/data/ui/hud_theme.tres" id="1_vwgso"]
 [ext_resource type="Script" path="res://src/ui/hud/gun_slot.gd" id="2_lpbqt"]
-[ext_resource type="Resource" path="res://assets/data/ui/hud_styles/slot.tres" id="3_p1ofj"]
+[ext_resource type="Resource" uid="uid://cp0b28p3psbvc" path="res://assets/data/ui/hud_styles/bar_greens.tres" id="3_p1ofj"]
 
 [node name="GunSlot" type="Control" unique_id=1123294624]
 texture_filter = 1

@@ -1,0 +1,148 @@
+extends SceneTree
+## Story 071 follow-up: the marquee carries no "SLOT MACHINE" name, and the pull's grade word sits in the middle of the
+## header band. Windowed (real renderer), 1280x720, in the carpark:
+##   GODOT --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p071_grade_word.gd -- dir=<evidence folder>
+## One real pull lands and is shot as it is; then the same label is shown with each grade word (PLAIN, PAIR, LINE, and
+## OVERDOSE at its jackpot scale) so every word's size on the band is seen. Lines: CHECK ok/FAIL, SHOT <file>.
+
+var _dir: String = ""
+var _cam: Camera3D
+var passed: int = 0
+var failed: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_main.call_deferred()
+
+
+func check(what: String, ok: bool, info: String = "") -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+	print("CHECK %s %s %s" % ["ok  " if ok else "FAIL", what, info])
+
+
+func _frames(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+
+func _shot(file: String) -> void:
+	await _frames(4)
+	var img: Image = root.get_texture().get_image()
+	img.save_png(_dir + "/" + file + ".png")
+	print("SHOT ", file)
+
+
+func _view(box: WeaponBox, from: Vector3, at: Vector3, fov: float) -> void:
+	_cam.fov = fov
+	_cam.global_position = box.to_global(from)
+	_cam.look_at(box.to_global(at), Vector3.UP)
+	_cam.make_current()
+
+
+func _main() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var game: LevelRotation = (load("res://src/run/game_carpark.tscn") as PackedScene).instantiate() as LevelRotation
+	game.set_meta(&"tutorial_step", "none")
+	root.add_child(game)
+	current_scene = game
+	var waited: int = 0
+	while not game.is_level_ready() and waited < 900:
+		waited += 1
+		await physics_frame
+	await create_timer(3.0, true, false, true).timeout
+	game.spawner.stop()
+	var hud_node: Node = game.get_node("Hud")
+	for layer: Node in hud_node.get_children():
+		if layer is CanvasLayer and layer.name != &"WorldLayer":
+			(layer as CanvasLayer).visible = false
+	var world_cam: Camera3D = game.find_child("WorldCamera", true, false) as Camera3D
+	var box: WeaponBox = game.get_level().find_children("*", "WeaponBox", true, false)[0] as WeaponBox
+	var player: PlayerController = game.player as PlayerController
+	player.global_position = box.to_global(Vector3(0.0, 0.0, -5.0))
+	_cam = Camera3D.new()
+	world_cam.get_parent().add_child(_cam)
+	await _frames(10)
+
+	# ---- the scene: no name on the marquee, the glow still wired
+	check("no MarqueeLabel node", box.get_node_or_null("MarqueeGlow/MarqueeLabel") == null)
+	var names: Array[String] = []
+	for l: Node in box.find_children("*", "Label3D", true, false):
+		if (l as Label3D).text == box.box_data.item_name:
+			names.append(str(box.get_path_to(l)))
+	check("no Label3D shows the machine's name", names.is_empty(), str(names))
+	check("marquee_glow is the MarqueeGlow panel", box.marquee_glow == box.get_node_or_null("MarqueeGlow"))
+	var cues: SlotCues = box._cues
+	check("the cue layer still copies the glow material", cues._marquee_mat != null and box.marquee_glow.get_surface_override_material(0) == cues._marquee_mat)
+
+	# ---- the grade word: on the band's centre line
+	var label: Label3D = cues._label
+	var lp: Vector3 = box.to_local(label.global_position)
+	var gp: Vector3 = box.marquee_glow.position
+	var band_h: float = (box.marquee_glow.mesh as QuadMesh).size.y
+	check("the grade word is centred on the band (x)", absf(lp.x - gp.x) < 0.005, "x %.3f, band %.3f" % [lp.x, gp.x])
+	check("the grade word is centred on the band (y)", absf(lp.y - gp.y) < 0.005, "y %.3f, band centre %.3f" % [lp.y, gp.y])
+	check("the grade word is just behind the additive glow, in front of the body", lp.z > gp.z and lp.z < gp.z + 0.03, "z %.3f, glow %.3f" % [lp.z, gp.z])
+
+	# ---- a real pull lands
+	var run: RunState = game.run_state
+	var wallet: PointsWallet = run.get_wallet()
+	wallet.reset(20000)
+	box.buy(BuyContext.new(wallet, player.weapon_holder, null))
+	box.set_process(false)
+	var guard: int = 0
+	while box.get_state() != WeaponBox.State.OFFERING and guard < 200:
+		box._process(0.1)
+		guard += 1
+	box._process(1.2)
+	check("the pull's grade word shows", label.visible and label.text != "", "'%s'" % label.text)
+	_view(box, Vector3(0.0, 1.5, -2.2), Vector3(0.0, 1.3, 0.0), 50.0)
+	await _shot("slot-grade-word-landed")
+	# ---- each word, shown on the same label at its own scale (before the player view: no hands over it)
+	var real_text: String = label.text
+	var real_color: Color = label.modulate
+	var real_scale: Vector3 = label.scale
+	var d: SlotCuesData = cues._d
+	var words: Array[String] = []
+	for w: String in box.box_data.grade_names:
+		words.append(w)
+	words[words.size() - 1] = d.jackpot_word
+	_view(box, Vector3(0.0, 1.5, -2.2), Vector3(0.0, 1.3, 0.0), 50.0)
+	for i: int in words.size():
+		var jackpot: bool = i == words.size() - 1
+		label.text = words[i]
+		label.modulate = d.grade_colors[mini(i, d.grade_colors.size() - 1)]
+		label.scale = Vector3.ONE * (d.jackpot_word_scale if jackpot else 1.0)
+		label.visible = true
+		await _frames(2)
+		var aabb: AABB = label.get_aabb()
+		var w_m: float = aabb.size.x * label.scale.x
+		var h_m: float = aabb.size.y * label.scale.y
+		check("%s fits the band" % words[i], w_m < (box.marquee_glow.mesh as QuadMesh).size.x and h_m < band_h, "%.3f x %.3f m on a %.2f x %.2f band" % [w_m, h_m, (box.marquee_glow.mesh as QuadMesh).size.x, band_h])
+		await _shot("slot-grade-word-%s" % words[i].to_lower())
+	label.text = real_text
+	label.modulate = real_color
+	label.scale = real_scale
+
+	# The player's own view, where a player uses the machine from.
+	player.global_position = box.to_global(Vector3(0.0, 0.0, -2.0))
+	var head: Node3D = player.get_node("Head")
+	var from: Vector3 = box.to_global(Vector3(0.0, 1.6, -2.0))
+	var dir: Vector3 = box.to_global(Vector3(0.0, 1.45, 0.0)) - from
+	player.rotation.y = atan2(-dir.x, -dir.z)
+	head.rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	for layer: Node in hud_node.get_children():
+		if layer is CanvasLayer:
+			(layer as CanvasLayer).visible = true
+	world_cam.make_current()
+	await _frames(3)
+	await _shot("slot-grade-word-player-view")
+
+	print("PROBE DONE pass=%d fail=%d" % [passed, failed])
+	quit(1 if failed > 0 else 0)

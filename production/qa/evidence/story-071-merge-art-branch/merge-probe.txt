@@ -1,0 +1,25 @@
+## merge probe (p071.gd), 2026-12-18
+PROBE PASS M1 hud.tres keeps its five zone names | ["PASS OUT", "SLOW", "NORMAL", "FAST", "HEART ATTACK"]
+PROBE PASS M2 player_body.tres: jolt_bones are spine_b, spine_c | ["spine_b", "spine_c"]
+PROBE PASS M3 player_body.tres: the plate lists are empty as on main | 
+PROBE PASS M4 the 14 upgrade cards keep max_level 3 and weight 1.0 | 14 cards []
+PROBE PASS M5 levels.tres first_wave_delay is 1.5 | 1.5
+PROBE PASS M6 time_zone.tres keeps radius 8, time scale 0.3, follows owner | r 8.0 s 0.3 f true
+PROBE PASS M7 hud_theme.tres: Label and HudBanner use Jersey 10 | res://assets/art/fonts/Jersey_10/Jersey10-Regular.ttf / res://assets/art/fonts/Jersey_10/Jersey10-Regular.ttf
+PROBE PASS M8 bar_greens.tres loads with its white bevel texture | 
+PROBE PASS M9 slot_main.glb imports with its textured material | economy (res://assets/art/props/slot_main.glb::StandardMaterial3D_k0g2s):<StandardMaterial3D#-9223371911579301814>
+PROBE PASS M9 slot_lever.glb imports with its textured material | economy (res://assets/art/props/slot_lever.glb::StandardMaterial3D_1q51k):<StandardMaterial3D#-9223371911126317450>
+PROBE PASS M9 slot_button_left.glb imports with its textured material | economy (res://assets/art/props/slot_button_left.glb::StandardMaterial3D_ej0ga):<StandardMaterial3D#-9223371910673332624>
+PROBE PASS M9 slot_button_right.glb imports with its textured material | economy (res://assets/art/props/slot_button_right.glb::StandardMaterial3D_t5h2l):<StandardMaterial3D#-9223371910220347185>
+
+## git checks
+staged files: 68
+staged outside the artist's folders (should be exactly bar_greens.tres, hud_theme.tres, hud.tscn):
+  assets/data/ui/hud_styles/bar_greens.tres
+  assets/data/ui/hud_theme.tres
+  src/ui/hud/hud.tscn
+staged DLL or ~ files (should be none): 0
+data files art re-saved that differ from main's after the merge (should be none):
+  (end)
+viewmodel.tres equals main's (37cc543 refit): yes
+MERGE_HEAD present (merge left uncommitted on purpose): yes

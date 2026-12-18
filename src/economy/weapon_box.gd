@@ -31,8 +31,8 @@ signal taken_by_teammate(entry: WeaponBoxEntry, peer_id: int)
 @export var reels: SlotReels
 ## The glowing light column (its material is copied per machine so the tier colour stays on this one).
 @export var column: MeshInstance3D
-## The marquee text (the machine's name, from data).
-@export var marquee_label: Label3D
+## The glow panel over the header band; SlotCues steps its emission with the luck levels bought.
+@export var marquee_glow: MeshInstance3D
 ## The won gun's label ("{tier} {gun} . {grade}"), a child of cycle_slot.
 @export var cycle_label: Label3D
 ## Holds the pooled world models of the pool guns; rises from the cabinet top at landing.
@@ -103,8 +103,6 @@ func _ready() -> void:
 	_build_tint()
 	_build_models()
 	_build_column()
-	if marquee_label != null and box_data != null:
-		marquee_label.text = box_data.item_name
 	if reels != null and box_data != null:
 		reels.setup(box_data, self)
 		if box_data.cues == null:

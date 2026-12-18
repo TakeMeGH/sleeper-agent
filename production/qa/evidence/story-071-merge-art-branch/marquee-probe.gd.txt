@@ -1,0 +1,77 @@
+extends SceneTree
+## Story 071: the marquee's luck glow on the artist's cabinet (an additive panel over the header band).
+##   GODOT --path . --windowed --resolution 1280x720 -s res://.scratch/probes/p071_marquee.gd -- dir=<evidence folder>
+## Carpark: the machine's top at marquee level 0 and at the top level. Lines: SHOT <file>, PROBE PASS/FAIL ...
+
+var _dir: String = ""
+var _cam: Camera3D
+var passed := 0
+var failed := 0
+
+func check(name: String, ok: bool, detail: String = "") -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+	print("PROBE %s %s | %s" % ["PASS" if ok else "FAIL", name, detail])
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("dir="):
+			_dir = arg.substr(4)
+	_main.call_deferred()
+
+func _frames(n: int) -> void:
+	for i: int in n:
+		await process_frame
+
+func _shot(file: String) -> void:
+	await _frames(4)
+	root.get_texture().get_image().save_png(_dir + "/" + file + ".png")
+	print("SHOT ", file)
+
+func _view(box: WeaponBox, from: Vector3, at: Vector3, fov: float) -> void:
+	_cam.fov = fov
+	_cam.global_position = box.to_global(from)
+	_cam.look_at(box.to_global(at), Vector3.UP)
+	_cam.make_current()
+
+func _main() -> void:
+	await process_frame
+	var game: LevelRotation = (load("res://src/run/game_carpark.tscn") as PackedScene).instantiate() as LevelRotation
+	game.set_meta(&"tutorial_step", "none")
+	root.add_child(game)
+	current_scene = game
+	var waited: int = 0
+	while not game.is_level_ready() and waited < 900:
+		waited += 1
+		await physics_frame
+	await _frames(240)
+	game.spawner.stop()
+	var hud_node: Node = game.get_node("Hud")
+	for layer: Node in hud_node.get_children():
+		if layer is CanvasLayer and layer.name != &"WorldLayer":
+			(layer as CanvasLayer).visible = false
+	var world_cam: Camera3D = game.find_child("WorldCamera", true, false) as Camera3D
+	var box: WeaponBox = game.get_level().find_children("*", "WeaponBox", true, false)[0] as WeaponBox
+	(game.player as Node3D).global_position = box.to_global(Vector3(0.0, 0.0, -6.0))
+	_cam = Camera3D.new()
+	world_cam.get_parent().add_child(_cam)
+	await _frames(30)
+	var cues: SlotCues = box._cues
+	var data: SlotCuesData = cues._d
+	check("the marquee label sits on the glow panel", box.marquee_label != null and box.marquee_label.get_parent() is MeshInstance3D, str(box.marquee_label.get_path()) if box.marquee_label else "null")
+	check("the cue layer built its own glow material", cues._marquee_mat != null, "")
+	var glow: MeshInstance3D = box.marquee_label.get_parent() as MeshInstance3D
+	check("the glow material is this machine's copy", glow.get_surface_override_material(0) == cues._marquee_mat, "")
+	check("level 0 glow energy is the data's first step", is_equal_approx(cues._marquee_mat.emission_energy_multiplier, data.marquee_energies[0]), "%.2f" % cues._marquee_mat.emission_energy_multiplier)
+	_view(box, Vector3(0.0, 1.6, -2.4), Vector3(0.0, 1.6, 0.0), 45.0)
+	await _shot("slot-marquee-level0")
+	var top: int = data.marquee_energies.size() - 1
+	cues.set_marquee_level(top)
+	check("top level glow energy is the data's last step", is_equal_approx(cues._marquee_mat.emission_energy_multiplier, data.marquee_energies[top]), "%.2f" % cues._marquee_mat.emission_energy_multiplier)
+	await _shot("slot-marquee-level%d" % top)
+	_view(box, Vector3(0.0, 1.5, -3.3), Vector3(0.0, 1.15, 0.0), 55.0)
+	await _shot("slot-marquee-level%d-wide" % top)
+	print("PROBE DONE pass=%d fail=%d" % [passed, failed])
+	quit(1 if failed > 0 else 0)

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Story 052 probe driver, Windows (Git Bash), restored for story 071's regression. usage: p052_run_win.sh <points|buy|door|slot|cards|solo> [run]
+# One headless Godot per role over real ENet on localhost. Never run two at once (port).
+G="E:/GodotEngine/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+cd /e/GodotProject/sleeper-agent || exit 2
+S=$1; N=${2:-1}
+D=.scratch/p052/$S-$N; rm -rf "$D"; mkdir -p "$D"
+CEIL=${CEIL:-420}
+start() { timeout $CEIL "$G" --headless --path . -s res://.scratch/probes/p052.gd -- "$1" dir=$(pwd -W)/$D > "$D/$1.log" 2>&1 & eval "PID_${1//-/_}=$!"; }
+case $S in
+  solo) start solo; wait $PID_solo; echo "exit solo $?" >> "$D/exits.txt" ;;
+  points|buy|door|slot|cards) start $S-host; start $S-client
+    h=PID_${S}_host; c=PID_${S}_client; wait ${!h}; echo "exit host $?" >> "$D/exits.txt"; wait ${!c}; echo "exit client $?" >> "$D/exits.txt" ;;
+  *) echo "unknown scenario $S"; exit 2 ;;
+esac
+cat "$D"/*.log | grep -h "^PROBE" | sort -s -k3,3 > "$D/probe.txt"
+cat "$D"/*.log | grep -h -E "SCRIPT ERROR|^ERROR|Parse Error" | grep -v "resources still in use" > "$D/errors.txt"
+echo "== scenario $S run $N: PASS=$(grep -c '^PROBE PASS' $D/probe.txt) FAIL=$(grep -c '^PROBE FAIL' $D/probe.txt) INCONCLUSIVE=$(grep -c '^PROBE INCONCLUSIVE' $D/probe.txt) script-errors=$(wc -l < $D/errors.txt)"

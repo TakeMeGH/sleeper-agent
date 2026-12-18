@@ -316,7 +316,8 @@ func _build_cells() -> void:
 	var icon_w: float = d.reel_cell_size.x * d.reel_icon_width_share
 	var icon_h: float = icon_w * float(d.icon_texture_size.y) / float(maxi(d.icon_texture_size.x, 1))
 	position = d.reel_window_center
-	rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	# Faces -Z (yaw 180); the pitch leans the top of the window back (+Z) by the data's lean (story 071).
+	rotation_degrees = Vector3(-d.reel_window_lean_degrees, 180.0, 0.0)
 	for i: int in count:
 		var p: Vector3 = get_cell_position(i)
 		# The node faces -Z (rotated 180 degrees), so local +Z is toward the viewer.

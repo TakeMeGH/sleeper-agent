@@ -1,0 +1,13 @@
+PROBE DONE shots-client checks=5 fails=1
+PROBE PASS shots-client: client: the host is up | 
+PROBE PASS shots-client: client: joins | 
+PROBE PASS shots-client: client: the game is ready | 
+PROBE PASS shots-client: client: a ShotSync predicts this machine's shots | 
+PROBE FAIL shots-client: client: told where to stand | 
+PROBE DONE shots-host checks=6 fails=1
+PROBE PASS shots-host: host opens a session | 
+PROBE PASS shots-host: a client joins | 
+PROBE PASS shots-host: the host starts the run | 
+PROBE PASS shots-host: host: the game is ready | 
+PROBE PASS shots-host: host: a ShotSync runs the bullets (observed, tests teammates) | 
+PROBE FAIL shots-host: host: a clear 10 m line of fire on open floor | 

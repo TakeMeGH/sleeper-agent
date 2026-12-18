@@ -1,0 +1,109 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+Setting breakpad minidump AppID = 4948960
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561198264674388 [API loaded no]
+Steam available: user "TakeMe", Steam ID 76561198264674388, App ID 4948960, subscribed to this App ID: true
+PROBE PASS old node ReelPanel is gone 
+PROBE PASS old node Tray is gone 
+PROBE PASS old node Marquee is gone 
+PROBE PASS old node LeverKnob is gone 
+PROBE PASS Body is the model instance, not a box MeshInstance3D 
+PROBE PASS Body is slot_main.glb res://assets/art/props/slot_main.glb
+PROBE PASS LeverRod is slot_lever.glb 
+PROBE PASS TierButton model is slot_button_right (yellow) 
+PROBE PASS LineButton model is slot_button_left (blue) 
+PROBE PASS marquee_glow is set /root/WeaponBox/MarqueeGlow
+PROBE PASS the marquee carries no machine name (removed at Abdul's request) 
+PROBE PASS no visible mesh has a null (default) material []
+PROBE PASS no visible mesh has a plain white lit material []
+PROBE PASS no box or cylinder placeholder mesh (the light column aside) []
+PROBE INFO 48 visible meshes checked
+PROBE PASS Body shows the artist's economy materials 
+PROBE PASS LeverRod shows the artist's economy materials 
+PROBE PASS TierButton/Model shows the artist's economy materials 
+PROBE PASS LineButton/Model shows the artist's economy materials 
+PROBE INFO window quad: x -0.4819..0.4819, y 0.6508..1.4633, z -0.4173..-0.3115, normal (0.0, 0.129062, -0.991637) (lean 7.42 deg), rim face z at the middle -0.3991, 5 candidate triangles
+PROBE INFO pocket depth (glass to the rim's face along the normal) 0.0335 m
+PROBE PASS the data's lean matches the glass mesh 7.42 data 7.42
+PROBE PASS reel_window_center lies on the glass glass z -0.3644 data z -0.3644
+PROBE PASS every cell corner is inside the window's sides narrowest margin 0.0499 m
+PROBE PASS every cell corner is inside the window's top and bottom narrowest margin 0.0503 m
+PROBE PASS every cell corner is in front of the glass (not behind it) closest 0.0040 m
+PROBE PASS every cell corner is inside the pocket (not out past the rim's face) furthest 0.0160 of 0.0335 m
+PROBE PASS no cell is within 2 mm of the glass (depth fighting) 0.0040
+PROBE PASS the reels face the same way as the glass dot 1.000000
+PROBE PASS the cue layer is built 
+PROBE PASS the 26 bulbs of the ring are inside the window's bounds 
+PROBE PASS the bulbs are in front of the glass and inside the pocket 0.0020..0.0301 of 0.0335
+PROBE PASS the grade word sits in the middle of the header band x 0.000 y 1.745, band centre y 1.745
+PROBE PASS the grade word is just in front of the band label z -0.3300, surface -0.3046
+PROBE PASS the marquee glow panel carries an emissive material for SlotCues 
+PROBE PASS the grade word faces -Z (the player) 
+PROBE PASS collision box is the body's size box (1.16, 2.25, 0.82) mesh (1.157704, 2.251831, 0.816078)
+PROBE PASS collision box is centred on the body box (0.0, 1.125, -0.059) mesh (0.0, 1.122315, -0.059048)
+PROBE PASS NavCarve outline covers the body with a small margin smallest margin 0.050, outline x -0.630..0.630 z -0.517..0.399
+PROBE PASS NavCarve is as tall as the body 2.30 >= 2.25
+PROBE PASS NavCarve carves, as before 
+PROBE PASS player capsule stops at the front gap between the capsule's centre and the face 0.300 (radius 0.3)
+PROBE PASS player capsule stops at the back gap between the capsule's centre and the face 0.300 (radius 0.3)
+PROBE PASS player capsule stops at the left side gap between the capsule's centre and the face 0.300 (radius 0.3)
+PROBE PASS player capsule stops at the right side gap between the capsule's centre and the face 0.300 (radius 0.3)
+PROBE PASS interact reach is the data's 2.0 m (interactor.tres untouched) 2.00
+PROBE PASS an interact ray from 95 percent of the reach finds the box centre line WeaponBox
+PROBE PASS an interact ray from 95 percent of the reach finds the tier button TierButton
+PROBE PASS an interact ray from 95 percent of the reach finds the line button LineButton
+PROBE PASS a ray that stops 5 percent short of the face finds nothing (the reach is the ray's length) 
+PROBE INFO front face z -0.469 (was -0.35): the machine's face is -0.119 m nearer the player than the old one; the reach is measured from the camera along the look ray, so a player at the old interact distance still reaches it
+PROBE PASS the lever swings about its foot (its origin stays put) moved 0.0000
+PROBE PASS the lever's ball comes toward the player (-Z) when pulled tip z -0.059 -> -0.623
+LEVEL canteen nav polygons=220
+LEVEL loaded canteen visit=0 first_wave=1
+LEVEL CHECK canteen: 0 warnings; check 1.41 ms (level load 19.9 ms; waited 5 physics frames for the navigation)
+PROBE PASS canteen.tscn has its slot machine 
+PROBE PASS canteen.tscn: the body's footprint (+0.00 m) touches no wall or prop []
+PROBE PASS canteen.tscn: the body's footprint (+0.05 m) touches no wall or prop []
+PROBE PASS canteen.tscn: the lever's ball touches no wall or prop 
+PROBE PASS canteen.tscn: no baked navmesh under the body's footprint edge nearest navmesh to the footprint's edge 0.53 m (an enemy centre stays at least that far out)
+PROBE INFO canteen.tscn: nearest baked navmesh point to the new footprint's edge is 0.53 m; the level was baked with the OLD carve (x +-0.55, z -0.4..0.4 of the old centre)
+LEVEL plaza nav polygons=565
+LEVEL loaded plaza visit=0 first_wave=1
+LEVEL CHECK plaza: 0 warnings; check 1.71 ms (level load 86.7 ms; waited 5 physics frames for the navigation)
+PROBE PASS plaza.tscn has its slot machine 
+PROBE PASS plaza.tscn: the body's footprint (+0.00 m) touches no wall or prop []
+PROBE PASS plaza.tscn: the body's footprint (+0.05 m) touches no wall or prop []
+PROBE PASS plaza.tscn: the lever's ball touches no wall or prop 
+PROBE PASS plaza.tscn: no baked navmesh under the body's footprint edge nearest navmesh to the footprint's edge 0.62 m (an enemy centre stays at least that far out)
+PROBE INFO plaza.tscn: nearest baked navmesh point to the new footprint's edge is 0.62 m; the level was baked with the OLD carve (x +-0.55, z -0.4..0.4 of the old centre)
+LEVEL carpark nav polygons=591
+LEVEL loaded carpark visit=0 first_wave=1
+LEVEL CHECK carpark: 0 warnings; check 2.96 ms (level load 43.1 ms; waited 5 physics frames for the navigation)
+PROBE PASS carpark.tscn has its slot machine 
+PROBE PASS carpark.tscn: the body's footprint (+0.00 m) touches no wall or prop []
+PROBE PASS carpark.tscn: the body's footprint (+0.05 m) touches no wall or prop []
+PROBE PASS carpark.tscn: the lever's ball touches no wall or prop 
+PROBE PASS carpark.tscn: no baked navmesh under the body's footprint edge nearest navmesh to the footprint's edge 0.46 m (an enemy centre stays at least that far out)
+PROBE INFO carpark.tscn: nearest baked navmesh point to the new footprint's edge is 0.46 m; the level was baked with the OLD carve (x +-0.55, z -0.4..0.4 of the old centre)
+PROBE INFO TierButton: the artist's material is unlit (the flash scales its colour)
+PROBE PASS TierButton: the button has its own textured material that can flash 
+PROBE PASS TierButton: at rest it does not glow 0.00
+PROBE PASS TierButton: the shared imported material is untouched 
+PROBE PASS TierButton: buying a level flashes the button energy 2.38 (flash 2.5), colour (3.381, 3.381, 3.381, 1.0)
+PROBE PASS TierButton: and falls back to rest energy 0.000
+PROBE PASS TierButton: the level is 1 after the buy 
+PROBE PASS TierButton: one pip is lit 1
+PROBE INFO LineButton: the artist's material is unlit (the flash scales its colour)
+PROBE PASS LineButton: the button has its own textured material that can flash 
+PROBE PASS LineButton: at rest it does not glow 0.00
+PROBE PASS LineButton: the shared imported material is untouched 
+PROBE PASS LineButton: buying a level flashes the button energy 2.38 (flash 2.5), colour (3.381, 3.381, 3.381, 1.0)
+PROBE PASS LineButton: and falls back to rest energy 0.000
+PROBE PASS LineButton: the level is 1 after the buy 
+PROBE PASS LineButton: one pip is lit 1
+PROBE PASS the prompts read TIER LUCK II | LINE LUCK II
+PROBE TOTAL pass=79 fail=0
+PROBE DONE
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

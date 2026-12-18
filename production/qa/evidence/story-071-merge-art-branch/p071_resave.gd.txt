@@ -1,0 +1,98 @@
+extends SceneTree
+## Story 071 check: does each data file the artist's editor re-saved load to the same values as before?
+## Loads the merge-base copy and the art copy of each file from .scratch/art071 and compares every stored property.
+
+var diffs := 0
+
+func _init() -> void:
+	var list := FileAccess.get_file_as_string("res://.scratch/art071/list.txt").split("\n", false)
+	for rel in list:
+		rel = rel.strip_edges()
+		var a: Resource = ResourceLoader.load("res://.scratch/art071/base/" + rel, "", ResourceLoader.CACHE_MODE_IGNORE)
+		var b: Resource = ResourceLoader.load("res://.scratch/art071/art/" + rel, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if a == null or b == null:
+			print("LOADFAIL ", rel, " base ", a != null, " art ", b != null)
+			continue
+		var before := diffs
+		if a is PackedScene:
+			var na: Node = (a as PackedScene).instantiate()
+			var nb: Node = (b as PackedScene).instantiate()
+			_cmp_node(rel, na, nb)
+			na.free()
+			nb.free()
+		else:
+			_cmp_props(rel, a, b, 0)
+		print("FILE ", rel, " differences ", diffs - before)
+	quit()
+
+func _report(where: String, a: Variant, b: Variant) -> void:
+	diffs += 1
+	print("DIFF ", where, " | base ", str(a).left(160), " | art ", str(b).left(160))
+
+func _cmp_node(where: String, a: Node, b: Node) -> void:
+	_cmp_props(where + ":" + str(a.name), a, b, 0)
+	var names_a := a.get_children().map(func(n: Node) -> String: return str(n.name))
+	var names_b := b.get_children().map(func(n: Node) -> String: return str(n.name))
+	if names_a != names_b:
+		_report(where + ":" + str(a.name) + " children", names_a, names_b)
+	for child in a.get_children():
+		var other: Node = b.get_node_or_null(NodePath(str(child.name)))
+		if other != null:
+			_cmp_node(where + ":" + str(a.name), child, other)
+
+func _cmp_props(where: String, a: Object, b: Object, depth: int) -> void:
+	var sa: Script = a.get_script()
+	var sb: Script = b.get_script()
+	if (sa == null) != (sb == null) or (sa != null and sa.resource_path != sb.resource_path):
+		_report(where + ".script", sa, sb)
+	for p in a.get_property_list():
+		if not (p.usage & PROPERTY_USAGE_STORAGE):
+			continue
+		var n: String = p.name
+		if n in ["script", "resource_path", "resource_scene_unique_id", "unique_name_in_owner"]:
+			continue
+		_cmp(where + "." + n, a.get(n), b.get(n), depth + 1)
+
+func _cmp(where: String, a: Variant, b: Variant, depth: int) -> void:
+	if depth > 12:
+		return
+	if typeof(a) != typeof(b):
+		_report(where + " (type)", a, b)
+		return
+	match typeof(a):
+		TYPE_OBJECT:
+			if a == null or b == null:
+				if (a == null) != (b == null):
+					_report(where, a, b)
+				return
+			if a is Resource and b is Resource:
+				var pa: String = (a as Resource).resource_path
+				var pb: String = (b as Resource).resource_path
+				var ext_a := pa != "" and not pa.contains("::")
+				var ext_b := pb != "" and not pb.contains("::")
+				if ext_a or ext_b:
+					if pa != pb:
+						_report(where + " (file)", pa, pb)
+					return
+			_cmp_props(where, a, b, depth)
+		TYPE_ARRAY:
+			if (a as Array).size() != (b as Array).size():
+				_report(where + " (size)", a, b)
+				return
+			for i in (a as Array).size():
+				_cmp(where + "[" + str(i) + "]", a[i], b[i], depth + 1)
+		TYPE_DICTIONARY:
+			if (a as Dictionary).keys() != (b as Dictionary).keys():
+				_report(where + " (keys)", a, b)
+				return
+			for k in a:
+				_cmp(where + "{" + str(k) + "}", a[k], b[k], depth + 1)
+		TYPE_FLOAT:
+			if not is_equal_approx(a, b):
+				_report(where, a, b)
+		TYPE_VECTOR2, TYPE_VECTOR3, TYPE_TRANSFORM3D, TYPE_BASIS, TYPE_COLOR, TYPE_QUATERNION:
+			if not a.is_equal_approx(b):
+				_report(where, a, b)
+		_:
+			if a != b:
+				_report(where, a, b)

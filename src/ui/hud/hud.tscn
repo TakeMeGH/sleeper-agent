@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cbq271fanmquw"]
 
 [ext_resource type="Script" uid="uid://c2e7exmvr7gkr" path="res://src/ui/hud/hud.gd" id="1_hud"]
-[ext_resource type="Resource" uid="uid://b72axg3d6cyh7" path="res://assets/data/ui/hud.tres" id="2_data"]
+[ext_resource type="Resource" path="res://assets/data/ui/hud.tres" id="2_data"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/substance_row.tscn" id="3_g2kha"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/gun_slot.tscn" id="4_rxagf"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/ammo_pop.tscn" id="5_ljgop"]
@@ -21,8 +21,6 @@
 [ext_resource type="Texture2D" uid="uid://bhercwthwk47p" path="res://assets/art/ui/hud/hud_face_0.png" id="20_754np"]
 [ext_resource type="Script" uid="uid://n4wbrykw1rwy" path="res://src/ui/hud/points_counter.gd" id="21_t5oo3"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/teammate_panel.tscn" id="22_team"]
-
-[sub_resource type="Theme" id="Theme_c0v7j"]
 
 [node name="StatusBar" type="Node" unique_id=1161540364]
 script = ExtResource("1_hud")
@@ -292,7 +290,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 mouse_filter = 2
-theme = SubResource("Theme_c0v7j")
 script = ExtResource("16_yqmcv")
 glyphs = ExtResource("17_ulf7a")
 tint = Color(0.45, 0.92, 0.5, 1)
@@ -474,17 +471,14 @@ theme_override_constants/separation = 3
 
 [node name="PlaceholderSlot1" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content/SlotRow" unique_id=1123294624 instance=ExtResource("4_rxagf")]
 layout_mode = 2
-style = ExtResource("8_g2kha")
 
 [node name="PlaceholderSlot2" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content/SlotRow" unique_id=1840246026 instance=ExtResource("4_rxagf")]
 layout_mode = 2
 preview_text = "2 -"
-style = ExtResource("8_g2kha")
 
 [node name="PlaceholderSlot3" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content/SlotRow" unique_id=886742062 instance=ExtResource("4_rxagf")]
 layout_mode = 2
 preview_text = "3 -"
-style = ExtResource("8_g2kha")
 
 [node name="AmmoRow" type="Control" parent="BarLayer/Root/Bar/Rows/Boxes/GunPanel/Content" unique_id=1320670495]
 unique_name_in_owner = true

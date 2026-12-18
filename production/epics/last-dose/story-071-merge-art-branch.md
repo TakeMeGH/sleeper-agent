@@ -1,7 +1,7 @@
 # Story 071: Merge the art branch: the green HUD, two pixel fonts and the textured slot machine
 
 > **Epic**: Last Dose
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: N/A (minimal)
 > **Type**: Integration
 > **Estimate**: M
@@ -46,6 +46,11 @@ What came in by accident:
 - **`assets/third_party/drillimpact_psx_first_person_arms/arms_01.png.import`**: the editor's "detect 3D" switched the first-person arms' texture from lossless to VRAM-compressed with mipmaps. Abdul's uncommitted work puts the gun textures back to lossless after the same switch happened to them.
 - `hud.tscn` also gains an empty `Theme` on the heart's glyph row (`Theme_c0v7j`). It changes nothing.
 
+**`art` moved again on 2026-12-18 (`origin/art` at d0cd76b), while this story was being built.** Abdul asked for it to come in too ("recheck the art… integrate and readjust for that too"). Two more commits by gankdroid:
+- 11eb804 "vending, ammo": the **vending machine** (`vending_main.glb`, 0.91 x 1.96 x 0.83 m, front −Z, a tray opening at x ±0.31, y 0.14–0.37) with its front split diagonally into two lit panels, **`vending_coffee.glb`** (the upper-left triangle as the player faces it) and **`vending_cigarette.glb`** (the lower-right one); and the **ammo box** (`ammobox_main.glb`, 0.91 x 0.51 x 0.61 m) with its lid **`ammobox_top.glb`**, whose origin is its hinge on the box's top back edge. Neither is used yet: `vending_machine.tscn` and `ammo_crate.tscn` are still grey boxes.
+- d0cd76b "slot material": `slot_main` keeps its shape but gets a new texture and puts the red dome on its own unlit material (`economy_unlit`), and the two luck buttons switch to `economy_unlit`. An unlit material draws no emission, so the buttons' flash (emission energy) no longer shows.
+- What came in by accident: `vending_main.glb.import` asks for an external material at an empty path ("Resource file not found: res://" on every import; the model still loads its own). `project.godot`'s shadow lines are the same change as Abdul's uncommitted one, so main's file stays.
+
 **ADR Governing Implementation**: N/A (minimal — no ADRs)
 **ADR Decision Summary**: N/A (minimal — no ADRs)
 **ADR Version**: N/A (minimal — no ADRs)
@@ -85,11 +90,12 @@ What came in by accident:
 **The slot machine is the artist's**
 
 - [ ] **`slot_main` is the machine's body** in `weapon_box.tscn`, in place of the `Body`, `ReelPanel`, `Tray` and `Marquee` boxes. It stands on the floor, with its front where the old front was, wherever a slot machine is placed (canteen, plaza, carpark). Its footprint does not clip a wall or block a path the old one left open.
-- [ ] **`slot_lever` replaces `LeverRod` and `LeverKnob`**, on the right side of the cabinet as seen from the front, where the lever is now.
+- [ ] **`slot_lever` replaces `LeverRod` and `LeverKnob`**, where the lever is now (local +X, which is the player's left as they face the machine).
 - [ ] **The two luck buttons use the artist's models**: the yellow `slot_button_right` for Tier Luck and the blue `slot_button_left` for Line Luck.
   - They can still be pressed, with the same prompts and prices.
   - They still flash when a level is bought, and their level pips still show and light.
-- [ ] **The reels show in the body's window.** The three reels sit inside the dark front window, not in front of the frame or behind the face, and are readable from where the player stands to use the machine. The machine's name (`marquee_label`) sits on the header band.
+- [ ] **The reels show in the body's window.** The three reels sit inside the dark front window, not in front of the frame or behind the face, and are readable from where the player stands to use the machine.
+- [ ] **The header band carries no machine name** *(changed 2026-12-18 at Abdul's request; it showed "SLOT MACHINE")*. The pull's word (PLAIN, PAIR, LINE, or OVERDOSE on a jackpot) and the gun counter sit in the middle of the band, and OVERDOSE at its jackpot size stays inside the band's frame. The band still glows brighter with each luck level bought.
 - [ ] **The rest still works with the new shape**:
   - the chance column and the won gun rise above the new, taller top (2.25 m, was about 1.94 m);
   - the light still lights the front;
@@ -97,11 +103,22 @@ What came in by accident:
   - the online pull (`SlotSync`) plays the same on both machines.
 - [ ] **Its collision and nav carve match the new body**: the player and enemies stop at it, and enemies path around it as before.
 - [ ] **No leftover placeholders**: no box mesh, gold or cyan material, or default-white surface of the old machine shows.
+- [ ] **The luck buttons still flash on the artist's unlit material** (d0cd76b): a bought level brightens the button's own colours, and it falls back to rest.
+
+**The vending machine and the ammo crate are the artist's** *(added 2026-12-18 at Abdul's request, from 11eb804)*
+
+- [ ] **`vending_main` is the vending machine's body** in `vending_machine.tscn`, in place of the `Mesh`, `LitFront` and `Tray` boxes, in canteen, plaza and carpark.
+- [ ] **The two front panels are the buttons**: `vending_coffee` is the coffee button and `vending_cigarette` the cigarette button. Aiming at a panel targets its button and shows its prompt and price; a buy presses the panel in.
+- [ ] **A bought item drops into the tray opening** and rests on its floor, showing the coffee or cigarette pickup model the enemies drop, with its texture.
+- [ ] **`ammobox_main` is the crate's body and `ammobox_top` its lid**, hinged at the back edge, opening and shutting on a buy as before.
+- [ ] **Collision and nav carve match the new bodies**; the levels place both scenes as before, with no change to a level file.
+- [ ] **No leftover placeholders**: no box mesh or flat placeholder colour of the old vending machine or crate shows.
+- [ ] **`vending_main.glb.import` imports with no error.**
 
 **Credits**
 
 - [ ] **`assets/credits.md` lists Jersey 10 and Tiny5** under Fonts, with their licence (SIL Open Font License 1.1). The `OFL.txt` of each ships with the game, as Liberation Sans's does.
-- [ ] **gankdroid is credited for their new work.** The `art/ui/hud/` row (today TakeMeGH's) adds gankdroid for the green frame, the white bevel, and the redrawn heart icon and pulse strip. The `art/props/` row adds the slot machine.
+- [ ] **gankdroid is credited for their new work.** The `art/ui/hud/` row (today TakeMeGH's) adds gankdroid for the green frame, the white bevel, and the redrawn heart icon and pulse strip. The `art/props/` row adds the slot machine, the vending machine and the ammo box.
 
 **After the merge**
 
@@ -128,6 +145,7 @@ What came in by accident:
 - **The empty `Theme_c0v7j`** on the heart's glyph row can go during the merge. It does nothing.
 - **The slot machine scene** (`weapon_box.tscn`). Every node a script finds must stay: `Light`, `Reels`, `Column`, `marquee_label`, `CycleSlot`, `TierButton`, `LineButton` and `NavCarve`.
   - Instance `slot_main.glb` as `Body`, and remove `ReelPanel`, `Tray` and `Marquee`. Move `Marquee/Title`, the `marquee_label`, onto the header band, and repoint the export.
+  - *(Changed 2026-12-18 at Abdul's request.)* The machine's name is dropped from the band: `MarqueeLabel` is removed, and `WeaponBox.marquee_label` becomes `marquee_glow`, the glow panel itself, which `SlotCues` still steps with the luck levels. The pull's word and the counter (`slot_cues.tres` `label_position`) move up from y 1.64 to the band's middle, 1.745.
   - Instance `slot_lever.glb` in place of `LeverRod` and `LeverKnob`, at the lever's foot on the cabinet's side.
   - Inside `TierButton` and `LineButton`, instance the button models in place of the `Mesh` boxes.
   - Fit `CollisionShape3D` and `NavCarve` to the body: 1.16 x 2.25 x 0.82 m, centred 0.06 m toward −Z. Remove the sub-resources no node uses any more (`BodyMesh_1`, `PanelMesh_1`, `TrayMesh_1`, `MarqueeMesh_1`, `Rod_1`, `Knob_1`, `BtnMesh_1`, the gold and cyan materials, and any others left unused).
@@ -160,14 +178,31 @@ What came in by accident:
 
 ## Files
 
-- The merge: everything under `assets/art/fonts/`, `assets/art/props/slot_*`, `assets/art/ui/hud/`, `assets/data/ui/hud_styles/bar_greens.tres`, `assets/data/ui/hud_theme.tres`, `src/ui/hud/hud.tscn`
-- `src/ui/hud/gun_slot.tscn`, `src/ui/hud/teammate_item.tscn`: the green frame
-- `src/economy/weapon_box.tscn`: the four models, collision and nav carve
-- `src/economy/slot_upgrade_button.gd`: the flash on the textured button
-- `assets/data/economy/weapon_box.tres`: the reel window and rise heights
-- Any scene whose labels need a new size for Jersey 10
+Staged merge of `origin/art` up to d0cd76b (88 files, uncommitted; the artist's work only; `.git/MERGE_HEAD` = d0cd76b):
+
+- `assets/art/fonts/Jersey_10/` and `assets/art/fonts/Tiny5/` (fonts, imports, OFL.txt)
+- `assets/art/props/slot_main.glb`, `slot_lever.glb`, `slot_button_left.glb`, `slot_button_right.glb` (with imports and the `economy` textures; slot_main and the buttons as of d0cd76b)
+- `assets/art/props/vending_main.glb`, `vending_coffee.glb`, `vending_cigarette.glb`, `ammobox_main.glb`, `ammobox_top.glb` (with imports and the `economy` textures)
+- `assets/art/ui/hud/hud_bevel_white.png`, `hud_icon_heart.png`, `hud_pulse_strip.png` (with imports)
+- `assets/data/ui/hud_styles/bar_greens.tres`, `assets/data/ui/hud_theme.tres`, `src/ui/hud/hud.tscn`
+
+Follow-up edits (unstaged, on top of the merge):
+
+- `src/ui/hud/hud.tscn` — stale hud.tres uid dropped, empty theme and three duplicate style overrides removed
+- `src/ui/hud/gun_slot.tscn`, `src/ui/hud/teammate_item.tscn` — the green frame (`bar_greens.tres`)
+- `assets/data/weapons/gun_slots.tres` — idle fill alpha 0 (uses the frame's own fill)
+- `src/weapons/gun_slots_data.gd` — doc comment
+- `src/economy/weapon_box.tscn` — the artist's cabinet, lever and buttons; collision, nav carve, marquee glow panel; no machine name on the band
+- `src/economy/weapon_box.gd` — `marquee_glow` (the glow panel) in place of `marquee_label`
+- `src/economy/slot_cues_data.gd` — `label_position`'s doc comment and default (the band's middle)
+- `src/economy/slot_upgrade_button.gd` — the flash on a model's textured material, lit or unlit
+- `src/economy/slot_reels.gd`, `src/economy/slot_cues.gd`, `src/economy/weapon_box_data.gd` — the leaned window, the lever's pivot
+- `assets/data/economy/weapon_box.tres`, `slot_cues.tres`, `slot_tier_luck.tres`, `slot_line_luck.tres` — window, bulbs, pips, flash, the grade word in the band's middle
+- `src/economy/vending_machine.tscn` — the artist's vending machine, its two panels as the buttons, the pickup models in the tray
+- `src/economy/ammo_crate.tscn` — the artist's box and lid
+- `assets/art/props/vending_main.glb.import` — the empty external-material setting cleared (`_subresources={}`)
 - `assets/credits.md`, `docs/art/artist-commit-guide.md`, `.gitignore`
-- Probes: `.scratch/probes/p071.gd`, `p071_resave.gd`, `p071_look.gd` (not game code)
+- `export_presets.cfg` (one line, the font licences; the rest of that file's diff is Abdul's), `.claude/skills/steam-deploy/windows-preset.cfg`
 
 ## QA Test Cases
 
@@ -184,7 +219,9 @@ What came in by accident:
 - the upgrade cards;
 - a co-op net message and a teammate's name tag;
 - the slot machine in each level, from the front and from the side: at rest, with the reels turning, and with the won gun raised;
-- a luck button mid-flash after a level is bought.
+- a luck button mid-flash after a level is bought;
+- the header band with no name, and each pull word (PLAIN, PAIR, LINE, OVERDOSE) in its middle, from the front and from the player's view (`slot-grade-word-*.png`);
+- the vending machine and the crate in each level; a coffee and a cigarette buy (the panel pressed, the item in the tray); the crate's lid open; the player's view with each buy prompt.
 
 Plus a probe (`probe.txt`):
 - `hud.tres` loads with its five zone names;
