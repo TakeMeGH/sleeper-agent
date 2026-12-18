@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3fpidrqartfn"
-path.s3tc="res://.godot/imported/Grenade_Launcher_sa_texture_pistol_d.png-0d00a64a130d5e88dd69114dab6e33f8.s3tc.ctex"
+path="res://.godot/imported/Grenade_Launcher_sa_texture_pistol_d.png-0d00a64a130d5e88dd69114dab6e33f8.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "fa6df9009b4882a4a3f576dbce738d8a"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/art/weapons/Grenade_Launcher_sa_texture_pistol_d.png"
-dest_files=["res://.godot/imported/Grenade_Launcher_sa_texture_pistol_d.png-0d00a64a130d5e88dd69114dab6e33f8.s3tc.ctex"]
+dest_files=["res://.godot/imported/Grenade_Launcher_sa_texture_pistol_d.png-0d00a64a130d5e88dd69114dab6e33f8.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2rco7lrl1kew"
-path.s3tc="res://.godot/imported/Shotgun_sa_texture_pistol.png-782903a8aff89c0588fdc7e13476baf7.s3tc.ctex"
+path="res://.godot/imported/Shotgun_sa_texture_pistol.png-782903a8aff89c0588fdc7e13476baf7.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "10e5c5d596ed949392ddaea19fdccabb"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/art/weapons/Shotgun_sa_texture_pistol.png"
-dest_files=["res://.godot/imported/Shotgun_sa_texture_pistol.png-782903a8aff89c0588fdc7e13476baf7.s3tc.ctex"]
+dest_files=["res://.godot/imported/Shotgun_sa_texture_pistol.png-782903a8aff89c0588fdc7e13476baf7.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

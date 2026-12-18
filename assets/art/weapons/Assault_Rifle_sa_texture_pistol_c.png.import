@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvmof8yiyn6dj"
-path.s3tc="res://.godot/imported/Assault_Rifle_sa_texture_pistol_c.png-9dda4892d78bfd98d370b3a83fc07cb7.s3tc.ctex"
+path="res://.godot/imported/Assault_Rifle_sa_texture_pistol_c.png-9dda4892d78bfd98d370b3a83fc07cb7.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "328556d02af5d5a6605959a83a0f6905"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/art/weapons/Assault_Rifle_sa_texture_pistol_c.png"
-dest_files=["res://.godot/imported/Assault_Rifle_sa_texture_pistol_c.png-9dda4892d78bfd98d370b3a83fc07cb7.s3tc.ctex"]
+dest_files=["res://.godot/imported/Assault_Rifle_sa_texture_pistol_c.png-9dda4892d78bfd98d370b3a83fc07cb7.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

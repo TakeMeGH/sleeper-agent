@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dseqcax8333ft"
-path.s3tc="res://.godot/imported/Revolver_sa_texture_pistol_b.png-ca30778b9f610cea12fabc5f329b0be4.s3tc.ctex"
+path="res://.godot/imported/Revolver_sa_texture_pistol_b.png-ca30778b9f610cea12fabc5f329b0be4.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "d0f2f70da5a49d396e277a759645f8fa"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/art/weapons/Revolver_sa_texture_pistol_b.png"
-dest_files=["res://.godot/imported/Revolver_sa_texture_pistol_b.png-ca30778b9f610cea12fabc5f329b0be4.s3tc.ctex"]
+dest_files=["res://.godot/imported/Revolver_sa_texture_pistol_b.png-ca30778b9f610cea12fabc5f329b0be4.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
